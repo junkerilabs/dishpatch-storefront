@@ -196,20 +196,59 @@ it("stays signed in, and says so, when the backend could not be told", async () 
   expect(page.state()).toMatchObject({ status: "signedIn" });
 });
 
-it("treats a session that is already gone as signed out", async () => {
-  backend();
+const refusesLapsedTokens = (world: ReturnType<typeof backend>) =>
+  http.post("*/api/v1/auth/logout", ({ request }) =>
+    request.headers.get("Authorization") === `Bearer ${world.token}`
+      ? new HttpResponse(null, { status: 204 })
+      : HttpResponse.json(
+          { code: "UNAUTHENTICATED", requestId: "r" },
+          { status: 401 },
+        ),
+  );
+
+it("renews a lapsed token to sign out, instead of taking the 401 for an answer", async () => {
+  const world = backend();
+  server.use(refusesLapsedTokens(world));
   const page = await loadPage();
   await page.signIn(credentials);
-  server.use(
-    http.post("*/api/v1/auth/logout", () =>
-      HttpResponse.json(
-        { code: "UNAUTHENTICATED", requestId: "r" },
-        { status: 401 },
-      ),
-    ),
-  );
+  world.expire("token-2");
+  await page.signOut();
+  expect(world.calls.refresh).toBe(1);
+  expect(page.state()).toEqual({ status: "signedOut", ended: false });
+});
+
+it("counts as signed out when the backend refuses the cookie itself", async () => {
+  const world = backend();
+  server.use(refusesLapsedTokens(world));
+  const page = await loadPage();
+  await page.signIn(credentials);
+  world.expire("token-2");
+  world.cookie = false;
   await page.signOut();
   expect(page.state()).toEqual({ status: "signedOut", ended: false });
+});
+
+it("stays signed in when the sign-out got a 401 and the renewal could not be asked", async () => {
+  const world = backend();
+  server.use(
+    refusesLapsedTokens(world),
+    http.post("*/api/v1/auth/refresh", () => HttpResponse.error()),
+  );
+  const page = await loadPage();
+  await page.signIn(credentials);
+  world.expire("token-2");
+  await expect(page.signOut()).rejects.toMatchObject({ status: 401 });
+  expect(page.state()).toMatchObject({ status: "signedIn" });
+});
+
+it("keeps the session when a renewal could not be asked", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  world.expire("token-2");
+  server.use(http.post("*/api/v1/auth/refresh", () => HttpResponse.error()));
+  await expect(page.listOrders()).rejects.toMatchObject({ status: 401 });
+  expect(page.state()).toMatchObject({ status: "signedIn" });
 });
 
 it("does not sign back in when a renewal finishes after sign-out", async () => {

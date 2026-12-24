@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -17,38 +17,55 @@ export function canRetry(error: unknown) {
   return error.status >= 500;
 }
 
+function newClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: (count, error) => count < 2 && canRetry(error),
+        retryDelay: (count, error) =>
+          error instanceof ApiProblem && error.retryAfter !== undefined
+            ? error.retryAfter * 1000
+            : Math.min(1000 * 2 ** count, 30_000),
+      },
+    },
+  });
+}
+
 export function Providers({ children }: { children: ReactNode }) {
-  const [client] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            retry: (count, error) => count < 2 && canRetry(error),
-            retryDelay: (count, error) =>
-              error instanceof ApiProblem && error.retryAfter !== undefined
-                ? error.retryAfter * 1000
-                : Math.min(1000 * 2 ** count, 30_000),
-          },
-        },
-      }),
-  );
-  // What one person loaded must not be shown to the next. Everything cached
-  // goes when someone signs out or a different person signs in.
+  // What one person loaded must never be shown to the next. When a signed-in
+  // person leaves, or another takes their place, the page gets an empty cache
+  // and starts again, in the same render: nothing is drawn from the old one.
+  // A guest signing in keeps what they had, such as their cart.
   const session = useSession();
   const who = session.status === "signedIn" ? session.profile.id : undefined;
-  const [shownTo, setShownTo] = useState(who);
-  useEffect(() => {
-    if (who === shownTo) return;
-    if (shownTo !== undefined) {
+  const [shown, setShown] = useState(() => ({
+    who,
+    turn: 0,
+    client: newClient(),
+  }));
+  let current = shown;
+  if (shown.who !== who) {
+    current =
+      shown.who === undefined
+        ? { ...shown, who }
+        : { who, turn: shown.turn + 1, client: newClient() };
+    setShown(current);
+  }
+  const { client } = current;
+  useEffect(
+    () => () => {
+      // The cache that was just replaced.
       void client.cancelQueries();
       client.clear();
-    }
-    setShownTo(who);
-  }, [who, shownTo, client]);
+    },
+    [client],
+  );
 
   return (
     <QueryClientProvider client={client}>
-      <TooltipProvider>{children}</TooltipProvider>
+      <TooltipProvider>
+        <Fragment key={current.turn}>{children}</Fragment>
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }

@@ -44,7 +44,10 @@ function retryAfterSeconds(value: string | null) {
 
 const isServer = typeof window === "undefined";
 
-/** What `session.ts` does when the backend says the token is no good. */
+/**
+ * What `session.ts` does when the backend says the token is no good. `end` is
+ * for a token that was just renewed and is refused all the same.
+ */
 type SessionHooks = { renew: () => Promise<boolean>; end: () => void };
 let session: SessionHooks | undefined;
 
@@ -53,10 +56,10 @@ export function setSessionHooks(hooks: SessionHooks | undefined) {
 }
 
 /**
- * Signing in and renewing answer 401 for their own reasons. The match is on
- * the whole last part of the path, so `/auth/logout-all` is not one of them.
+ * Signing in and renewing answer 401 for their own reasons. Everything else,
+ * signing out included, renews a lapsed token and is sent again.
  */
-const signInPaths = /\/auth\/(login|refresh|csrf|logout)(?:\?|$)/;
+const signInPaths = /\/auth\/(login|refresh|csrf)(?:\?|$)/;
 
 /**
  * On the server there is no proxy in front of the call, so the request itself
@@ -106,8 +109,10 @@ async function send<T>(
   const data = text && isJson ? JSON.parse(text) : text || undefined;
 
   if (response.status === 401 && session && !signInPaths.test(url)) {
-    if (mayRenew && (await session.renew())) return send(url, options, false);
-    session.end();
+    // `renew` ends the session itself when the backend refuses the cookie.
+    if (mayRenew) {
+      if (await session.renew()) return send(url, options, false);
+    } else session.end();
   }
   if (!response.ok) throw new ApiProblem(isJson ? data : {}, response);
   return { data, status: response.status, headers: response.headers } as T;

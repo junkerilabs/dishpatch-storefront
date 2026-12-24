@@ -40,7 +40,8 @@ export function useSession() {
 }
 
 // Other tabs of the same site. A message never leaves the browser.
-type Message = { type: "token"; token: string } | { type: "signedOut" };
+type Message =
+  { type: "token"; token: string; signIn: boolean } | { type: "signedOut" };
 const channel =
   typeof BroadcastChannel === "undefined"
     ? undefined
@@ -48,7 +49,9 @@ const channel =
 if (channel)
   channel.onmessage = ({ data }: MessageEvent<Message>) => {
     if (data.type === "signedOut") return drop(false);
-    // The other tab may have signed in as someone else: read who it is.
+    // A sign-in there starts a new session here too: anything still on its
+    // way for the earlier one is thrown away. Then read who it is.
+    if (data.signIn) epoch += 1;
     accept(data.token);
     void loadProfile().catch(() => {});
   };
@@ -60,6 +63,8 @@ let onToken: (() => void) | undefined;
  * the change belongs to the earlier session and is thrown away.
  */
 let epoch = 0;
+/** The backend refused the refresh cookie: there is no session behind it. */
+let gone = false;
 
 function accept(token: string | undefined) {
   setAccessToken(token);
@@ -84,37 +89,53 @@ async function ensureCsrf() {
   if (!/(?:^|; )XSRF-TOKEN=/.test(document.cookie)) await csrf();
 }
 
-let renewing: Promise<boolean> | undefined;
+type Renewal = "renewed" | "refused" | "failed";
+let renewing: Promise<Renewal> | undefined;
+const lockName = "dishpatch-session";
 
 /**
  * Gets a new access token with the refresh cookie. Everything waiting shares
  * one call, and so do other tabs: whichever tab holds the lock renews and
- * hands the token to the rest.
+ * hands the token to the rest. "refused" means the backend said the cookie is
+ * no good, which ends the session. "failed" means it could not be asked.
  */
-export function renewSession() {
+function renewOnce() {
   renewing ??= renew().finally(() => {
     renewing = undefined;
   });
   return renewing;
 }
 
-async function renew() {
+export async function renewSession() {
+  const result = await renewOnce();
+  if (result === "refused") endSession();
+  return result === "renewed";
+}
+
+async function renew(): Promise<Renewal> {
   const asked = Date.now();
-  const refreshNow = async () => {
+  const refreshNow = async (): Promise<Renewal> => {
     const session = epoch;
     try {
       await ensureCsrf();
       const { data } = await refresh();
-      // Signed out while this was on its way: the token is not wanted.
-      if (!data.accessToken || session !== epoch) return false;
+      // Signed out or in again while this was on its way: not wanted.
+      if (!data.accessToken || session !== epoch) return "failed";
       accept(data.accessToken);
-      channel?.postMessage({ type: "token", token: data.accessToken });
-      return true;
-    } catch {
-      return false;
+      channel?.postMessage({
+        type: "token",
+        token: data.accessToken,
+        signIn: false,
+      });
+      return "renewed";
+    } catch (error) {
+      if (!(error instanceof ApiProblem && error.status === 401))
+        return "failed";
+      gone = session === epoch;
+      return gone ? "refused" : "failed";
     }
   };
-  const renewed = await underLock(refreshNow, async () => {
+  const result = await underLock(refreshNow, async () => {
     // Another tab was renewing. Its token is on its way over the channel.
     if (tokenAt <= asked)
       await new Promise<void>((resolve) => {
@@ -122,35 +143,34 @@ async function renew() {
         setTimeout(resolve, 500);
       });
     onToken = undefined;
-    return tokenAt > asked || refreshNow();
+    return tokenAt > asked ? "renewed" : refreshNow();
   });
   // A role may have changed, or the account been disabled: read it again.
-  if (renewed && state.status === "signedIn")
+  if (result === "renewed" && state.status === "signedIn")
     void loadProfile().catch(() => {});
-  return renewed;
+  return result;
 }
 
 /**
- * Runs `first` if no tab is renewing, and otherwise waits for that tab to
- * finish and runs `afterAnother`.
+ * Runs `first` if no tab is renewing or signing in, and otherwise waits for
+ * that tab to finish and runs `afterAnother`.
  */
 async function underLock(
-  first: () => Promise<boolean>,
-  afterAnother: () => Promise<boolean>,
+  first: () => Promise<Renewal>,
+  afterAnother: () => Promise<Renewal>,
 ) {
-  const name = "dishpatch-session-renewal";
   if (!navigator.locks) return first();
   let waited = true;
   const result = await navigator.locks.request(
-    name,
+    lockName,
     { ifAvailable: true },
-    async (lock) => {
-      if (!lock) return false;
+    async (lock): Promise<Renewal> => {
+      if (!lock) return "failed";
       waited = false;
       return first();
     },
   );
-  return waited ? navigator.locks.request(name, afterAnother) : result;
+  return waited ? navigator.locks.request(lockName, afterAnother) : result;
 }
 
 function endSession() {
@@ -164,7 +184,7 @@ setSessionHooks({ renew: renewSession, end: endSession });
 /** On page load: is there still a session behind the refresh cookie? */
 export async function restoreSession() {
   if (state.status !== "loading") return;
-  if (!(await renewSession())) return drop(false);
+  if ((await renewOnce()) !== "renewed") return drop(false);
   await loadProfile().catch(() => drop(false));
 }
 
@@ -174,14 +194,24 @@ export async function signIn(
   turnstileToken?: string,
 ) {
   await ensureCsrf();
-  const { data } = await login(
-    credentials,
-    turnstileToken ? { "X-Turnstile-Token": turnstileToken } : undefined,
-  );
-  epoch += 1;
-  accept(data.accessToken);
-  if (data.accessToken)
-    channel?.postMessage({ type: "token", token: data.accessToken });
+  // Under the renewal lock: a renewal for the earlier session, here or in
+  // another tab, cannot finish across the sign-in.
+  const run = async () => {
+    const { data } = await login(
+      credentials,
+      turnstileToken ? { "X-Turnstile-Token": turnstileToken } : undefined,
+    );
+    epoch += 1;
+    gone = false;
+    accept(data.accessToken);
+    if (data.accessToken)
+      channel?.postMessage({
+        type: "token",
+        token: data.accessToken,
+        signIn: true,
+      });
+  };
+  await (navigator.locks ? navigator.locks.request(lockName, run) : run());
   await loadProfile();
 }
 
@@ -198,8 +228,9 @@ export async function signOut(everywhere = false) {
     await ensureCsrf();
     await (everywhere ? logoutEverywhere() : logout());
   } catch (error) {
-    // 401: there was no session left to end, which is what was asked for.
-    if (!(error instanceof ApiProblem && error.status === 401)) throw error;
+    // A 401 alone proves nothing: a lapsed access token gets one too. Only
+    // the backend refusing the refresh cookie means the session is over.
+    if (!gone) throw error;
   }
   drop(false);
   channel?.postMessage({ type: "signedOut" });
