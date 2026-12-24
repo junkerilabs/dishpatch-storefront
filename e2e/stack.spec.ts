@@ -145,3 +145,10 @@ test("the Stripe and Turnstile scripts load", async ({ page }) => {
     expect(await page.evaluate((name) => name in window, global)).toBe(true);
   }
 });
+
+test("throwaway failure", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("This text is not on the page")).toBeVisible({
+    timeout: 2000,
+  });
+});
