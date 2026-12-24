@@ -16,7 +16,8 @@ npm ci
 API_ORIGIN=http://localhost:8080 npm run dev
 ```
 
-`API_ORIGIN` is the backend's address. Open `http://demo.localhost:3000` for the
+`API_ORIGIN` is the backend's address. `npm start` also needs
+`TRUSTED_PROXY_HOPS` (see below). Open `http://demo.localhost:3000` for the
 storefront and `http://demo.localhost:3000/admin` for the admin. The part of the
 address before `.localhost` names the restaurant.
 
@@ -40,8 +41,16 @@ time.
 (default: this computer only). Where the two run on different machines, add
 this server's address there. Without it every restaurant on its own domain
 answers 404, and the backend counts all guests as one address for its rate
-limits. The guest's address is whatever this server's own front door puts in
-`x-forwarded-for`, so the front door must set that header itself.
+limits.
+
+**This server must be told what stands in front of it.** A caller can write
+anything in `X-Forwarded-For`. `TRUSTED_PROXY_HOPS` is the number of our own
+proxies in front of this server that each add the caller's address to that
+header: 1 for a single load balancer, 2 for a CDN and a load balancer, 0 for
+none. Only the entry that many places from the end is passed to the backend.
+With 0, no address is passed on. Without `API_ORIGIN` and
+`TRUSTED_PROXY_HOPS`, a production server answers 500 to every request and
+logs which one is missing.
 
 ## Check it
 

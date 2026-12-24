@@ -3,12 +3,14 @@ export function tenantFromHost(host: string | null) {
   return host?.match(/^([a-z0-9-]+)\.localhost(?::\d+)?$/)?.[1];
 }
 
-/** Headers a browser may not set for itself: this server sets them. */
-export const tenantHeaderNames = [
+/** Headers a caller may not set for itself: this server sets them. */
+export const forwardingHeaderNames = [
   "x-tenant",
   "x-forwarded-host",
   "x-forwarded-proto",
   "x-forwarded-port",
+  "x-forwarded-for",
+  "x-real-ip",
   "forwarded",
 ];
 
@@ -25,5 +27,35 @@ export function tenantHeaders(host: string | null, protocol: string) {
   headers["X-Forwarded-Proto"] = protocol.replace(":", "");
   const slug = tenantFromHost(host);
   if (slug) headers["X-Tenant"] = slug;
+  return headers;
+}
+
+/**
+ * The guest's address, for the backend's rate limits and bot checks.
+ *
+ * A caller can write anything in `X-Forwarded-For`, and Next.js passes it on.
+ * Only the entries added by our own front doors can be believed, and each
+ * front door adds one at the right-hand end. `TRUSTED_PROXY_HOPS` says how
+ * many front doors there are. With none (0), the header is all the caller's
+ * own, so no address is passed on and the backend counts this server's.
+ */
+export function clientAddress(forwardedFor: string | null) {
+  const hops = Number(process.env.TRUSTED_PROXY_HOPS ?? 0);
+  if (!forwardedFor || !Number.isInteger(hops) || hops < 1) return undefined;
+  const entries = forwardedFor.split(",").map((entry) => entry.trim());
+  return entries[entries.length - hops] || undefined;
+}
+
+/** Everything a call to the backend carries about where it came from. */
+export function backendHeaders(
+  request: { get(name: string): string | null },
+  protocol: string,
+) {
+  const headers = tenantHeaders(
+    request.get("host"),
+    request.get("x-forwarded-proto") ?? protocol,
+  );
+  const address = clientAddress(request.get("x-forwarded-for"));
+  if (address) headers["X-Forwarded-For"] = address;
   return headers;
 }

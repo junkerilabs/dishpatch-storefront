@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { systemPage } from "@/lib/system-page";
-import { tenantHeaders } from "@/lib/tenant";
+import { backendHeaders } from "@/lib/tenant";
 
 /**
  * Before any page starts to render, ask the backend whether this address is a
@@ -25,19 +25,11 @@ export async function proxy(request: NextRequest) {
 
 /** The backend's reason for refusing this address, if it does. */
 async function refusal(request: NextRequest): Promise<string | undefined> {
-  const forwardedFor = request.headers.get("x-forwarded-for");
   try {
     const response = await fetch(
       new URL("/api/v1/client-config", process.env.API_ORIGIN),
       {
-        headers: {
-          ...tenantHeaders(
-            request.headers.get("host"),
-            request.headers.get("x-forwarded-proto") ??
-              request.nextUrl.protocol,
-          ),
-          ...(forwardedFor && { "X-Forwarded-For": forwardedFor }),
-        },
+        headers: backendHeaders(request.headers, request.nextUrl.protocol),
         cache: "no-store",
       },
     );

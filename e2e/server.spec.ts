@@ -101,17 +101,32 @@ test("the backend's address stays out of the response", async ({ request }) => {
   }
 });
 
-test("the backend is told the guest's address and the site's", async ({
+test("the backend is told the site, and only an address a front door added", async ({
   request,
 }) => {
-  await request.get("/api/v1/client-config");
-  const seen = await (
+  const seen = async (headers: Record<string, string>) => {
+    await request.get("/api/v1/client-config", { headers });
+    return (await request.get("http://localhost:4010/test/seen")).json();
+  };
+  // The test server counts one front door, so the last entry is the guest.
+  const spoofed = await seen({
+    "X-Forwarded-For": "1.2.3.4, 203.0.113.9",
+    "X-Real-IP": "1.2.3.4",
+  });
+  expect(spoofed["x-forwarded-for"]).toBe("203.0.113.9");
+  expect(spoofed["x-real-ip"]).toBeUndefined();
+  expect(spoofed["x-forwarded-host"]).toBe("demo.localhost:3100");
+  expect(spoofed["x-tenant"]).toBe("demo");
+  expect(spoofed.host).toBe("localhost:4010");
+
+  // Pages rendered on the server follow the same rule.
+  await request.get("/", {
+    headers: { "X-Forwarded-For": "1.2.3.4, 198.51.100.7" },
+  });
+  const fromPage = await (
     await request.get("http://localhost:4010/test/seen")
   ).json();
-  expect(seen["x-forwarded-for"]).toMatch(/127\.0\.0\.1|::1/);
-  expect(seen["x-forwarded-host"]).toBe("demo.localhost:3100");
-  expect(seen["x-tenant"]).toBe("demo");
-  expect(seen.host).toBe("localhost:4010");
+  expect(fromPage["x-forwarded-for"]).toBe("198.51.100.7");
 });
 
 test("neither part loads the other's code", async ({ request }) => {

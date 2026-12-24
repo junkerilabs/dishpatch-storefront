@@ -1,23 +1,20 @@
 import type { NextRequest } from "next/server";
-import { tenantHeaderNames, tenantHeaders } from "@/lib/tenant";
+import { backendHeaders, forwardingHeaderNames } from "@/lib/tenant";
 
 /**
  * The browser calls the API on the restaurant's own domain, and this passes
  * the call to the backend. The refresh cookie then belongs to the restaurant's
  * site, and the backend's address never reaches the browser.
  *
- * `x-forwarded-for` is the guest's address as this server's own front door
- * reports it. The backend counts rate limits by it.
+ * Whatever the caller says about its own address, host or restaurant is
+ * dropped, and this server's own answer is sent instead.
  */
 async function forward(request: NextRequest) {
   const headers = new Headers(request.headers);
-  for (const name of [...tenantHeaderNames, "host", "connection"])
+  for (const name of [...forwardingHeaderNames, "host", "connection"])
     headers.delete(name);
-  const tenant = tenantHeaders(
-    request.headers.get("host"),
-    request.headers.get("x-forwarded-proto") ?? request.nextUrl.protocol,
-  );
-  for (const [name, value] of Object.entries(tenant)) headers.set(name, value);
+  const ours = backendHeaders(request.headers, request.nextUrl.protocol);
+  for (const [name, value] of Object.entries(ours)) headers.set(name, value);
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   const { pathname, search } = request.nextUrl;
