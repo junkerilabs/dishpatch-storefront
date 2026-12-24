@@ -5,10 +5,10 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { CateringInquiryResponse } from './cateringInquiryResponse';
 import type { PageMetadata } from './pageMetadata';
-import type { TenantResponse } from './tenantResponse';
 
-export interface PagedModelTenantResponse {
-  content: TenantResponse[];
+export interface PagedModelCateringInquiryResponse {
+  content: CateringInquiryResponse[];
   page: PageMetadata;
 }

@@ -27,6 +27,17 @@ export const CreateAnnouncementParams = zod.object({
 export const createAnnouncementBodyBodyMin = 1;
 export const createAnnouncementBodyBodyMax = 1000;
 
+export const createAnnouncementBodyButtonLabelMin = 0;
+export const createAnnouncementBodyButtonLabelMax = 40;
+
+export const createAnnouncementBodyButtonPathMin = 0;
+export const createAnnouncementBodyButtonPathMax = 500;
+
+
+export const createAnnouncementBodyButtonPathRegExp = new RegExp('(?![/\\\\])[^\\s\\\\]*');
+export const createAnnouncementBodyDaysOfWeekMin = 0;
+export const createAnnouncementBodyDaysOfWeekMax = 7;
+
 export const createAnnouncementBodyImageUrlMin = 0;
 export const createAnnouncementBodyImageUrlMax = 2048;
 
@@ -35,6 +46,11 @@ export const createAnnouncementBodyImageUrlRegExp = new RegExp('https://\\S+');
 export const createAnnouncementBodyPriorityMin = 0;
 export const createAnnouncementBodyPriorityMax = 1000;
 
+export const createAnnouncementBodyPromoCodeMin = 0;
+export const createAnnouncementBodyPromoCodeMax = 50;
+
+
+export const createAnnouncementBodyPromoCodeRegExp = new RegExp('\\S+');
 export const createAnnouncementBodyTitleMin = 1;
 export const createAnnouncementBodyTitleMax = 100;
 
@@ -42,12 +58,21 @@ export const createAnnouncementBodyTitleMax = 100;
 
 export const CreateAnnouncementBody = zod.object({
   "body": zod.string().min(createAnnouncementBodyBodyMin).max(createAnnouncementBodyBodyMax).optional(),
+  "button": zod.object({
+  "label": zod.string().min(createAnnouncementBodyButtonLabelMin).max(createAnnouncementBodyButtonLabelMax),
+  "path": zod.string().min(createAnnouncementBodyButtonPathMin).max(createAnnouncementBodyButtonPathMax).regex(createAnnouncementBodyButtonPathRegExp)
+}).optional(),
+  "daysOfWeek": zod.array(zod.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'])).min(createAnnouncementBodyDaysOfWeekMin).max(createAnnouncementBodyDaysOfWeekMax).optional(),
   "endsAt": zod.iso.datetime({"offset":true}).optional(),
+  "frequency": zod.enum(['ALWAYS', 'ONCE_PER_VISIT', 'ONCE_PER_DAY', 'ONCE']).optional(),
   "imageUrl": zod.string().min(createAnnouncementBodyImageUrlMin).max(createAnnouncementBodyImageUrlMax).regex(createAnnouncementBodyImageUrlRegExp).optional(),
+  "placement": zod.enum(['EVERY_PAGE', 'HOME_PAGE', 'MENU_PAGE']).optional(),
   "priority": zod.int().min(createAnnouncementBodyPriorityMin).max(createAnnouncementBodyPriorityMax).optional(),
+  "promoCode": zod.string().min(createAnnouncementBodyPromoCodeMin).max(createAnnouncementBodyPromoCodeMax).regex(createAnnouncementBodyPromoCodeRegExp).optional(),
   "published": zod.boolean().optional(),
   "startsAt": zod.iso.datetime({"offset":true}).optional(),
-  "title": zod.string().min(createAnnouncementBodyTitleMin).max(createAnnouncementBodyTitleMax).optional()
+  "title": zod.string().min(createAnnouncementBodyTitleMin).max(createAnnouncementBodyTitleMax).optional(),
+  "type": zod.enum(['OFFER', 'ALERT', 'BAR']).optional()
 })
 
 export const CreateAnnouncementResponse = zod.void()
@@ -81,6 +106,17 @@ export const UpdateAnnouncementHeader = zod.object({
 export const updateAnnouncementBodyBodyMin = 1;
 export const updateAnnouncementBodyBodyMax = 1000;
 
+export const updateAnnouncementBodyButtonLabelMin = 0;
+export const updateAnnouncementBodyButtonLabelMax = 40;
+
+export const updateAnnouncementBodyButtonPathMin = 0;
+export const updateAnnouncementBodyButtonPathMax = 500;
+
+
+export const updateAnnouncementBodyButtonPathRegExp = new RegExp('(?![/\\\\])[^\\s\\\\]*');
+export const updateAnnouncementBodyDaysOfWeekMin = 0;
+export const updateAnnouncementBodyDaysOfWeekMax = 7;
+
 export const updateAnnouncementBodyImageUrlMin = 0;
 export const updateAnnouncementBodyImageUrlMax = 2048;
 
@@ -89,6 +125,11 @@ export const updateAnnouncementBodyImageUrlRegExp = new RegExp('https://\\S+');
 export const updateAnnouncementBodyPriorityMin = 0;
 export const updateAnnouncementBodyPriorityMax = 1000;
 
+export const updateAnnouncementBodyPromoCodeMin = 0;
+export const updateAnnouncementBodyPromoCodeMax = 50;
+
+
+export const updateAnnouncementBodyPromoCodeRegExp = new RegExp('\\S+');
 export const updateAnnouncementBodyTitleMin = 1;
 export const updateAnnouncementBodyTitleMax = 100;
 
@@ -96,13 +137,67 @@ export const updateAnnouncementBodyTitleMax = 100;
 
 export const UpdateAnnouncementBody = zod.object({
   "body": zod.string().min(updateAnnouncementBodyBodyMin).max(updateAnnouncementBodyBodyMax).optional(),
+  "button": zod.object({
+  "label": zod.string().min(updateAnnouncementBodyButtonLabelMin).max(updateAnnouncementBodyButtonLabelMax),
+  "path": zod.string().min(updateAnnouncementBodyButtonPathMin).max(updateAnnouncementBodyButtonPathMax).regex(updateAnnouncementBodyButtonPathRegExp)
+}).optional(),
+  "daysOfWeek": zod.array(zod.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'])).min(updateAnnouncementBodyDaysOfWeekMin).max(updateAnnouncementBodyDaysOfWeekMax).optional(),
   "endsAt": zod.iso.datetime({"offset":true}).optional(),
+  "frequency": zod.enum(['ALWAYS', 'ONCE_PER_VISIT', 'ONCE_PER_DAY', 'ONCE']).optional(),
   "imageUrl": zod.string().min(updateAnnouncementBodyImageUrlMin).max(updateAnnouncementBodyImageUrlMax).regex(updateAnnouncementBodyImageUrlRegExp).optional(),
+  "placement": zod.enum(['EVERY_PAGE', 'HOME_PAGE', 'MENU_PAGE']).optional(),
   "priority": zod.int().min(updateAnnouncementBodyPriorityMin).max(updateAnnouncementBodyPriorityMax).optional(),
+  "promoCode": zod.string().min(updateAnnouncementBodyPromoCodeMin).max(updateAnnouncementBodyPromoCodeMax).regex(updateAnnouncementBodyPromoCodeRegExp).optional(),
   "published": zod.boolean().optional(),
   "startsAt": zod.iso.datetime({"offset":true}).optional(),
-  "title": zod.string().min(updateAnnouncementBodyTitleMin).max(updateAnnouncementBodyTitleMax).optional()
+  "title": zod.string().min(updateAnnouncementBodyTitleMin).max(updateAnnouncementBodyTitleMax).optional(),
+  "type": zod.enum(['OFFER', 'ALERT', 'BAR']).optional()
 })
 
 export const UpdateAnnouncementResponse = zod.unknown()
+
+/**
+ * @summary Show an uploaded picture on an announcement
+ */
+export const SetAnnouncementImageParams = zod.object({
+  "locationId": zod.uuid(),
+  "announcementId": zod.uuid()
+})
+
+export const SetAnnouncementImageHeader = zod.object({
+  "If-Match": zod.string().optional()
+})
+
+export const setAnnouncementImageBodyPublicIdMin = 0;
+export const setAnnouncementImageBodyPublicIdMax = 500;
+
+
+
+export const SetAnnouncementImageBody = zod.object({
+  "publicId": zod.string().min(setAnnouncementImageBodyPublicIdMin).max(setAnnouncementImageBodyPublicIdMax)
+})
+
+export const SetAnnouncementImageResponse = zod.unknown()
+
+/**
+ * @summary Sign a picture upload for an announcement
+ */
+export const SignAnnouncementImageUploadParams = zod.object({
+  "locationId": zod.uuid(),
+  "announcementId": zod.uuid()
+})
+
+export const signAnnouncementImageUploadBodyBytesExclusiveMin = 0;
+
+export const signAnnouncementImageUploadBodyContentTypeMin = 0;
+export const signAnnouncementImageUploadBodyContentTypeMax = 100;
+
+
+
+export const SignAnnouncementImageUploadBody = zod.object({
+  "bytes": zod.int().gt(signAnnouncementImageUploadBodyBytesExclusiveMin),
+  "contentType": zod.string().min(signAnnouncementImageUploadBodyContentTypeMin).max(signAnnouncementImageUploadBodyContentTypeMax)
+})
+
+export const SignAnnouncementImageUploadResponse = zod.unknown()
 

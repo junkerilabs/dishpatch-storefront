@@ -9,8 +9,10 @@ import type { ListTenantsStatus } from './listTenantsStatus';
 
 export type ListTenantsParams = {
   status?: ListTenantsStatus;
-  /** Text in the name or slug */
+  /** Text in the name, slug or a domain */
   q?: string;
+  /** Only tenants with an open location on this plan */
+  planId?: string;
   /**
    * Zero-based page index (0..N)
    * @minimum 0

@@ -14,6 +14,8 @@ export interface AdminLocation {
   acceptsDelivery?: boolean;
   acceptsPickup?: boolean;
   address?: Address;
+  autoAcceptOrders?: boolean;
+  cateringInquiries?: boolean;
   closedUntil?: string;
   currency?: string;
   deliveryFee?: string;

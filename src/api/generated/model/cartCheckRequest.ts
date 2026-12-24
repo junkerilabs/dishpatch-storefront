@@ -10,6 +10,7 @@ import type { CartDeliveryRequest } from './cartDeliveryRequest';
 import type { CartLineRequest } from './cartLineRequest';
 
 export interface CartCheckRequest {
+  catering?: boolean;
   delivery?: CartDeliveryRequest;
   fulfillment: CartCheckRequestFulfillment;
   /**
@@ -17,4 +18,5 @@ export interface CartCheckRequest {
      * @maxItems 50
      */
   lines: CartLineRequest[];
+  requestedTime?: string;
 }

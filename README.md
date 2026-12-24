@@ -128,8 +128,6 @@ npm run board -- http://demo.localhost:3000/ ThemeHimal home
   `select.test.tsx` fails if either is lost.
 - **After `shadcn add chart`, run `npm install recharts@3.11.3`.** The shadcn
   CLI sets Recharts back to 3.8.0.
-- `orval.config.ts` gives 102 response headers the type the API file leaves out.
-  Remove that once the backend's file has them.
 - `.npmrc`: exact versions only, and a peer or Node version conflict stops the
   install.
 - `package.json` `allowScripts`: esbuild's install script is not allowed to run.

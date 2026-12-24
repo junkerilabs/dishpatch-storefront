@@ -6,11 +6,13 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { PaymentMethods } from './paymentMethods';
+import type { ScheduledOrders } from './scheduledOrders';
 import type { SocialLinks } from './socialLinks';
 import type { Tips } from './tips';
 
 export interface LocationSettings {
   paymentMethods?: PaymentMethods;
+  scheduledOrders?: ScheduledOrders;
   sendOrderEmails?: boolean;
   socialLinks?: SocialLinks;
   tips?: Tips;

@@ -42,5 +42,17 @@ export const SignLocationImageUploadParams = zod.object({
   "locationId": zod.uuid()
 })
 
+export const signLocationImageUploadBodyBytesExclusiveMin = 0;
+
+export const signLocationImageUploadBodyContentTypeMin = 0;
+export const signLocationImageUploadBodyContentTypeMax = 100;
+
+
+
+export const SignLocationImageUploadBody = zod.object({
+  "bytes": zod.int().gt(signLocationImageUploadBodyBytesExclusiveMin),
+  "contentType": zod.string().min(signLocationImageUploadBodyContentTypeMin).max(signLocationImageUploadBodyContentTypeMax)
+})
+
 export const SignLocationImageUploadResponse = zod.unknown()
 

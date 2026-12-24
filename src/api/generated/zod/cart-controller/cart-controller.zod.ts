@@ -54,7 +54,7 @@ export const checkCartBodyLinesItemChoiceIdsMin = 0;
 export const checkCartBodyLinesItemChoiceIdsMax = 100;
 
 export const checkCartBodyLinesItemQuantityMin = 1;
-export const checkCartBodyLinesItemQuantityMax = 50;
+export const checkCartBodyLinesItemQuantityMax = 500;
 
 export const checkCartBodyLinesItemSpecialInstructionsMin = 0;
 export const checkCartBodyLinesItemSpecialInstructionsMax = 500;
@@ -67,6 +67,7 @@ export const checkCartBodyLinesMax = 50;
 
 
 export const CheckCartBody = zod.object({
+  "catering": zod.boolean().optional(),
   "delivery": zod.object({
   "address": zod.object({
   "city": zod.string().min(checkCartBodyDeliveryAddressCityMin).max(checkCartBodyDeliveryAddressCityMax).regex(checkCartBodyDeliveryAddressCityRegExp),
@@ -87,7 +88,8 @@ export const CheckCartBody = zod.object({
   "itemId": zod.uuid(),
   "quantity": zod.int().min(checkCartBodyLinesItemQuantityMin).max(checkCartBodyLinesItemQuantityMax).optional(),
   "specialInstructions": zod.string().min(checkCartBodyLinesItemSpecialInstructionsMin).max(checkCartBodyLinesItemSpecialInstructionsMax).regex(checkCartBodyLinesItemSpecialInstructionsRegExp).optional()
-})).min(checkCartBodyLinesMin).max(checkCartBodyLinesMax)
+})).min(checkCartBodyLinesMin).max(checkCartBodyLinesMax),
+  "requestedTime": zod.iso.datetime({"offset":true}).optional()
 })
 
 export const CheckCartResponse = zod.unknown()

@@ -26,10 +26,13 @@ import type {
 
 import type {
   ChangeOrderStatusHeaders,
+  ChangeOrderTimeHeaders,
   ListOrdersParams,
+  ListUpcomingOrdersParams,
   OrderPageResponse,
   OrderResponse,
   OrderStatusRequest,
+  OrderTimeRequest,
   Problem
 } from '../../model';
 
@@ -108,6 +111,14 @@ export const getListOrdersUrl = (params?: ListOrdersParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["statuses"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : String(value))
@@ -203,6 +214,149 @@ export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TE
   const queryOptions = getListOrdersQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrders>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type listUpcomingOrdersResponse200 = {
+  data: OrderPageResponse
+  status: 200
+}
+
+export type listUpcomingOrdersResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type listUpcomingOrdersResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 500>
+}
+
+export type listUpcomingOrdersResponseSuccess = (listUpcomingOrdersResponse200) & {
+  headers: Headers;
+};
+export type listUpcomingOrdersResponseError = (listUpcomingOrdersResponse500 | listUpcomingOrdersResponseDefault) & {
+  headers: Headers;
+};
+
+export const getListUpcomingOrdersUrl = (params?: ListUpcomingOrdersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/orders/upcoming?${stringifiedParams}` : `/api/v1/orders/upcoming`
+}
+
+/**
+ * Orders for a later time that are pending or accepted. An order's ticket prints at its kitchenAt; move the order to PREPARING to send it to the kitchen now. An online order is listed once its payment arrives.
+ * @summary Page the scheduled orders the kitchen has not started, soonest first
+ */
+export const listUpcomingOrders = async (params?: ListUpcomingOrdersParams, options?: Parameters<typeof apiFetch>[1]): Promise<listUpcomingOrdersResponseSuccess> => {
+
+  return apiFetch<listUpcomingOrdersResponseSuccess>(getListUpcomingOrdersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListUpcomingOrdersQueryKey = (params?: ListUpcomingOrdersParams,) => {
+    const queryKey = [
+    `/api/v1/orders/upcoming`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listUpcomingOrders>>, Problem>;
+    }
+
+
+export const getListUpcomingOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listUpcomingOrders>>, TError = Problem>(params?: ListUpcomingOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUpcomingOrders>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListUpcomingOrdersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listUpcomingOrders>>> = ({ signal }) => listUpcomingOrders(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listUpcomingOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUpcomingOrders>>, TError> }
+}
+
+export type ListUpcomingOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listUpcomingOrders>>>
+export type ListUpcomingOrdersQueryError = Problem
+
+
+/**
+ * Orders for a later time that are pending or accepted. An order's ticket prints at its kitchenAt; move the order to PREPARING to send it to the kitchen now. An online order is listed once its payment arrives.
+ * @summary Page the scheduled orders the kitchen has not started, soonest first
+ */
+export function useListUpcomingOrders<TData = Awaited<ReturnType<typeof listUpcomingOrders>>, TError = Problem>(
+ params: undefined |  ListUpcomingOrdersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUpcomingOrders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUpcomingOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listUpcomingOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUpcomingOrders>>, TError> }
+/**
+ * Orders for a later time that are pending or accepted. An order's ticket prints at its kitchenAt; move the order to PREPARING to send it to the kitchen now. An online order is listed once its payment arrives.
+ * @summary Page the scheduled orders the kitchen has not started, soonest first
+ */
+export function useListUpcomingOrders<TData = Awaited<ReturnType<typeof listUpcomingOrders>>, TError = Problem>(
+ params?: ListUpcomingOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUpcomingOrders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listUpcomingOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listUpcomingOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUpcomingOrders>>, TError> }
+/**
+ * Orders for a later time that are pending or accepted. An order's ticket prints at its kitchenAt; move the order to PREPARING to send it to the kitchen now. An online order is listed once its payment arrives.
+ * @summary Page the scheduled orders the kitchen has not started, soonest first
+ */
+export function useListUpcomingOrders<TData = Awaited<ReturnType<typeof listUpcomingOrders>>, TError = Problem>(
+ params?: ListUpcomingOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUpcomingOrders>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUpcomingOrders>>, TError> }
+/**
+ * Orders for a later time that are pending or accepted. An order's ticket prints at its kitchenAt; move the order to PREPARING to send it to the kitchen now. An online order is listed once its payment arrives.
+ * @summary Page the scheduled orders the kitchen has not started, soonest first
+ */
+export function useListUpcomingOrders<TData = Awaited<ReturnType<typeof listUpcomingOrders>>, TError = Problem>(
+ params?: ListUpcomingOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listUpcomingOrders>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUpcomingOrders>>, TError> } {
+
+  const queryOptions = getListUpcomingOrdersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listUpcomingOrders>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -335,7 +489,131 @@ export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError
 
 
 
-export type changeOrderStatusResponse200 = {
+export type changeOrderTimeResponse200 = {
+  data: OrderResponse
+  status: 200
+}
+
+export type changeOrderTimeResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type changeOrderTimeResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type changeOrderTimeResponse412 = {
+  data: Problem
+  status: 412
+}
+
+export type changeOrderTimeResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type changeOrderTimeResponse428 = {
+  data: Problem
+  status: 428
+}
+
+export type changeOrderTimeResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type changeOrderTimeResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 404 | 409 | 412 | 422 | 428 | 500>
+}
+
+export type changeOrderTimeResponseSuccess = (changeOrderTimeResponse200) & {
+  headers: Headers;
+};
+export type changeOrderTimeResponseError = (changeOrderTimeResponse404 | changeOrderTimeResponse409 | changeOrderTimeResponse412 | changeOrderTimeResponse422 | changeOrderTimeResponse428 | changeOrderTimeResponse500 | changeOrderTimeResponseDefault) & {
+  headers: Headers;
+};
+
+export const getChangeOrderTimeUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/orders/${orderId}/requested-time`
+}
+
+/**
+ * Possible until the kitchen starts the order. A ticket that already printed does not print again by itself; reprint it to show the new time.
+ * @summary Move a scheduled order to another time and email the customer
+ */
+export const changeOrderTime = async (orderId: string,
+    orderTimeRequest: OrderTimeRequest,
+    headers?: ChangeOrderTimeHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<changeOrderTimeResponseSuccess> => {
+
+  return apiFetch<changeOrderTimeResponseSuccess>(getChangeOrderTimeUrl(orderId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(orderTimeRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeOrderTimeMutationKey = () => ['changeOrderTime'] as const;
+
+export const getChangeOrderTimeMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeOrderTime>>, TError,ChangeOrderTimeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeOrderTime>>, TError,ChangeOrderTimeMutationVariables, TContext> => {
+
+const mutationKey = getChangeOrderTimeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeOrderTime>>, ChangeOrderTimeMutationVariables> = (props) => {
+          const {orderId,data,headers} = props ?? {};
+
+          return  changeOrderTime(orderId,data,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeOrderTimeMutationResult = NonNullable<Awaited<ReturnType<typeof changeOrderTime>>>
+    export type ChangeOrderTimeMutationBody = OrderTimeRequest
+    export type ChangeOrderTimeMutationError = Problem
+    export type ChangeOrderTimeMutationVariables = {orderId: string;data: OrderTimeRequest;headers?: ChangeOrderTimeHeaders}
+
+    /**
+ * Possible until the kitchen starts the order. A ticket that already printed does not print again by itself; reprint it to show the new time.
+ * @summary Move a scheduled order to another time and email the customer
+ */
+export const useChangeOrderTime = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeOrderTime>>, TError,ChangeOrderTimeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeOrderTime>>,
+        TError,
+        ChangeOrderTimeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeOrderTimeMutationOptions(options), queryClient);
+    }
+    export type changeOrderStatusResponse200 = {
   data: OrderResponse
   status: 200
 }

@@ -7,12 +7,15 @@
  */
 import type { ListOrdersFulfillment } from './listOrdersFulfillment';
 import type { ListOrdersStatus } from './listOrdersStatus';
+import type { ListOrdersStatusesItem } from './listOrdersStatusesItem';
 
 export type ListOrdersParams = {
   /** Only this location */
   locationId?: string;
   /** Only this status */
   status?: ListOrdersStatus;
+  /** Any of these statuses, such as every open one; repeat it for each. Adds to status when both are given */
+  statuses?: ListOrdersStatusesItem[];
   /** Only pickup or delivery orders */
   fulfillment?: ListOrdersFulfillment;
   /** Only orders placed at or after this time */

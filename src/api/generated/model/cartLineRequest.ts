@@ -15,7 +15,7 @@ export interface CartLineRequest {
   itemId: string;
   /**
      * @minimum 1
-     * @maximum 50
+     * @maximum 500
      */
   quantity?: number;
   /**

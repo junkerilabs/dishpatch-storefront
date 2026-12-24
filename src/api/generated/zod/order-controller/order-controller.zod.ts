@@ -26,6 +26,7 @@ export const listOrdersQuerySizeMax = 100;
 export const ListOrdersQueryParams = zod.object({
   "locationId": zod.uuid().optional().describe('Only this location'),
   "status": zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'CANCELLED']).optional().describe('Only this status'),
+  "statuses": zod.array(zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'CANCELLED'])).optional().describe('Any of these statuses, such as every open one; repeat it for each. Adds to status when both are given'),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY']).optional().describe('Only pickup or delivery orders'),
   "from": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed at or after this time'),
   "to": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed before this time'),
@@ -37,6 +38,27 @@ export const ListOrdersQueryParams = zod.object({
 export const ListOrdersResponse = zod.unknown()
 
 /**
+ * Orders for a later time that are pending or accepted. An order's ticket prints at its kitchenAt; move the order to PREPARING to send it to the kitchen now. An online order is listed once its payment arrives.
+ * @summary Page the scheduled orders the kitchen has not started, soonest first
+ */
+export const listUpcomingOrdersQueryCursorMin = 0;
+export const listUpcomingOrdersQueryCursorMax = 200;
+
+export const listUpcomingOrdersQuerySizeDefault = 20;
+export const listUpcomingOrdersQuerySizeMin = 1;
+export const listUpcomingOrdersQuerySizeMax = 100;
+
+
+
+export const ListUpcomingOrdersQueryParams = zod.object({
+  "locationId": zod.uuid().optional().describe('Only this location'),
+  "cursor": zod.string().min(listUpcomingOrdersQueryCursorMin).max(listUpcomingOrdersQueryCursorMax).optional().describe('The previous page\'s nextCursor'),
+  "size": zod.int().min(listUpcomingOrdersQuerySizeMin).max(listUpcomingOrdersQuerySizeMax).default(listUpcomingOrdersQuerySizeDefault).describe('The most orders on the page')
+})
+
+export const ListUpcomingOrdersResponse = zod.unknown()
+
+/**
  * @summary Read one order with its status history
  */
 export const GetOrderParams = zod.object({
@@ -44,6 +66,24 @@ export const GetOrderParams = zod.object({
 })
 
 export const GetOrderResponse = zod.unknown()
+
+/**
+ * Possible until the kitchen starts the order. A ticket that already printed does not print again by itself; reprint it to show the new time.
+ * @summary Move a scheduled order to another time and email the customer
+ */
+export const ChangeOrderTimeParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+export const ChangeOrderTimeHeader = zod.object({
+  "If-Match": zod.string().optional()
+})
+
+export const ChangeOrderTimeBody = zod.object({
+  "requestedTime": zod.iso.datetime({"offset":true}).describe('One of the location\'s order times')
+})
+
+export const ChangeOrderTimeResponse = zod.unknown()
 
 /**
  * @summary Move an order to another status, such as accepting or starting it

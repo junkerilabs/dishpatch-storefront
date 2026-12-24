@@ -21,7 +21,8 @@ export const listTenantsQuerySortDefault = [`name,ASC`];
 
 export const ListTenantsQueryParams = zod.object({
   "status": zod.enum(['ACTIVE', 'SUSPENDED', 'ARCHIVED']).optional(),
-  "q": zod.string().optional().describe('Text in the name or slug'),
+  "q": zod.string().optional().describe('Text in the name, slug or a domain'),
+  "planId": zod.uuid().optional().describe('Only tenants with an open location on this plan'),
   "page": zod.int().min(listTenantsQueryPageMin).default(listTenantsQueryPageDefault).describe('Zero-based page index (0..N)'),
   "size": zod.int().min(listTenantsQuerySizeMin).default(listTenantsQuerySizeDefault).describe('The size of the page to be returned'),
   "sort": zod.array(zod.string()).default(listTenantsQuerySortDefault).describe('Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.')
@@ -47,6 +48,25 @@ export const CreateTenantBody = zod.object({
 })
 
 export const CreateTenantResponse = zod.void()
+
+/**
+ * @summary List the tenants that need an operator, the longest wait first
+ */
+export const listWaitingTenantsQueryPageDefault = 0;
+export const listWaitingTenantsQueryPageMin = 0;
+
+export const listWaitingTenantsQuerySizeDefault = 50;
+export const listWaitingTenantsQuerySizeMin = 1;
+
+
+
+export const ListWaitingTenantsQueryParams = zod.object({
+  "page": zod.int().min(listWaitingTenantsQueryPageMin).default(listWaitingTenantsQueryPageDefault).describe('Zero-based page index (0..N)'),
+  "size": zod.int().min(listWaitingTenantsQuerySizeMin).default(listWaitingTenantsQuerySizeDefault).describe('The size of the page to be returned'),
+  "sort": zod.array(zod.string()).optional().describe('Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.')
+})
+
+export const ListWaitingTenantsResponse = zod.unknown()
 
 /**
  * @summary Read a tenant
@@ -88,6 +108,15 @@ export const ArchiveTenantParams = zod.object({
 
 export const ArchiveTenantHeader = zod.object({
   "If-Match": zod.string().optional()
+})
+
+export const archiveTenantBodyReasonMin = 0;
+export const archiveTenantBodyReasonMax = 300;
+
+
+
+export const ArchiveTenantBody = zod.object({
+  "reason": zod.string().min(archiveTenantBodyReasonMin).max(archiveTenantBodyReasonMax)
 })
 
 export const ArchiveTenantResponse = zod.unknown()
@@ -140,6 +169,49 @@ export const UpdateTenantBrandingBody = zod.object({
 export const UpdateTenantBrandingResponse = zod.unknown()
 
 /**
+ * @summary Show an uploaded logo for a tenant
+ */
+export const SetTenantLogoParams = zod.object({
+  "tenantId": zod.uuid()
+})
+
+export const SetTenantLogoHeader = zod.object({
+  "If-Match": zod.string().optional()
+})
+
+export const setTenantLogoBodyPublicIdMin = 0;
+export const setTenantLogoBodyPublicIdMax = 500;
+
+
+
+export const SetTenantLogoBody = zod.object({
+  "publicId": zod.string().min(setTenantLogoBodyPublicIdMin).max(setTenantLogoBodyPublicIdMax)
+})
+
+export const SetTenantLogoResponse = zod.unknown()
+
+/**
+ * @summary Sign a logo upload for a tenant
+ */
+export const SignTenantLogoUploadParams = zod.object({
+  "tenantId": zod.uuid()
+})
+
+export const signTenantLogoUploadBodyBytesExclusiveMin = 0;
+
+export const signTenantLogoUploadBodyContentTypeMin = 0;
+export const signTenantLogoUploadBodyContentTypeMax = 100;
+
+
+
+export const SignTenantLogoUploadBody = zod.object({
+  "bytes": zod.int().gt(signTenantLogoUploadBodyBytesExclusiveMin),
+  "contentType": zod.string().min(signTenantLogoUploadBodyContentTypeMin).max(signTenantLogoUploadBodyContentTypeMax)
+})
+
+export const SignTenantLogoUploadResponse = zod.unknown()
+
+/**
  * @summary Reactivate a tenant
  */
 export const ReactivateTenantParams = zod.object({
@@ -161,6 +233,15 @@ export const SuspendTenantParams = zod.object({
 
 export const SuspendTenantHeader = zod.object({
   "If-Match": zod.string().optional()
+})
+
+export const suspendTenantBodyReasonMin = 0;
+export const suspendTenantBodyReasonMax = 300;
+
+
+
+export const SuspendTenantBody = zod.object({
+  "reason": zod.string().min(suspendTenantBodyReasonMin).max(suspendTenantBodyReasonMax)
 })
 
 export const SuspendTenantResponse = zod.unknown()

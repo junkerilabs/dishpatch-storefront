@@ -22,16 +22,23 @@ import type {
 import type {
   BrandingRequest,
   BrandingResponse,
+  ImageRequest,
+  ImageUploadRequest,
   NewTenantRequest,
-  PagedModelTenantResponse,
+  PagedModelTenantSummaryResponse,
+  PagedModelWaitingTenantResponse,
+  StatusReasonRequest,
   TenantResponse,
-  TenantUpdateRequest
+  TenantUpdateRequest,
+  UploadTicket
 } from '../../model';
 
 
-export const getListTenantsResponseMock = (overrideResponse: Partial<Extract<PagedModelTenantResponse, object>> = {}): PagedModelTenantResponse => ({content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), slug: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','SUSPENDED','ARCHIVED'] as const), undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined])})), page: {number: faker.number.int(), size: faker.number.int(), totalElements: faker.number.int(), totalPages: faker.number.int()}, ...overrideResponse})
+export const getListTenantsResponseMock = (overrideResponse: Partial<Extract<PagedModelTenantSummaryResponse, object>> = {}): PagedModelTenantSummaryResponse => ({content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), domain: faker.helpers.arrayElement([{name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), verified: faker.helpers.arrayElement([faker.datatype.boolean(), undefined])}, undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locations: faker.helpers.arrayElement([faker.number.int(), undefined]), mixedPlans: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ordersLast30Days: faker.helpers.arrayElement([faker.number.int(), undefined]), payoutsEnabled: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), plans: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), undefined]), slug: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','SUSPENDED','ARCHIVED'] as const), undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined])})), page: {number: faker.number.int(), size: faker.number.int(), totalElements: faker.number.int(), totalPages: faker.number.int()}, ...overrideResponse})
 
 export const getCreateTenantResponseMock = (overrideResponse: Partial<Extract<TenantResponse, object>> = {}): TenantResponse => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), slug: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','SUSPENDED','ARCHIVED'] as const), undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
+
+export const getListWaitingTenantsResponseMock = (overrideResponse: Partial<Extract<PagedModelWaitingTenantResponse, object>> = {}): PagedModelWaitingTenantResponse => ({content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), reasons: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['DOMAIN_NOT_VERIFIED','BANK_DETAILS_MISSING','DESIGN_REQUEST_OPEN'] as const), undefined]), since: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), subject: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), undefined]), slug: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), waitingSince: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined])})), page: {number: faker.number.int(), size: faker.number.int(), totalElements: faker.number.int(), totalPages: faker.number.int()}, ...overrideResponse})
 
 export const getGetTenantResponseMock = (overrideResponse: Partial<Extract<TenantResponse, object>> = {}): TenantResponse => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), slug: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','SUSPENDED','ARCHIVED'] as const), undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
 
@@ -43,12 +50,16 @@ export const getGetTenantBrandingResponseMock = (overrideResponse: Partial<Extra
 
 export const getUpdateTenantBrandingResponseMock = (overrideResponse: Partial<Extract<BrandingResponse, object>> = {}): BrandingResponse => ({brandColor: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), logoUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), privacyUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), termsUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
 
+export const getSetTenantLogoResponseMock = (overrideResponse: Partial<Extract<BrandingResponse, object>> = {}): BrandingResponse => ({brandColor: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), logoUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), privacyUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), termsUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
+
+export const getSignTenantLogoUploadResponseMock = (overrideResponse: Partial<Extract<UploadTicket, object>> = {}): UploadTicket => ({contentType: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expiresAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), publicId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), uploadUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
+
 export const getReactivateTenantResponseMock = (overrideResponse: Partial<Extract<TenantResponse, object>> = {}): TenantResponse => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), slug: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','SUSPENDED','ARCHIVED'] as const), undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
 
 export const getSuspendTenantResponseMock = (overrideResponse: Partial<Extract<TenantResponse, object>> = {}): TenantResponse => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), slug: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','SUSPENDED','ARCHIVED'] as const), undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
 
 
-export const getListTenantsMockHandler = (overrideResponse?: PagedModelTenantResponse | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedModelTenantResponse> | PagedModelTenantResponse), options?: RequestHandlerOptions) => {
+export const getListTenantsMockHandler = (overrideResponse?: PagedModelTenantSummaryResponse | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedModelTenantSummaryResponse> | PagedModelTenantSummaryResponse), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/platform/tenants', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
@@ -68,6 +79,18 @@ export const getCreateTenantMockHandler = (overrideResponse?: TenantResponse | (
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreateTenantResponseMock(),
       { status: 201, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getListWaitingTenantsMockHandler = (overrideResponse?: PagedModelWaitingTenantResponse | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedModelWaitingTenantResponse> | PagedModelWaitingTenantResponse), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/platform/tenants/waiting', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListWaitingTenantsResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
@@ -96,8 +119,8 @@ export const getUpdateTenantMockHandler = (overrideResponse?: TenantResponse | (
   }, options)
 }
 
-export const getArchiveTenantMockHandler = (overrideResponse?: TenantResponse | ((info: Parameters<HttpResponseResolver<{ tenantId: string }>>[0]) => Promise<TenantResponse> | TenantResponse), options?: RequestHandlerOptions) => {
-  return http.post<{ tenantId: string }>('*/api/v1/platform/tenants/:tenantId/archive', async (info: Parameters<HttpResponseResolver<{ tenantId: string }>>[0]) => {
+export const getArchiveTenantMockHandler = (overrideResponse?: TenantResponse | ((info: Parameters<HttpResponseResolver<{ tenantId: string }, StatusReasonRequest>>[0]) => Promise<TenantResponse> | TenantResponse), options?: RequestHandlerOptions) => {
+  return http.post<{ tenantId: string }, StatusReasonRequest>('*/api/v1/platform/tenants/:tenantId/archive', async (info: Parameters<HttpResponseResolver<{ tenantId: string }, StatusReasonRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -132,6 +155,30 @@ export const getUpdateTenantBrandingMockHandler = (overrideResponse?: BrandingRe
   }, options)
 }
 
+export const getSetTenantLogoMockHandler = (overrideResponse?: BrandingResponse | ((info: Parameters<HttpResponseResolver<{ tenantId: string }, ImageRequest>>[0]) => Promise<BrandingResponse> | BrandingResponse), options?: RequestHandlerOptions) => {
+  return http.put<{ tenantId: string }, ImageRequest>('*/api/v1/platform/tenants/:tenantId/branding/logo', async (info: Parameters<HttpResponseResolver<{ tenantId: string }, ImageRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSetTenantLogoResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getSignTenantLogoUploadMockHandler = (overrideResponse?: UploadTicket | ((info: Parameters<HttpResponseResolver<{ tenantId: string }, ImageUploadRequest>>[0]) => Promise<UploadTicket> | UploadTicket), options?: RequestHandlerOptions) => {
+  return http.post<{ tenantId: string }, ImageUploadRequest>('*/api/v1/platform/tenants/:tenantId/branding/logo-uploads', async (info: Parameters<HttpResponseResolver<{ tenantId: string }, ImageUploadRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSignTenantLogoUploadResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
 export const getReactivateTenantMockHandler = (overrideResponse?: TenantResponse | ((info: Parameters<HttpResponseResolver<{ tenantId: string }>>[0]) => Promise<TenantResponse> | TenantResponse), options?: RequestHandlerOptions) => {
   return http.post<{ tenantId: string }>('*/api/v1/platform/tenants/:tenantId/reactivate', async (info: Parameters<HttpResponseResolver<{ tenantId: string }>>[0]) => {
 
@@ -144,8 +191,8 @@ export const getReactivateTenantMockHandler = (overrideResponse?: TenantResponse
   }, options)
 }
 
-export const getSuspendTenantMockHandler = (overrideResponse?: TenantResponse | ((info: Parameters<HttpResponseResolver<{ tenantId: string }>>[0]) => Promise<TenantResponse> | TenantResponse), options?: RequestHandlerOptions) => {
-  return http.post<{ tenantId: string }>('*/api/v1/platform/tenants/:tenantId/suspend', async (info: Parameters<HttpResponseResolver<{ tenantId: string }>>[0]) => {
+export const getSuspendTenantMockHandler = (overrideResponse?: TenantResponse | ((info: Parameters<HttpResponseResolver<{ tenantId: string }, StatusReasonRequest>>[0]) => Promise<TenantResponse> | TenantResponse), options?: RequestHandlerOptions) => {
+  return http.post<{ tenantId: string }, StatusReasonRequest>('*/api/v1/platform/tenants/:tenantId/suspend', async (info: Parameters<HttpResponseResolver<{ tenantId: string }, StatusReasonRequest>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
@@ -158,11 +205,14 @@ export const getSuspendTenantMockHandler = (overrideResponse?: TenantResponse | 
 export const getPlatformTenantControllerMock = () => [
   getListTenantsMockHandler(),
   getCreateTenantMockHandler(),
+  getListWaitingTenantsMockHandler(),
   getGetTenantMockHandler(),
   getUpdateTenantMockHandler(),
   getArchiveTenantMockHandler(),
   getGetTenantBrandingMockHandler(),
   getUpdateTenantBrandingMockHandler(),
+  getSetTenantLogoMockHandler(),
+  getSignTenantLogoUploadMockHandler(),
   getReactivateTenantMockHandler(),
   getSuspendTenantMockHandler()
 ]

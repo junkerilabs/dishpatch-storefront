@@ -197,6 +197,9 @@ export const updateTenantLocationBodyPreparationMinutesMax = 1440;
 export const updateTenantLocationBodyPrivacyPolicyMin = 0;
 export const updateTenantLocationBodyPrivacyPolicyMax = 100000;
 
+export const updateTenantLocationBodyScheduledOrdersDaysAheadMin = 1;
+export const updateTenantLocationBodyScheduledOrdersDaysAheadMax = 30;
+
 export const updateTenantLocationBodySocialLinksFacebookMin = 0;
 export const updateTenantLocationBodySocialLinksFacebookMax = 500;
 
@@ -243,6 +246,8 @@ export const UpdateTenantLocationBody = zod.object({
   "postalCode": zod.string().min(updateTenantLocationBodyAddressPostalCodeMin).max(updateTenantLocationBodyAddressPostalCodeMax),
   "region": zod.string().min(updateTenantLocationBodyAddressRegionMin).max(updateTenantLocationBodyAddressRegionMax)
 }),
+  "autoAcceptOrders": zod.boolean().optional().describe('Accept new orders without staff, card orders once paid. Left out, the current choice stays.'),
+  "cateringInquiries": zod.boolean().optional().describe('Let customers send catering inquiries. Off to start with; left out, the current choice stays.'),
   "deliveryFee": zod.string(),
   "deliveryMinOrderAmount": zod.string().optional(),
   "deliveryPreparationMinutes": zod.int().min(updateTenantLocationBodyDeliveryPreparationMinutesMin).max(updateTenantLocationBodyDeliveryPreparationMinutesMax).optional(),
@@ -262,6 +267,10 @@ export const UpdateTenantLocationBody = zod.object({
   "preparationMinutes": zod.int().min(updateTenantLocationBodyPreparationMinutesMin).max(updateTenantLocationBodyPreparationMinutesMax).optional(),
   "privacyPolicy": zod.string().min(updateTenantLocationBodyPrivacyPolicyMin).max(updateTenantLocationBodyPrivacyPolicyMax).optional(),
   "restaurantFee": zod.string(),
+  "scheduledOrders": zod.object({
+  "daysAhead": zod.int().min(updateTenantLocationBodyScheduledOrdersDaysAheadMin).max(updateTenantLocationBodyScheduledOrdersDaysAheadMax).optional(),
+  "enabled": zod.boolean().optional()
+}).optional(),
   "sendOrderEmails": zod.boolean().optional(),
   "socialLinks": zod.object({
   "facebook": zod.string().min(updateTenantLocationBodySocialLinksFacebookMin).max(updateTenantLocationBodySocialLinksFacebookMax).regex(updateTenantLocationBodySocialLinksFacebookRegExp).optional(),

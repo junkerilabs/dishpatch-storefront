@@ -47,3 +47,38 @@ export const UpdateBrandingBody = zod.object({
 
 export const UpdateBrandingResponse = zod.unknown()
 
+/**
+ * @summary Show an uploaded logo
+ */
+export const SetLogoHeader = zod.object({
+  "If-Match": zod.string().optional()
+})
+
+export const setLogoBodyPublicIdMin = 0;
+export const setLogoBodyPublicIdMax = 500;
+
+
+
+export const SetLogoBody = zod.object({
+  "publicId": zod.string().min(setLogoBodyPublicIdMin).max(setLogoBodyPublicIdMax)
+})
+
+export const SetLogoResponse = zod.unknown()
+
+/**
+ * @summary Sign a logo upload
+ */
+export const signLogoUploadBodyBytesExclusiveMin = 0;
+
+export const signLogoUploadBodyContentTypeMin = 0;
+export const signLogoUploadBodyContentTypeMax = 100;
+
+
+
+export const SignLogoUploadBody = zod.object({
+  "bytes": zod.int().gt(signLogoUploadBodyBytesExclusiveMin),
+  "contentType": zod.string().min(signLogoUploadBodyContentTypeMin).max(signLogoUploadBodyContentTypeMax)
+})
+
+export const SignLogoUploadResponse = zod.unknown()
+

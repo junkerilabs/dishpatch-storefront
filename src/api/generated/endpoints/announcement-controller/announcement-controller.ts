@@ -28,8 +28,12 @@ import type {
   AnnouncementRequest,
   AnnouncementResponse,
   DeleteAnnouncementHeaders,
+  ImageRequest,
+  ImageUploadRequest,
   Problem,
-  UpdateAnnouncementHeaders
+  SetAnnouncementImageHeaders,
+  UpdateAnnouncementHeaders,
+  UploadTicket
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -515,4 +519,232 @@ export const useUpdateAnnouncement = <TError = Problem,
         TContext
       > => {
       return useMutation(getUpdateAnnouncementMutationOptions(options), queryClient);
+    }
+    export type setAnnouncementImageResponse200 = {
+  data: AnnouncementResponse
+  status: 200
+}
+
+export type setAnnouncementImageResponse412 = {
+  data: Problem
+  status: 412
+}
+
+export type setAnnouncementImageResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type setAnnouncementImageResponse428 = {
+  data: Problem
+  status: 428
+}
+
+export type setAnnouncementImageResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type setAnnouncementImageResponse502 = {
+  data: Problem
+  status: 502
+}
+
+export type setAnnouncementImageResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type setAnnouncementImageResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 412 | 422 | 428 | 500 | 502 | 503>
+}
+
+export type setAnnouncementImageResponseSuccess = (setAnnouncementImageResponse200) & {
+  headers: Headers;
+};
+export type setAnnouncementImageResponseError = (setAnnouncementImageResponse412 | setAnnouncementImageResponse422 | setAnnouncementImageResponse428 | setAnnouncementImageResponse500 | setAnnouncementImageResponse502 | setAnnouncementImageResponse503 | setAnnouncementImageResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSetAnnouncementImageUrl = (locationId: string,
+    announcementId: string,) => {
+
+
+
+
+  return `/api/v1/admin/locations/${locationId}/announcements/${announcementId}/image`
+}
+
+/**
+ * @summary Show an uploaded picture on an announcement
+ */
+export const setAnnouncementImage = async (locationId: string,
+    announcementId: string,
+    imageRequest: ImageRequest,
+    headers?: SetAnnouncementImageHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<setAnnouncementImageResponseSuccess> => {
+
+  return apiFetch<setAnnouncementImageResponseSuccess>(getSetAnnouncementImageUrl(locationId,announcementId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(imageRequest)
+  }
+);}
+
+
+
+
+
+export const getSetAnnouncementImageMutationKey = () => ['setAnnouncementImage'] as const;
+
+export const getSetAnnouncementImageMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAnnouncementImage>>, TError,SetAnnouncementImageMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setAnnouncementImage>>, TError,SetAnnouncementImageMutationVariables, TContext> => {
+
+const mutationKey = getSetAnnouncementImageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setAnnouncementImage>>, SetAnnouncementImageMutationVariables> = (props) => {
+          const {locationId,announcementId,data,headers} = props ?? {};
+
+          return  setAnnouncementImage(locationId,announcementId,data,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetAnnouncementImageMutationResult = NonNullable<Awaited<ReturnType<typeof setAnnouncementImage>>>
+    export type SetAnnouncementImageMutationBody = ImageRequest
+    export type SetAnnouncementImageMutationError = Problem
+    export type SetAnnouncementImageMutationVariables = {locationId: string;announcementId: string;data: ImageRequest;headers?: SetAnnouncementImageHeaders}
+
+    /** @summary Show an uploaded picture on an announcement */
+export const useSetAnnouncementImage = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setAnnouncementImage>>, TError,SetAnnouncementImageMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setAnnouncementImage>>,
+        TError,
+        SetAnnouncementImageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetAnnouncementImageMutationOptions(options), queryClient);
+    }
+    export type signAnnouncementImageUploadResponse200 = {
+  data: UploadTicket
+  status: 200
+}
+
+export type signAnnouncementImageUploadResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type signAnnouncementImageUploadResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type signAnnouncementImageUploadResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type signAnnouncementImageUploadResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 422 | 500 | 503>
+}
+
+export type signAnnouncementImageUploadResponseSuccess = (signAnnouncementImageUploadResponse200) & {
+  headers: Headers;
+};
+export type signAnnouncementImageUploadResponseError = (signAnnouncementImageUploadResponse422 | signAnnouncementImageUploadResponse500 | signAnnouncementImageUploadResponse503 | signAnnouncementImageUploadResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSignAnnouncementImageUploadUrl = (locationId: string,
+    announcementId: string,) => {
+
+
+
+
+  return `/api/v1/admin/locations/${locationId}/announcements/${announcementId}/image-uploads`
+}
+
+/**
+ * @summary Sign a picture upload for an announcement
+ */
+export const signAnnouncementImageUpload = async (locationId: string,
+    announcementId: string,
+    imageUploadRequest: ImageUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<signAnnouncementImageUploadResponseSuccess> => {
+
+  return apiFetch<signAnnouncementImageUploadResponseSuccess>(getSignAnnouncementImageUploadUrl(locationId,announcementId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(imageUploadRequest)
+  }
+);}
+
+
+
+
+
+export const getSignAnnouncementImageUploadMutationKey = () => ['signAnnouncementImageUpload'] as const;
+
+export const getSignAnnouncementImageUploadMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signAnnouncementImageUpload>>, TError,SignAnnouncementImageUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof signAnnouncementImageUpload>>, TError,SignAnnouncementImageUploadMutationVariables, TContext> => {
+
+const mutationKey = getSignAnnouncementImageUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signAnnouncementImageUpload>>, SignAnnouncementImageUploadMutationVariables> = (props) => {
+          const {locationId,announcementId,data} = props ?? {};
+
+          return  signAnnouncementImageUpload(locationId,announcementId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SignAnnouncementImageUploadMutationResult = NonNullable<Awaited<ReturnType<typeof signAnnouncementImageUpload>>>
+    export type SignAnnouncementImageUploadMutationBody = ImageUploadRequest
+    export type SignAnnouncementImageUploadMutationError = Problem
+    export type SignAnnouncementImageUploadMutationVariables = {locationId: string;announcementId: string;data: ImageUploadRequest}
+
+    /** @summary Sign a picture upload for an announcement */
+export const useSignAnnouncementImageUpload = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signAnnouncementImageUpload>>, TError,SignAnnouncementImageUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof signAnnouncementImageUpload>>,
+        TError,
+        SignAnnouncementImageUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSignAnnouncementImageUploadMutationOptions(options), queryClient);
     }

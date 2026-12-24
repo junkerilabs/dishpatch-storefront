@@ -56,6 +56,139 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export type getCateringMenuResponse200 = {
+  data: PublicMenu
+  status: 200
+}
+
+export type getCateringMenuResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getCateringMenuResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getCateringMenuResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getCateringMenuResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 304 | 404 | 500>
+}
+
+export type getCateringMenuResponseSuccess = (getCateringMenuResponse200) & {
+  headers: Headers;
+};
+export type getCateringMenuResponseError = (getCateringMenuResponse304 | getCateringMenuResponse404 | getCateringMenuResponse500 | getCateringMenuResponseDefault) & {
+  headers: Headers;
+};
+
+export const getGetCateringMenuUrl = (locationId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/catering-menu`
+}
+
+/**
+ * @summary Read a location's catering menu
+ */
+export const getCateringMenu = async (locationId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getCateringMenuResponseSuccess> => {
+
+  return apiFetch<getCateringMenuResponseSuccess>(getGetCateringMenuUrl(locationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCateringMenuQueryKey = (locationId: string,) => {
+    const queryKey = [
+    `/api/v1/locations/${locationId}/catering-menu`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCateringMenu>>, void | Problem>;
+    }
+
+
+export const getGetCateringMenuQueryOptions = <TData = Awaited<ReturnType<typeof getCateringMenu>>, TError = void | Problem>(locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCateringMenu>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCateringMenuQueryKey(locationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCateringMenu>>> = ({ signal }) => getCateringMenu(locationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: locationId !== null && locationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCateringMenu>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCateringMenu>>, TError> }
+}
+
+export type GetCateringMenuQueryResult = NonNullable<Awaited<ReturnType<typeof getCateringMenu>>>
+export type GetCateringMenuQueryError = void | Problem
+
+
+/** @summary Read a location's catering menu */
+export function useGetCateringMenu<TData = Awaited<ReturnType<typeof getCateringMenu>>, TError = void | Problem>(
+ locationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCateringMenu>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCateringMenu>>,
+          TError,
+          Awaited<ReturnType<typeof getCateringMenu>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCateringMenu>>, TError> }
+/** @summary Read a location's catering menu */
+export function useGetCateringMenu<TData = Awaited<ReturnType<typeof getCateringMenu>>, TError = void | Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCateringMenu>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCateringMenu>>,
+          TError,
+          Awaited<ReturnType<typeof getCateringMenu>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCateringMenu>>, TError> }
+/** @summary Read a location's catering menu */
+export function useGetCateringMenu<TData = Awaited<ReturnType<typeof getCateringMenu>>, TError = void | Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCateringMenu>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCateringMenu>>, TError> }
+/** @summary Read a location's catering menu */
+export function useGetCateringMenu<TData = Awaited<ReturnType<typeof getCateringMenu>>, TError = void | Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCateringMenu>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCateringMenu>>, TError> } {
+
+  const queryOptions = getGetCateringMenuQueryOptions(locationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCateringMenu>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 export type getLocationMenuResponse200 = {
   data: PublicMenu
   status: 200
