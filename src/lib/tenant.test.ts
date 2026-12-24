@@ -17,10 +17,12 @@ it("names a local restaurant by its slug and any other by its domain", () => {
     "X-Tenant": "demo",
     "X-Forwarded-Host": "demo.localhost:3000",
     "X-Forwarded-Proto": "http",
+    "X-Forwarded-Port": "3000",
   });
   expect(tenantHeaders("order.example.com", "https")).toEqual({
     "X-Forwarded-Host": "order.example.com",
     "X-Forwarded-Proto": "https",
+    "X-Forwarded-Port": "443",
   });
   expect(tenantHeaders(null, "https")).toEqual({});
 });

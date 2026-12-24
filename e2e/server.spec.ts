@@ -116,6 +116,7 @@ test("the backend is told the site, and only an address a front door added", asy
   expect(spoofed["x-forwarded-for"]).toBe("203.0.113.9");
   expect(spoofed["x-real-ip"]).toBeUndefined();
   expect(spoofed["x-forwarded-host"]).toBe("demo.localhost:3100");
+  expect(spoofed["x-forwarded-port"]).toBe("3100");
   expect(spoofed["x-tenant"]).toBe("demo");
   expect(spoofed.host).toBe("localhost:4010");
 

@@ -23,8 +23,13 @@ export const forwardingHeaderNames = [
 export function tenantHeaders(host: string | null, protocol: string) {
   const headers: Record<string, string> = {};
   if (!host) return headers;
+  const scheme = protocol.replace(":", "");
   headers["X-Forwarded-Host"] = host;
-  headers["X-Forwarded-Proto"] = protocol.replace(":", "");
+  headers["X-Forwarded-Proto"] = scheme;
+  // Without the port the backend takes the browser's Origin for another
+  // site and answers "Invalid CORS request".
+  headers["X-Forwarded-Port"] =
+    host.match(/:(\d+)$/)?.[1] ?? (scheme === "https" ? "443" : "80");
   const slug = tenantFromHost(host);
   if (slug) headers["X-Tenant"] = slug;
   return headers;
