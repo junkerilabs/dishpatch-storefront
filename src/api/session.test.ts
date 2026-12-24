@@ -1,0 +1,188 @@
+import { HttpResponse, http } from "msw";
+import { beforeEach, expect, it, vi } from "vitest";
+import { server } from "./mock-server";
+
+// The session lives in module state, as it does in a tab. Each test is a
+// freshly loaded page.
+async function loadPage() {
+  vi.resetModules();
+  const session = await import("./session");
+  const { listOrders } = await import(
+    "./generated/endpoints/order-controller/order-controller"
+  );
+  const { renderHook } = await import("@testing-library/react");
+  const state = renderHook(() => session.useSession());
+  return { ...session, listOrders, state: () => state.result.current };
+}
+
+/** A backend where access tokens can run out and the cookie can be withdrawn. */
+function backend() {
+  const calls = { refresh: 0, orders: [] as (string | null)[] };
+  const world = {
+    cookie: true,
+    token: "token-1",
+    roles: ["OWNER"],
+    calls,
+    /** The access token runs out; the next refresh gives `next`. */
+    expire(next: string) {
+      world.token = next;
+    },
+  };
+  const unauthenticated = () =>
+    HttpResponse.json(
+      { code: "UNAUTHENTICATED", requestId: "r" },
+      { status: 401 },
+    );
+  const authorized = (request: Request) =>
+    request.headers.get("Authorization") === `Bearer ${world.token}`;
+  server.use(
+    http.get(
+      "*/api/v1/auth/csrf",
+      () => new HttpResponse(null, { status: 204 }),
+    ),
+    http.post("*/api/v1/auth/login", () =>
+      HttpResponse.json({ accessToken: world.token }),
+    ),
+    http.post("*/api/v1/auth/refresh", async () => {
+      calls.refresh += 1;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return world.cookie
+        ? HttpResponse.json({ accessToken: world.token })
+        : unauthenticated();
+    }),
+    http.post(
+      "*/api/v1/auth/logout",
+      () => new HttpResponse(null, { status: 204 }),
+    ),
+    http.get("*/api/v1/me", ({ request }) =>
+      authorized(request)
+        ? HttpResponse.json({ email: "a@demo.example", roles: world.roles })
+        : unauthenticated(),
+    ),
+    http.get("*/api/v1/orders", ({ request }) => {
+      calls.orders.push(request.headers.get("Authorization"));
+      return authorized(request)
+        ? HttpResponse.json({ orders: [] })
+        : unauthenticated();
+    }),
+  );
+  return world;
+}
+
+const credentials = { email: "owner@demo.example", password: "right" };
+
+beforeEach(() => {
+  // One tab at a time here. Two tabs are tested in a real browser.
+  vi.stubGlobal("BroadcastChannel", undefined);
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+it("keeps the token out of storage and cookies", async () => {
+  const world = backend();
+  world.token = "secret-access-token";
+  const page = await loadPage();
+  await page.signIn(credentials);
+  expect(page.state()).toMatchObject({ status: "signedIn" });
+  const readable = JSON.stringify([
+    { ...localStorage },
+    { ...sessionStorage },
+    document.cookie,
+  ]);
+  expect(readable).not.toContain("secret-access-token");
+  expect(localStorage).toHaveLength(0);
+  expect(sessionStorage).toHaveLength(0);
+});
+
+it("stays signed in after a reload, through the refresh cookie alone", async () => {
+  const world = backend();
+  const page = await loadPage();
+  expect(page.state()).toEqual({ status: "loading" });
+  await page.restoreSession();
+  expect(page.state()).toMatchObject({
+    status: "signedIn",
+    profile: { roles: ["OWNER"] },
+  });
+  expect(world.calls.refresh).toBe(1);
+});
+
+it("is signed out after a reload when there is no cookie", async () => {
+  backend().cookie = false;
+  const page = await loadPage();
+  await page.restoreSession();
+  expect(page.state()).toEqual({ status: "signedOut", ended: false });
+});
+
+it("renews once on a 401 and sends the request again", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  world.expire("token-2");
+  const response = await page.listOrders();
+  expect(response.status).toBe(200);
+  expect(world.calls.orders).toEqual(["Bearer token-1", "Bearer token-2"]);
+  expect(world.calls.refresh).toBe(1);
+});
+
+it("shares one renewal between requests that fail together", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  world.expire("token-2");
+  const responses = await Promise.all([
+    page.listOrders(),
+    page.listOrders(),
+    page.listOrders(),
+  ]);
+  expect(responses.map(({ status }) => status)).toEqual([200, 200, 200]);
+  expect(world.calls.refresh).toBe(1);
+});
+
+it("ends the session when the renewal fails", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  world.expire("token-2");
+  world.cookie = false;
+  await expect(page.listOrders()).rejects.toMatchObject({ status: 401 });
+  expect(page.state()).toEqual({ status: "signedOut", ended: true });
+});
+
+it("ends the session on a second 401, and does not try a third time", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  // The account was disabled: a renewed token is refused as well.
+  world.expire("never-accepted");
+  server.use(
+    http.post("*/api/v1/auth/refresh", () =>
+      HttpResponse.json({ accessToken: "still-refused" }),
+    ),
+  );
+  await expect(page.listOrders()).rejects.toMatchObject({ status: 401 });
+  expect(world.calls.orders).toHaveLength(2);
+  expect(page.state()).toEqual({ status: "signedOut", ended: true });
+});
+
+it("reads the roles again after a renewal", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  world.roles = ["STAFF"];
+  world.expire("token-2");
+  await page.listOrders();
+  await vi.waitFor(() =>
+    expect(page.state()).toMatchObject({ profile: { roles: ["STAFF"] } }),
+  );
+});
+
+it("signs out and forgets the token", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  await page.signOut();
+  expect(page.state()).toEqual({ status: "signedOut", ended: false });
+  world.cookie = false;
+  await expect(page.listOrders()).rejects.toMatchObject({ status: 401 });
+  expect(world.calls.orders[0]).toBeNull();
+});

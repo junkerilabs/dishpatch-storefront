@@ -44,6 +44,17 @@ function retryAfterSeconds(value: string | null) {
 
 const isServer = typeof window === "undefined";
 
+/** What `session.ts` does when the backend says the token is no good. */
+type SessionHooks = { renew: () => Promise<boolean>; end: () => void };
+let session: SessionHooks | undefined;
+
+export function setSessionHooks(hooks: SessionHooks | undefined) {
+  session = hooks;
+}
+
+/** Signing in and renewing answer 401 for their own reasons. */
+const signInPaths = /\/auth\/(login|refresh|csrf|logout)\b/;
+
 /**
  * On the server there is no proxy in front of the call, so the request itself
  * says which restaurant it is for. `server.ts` sets this.
@@ -61,10 +72,18 @@ function csrfToken() {
     : document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1];
 }
 
-/** Every generated endpoint calls this. */
-export async function apiFetch<T>(
+/**
+ * Every generated endpoint calls this. A 401 renews the session once and
+ * sends the request again. A second 401 ends the session.
+ */
+export function apiFetch<T>(url: string, options: RequestInit = {}) {
+  return send<T>(url, options, true);
+}
+
+async function send<T>(
   url: string,
-  options: RequestInit = {},
+  options: RequestInit,
+  mayRenew: boolean,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   if (isServer && serverHeaders)
@@ -83,6 +102,10 @@ export async function apiFetch<T>(
   const isJson = /\bjson\b/.test(response.headers.get("Content-Type") ?? "");
   const data = text && isJson ? JSON.parse(text) : text || undefined;
 
+  if (response.status === 401 && session && !signInPaths.test(url)) {
+    if (mayRenew && (await session.renew())) return send(url, options, false);
+    session.end();
+  }
   if (!response.ok) throw new ApiProblem(isJson ? data : {}, response);
   return { data, status: response.status, headers: response.headers } as T;
 }

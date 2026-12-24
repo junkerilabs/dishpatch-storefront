@@ -1,17 +1,71 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { server } from "@/api/mock-server";
-import { Providers } from "@/lib/providers";
-import { AdminApp } from "./admin-app";
+
+// Each test is a freshly loaded page with no session in memory.
+async function renderAdmin() {
+  vi.stubGlobal("BroadcastChannel", undefined);
+  vi.resetModules();
+  const { Providers } = await import("@/lib/providers");
+  const { AdminApp } = await import("./admin-app");
+  return render(
+    <Providers>
+      <AdminApp />
+    </Providers>,
+  );
+}
+
+const noSessionYet = [
+  http.get("*/api/v1/auth/csrf", () => new HttpResponse(null, { status: 204 })),
+  http.post("*/api/v1/auth/refresh", () =>
+    HttpResponse.json(
+      { code: "UNAUTHENTICATED", requestId: "r" },
+      { status: 401 },
+    ),
+  ),
+];
+
+it("tells a guest account the admin is for staff, and loads nothing", async () => {
+  let ordersAsked = false;
+  server.use(
+    ...noSessionYet,
+    http.post("*/api/v1/auth/login", () =>
+      HttpResponse.json({ accessToken: "guest-token" }),
+    ),
+    http.get("*/api/v1/me", () =>
+      HttpResponse.json({
+        email: "customer@demo.example",
+        roles: ["CUSTOMER"],
+      }),
+    ),
+    http.get("*/api/v1/orders", () => {
+      ordersAsked = true;
+      return HttpResponse.json({ orders: [] });
+    }),
+  );
+  const user = userEvent.setup();
+  await renderAdmin();
+  await user.type(
+    await screen.findByLabelText("Email"),
+    "customer@demo.example",
+  );
+  await user.type(screen.getByLabelText("Password"), "right");
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
+  expect(
+    await screen.findByText(/This page is for the restaurant's staff/),
+  ).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Orders" })).toBeNull();
+  expect(ordersAsked).toBe(false);
+});
 
 it("signs in, then draws the orders chart with the token it was given", async () => {
   const tokens: (string | null)[] = [];
   server.use(
-    http.get(
-      "*/api/v1/auth/csrf",
-      () => new HttpResponse(null, { status: 204 }),
+    ...noSessionYet,
+    http.get("*/api/v1/me", () =>
+      HttpResponse.json({ email: "owner@demo.example", roles: ["OWNER"] }),
     ),
     http.post("*/api/v1/auth/login", async ({ request }) => {
       const { password } = (await request.json()) as { password: string };
@@ -34,12 +88,8 @@ it("signs in, then draws the orders chart with the token it was given", async ()
     }),
   );
   const user = userEvent.setup();
-  const { container } = render(
-    <Providers>
-      <AdminApp />
-    </Providers>,
-  );
-  await user.type(screen.getByLabelText("Email"), "owner@example.com");
+  const { container } = await renderAdmin();
+  await user.type(await screen.findByLabelText("Email"), "owner@example.com");
   await user.type(screen.getByLabelText("Password"), "wrong");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(await screen.findByText("Wrong password")).toBeVisible();
