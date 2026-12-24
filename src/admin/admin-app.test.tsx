@@ -104,3 +104,56 @@ it("signs in, then draws the orders chart with the token it was given", async ()
   );
   expect(tokens).toEqual(["Bearer token-1"]);
 });
+
+it("shows nothing the last person loaded to the next person", async () => {
+  let who = "owner";
+  server.use(
+    ...noSessionYet,
+    http.post("*/api/v1/auth/login", () =>
+      HttpResponse.json({ accessToken: who }),
+    ),
+    http.post(
+      "*/api/v1/auth/logout",
+      () => new HttpResponse(null, { status: 204 }),
+    ),
+    http.get("*/api/v1/me", () =>
+      HttpResponse.json({
+        id: who,
+        email: `${who}@demo.example`,
+        roles: ["OWNER"],
+      }),
+    ),
+    http.get("*/api/v1/orders/analytics", () =>
+      HttpResponse.json({ days: [] }),
+    ),
+    http.get("*/api/v1/orders", async () => {
+      // The second person's own orders are slow to arrive.
+      if (who === "manager") await new Promise((r) => setTimeout(r, 200));
+      return HttpResponse.json({
+        orders: [
+          {
+            id: who,
+            orderNumber: "A-1",
+            guestName: `Guest of ${who}`,
+            status: "PENDING",
+          },
+        ],
+      });
+    }),
+  );
+  const user = userEvent.setup();
+  await renderAdmin();
+  const signIn = async () => {
+    await user.type(await screen.findByLabelText("Email"), "a@demo.example");
+    await user.type(screen.getByLabelText("Password"), "right");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+  };
+  await signIn();
+  expect(await screen.findByText("Guest of owner")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
+  who = "manager";
+  await signIn();
+  await screen.findByRole("heading", { name: "Orders" });
+  expect(screen.queryByText("Guest of owner")).toBeNull();
+  expect(await screen.findByText("Guest of manager")).toBeVisible();
+});

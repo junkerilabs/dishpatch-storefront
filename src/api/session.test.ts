@@ -186,3 +186,65 @@ it("signs out and forgets the token", async () => {
   await expect(page.listOrders()).rejects.toMatchObject({ status: 401 });
   expect(world.calls.orders[0]).toBeNull();
 });
+
+it("stays signed in, and says so, when the backend could not be told", async () => {
+  backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  server.use(http.post("*/api/v1/auth/logout", () => HttpResponse.error()));
+  await expect(page.signOut()).rejects.toThrow();
+  expect(page.state()).toMatchObject({ status: "signedIn" });
+});
+
+it("treats a session that is already gone as signed out", async () => {
+  backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  server.use(
+    http.post("*/api/v1/auth/logout", () =>
+      HttpResponse.json(
+        { code: "UNAUTHENTICATED", requestId: "r" },
+        { status: 401 },
+      ),
+    ),
+  );
+  await page.signOut();
+  expect(page.state()).toEqual({ status: "signedOut", ended: false });
+});
+
+it("does not sign back in when a renewal finishes after sign-out", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  world.expire("token-2");
+  // A request starts a renewal, and the person signs out before it answers.
+  const request = page.listOrders().catch((error: unknown) => error);
+  await page.signOut();
+  await request;
+  expect(page.state()).toEqual({ status: "signedOut", ended: false });
+  world.calls.orders.length = 0;
+  await page.listOrders().catch(() => {});
+  expect(world.calls.orders[0]).toBeNull();
+});
+
+it("renews and repeats sign-out-everywhere when its token has lapsed", async () => {
+  const world = backend();
+  const seen: (string | null)[] = [];
+  server.use(
+    http.post("*/api/v1/auth/logout-all", ({ request }) => {
+      seen.push(request.headers.get("Authorization"));
+      return request.headers.get("Authorization") === `Bearer ${world.token}`
+        ? new HttpResponse(null, { status: 204 })
+        : HttpResponse.json(
+            { code: "UNAUTHENTICATED", requestId: "r" },
+            { status: 401 },
+          );
+    }),
+  );
+  const page = await loadPage();
+  await page.signIn(credentials);
+  world.expire("token-2");
+  await page.signOut(true);
+  expect(seen).toEqual(["Bearer token-1", "Bearer token-2"]);
+  expect(page.state()).toEqual({ status: "signedOut", ended: false });
+});

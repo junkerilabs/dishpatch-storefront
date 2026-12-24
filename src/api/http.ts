@@ -52,8 +52,11 @@ export function setSessionHooks(hooks: SessionHooks | undefined) {
   session = hooks;
 }
 
-/** Signing in and renewing answer 401 for their own reasons. */
-const signInPaths = /\/auth\/(login|refresh|csrf|logout)\b/;
+/**
+ * Signing in and renewing answer 401 for their own reasons. The match is on
+ * the whole last part of the path, so `/auth/logout-all` is not one of them.
+ */
+const signInPaths = /\/auth\/(login|refresh|csrf|logout)(?:\?|$)/;
 
 /**
  * On the server there is no proxy in front of the call, so the request itself

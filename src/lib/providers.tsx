@@ -1,8 +1,9 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { ApiProblem } from "@/api/http";
+import { useSession } from "@/api/session";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 /**
@@ -31,6 +32,20 @@ export function Providers({ children }: { children: ReactNode }) {
         },
       }),
   );
+  // What one person loaded must not be shown to the next. Everything cached
+  // goes when someone signs out or a different person signs in.
+  const session = useSession();
+  const who = session.status === "signedIn" ? session.profile.id : undefined;
+  const [shownTo, setShownTo] = useState(who);
+  useEffect(() => {
+    if (who === shownTo) return;
+    if (shownTo !== undefined) {
+      void client.cancelQueries();
+      client.clear();
+    }
+    setShownTo(who);
+  }, [who, shownTo, client]);
+
   return (
     <QueryClientProvider client={client}>
       <TooltipProvider>{children}</TooltipProvider>
