@@ -2,13 +2,15 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Turnstile } from "@marsidev/react-turnstile";
-import { useRef, useState } from "react";
-import { Controller, type FieldPath, useForm } from "react-hook-form";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
+import { applyFieldErrors } from "@/api/form-errors";
 import { usePlaceOrder } from "@/api/generated/endpoints/checkout-controller/checkout-controller";
 import type { OrderLineRequest, OrderResponse } from "@/api/generated/model";
 import { PlaceOrderBody } from "@/api/generated/zod/checkout-controller/checkout-controller.zod";
 import type { ApiProblem } from "@/api/http";
+import { useIdempotencyKey } from "@/api/idempotency";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,29 +78,25 @@ export function CheckoutForm({
   });
   const placeOrder = usePlaceOrder<ApiProblem>();
   const [botToken, setBotToken] = useState<string>();
-  // One key per attempt: the same body is retried under the same key.
-  const attempt = useRef<{ body: string; key: string }>(undefined);
+  const attempt = useIdempotencyKey();
 
   const submit = form.handleSubmit((values) => {
     const data = { ...values, fulfillment: "PICKUP" as const, lines };
-    const body = JSON.stringify(data);
-    if (attempt.current?.body !== body)
-      attempt.current = { body, key: crypto.randomUUID() };
     placeOrder.mutate(
       {
         locationId,
         data,
         headers: {
-          "Idempotency-Key": attempt.current.key,
+          "Idempotency-Key": attempt.keyFor(data),
           ...(botToken && { "X-Turnstile-Token": botToken }),
         },
       },
       {
-        onSuccess: (response) => onPlaced(response.data),
-        onError: ({ errors }) => {
-          for (const { field, message } of errors)
-            form.setError(field as FieldPath<Checkout>, { message });
+        onSuccess: (response) => {
+          attempt.done();
+          onPlaced(response.data);
         },
+        onError: (error) => applyFieldErrors(error, form.setError),
       },
     );
   });

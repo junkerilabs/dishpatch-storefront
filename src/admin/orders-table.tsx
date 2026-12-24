@@ -193,7 +193,7 @@ export function OrdersTable() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={changeStatus.error?.status === 412}>
+      <AlertDialog open={changeStatus.error?.isStale === true}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Someone else changed this order</AlertDialogTitle>

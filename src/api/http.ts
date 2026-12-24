@@ -13,6 +13,8 @@ export class ApiProblem extends Error {
   readonly code: string | undefined;
   readonly errors: NonNullable<Problem["errors"]>;
   readonly requestId: string | undefined;
+  /** Seconds to wait before trying again, from `Retry-After` on a 429 or 503. */
+  readonly retryAfter: number | undefined;
 
   constructor(problem: Partial<Problem>, response: Response) {
     super(problem.title ?? `HTTP ${response.status}`);
@@ -22,10 +24,35 @@ export class ApiProblem extends Error {
     this.errors = problem.errors ?? [];
     this.requestId =
       problem.requestId ?? response.headers.get("X-Request-Id") ?? undefined;
+    this.retryAfter = retryAfterSeconds(response.headers.get("Retry-After"));
+  }
+
+  /** 412: someone else changed the record since it was read. */
+  get isStale() {
+    return this.status === 412;
   }
 }
 
+/** `Retry-After` is a number of seconds or an HTTP date. */
+function retryAfterSeconds(value: string | null) {
+  if (!value) return undefined;
+  const seconds = /^\d+$/.test(value)
+    ? Number(value)
+    : Math.ceil((Date.parse(value) - Date.now()) / 1000);
+  return Number.isNaN(seconds) ? undefined : Math.max(0, seconds);
+}
+
 const isServer = typeof window === "undefined";
+
+/**
+ * On the server there is no proxy in front of the call, so the request itself
+ * says which restaurant it is for. `server.ts` sets this.
+ */
+let serverHeaders: (() => Promise<Record<string, string>>) | undefined;
+
+export function setServerHeaders(provider: typeof serverHeaders) {
+  serverHeaders = provider;
+}
 
 /** Spring Security's single-page-app setup: read the cookie, send the header. */
 function csrfToken() {
@@ -40,13 +67,16 @@ export async function apiFetch<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
+  if (isServer && serverHeaders)
+    for (const [name, value] of Object.entries(await serverHeaders()))
+      if (!headers.has(name)) headers.set(name, value);
   if (!isServer && accessToken)
     headers.set("Authorization", `Bearer ${accessToken}`);
   const csrf = csrfToken();
   if (csrf && options.method !== "GET")
     headers.set("X-XSRF-TOKEN", decodeURIComponent(csrf));
 
-  // The browser calls its own origin, and next.config.ts forwards /api/v1.
+  // The browser calls its own origin, and proxy.ts forwards /api/v1.
   const origin = isServer ? process.env.API_ORIGIN : "";
   const response = await fetch(`${origin}${url}`, { ...options, headers });
   const text = await response.text();
