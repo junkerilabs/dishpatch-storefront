@@ -48,7 +48,12 @@ const isServer = typeof window === "undefined";
  * What `session.ts` does when the backend says the token is no good. `end` is
  * for a token that was just renewed and is refused all the same.
  */
-type SessionHooks = { renew: () => Promise<boolean>; end: () => void };
+type SessionHooks = {
+  renew: () => Promise<boolean>;
+  end: () => void;
+  /** Changes on every sign-in and sign-out. */
+  epoch: () => number;
+};
 let session: SessionHooks | undefined;
 
 export function setSessionHooks(hooks: SessionHooks | undefined) {
@@ -83,13 +88,14 @@ function csrfToken() {
  * sends the request again. A second 401 ends the session.
  */
 export function apiFetch<T>(url: string, options: RequestInit = {}) {
-  return send<T>(url, options, true);
+  return send<T>(url, options, session?.epoch());
 }
 
+/** `sentAs` is the session the request was first sent in; none on a repeat. */
 async function send<T>(
   url: string,
   options: RequestInit,
-  mayRenew: boolean,
+  sentAs: number | undefined,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   if (isServer && serverHeaders)
@@ -110,9 +116,10 @@ async function send<T>(
 
   if (response.status === 401 && session && !signInPaths.test(url)) {
     // `renew` ends the session itself when the backend refuses the cookie.
-    if (mayRenew) {
-      if (await session.renew()) return send(url, options, false);
-    } else session.end();
+    if (sentAs === undefined) session.end();
+    // Never repeat one person's request as whoever signed in meanwhile.
+    else if ((await session.renew()) && session.epoch() === sentAs)
+      return send(url, options, undefined);
   }
   if (!response.ok) throw new ApiProblem(isJson ? data : {}, response);
   return { data, status: response.status, headers: response.headers } as T;

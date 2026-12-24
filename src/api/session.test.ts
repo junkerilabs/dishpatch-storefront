@@ -287,3 +287,33 @@ it("renews and repeats sign-out-everywhere when its token has lapsed", async () 
   expect(seen).toEqual(["Bearer token-1", "Bearer token-2"]);
   expect(page.state()).toEqual({ status: "signedOut", ended: false });
 });
+
+it("does not repeat a request as the person who signed in meanwhile", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  world.expire("token-2");
+  // The first person's request starts a renewal. Before it is repeated,
+  // someone else signs in on this browser.
+  const request = page.listOrders().catch((error: unknown) => error);
+  await page.signIn({ email: "manager@demo.example", password: "right" });
+  expect(await request).toMatchObject({ status: 401 });
+  expect(world.calls.orders).toEqual(["Bearer token-1"]);
+});
+
+it("does not let an old refusal stand in for a later sign-out", async () => {
+  const world = backend();
+  const page = await loadPage();
+  // An earlier session ended with the cookie refused.
+  await page.signIn(credentials);
+  world.expire("token-2");
+  world.cookie = false;
+  await page.listOrders().catch(() => {});
+  expect(page.state()).toEqual({ status: "signedOut", ended: true });
+  // A new session, and its sign-out cannot reach the backend.
+  world.cookie = true;
+  await page.signIn(credentials);
+  server.use(http.post("*/api/v1/auth/logout", () => HttpResponse.error()));
+  await expect(page.signOut()).rejects.toThrow();
+  expect(page.state()).toMatchObject({ status: "signedIn" });
+});

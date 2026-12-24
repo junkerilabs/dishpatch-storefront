@@ -67,6 +67,8 @@ let epoch = 0;
 let gone = false;
 
 function accept(token: string | undefined) {
+  // A token that was just given means there is a session behind it.
+  if (token) gone = false;
   setAccessToken(token);
   tokenAt = Date.now();
   onToken?.();
@@ -114,6 +116,7 @@ export async function renewSession() {
 
 async function renew(): Promise<Renewal> {
   const asked = Date.now();
+  const askedIn = epoch;
   const refreshNow = async (): Promise<Renewal> => {
     const session = epoch;
     try {
@@ -143,6 +146,8 @@ async function renew(): Promise<Renewal> {
         setTimeout(resolve, 500);
       });
     onToken = undefined;
+    // Someone signed in or out while this waited: not the same session.
+    if (epoch !== askedIn) return "failed";
     return tokenAt > asked ? "renewed" : refreshNow();
   });
   // A role may have changed, or the account been disabled: read it again.
@@ -179,7 +184,11 @@ function endSession() {
   channel?.postMessage({ type: "signedOut" });
 }
 
-setSessionHooks({ renew: renewSession, end: endSession });
+setSessionHooks({
+  renew: renewSession,
+  end: endSession,
+  epoch: () => epoch,
+});
 
 /** On page load: is there still a session behind the refresh cookie? */
 export async function restoreSession() {
@@ -224,13 +233,17 @@ export async function signIn(
 export async function signOut(everywhere = false) {
   // A renewal on its way would sign this tab back in afterwards.
   await renewing;
+  // Decided afresh for this attempt, not left over from an earlier one.
+  gone = false;
   try {
     await ensureCsrf();
     await (everywhere ? logoutEverywhere() : logout());
   } catch (error) {
     // A 401 alone proves nothing: a lapsed access token gets one too. Only
-    // the backend refusing the refresh cookie means the session is over.
-    if (!gone) throw error;
+    // the backend refusing the refresh cookie, during this attempt, means
+    // the session is over.
+    const refused = error instanceof ApiProblem && error.status === 401 && gone;
+    if (!refused) throw error;
   }
   drop(false);
   channel?.postMessage({ type: "signedOut" });
