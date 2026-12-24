@@ -19,7 +19,8 @@ test("forwards API calls with the tenant, ETag and If-Match", async ({
   expect(read.headers().etag).toBe('"1"');
   const change = (version: string) =>
     request.patch(`${order}/status`, {
-      headers: { ...auth, "If-Match": version },
+      // Every change carries the CSRF token, as the browser sends it.
+      headers: { ...auth, "If-Match": version, "X-XSRF-TOKEN": "csrf-1" },
       data: { status: "PREPARING" },
     });
   expect((await change('"0"')).status()).toBe(412);

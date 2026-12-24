@@ -70,6 +70,40 @@ This downloads Playwright's Chromium and runs the storefront and the admin in it
 at desktop and phone size, with accessibility checks and screenshots
 (`npx playwright show-report`).
 
+## Test against the real backend
+
+CI runs the browser tests against `e2e/mock-api.ts`. On your own computer, one
+command runs them against the real backend and its demo restaurant:
+
+```sh
+npm run test:local
+```
+
+It needs the backend (`junkerilabs/dishpatch`) running with its `local,seed`
+profiles, and a file `.env.e2e` here, which git ignores:
+
+```sh
+E2E_API_ORIGIN=http://localhost:8080
+E2E_SEED_PASSWORD=<the backend's DISHPATCH_SEED_PASSWORD>
+BOARDS_DIR=<folder with the design boards as HTML pages>
+```
+
+If the backend is not running, the command says so and stops. It refuses any
+`E2E_API_ORIGIN` that is not on this computer, because the tests change data:
+they place an order and cancel it, and turn "pay at pickup" on for the demo
+location and back off. Orders cannot be deleted, so cancelled test orders stay
+in the backend's history, named "E2E ...".
+
+Every page the tests open is scanned for accessibility problems after its
+animations finish. With `BOARDS_DIR` set, each page is also saved beside its
+board in `test-results/boards/`.
+
+To put one page beside its board at 1280 px and 390 px without a test:
+
+```sh
+npm run board -- http://demo.localhost:3000/ ThemeHimal home
+```
+
 ## What is where
 
 - `src/storefront`: the storefront's sections and themes.

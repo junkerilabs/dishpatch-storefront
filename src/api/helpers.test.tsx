@@ -153,3 +153,32 @@ it("pages by number and by cursor", () => {
   expect(nextCursor({ next: "def" })).toBe("def");
   expect(nextCursor({ nextCursor: "" })).toBeUndefined();
 });
+
+it("fetches the CSRF cookie before a guest's first change, and sends it back", async () => {
+  const seen: (string | null)[] = [];
+  let asked = 0;
+  server.use(
+    http.get("*/api/v1/auth/csrf", () => {
+      asked += 1;
+      // biome-ignore lint/suspicious/noDocumentCookie: the backend sets it so
+      document.cookie = "XSRF-TOKEN=csrf-9";
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post("*/api/v1/locations/loc/cart-check", ({ request }) => {
+      seen.push(request.headers.get("X-XSRF-TOKEN"));
+      return HttpResponse.json({});
+    }),
+  );
+  // biome-ignore lint/suspicious/noDocumentCookie: start with no cookie
+  document.cookie = "XSRF-TOKEN=; Max-Age=0";
+  expect(document.cookie).not.toContain("XSRF-TOKEN");
+  vi.resetModules();
+  const { checkCart } = await import(
+    "./generated/endpoints/cart-controller/cart-controller"
+  );
+  const cart = { fulfillment: "PICKUP" as const, lines: [] };
+  await Promise.all([checkCart("loc", cart), checkCart("loc", cart)]);
+  await checkCart("loc", cart);
+  expect(asked).toBe(1);
+  expect(seen).toEqual(["csrf-9", "csrf-9", "csrf-9"]);
+});

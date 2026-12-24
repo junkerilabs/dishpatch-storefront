@@ -116,6 +116,10 @@ createServer(async (request, response) => {
   if (route === "GET /auth/csrf")
     return send(204, undefined, { "Set-Cookie": "XSRF-TOKEN=csrf-1; Path=/" });
 
+  // As the real backend: no change without the CSRF token, guests included.
+  if (request.method !== "GET" && header("x-xsrf-token") !== "csrf-1")
+    return refuse(403, "ACCESS_DENIED");
+
   if (route === `POST /locations/${uuid(9)}/cart-check`) {
     const [{ quantity }] = JSON.parse(body).lines;
     const total = usd(["12.50", "25.00"][quantity - 1] ?? "0.00");

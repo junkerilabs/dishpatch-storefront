@@ -76,11 +76,24 @@ export function setServerHeaders(provider: typeof serverHeaders) {
   serverHeaders = provider;
 }
 
-/** Spring Security's single-page-app setup: read the cookie, send the header. */
-function csrfToken() {
-  return isServer
-    ? undefined
-    : document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1];
+const readCsrfCookie = () =>
+  document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1];
+let csrfAsked: Promise<unknown> | undefined;
+
+/**
+ * Spring Security's single-page-app setup: read the cookie, send the header.
+ * The backend wants it on every change, a guest's cart check included, so
+ * the first change of a visit fetches the cookie.
+ */
+async function csrfToken() {
+  if (isServer) return undefined;
+  if (!readCsrfCookie()) {
+    csrfAsked ??= fetch("/api/v1/auth/csrf").finally(() => {
+      csrfAsked = undefined;
+    });
+    await csrfAsked.catch(() => {});
+  }
+  return readCsrfCookie();
 }
 
 /**
@@ -103,9 +116,10 @@ async function send<T>(
       if (!headers.has(name)) headers.set(name, value);
   if (!isServer && accessToken)
     headers.set("Authorization", `Bearer ${accessToken}`);
-  const csrf = csrfToken();
-  if (csrf && options.method !== "GET")
-    headers.set("X-XSRF-TOKEN", decodeURIComponent(csrf));
+  if (options.method && options.method !== "GET") {
+    const csrf = await csrfToken();
+    if (csrf) headers.set("X-XSRF-TOKEN", decodeURIComponent(csrf));
+  }
 
   // The browser calls its own origin, and proxy.ts forwards /api/v1.
   const origin = isServer ? process.env.API_ORIGIN : "";
