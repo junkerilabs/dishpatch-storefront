@@ -20,6 +20,29 @@ API_ORIGIN=http://localhost:8080 npm run dev
 storefront and `http://demo.localhost:3000/admin` for the admin. The part of the
 address before `.localhost` names the restaurant.
 
+## How a request finds its restaurant
+
+One deploy serves every restaurant. Nothing about a restaurant is set at build
+time.
+
+- `src/proxy.ts` runs before every page. It asks the backend for the
+  restaurant at the request's `Host`. An unknown address answers 404 and a
+  suspended restaurant answers 403, each with its own short page.
+- The browser calls `/api/v1/...` on the restaurant's own domain, and
+  `src/app/api/v1/[...path]/route.ts` passes the call to the backend. The
+  refresh cookie then belongs to the restaurant's site.
+- `name.localhost` names the restaurant by its slug (`X-Tenant`). Any other
+  address is sent as `X-Forwarded-Host`, and the backend looks it up in its
+  verified domains.
+
+**The backend must trust this server.** It reads `X-Forwarded-Host` and
+`X-Forwarded-For` only from addresses in its `TRUSTED_PROXIES` setting
+(default: this computer only). Where the two run on different machines, add
+this server's address there. Without it every restaurant on its own domain
+answers 404, and the backend counts all guests as one address for its rate
+limits. The guest's address is whatever this server's own front door puts in
+`x-forwarded-for`, so the front door must set that header itself.
+
 ## Check it
 
 ```sh

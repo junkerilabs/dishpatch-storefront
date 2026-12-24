@@ -27,10 +27,91 @@ test("forwards API calls with the tenant, ETag and If-Match", async ({
 });
 
 test("a caller cannot name another tenant", async ({ request }) => {
-  const response = await request.get("/api/v1/client-config", {
-    headers: { "X-Tenant": "other" },
+  const attempts: Record<string, string>[] = [
+    { "X-Tenant": "lotus" },
+    { "X-Forwarded-Host": "order.lotus.test" },
+    { Forwarded: "host=order.lotus.test" },
+  ];
+  for (const headers of attempts) {
+    const response = await request.get("/api/v1/client-config", { headers });
+    expect(await response.json()).toMatchObject({ name: "Namche Kitchen" });
+  }
+});
+
+const lotus = { Host: "lotus.localhost:3100" };
+
+test("two restaurants never see each other's name, menu or session", async ({
+  request,
+}) => {
+  // In turn, twice: a page cached for one must not be served to the other.
+  for (let round = 0; round < 2; round++) {
+    const demoPage = await (await request.get("/")).text();
+    const lotusPage = await (await request.get("/", { headers: lotus })).text();
+    expect(demoPage).toContain("Namche Kitchen");
+    expect(demoPage).toContain("Chicken momo");
+    expect(demoPage).not.toContain("Lotus Thai");
+    expect(lotusPage).toContain("Lotus Thai");
+    expect(lotusPage).toContain("Pad see ew");
+    expect(lotusPage).not.toContain("Namche Kitchen");
+  }
+  const orders = await request.get("/api/v1/orders", {
+    headers: { ...lotus, ...auth },
   });
-  expect(await response.json()).toMatchObject({ name: "Namche Kitchen" });
+  expect(orders.status()).toBe(403);
+  expect(await orders.json()).toMatchObject({ code: "TENANT_MISMATCH" });
+});
+
+test("a restaurant on its own domain is found by that domain", async ({
+  request,
+}) => {
+  const page = await request.get("/", {
+    headers: { Host: "order.lotus.test" },
+  });
+  expect(page.status()).toBe(200);
+  expect(await page.text()).toContain("Lotus Thai");
+});
+
+test("an unknown address answers 404, for pages and the admin", async ({
+  request,
+}) => {
+  for (const host of ["nobody.localhost:3100", "nobody.example"])
+    for (const path of ["/", "/admin"]) {
+      const page = await request.get(path, { headers: { Host: host } });
+      expect(page.status()).toBe(404);
+      const html = await page.text();
+      expect(html).toContain("There is no restaurant at this address");
+      expect(html).not.toContain("Namche Kitchen");
+    }
+});
+
+test("a suspended restaurant answers its own page", async ({ request }) => {
+  const page = await request.get("/", {
+    headers: { Host: "closed.localhost:3100" },
+  });
+  expect(page.status()).toBe(403);
+  expect(await page.text()).toContain("Online ordering is paused");
+});
+
+test("the backend's address stays out of the response", async ({ request }) => {
+  for (const path of ["/", "/api/v1/client-config"]) {
+    const response = await request.get(path);
+    const headers = JSON.stringify(response.headers());
+    expect(headers).not.toContain("4010");
+    expect(response.headers()["x-middleware-rewrite"]).toBeUndefined();
+  }
+});
+
+test("the backend is told the guest's address and the site's", async ({
+  request,
+}) => {
+  await request.get("/api/v1/client-config");
+  const seen = await (
+    await request.get("http://localhost:4010/test/seen")
+  ).json();
+  expect(seen["x-forwarded-for"]).toMatch(/127\.0\.0\.1|::1/);
+  expect(seen["x-forwarded-host"]).toBe("demo.localhost:3100");
+  expect(seen["x-tenant"]).toBe("demo");
+  expect(seen.host).toBe("localhost:4010");
 });
 
 test("neither part loads the other's code", async ({ request }) => {

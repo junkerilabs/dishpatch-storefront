@@ -27,7 +27,7 @@ export default defineConfig({
     },
     {
       command: "npx next start --port 3100",
-      url: "http://localhost:3100/admin",
+      url: "http://demo.localhost:3100/admin",
       env: { API_ORIGIN: "http://localhost:4010" },
       reuseExistingServer: false,
     },

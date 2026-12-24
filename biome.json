@@ -82,7 +82,12 @@
       }
     },
     {
-      "includes": ["src/api/http.ts", "e2e/**"],
+      "includes": [
+        "src/api/http.ts",
+        "src/proxy.ts",
+        "src/app/api/**",
+        "e2e/**"
+      ],
       "linter": {
         "rules": {
           "style": {
