@@ -13,6 +13,17 @@ export async function proxy(request: NextRequest) {
       ? unlisted(NextResponse.next())
       : systemPage(404, "Page not found", "There is nothing at this address.");
 
+  // So is the page that shows the admin's components.
+  if (
+    request.nextUrl.pathname === "/admin/kit" &&
+    process.env.THEME_TOKENS_PAGE !== "1"
+  )
+    return systemPage(
+      404,
+      "Page not found",
+      "There is nothing at this address.",
+    );
+
   const code = await refusal(request);
   if (code === "TENANT_SUSPENDED")
     return systemPage(

@@ -5,6 +5,11 @@
  */
 @import "../app/globals.css";
 
+/* The admin's classes are not built into the guest site's stylesheet. */
+@source not "../admin";
+@source not "../components/admin";
+@source not "../app/admin";
+
 /* Phone and desktop follow the width of the page frame, as in the designs. */
 @custom-variant phone {
   @container (max-width: 700px) {
