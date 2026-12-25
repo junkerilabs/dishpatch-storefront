@@ -1,4 +1,8 @@
-import { type BrandAdjustment, withBrandColour } from "./contrast";
+import {
+  type BrandAdjustment,
+  mainColourAsText,
+  withBrandColour,
+} from "./contrast";
 import type { Theme } from "./schema";
 
 /**
@@ -19,6 +23,8 @@ export function themeVariables(
     ...Object.fromEntries(
       Object.entries(palette).map(([role, value]) => [`--sf-${role}`, value]),
     ),
+    // The main colour where it is text, kept readable on every background.
+    "--sf-pri-text": mainColourAsText(palette),
     "--sf-em": theme.emphasis,
     "--sf-font-display": type.display.family,
     "--sf-font-body": type.body,
@@ -29,6 +35,7 @@ export function themeVariables(
     "--sf-display-transform": type.display.transform ?? "none",
     "--sf-display-tracking": type.display.tracking,
     "--sf-display-leading": type.display.leading,
+    "--sf-letter-w": String(type.display.letterWidth),
     "--sf-h1": type.h1,
     "--sf-h2": type.h2,
     "--sf-logo": type.logo,

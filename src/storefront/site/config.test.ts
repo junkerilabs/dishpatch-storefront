@@ -119,19 +119,37 @@ describe("a valid design", () => {
 
 describe("a design this version does not fully know", () => {
   it.each([
-    ["header", "A_HEADER_ADDED_LATER", "CLASSIC"],
+    // Himal's own header, top and footer, as its board shows them.
+    ["header", "A_HEADER_ADDED_LATER", "FLOATING"],
     ["top", "A_TOP_ADDED_LATER", "STILL_PHOTO"],
-    ["footer", 7, "SIMPLE"],
-  ])("falls back for an unknown %s and names it", (part, value, fallback) => {
+    ["footer", 7, "COLUMNS"],
+  ])(
+    "falls back to the theme's own for an unknown %s and names it",
+    (part, value, fallback) => {
+      const design = valid();
+      design.look[part] = value;
+      const { config, problems } = read(design);
+      expect(config.look[part as "header"]).toBe(fallback);
+      expect(problems).toEqual([
+        `${part} ${JSON.stringify(value)}, using ${fallback}`,
+      ]);
+      // The rest of the design is untouched.
+      expect(config.content).toEqual(siteConfigFixture.content);
+    },
+  );
+
+  it("gives a design that names only a theme that theme's own header, top and footer", () => {
     const design = valid();
-    design.look[part] = value;
+    design.look = { theme: "STACK" };
     const { config, problems } = read(design);
-    expect(config.look[part as "header"]).toBe(fallback);
-    expect(problems).toEqual([
-      `${part} ${JSON.stringify(value)}, using ${fallback}`,
-    ]);
-    // The rest of the design is untouched.
-    expect(config.content).toEqual(siteConfigFixture.content);
+    expect(config.look).toEqual({
+      theme: "STACK",
+      header: "CLASSIC",
+      top: "STILL_PHOTO",
+      footer: "BIG_NAME",
+    });
+    // Leaving them out is no fault, so nothing is logged.
+    expect(problems).toEqual([]);
   });
 
   it("uses the default theme for a theme that is not built yet", () => {
@@ -279,9 +297,9 @@ describe("the one function that loads the design", () => {
         },
       }),
     });
-    expect((await getSiteConfig()).look.footer).toBe("SIMPLE");
+    expect((await getSiteConfig()).look.footer).toBe("COLUMNS");
     expect(log).toHaveBeenCalledWith(
-      'Site design (published): footer "A_FOOTER_ADDED_LATER", using SIMPLE',
+      'Site design (published): footer "A_FOOTER_ADDED_LATER", using COLUMNS',
     );
   });
 

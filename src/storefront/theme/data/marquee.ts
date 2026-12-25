@@ -38,7 +38,7 @@ export const marquee: ThemeInput = {
       tracking: ".01em",
       leading: ".95",
     },
-    body: "'Schibsted Grotesk', sans-serif",
+    body: "'Schibsted Grotesk Variable', 'Schibsted Grotesk', sans-serif",
     h1: "clamp(52px,8cqi,112px)",
     h2: "clamp(36px,5.200cqi,72px)",
     logo: "30px",

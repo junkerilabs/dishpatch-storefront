@@ -53,6 +53,11 @@ export const themeSchema = z.strictObject({
       transform: css.optional(),
       tracking: css,
       leading: css,
+      /**
+       * How wide an average letter is, as a share of the font size. Sets how
+       * large a name can be and still fit the page in one line.
+       */
+      letterWidth: z.number().min(0.3).max(1.5).default(0.6),
     }),
     body: css,
     h1: css,

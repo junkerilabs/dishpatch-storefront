@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { isThemeName, loadTheme, themeNames } from "@/storefront/theme";
-import { contrast, textPairs } from "@/storefront/theme/contrast";
+import { contrast, shownTextPairs } from "@/storefront/theme/contrast";
 import { themeVariables } from "@/storefront/theme/css";
 
 const roles = [
@@ -97,7 +97,7 @@ export default async function TokensPage({
             Text contrast
           </h2>
           <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3 p-0">
-            {textPairs(palette).map(([pair, text, on]) => (
+            {shownTextPairs(palette).map(([pair, text, on]) => (
               <li
                 key={pair}
                 className="rounded-button border border-line px-4 py-3 font-semibold"

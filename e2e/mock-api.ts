@@ -261,6 +261,80 @@ const designs: Record<string, object> = {
     },
   },
 };
+// Not in the contract: a test restaurant in one of the themes, with the
+// header and footer left to the theme, every kind of section and photos.
+function themedDesign(theme: string, slug: string) {
+  const design = designs[slug] as { content: { top: object } };
+  const photo = (file: string) => `https://photos.test/${theme}-${file}.jpg`;
+  return {
+    look: { theme: theme.toUpperCase(), top: "STILL_PHOTO" },
+    content: {
+      top: {
+        ...design.content.top,
+        text: "Steamed, fried or in soup, and ready in about 15 minutes.",
+        imageUrls: [photo("hero")],
+      },
+      sections: [
+        {
+          ...section("FEATURED_DISHES", "Most ordered"),
+          items: [uuid(1), uuid(2), uuid(3)].map((menuItemId) => ({
+            menuItemId,
+          })),
+        },
+        {
+          type: "MOVING_STRIP",
+          enabled: true,
+          items: [
+            { title: "Steamed to order" },
+            { title: "Open late" },
+            { title: "Sauces made in house" },
+          ],
+        },
+        {
+          ...section("DISH_SPOTLIGHTS", "House favourites"),
+          items: [
+            {
+              menuItemId: uuid(1),
+              title: "The one we are known for",
+              text: "Folded by hand each morning and steamed when you order.",
+            },
+            {
+              menuItemId: uuid(3),
+              title: "A whole plate",
+              text: "Rice, dal and a curry of your choice.",
+            },
+          ],
+        },
+        {
+          ...section("OFFER", "Momo Monday"),
+          text: "A plate of momo with any soup.",
+          couponCode: "MOMO10",
+          imageUrl: photo("d3"),
+        },
+        {
+          ...section("STORY", "How the kitchen started"),
+          text: "Two sisters, one steamer and a counter with six seats.",
+          imageUrl: photo("d4"),
+        },
+        {
+          ...section("GALLERY", "From the kitchen"),
+          items: ["g0", "g1", "g2"].map((file) => ({ imageUrl: photo(file) })),
+        },
+        section("REWARDS", "Every order earns points"),
+        section("REVIEWS", "What guests say"),
+        {
+          ...section("QUESTIONS", "Good to know"),
+          items: [
+            { title: "Do you deliver?", text: "Pickup only for now." },
+            { title: "Can I order ahead?", text: "Yes, up to a week ahead." },
+          ],
+        },
+        section("LOCATIONS", "Find us"),
+      ],
+    },
+    publishedAt: "2026-12-24T15:00:00Z",
+  };
+}
 // The draft behind the one preview link that still works.
 const previewToken = "preview-token-that-still-works";
 const draft = {
@@ -467,9 +541,15 @@ createServer(async (request, response) => {
   lastHeaders = request.headers;
 
   // As the backend does: the header first, then the site's own domain.
-  const slug =
+  const asked =
     header("x-tenant") ??
     domains[(header("x-forwarded-host") ?? "").replace(/:\d+$/, "")];
+  // Not in the contract: "marquee-demo" is the demo restaurant in the Marquee
+  // theme, with photos and no colour of its own, to set beside the boards.
+  const themed = /^([a-z]+)-(demo|lotus)$/.exec(asked ?? "");
+  const slug = themed ? themed[2] : asked;
+  const photo = (file: string) =>
+    themed ? { imageUrl: `https://photos.test/${themed[1]}-${file}.jpg` } : {};
   if (!slug) return refuse(400, "TENANT_REQUIRED");
   if (slug === "closed") return refuse(403, "TENANT_SUSPENDED");
   const tenant = tenants[slug];
@@ -478,9 +558,11 @@ createServer(async (request, response) => {
   if (route === "GET /client-config")
     return send(200, {
       name: tenant.name,
-      branding: { brandColor: "#c2380f" },
+      branding: themed ? {} : { brandColor: "#c2380f" },
       features: { botProtection: false },
     });
+  if (route === "GET /site-design" && themed)
+    return send(200, themedDesign(themed[1], slug));
   if (route === "GET /site-design")
     return send(200, designs[slug], { "Cache-Control": "max-age=60, public" });
   if (route.startsWith("GET /site-design/previews/"))
@@ -607,9 +689,12 @@ createServer(async (request, response) => {
         {
           id: uuid(8),
           name: "Mains",
-          items: [{ ...items[0], name: tenant.dish }, items[1]],
+          items: [
+            { ...items[0], name: tenant.dish, ...photo("d0") },
+            { ...items[1], ...photo("d1") },
+          ],
         },
-        { id: uuid(7), name: "Sets", items: [thali] },
+        { id: uuid(7), name: "Sets", items: [{ ...thali, ...photo("d2") }] },
       ],
       modifierGroups,
     });

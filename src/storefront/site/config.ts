@@ -4,6 +4,7 @@ import {
   isThemeName,
   type ThemeName,
 } from "@/storefront/theme";
+import { themeLooks } from "@/storefront/theme/looks";
 import { footers, headers, knownThemes, sectionTypes, tops } from "./options";
 
 /** Pictures and videos are served over HTTPS or not at all. */
@@ -126,7 +127,9 @@ export function readSiteDesign(
   ): T => {
     const value = rawLook[name];
     if (known.includes(value as T)) return value as T;
-    report(`${name} ${JSON.stringify(value)}, using ${fallback}`);
+    // A design that names none takes the theme's own, which is no fault.
+    if (value != null)
+      report(`${name} ${JSON.stringify(value)}, using ${fallback}`);
     return fallback;
   };
   const defaults = defaultSiteConfig.look;
@@ -137,11 +140,12 @@ export function readSiteDesign(
         ? `theme ${theme} is not built yet, using ${defaults.theme}`
         : `theme ${JSON.stringify(theme)}, using ${defaults.theme}`,
     );
+  const own = isThemeName(theme) ? themeLooks[theme] : defaults;
   const look: SiteLook = {
     theme: isThemeName(theme) ? theme : defaults.theme,
-    header: pick("header", headers, defaults.header),
-    top: pick("top", tops, defaults.top),
-    footer: pick("footer", footers, defaults.footer),
+    header: pick("header", headers, own.header),
+    top: pick("top", tops, own.top),
+    footer: pick("footer", footers, own.footer),
   };
 
   const rawContent = record(design.content);

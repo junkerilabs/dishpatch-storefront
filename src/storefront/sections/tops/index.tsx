@@ -131,6 +131,53 @@ function SplitTop({ site, Header, mode }: TopProps & { mode: Mode }) {
   );
 }
 
+/** The restaurant's name as a giant outlined word behind one round photo. */
+function TypeTop({ site, Header, mode }: TopProps & { mode: Mode }) {
+  const { top } = site.config.content;
+  const hasMedia = top.imageUrls.length > 0 || top.videoUrl !== undefined;
+  return (
+    <>
+      <Header site={site} />
+      {/* The word is wider than the page on purpose. It must not widen it. */}
+      <section className="relative overflow-x-clip [contain:inline-size] px-[clamp(20px,4.4cqi,56px)] pt-[clamp(4px,1.6cqi,20px)] pb-[clamp(40px,6cqi,72px)] text-center">
+        <p
+          aria-hidden="true"
+          className="sf-h mx-[-30cqi] my-0 whitespace-nowrap text-[clamp(84px,24cqi,320px)] text-transparent leading-[.82]"
+          style={{ WebkitTextStroke: "2px var(--sf-line)" }}
+        >
+          {site.name}
+        </p>
+        {hasMedia && (
+          <div className="relative mx-auto mt-[clamp(-170px,-12.5cqi,-44px)] w-[min(480px,76cqi)]">
+            <TopMedia
+              mode={mode}
+              images={top.imageUrls}
+              video={top.videoUrl}
+              className="aspect-square w-full rounded-full"
+              // A round photo has no corner to put its buttons in.
+              controlsClassName="bottom-[7%] left-1/2 -translate-x-1/2"
+            />
+          </div>
+        )}
+        <h1 className="sf-h mx-auto mt-5 mb-0 max-w-[13em]">
+          {top.heading ?? site.name}
+        </h1>
+        {top.text && (
+          <p className="mx-auto mt-4 mb-0 max-w-[34em] text-[18px] text-quiet">
+            {top.text}
+          </p>
+        )}
+        <div className="mt-[26px] flex flex-wrap justify-center gap-3">
+          <OrderButtons site={site} second="o" />
+        </div>
+        <div className="mt-5">
+          <OpenLine site={site} />
+        </div>
+      </section>
+    </>
+  );
+}
+
 /** The headline in the middle, above a row of three framed photos. */
 function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
   const { top } = site.config.content;
@@ -203,7 +250,7 @@ function Top(props: TopProps & { mode: Mode }) {
   const layout = props.site.theme.layout.hero;
   if (layout === "bleed") return <BleedTop {...props} />;
   if (layout === "framed") return <FramedTop {...props} />;
-  // "type" (a giant word behind one dish) arrives with the themes that use it.
+  if (layout === "type") return <TypeTop {...props} />;
   return <SplitTop {...props} />;
 }
 

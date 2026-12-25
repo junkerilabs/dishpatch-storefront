@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   contrast,
   contrastFailures,
+  mainColourAsText,
   minimumContrast,
+  shownContrastFailures,
   withBrandColour,
 } from "./contrast";
 import { themeCss, themeVariables } from "./css";
@@ -134,9 +136,31 @@ describe("the contrast rule", () => {
     "%s is readable in the palette guests see",
     async (name) => {
       const theme = await loadTheme(name);
-      expect(contrastFailures(theme[theme.mode])).toEqual([]);
+      expect(shownContrastFailures(theme[theme.mode])).toEqual([]);
     },
   );
+
+  it("keeps a faint main colour on buttons and darkens it only as text", async () => {
+    const marquee = await loadTheme("MARQUEE");
+    const palette = marquee[marquee.mode];
+    // As the design source has it, the main colour is too faint as text.
+    expect(contrastFailures(palette).map((f) => f.name)).toEqual([
+      "main colour as text on the page",
+      "main colour as text on a band",
+    ]);
+    const text = mainColourAsText(palette);
+    expect(text).not.toBe(palette.pri);
+    for (const surface of [palette.bg, palette.alt, palette.card])
+      expect(contrast(text, surface)).toBeGreaterThanOrEqual(4.5);
+    const { variables } = themeVariables(marquee);
+    expect(variables["--sf-pri"]).toBe(palette.pri);
+    expect(variables["--sf-pri-text"]).toBe(text);
+    // A main colour that is readable is its own text colour.
+    const himal = await loadTheme("HIMAL");
+    expect(themeVariables(himal).variables["--sf-pri-text"]).toBe(
+      himal[himal.mode].pri,
+    );
+  });
 
   it("knows where the palettes guests do not see fall short", async () => {
     // Copied from the design source as they are. Whoever adds a dark switch
@@ -148,7 +172,16 @@ describe("the contrast rule", () => {
       const failed = contrastFailures(other).map((f) => f.name);
       if (failed.length > 0) shortfalls[name] = failed;
     }
-    expect(shortfalls).toEqual({ CORNER: ["main colour as text on a card"] });
+    expect(shortfalls).toEqual({
+      CORNER: ["main colour as text on a card"],
+      MARQUEE: ["main colour as text on a card"],
+      STACK: [
+        "main colour as text on the page",
+        "main colour as text on a band",
+        "main colour as text on a card",
+        "button text",
+      ],
+    });
   });
 
   it("names the pair that fails", async () => {
@@ -283,7 +316,6 @@ describe("the themes still waiting for their own story", () => {
       comal: [band],
       forno: [band],
       kaito: [band],
-      marquee: [page, band],
       pantry: [band],
       saigon: [page, band],
       tamarind: ["badge text"],

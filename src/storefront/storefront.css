@@ -28,6 +28,8 @@
   --color-ink: var(--sf-ink);
   --color-quiet: var(--sf-mut);
   --color-brand: var(--sf-pri);
+  /* As text the main colour is the readable one. */
+  --text-color-brand: var(--sf-pri-text);
   --color-on-brand: var(--sf-on);
   --color-second: var(--sf-acc);
   --color-on-second: var(--sf-onacc);
@@ -106,7 +108,7 @@
   .sf h1 em,
   .sf h2 em {
     font-style: inherit;
-    color: var(--sf-pri);
+    color: var(--sf-pri-text);
   }
   .sf .sf-on-photo em {
     color: var(--sf-em);

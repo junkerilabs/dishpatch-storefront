@@ -22,6 +22,19 @@ export const themeFonts = {
     "@fontsource-variable/newsreader/opsz-italic.css",
     "@fontsource-variable/albert-sans/wght.css",
   ],
+  MARQUEE: [
+    "@fontsource/anton/400.css",
+    "@fontsource-variable/schibsted-grotesk/wght.css",
+  ],
+  // Stack's headings are wide, heavy italics: the width axis is needed.
+  STACK: [
+    "@fontsource-variable/archivo/standard.css",
+    "@fontsource-variable/archivo/standard-italic.css",
+  ],
+  SMOKE: [
+    "@fontsource/holtwood-one-sc/400.css",
+    "@fontsource-variable/work-sans/wght.css",
+  ],
 } as const;
 
 /** Where the site serves a theme's font stylesheet. */

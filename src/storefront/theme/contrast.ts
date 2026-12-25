@@ -59,6 +59,43 @@ export function contrastFailures(palette: Palette) {
     .filter(({ ratio }) => ratio < minimumContrast);
 }
 
+/**
+ * The main colour for where it is text: the colour itself when it is readable
+ * on the theme's page, bands and cards, and otherwise moved towards the text
+ * colour only as far as it needs. Buttons keep the main colour as it is.
+ */
+export function mainColourAsText(palette: Palette) {
+  const surfaces = [palette.bg, palette.alt, palette.card];
+  const readable = (colour: string) =>
+    surfaces.every((surface) => contrast(colour, surface) >= minimumContrast);
+  let text = palette.pri.slice(0, 7).toUpperCase();
+  const from = text;
+  for (let step = 1; step <= 50 && !readable(text); step++)
+    text = mix(from, palette.ink, step / 50);
+  return text;
+}
+
+/**
+ * The text pairs as guests see them: as `textPairs`, with the main colour's
+ * text pairs in the colour text is drawn in. Buttons keep the main colour.
+ */
+export function shownTextPairs(palette: Palette) {
+  const asText = mainColourAsText(palette);
+  return textPairs(palette).map(
+    ([name, text, on]): [name: string, text: string, on: string] =>
+      name.startsWith("main colour as text")
+        ? [name, asText, on]
+        : [name, text, on],
+  );
+}
+
+/** The pairs guests see that are too faint to read. */
+export function shownContrastFailures(palette: Palette) {
+  return shownTextPairs(palette)
+    .map(([name, text, on]) => ({ name, ratio: contrast(text, on) }))
+    .filter(({ ratio }) => ratio < minimumContrast);
+}
+
 export type BrandAdjustment = {
   role: "pri" | "on";
   from: string;
