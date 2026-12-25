@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, Suspense } from "react";
 import { CartLocationProvider } from "@/storefront/site/cart-location";
+import { SessionStart } from "@/storefront/site/session-start";
 import { registry as builtIn } from "./registry";
 import { SectionBoundary } from "./section-boundary";
 import type { Registry, Site } from "./types";
@@ -70,6 +71,7 @@ export function SiteShell({
   const Footer = registry.footers[look.footer];
   return (
     <CartLocationProvider locationId={site.location?.id}>
+      <SessionStart />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-button focus:bg-card focus:px-4 focus:py-2 focus:font-semibold"

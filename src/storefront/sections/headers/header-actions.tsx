@@ -50,7 +50,8 @@ function AccountChip({
 }) {
   const className = `${outline} phone:hidden min-h-[46px] gap-2 rounded-full py-0 pr-3.5 pl-1.5 font-semibold text-[15px] no-underline`;
   return href ? (
-    <a href={href} aria-label="Your account" className={className}>
+    <a href={href} data-signed-in className={className}>
+      <span className="sr-only">Your account: </span>
       {children}
     </a>
   ) : (

@@ -13,6 +13,8 @@ export const pages: {
   signIn?: string;
   forgotPassword?: string;
   account?: string;
+  orders?: string;
+  rewards?: string;
   contact?: string;
   reserve?: string;
 } = {
@@ -22,6 +24,7 @@ export const pages: {
   checkout: "/checkout",
   signIn: "/sign-in",
   forgotPassword: "/forgot-password",
+  account: "/account",
 };
 
 /** The id each home page section answers to, for the links that jump to it. */

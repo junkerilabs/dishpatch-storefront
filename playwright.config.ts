@@ -9,6 +9,7 @@ const browserTests = [
   "checkout.spec.ts",
   "guest-sign-in.spec.ts",
   "guest-password.spec.ts",
+  "guest-account.spec.ts",
   "card-payment.spec.ts",
   "track.spec.ts",
   "admin-kit.spec.ts",

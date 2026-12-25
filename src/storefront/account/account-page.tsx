@@ -1,0 +1,18 @@
+import { SiteShell } from "@/storefront/sections/render";
+import type { Site } from "@/storefront/sections/types";
+import { Account } from "./account";
+import { AccountFrame } from "./account-frame";
+
+export function AccountPage({ site }: { site: Site }) {
+  return (
+    <SiteShell site={site}>
+      <div className="sf-wrap pt-7 pb-16">
+        <AccountFrame title="Your account">
+          <Account
+            countryCode={site.locations[0]?.address?.countryCode ?? "US"}
+          />
+        </AccountFrame>
+      </div>
+    </SiteShell>
+  );
+}

@@ -44,7 +44,7 @@ describe("the signed-in state", () => {
       "href",
       "/sign-in",
     );
-    expect(screen.queryByRole("link", { name: "Your account" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Your account/ })).toBeNull();
   });
 
   it("shows a signed-in guest their first name and initials", () => {
@@ -53,16 +53,18 @@ describe("the signed-in state", () => {
       profile: { name: "Asha Rai", email: "asha@example.test" },
     };
     actions();
-    const account = screen.getByRole("link", { name: "Your account" });
+    const account = screen.getByRole("link", {
+      name: /^Your account:\s*Asha$/,
+    });
     expect(account).toHaveAttribute("href", "/account");
-    expect(account).toHaveTextContent("ARAsha");
+    expect(account).toHaveTextContent("Your account: ARAsha");
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 
   it("shows neither while the pages for them do not exist", () => {
     actions({ signInHref: undefined, accountHref: undefined });
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Your account" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Your account/ })).toBeNull();
   });
 });
 
