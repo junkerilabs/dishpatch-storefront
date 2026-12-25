@@ -68,6 +68,11 @@ const designs: Record<string, object> = {
         },
         section("STORY", "How the kitchen started"),
         section("REWARDS", "Rewards are switched off", false),
+        section("REVIEWS", "What guests say"),
+        {
+          ...section("QUESTIONS", "Good to know"),
+          items: [{ title: "Do you deliver?", text: "Pickup only for now." }],
+        },
       ],
     },
     publishedAt: "2026-12-24T15:00:00Z",
@@ -84,6 +89,8 @@ const designs: Record<string, object> = {
       sections: [
         section("A_SECTION_ADDED_LATER", "From a newer backend"),
         section("STORY", "Three generations"),
+        section("REWARDS", "Lotus rewards"),
+        section("LOCATIONS", "Find us"),
       ],
     },
   },
@@ -188,6 +195,36 @@ createServer(async (request, response) => {
         opensAt: "10:00:00",
         closesAt: "21:30:00",
       })),
+    });
+  if (route === "GET /loyalty/program")
+    return send(200, {
+      enabled: slug === "lotus",
+      pointsPerDollar: "2.00",
+      pointsDiscountEnabled: true,
+      redeemPoints: 200,
+      redeemValue: "10.00",
+      locationIds: [],
+    });
+  if (route === `GET /locations/${uuid(9)}/reviews`)
+    return send(200, {
+      content: [
+        {
+          id: uuid(70),
+          body: "The momo are worth the trip.",
+          reviewerName: "Pema",
+          rating: 5,
+          source: "GOOGLE",
+          reviewedAt: "2026-10-04T18:00:00Z",
+        },
+        {
+          id: uuid(71),
+          body: "Quick pickup, hot food.",
+          reviewerName: "Sam",
+          rating: 4,
+          source: "YELP",
+          reviewedAt: "2026-12-01T18:00:00Z",
+        },
+      ],
     });
   if (route === `GET /locations/${uuid(9)}/menu`)
     return send(200, {

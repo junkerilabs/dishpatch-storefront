@@ -277,3 +277,36 @@ test("the moving strip stays still for a guest who prefers less motion", async (
     page.getByRole("button", { name: "Pause the moving text" }),
   ).toBeHidden();
 });
+
+for (const theme of themes)
+  test(`the story, review and information sections in the ${theme.name} theme`, async ({
+    page,
+  }) => {
+    const problems = watch(page);
+    await page.goto(`/theme-tokens/${theme.name}/info-sections`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Information sections in",
+    );
+    await page.evaluate(() => document.fonts.ready);
+
+    await expect(page.getByRole("figure")).toHaveCount(3);
+    await expect(page.locator("#locations").getByRole("listitem")).toHaveCount(
+      2,
+    );
+    // A closed answer opens from the keyboard.
+    const second = page.getByText("A second sample question?");
+    await expect(page.getByText("A second answer.")).toBeHidden();
+    await second.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("A second answer.")).toBeVisible();
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+
+    await checkPage(page, `info-sections-${theme.name}`, true);
+    expect(problems).toEqual([]);
+  });
