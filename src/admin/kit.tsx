@@ -7,7 +7,9 @@ import { Button, IconButton, LinkButton } from "@/components/admin/button";
 import { Card, CardHead, Mono } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { DataTable } from "@/components/admin/data-table";
 import { DetailList } from "@/components/admin/detail-list";
+import { EditConflict } from "@/components/admin/edit-conflict";
 import {
   Check,
   Field,
@@ -15,8 +17,10 @@ import {
   Select,
   Textarea,
 } from "@/components/admin/field";
+import { FilterSelect, SearchBox } from "@/components/admin/filters";
 import { Logo } from "@/components/admin/logo";
 import { Notice } from "@/components/admin/notice";
+import { Pager } from "@/components/admin/pager";
 import { Pick } from "@/components/admin/pick";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Segmented } from "@/components/admin/segmented";
@@ -234,6 +238,88 @@ export function Kit() {
         >
           <p>It stops showing on this page. Nothing else changes.</p>
         </ConfirmDialog>
+      </Part>
+
+      <Card data-part="Table">
+        <CardHead title="Table" sub="A stacked list on a phone." />
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
+          <SearchBox
+            label="Search examples"
+            placeholder="Search"
+            value=""
+            onSearch={() => {}}
+          />
+          <FilterSelect aria-label="Status" defaultValue="all">
+            <option value="all">Any status</option>
+            <option value="archived">Archived</option>
+          </FilterSelect>
+        </div>
+        <DataTable
+          label="Examples"
+          rowKey={(row) => row.code}
+          empty="No examples."
+          sort="name,asc"
+          onSort={() => {}}
+          rows={[
+            { code: "EX-1", name: "First example", count: 12, state: "Ready" },
+            {
+              code: "EX-2",
+              name: "Second example",
+              count: 7,
+              state: "Waiting",
+            },
+          ]}
+          columns={[
+            {
+              id: "name",
+              header: "Name",
+              sortable: true,
+              cell: (row) => row.name,
+            },
+            {
+              id: "code",
+              header: "Code",
+              cell: (row) => <Mono>{row.code}</Mono>,
+            },
+            {
+              id: "count",
+              header: "Count",
+              numeric: true,
+              cell: (row) => row.count,
+            },
+            {
+              id: "state",
+              header: "Status",
+              cell: (row) => (
+                <Chip tone={row.state === "Ready" ? "ok" : "warn"}>
+                  {row.state}
+                </Chip>
+              ),
+            },
+            {
+              id: "actions",
+              header: "Actions",
+              hiddenHeader: true,
+              cell: (row) => (
+                <LinkButton>
+                  Edit<span className="sr-only"> {row.name}</span>
+                </LinkButton>
+              ),
+            },
+          ]}
+        />
+        <Pager
+          page={{ number: 0, size: 2, totalElements: 5, totalPages: 3 }}
+          shown={2}
+          noun="examples"
+          href={(page) => `/admin/kit?page=${page}`}
+        />
+      </Card>
+
+      <Part title="Edit conflict">
+        <div className="w-full">
+          <EditConflict onLoadNewer={() => {}} />
+        </div>
       </Part>
 
       <Card>

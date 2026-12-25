@@ -29,7 +29,10 @@ const style = (page: import("@playwright/test").Page, selector: string) =>
       };
     });
 
-test("every admin component, in the Dishpatch look", async ({ page }) => {
+test("every admin component, in the Dishpatch look", async ({
+  page,
+  isMobile,
+}) => {
   const problems = watch(page);
   await page.goto("/admin/kit");
   await expect(
@@ -88,6 +91,43 @@ test("every admin component, in the Dishpatch look", async ({ page }) => {
   await expect(busy).toHaveAttribute("aria-busy", "true");
 
   await checkPage(page, "admin-kit");
+
+  // A table is a table on a wide screen and a stacked list on a phone.
+  const cell = page.getByRole("cell", { name: "12" });
+  const cellStyle = await cell.evaluate((td) => {
+    const s = getComputedStyle(td);
+    return {
+      display: s.display,
+      label: getComputedStyle(td, "::before").content,
+    };
+  });
+  if (isMobile) {
+    expect(cellStyle).toEqual({ display: "flex", label: '"Count"' });
+    // The header row is hidden from sight, not from screen readers.
+    await expect(page.getByRole("columnheader", { name: "Count" })).toHaveCount(
+      1,
+    );
+    expect(
+      await page
+        .locator(".dp-stacked thead")
+        .evaluate((head) => head.getBoundingClientRect().height),
+    ).toBeLessThanOrEqual(1);
+  } else {
+    expect(cellStyle.display).toBe("table-cell");
+    await expect(
+      page.getByRole("columnheader", { name: "Name" }),
+    ).toHaveAttribute("aria-sort", "ascending");
+  }
+  await expect(page.getByText("Showing 1–2 of 5")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Next" })).toHaveAttribute(
+    "href",
+    "/admin/kit?page=2",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 
   // Pickers answer to the keyboard.
   await page.getByRole("radio", { name: "Medium" }).focus();

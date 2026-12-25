@@ -177,4 +177,62 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+
+  /*
+   * A table as a stacked list on a phone: each row is a card, its first
+   * column the title, every other value beside its column's name. The header
+   * row stays for screen readers.
+   */
+  @media (max-width: 767px) {
+    .dp-stacked thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .dp-stacked,
+    .dp-stacked tbody,
+    .dp-stacked tr,
+    .dp-stacked td {
+      display: block;
+    }
+    .dp-stacked tr {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .dp-stacked tr:last-child {
+      border-bottom: 0;
+    }
+    .dp-stacked td,
+    .dp-stacked td:first-child,
+    .dp-stacked td:last-child {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 3px 0;
+      border: 0;
+      text-align: right;
+    }
+    .dp-stacked td[data-label]::before {
+      content: attr(data-label);
+      flex: none;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--mut);
+      text-align: left;
+    }
+    .dp-stacked td[data-title] {
+      font-size: 16px;
+      font-weight: 700;
+      text-align: left;
+      justify-content: flex-start;
+    }
+    .dp-stacked td:empty {
+      display: none;
+    }
+  }
 }
