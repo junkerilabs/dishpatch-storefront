@@ -19,6 +19,8 @@ export type Site = {
   location: LocationSummary | undefined;
   /** That location in full: weekly hours, social links, preparation time. */
   details: Location | undefined;
+  /** The site's location takes table bookings online. */
+  reservations?: boolean;
   /** When the page was asked for. "Open now" is worked out from it. */
   now: Date;
 };

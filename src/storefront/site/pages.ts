@@ -26,6 +26,7 @@ export const pages: {
   forgotPassword: "/forgot-password",
   account: "/account",
   contact: "/contact",
+  reserve: "/reserve",
   orders: "/account/orders",
   rewards: "/account/rewards",
 };
@@ -56,7 +57,9 @@ export function navLinks(site: Site): NavLink[] {
       label: "Locations",
       href: `/#${sectionAnchors.LOCATIONS}`,
     },
-    pages.reserve ? { label: "Reserve", href: pages.reserve } : undefined,
+    site.reservations && pages.reserve
+      ? { label: "Reserve", href: pages.reserve }
+      : undefined,
     pages.contact ? { label: "Contact", href: pages.contact } : undefined,
   ];
   return links.filter((link): link is NavLink => Boolean(link));

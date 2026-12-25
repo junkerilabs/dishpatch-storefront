@@ -291,6 +291,19 @@ const refreshCookie = (value: string, maxAge: number) =>
   `refresh_token=${value}; Path=/api/v1/auth; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
 const placed = new Map<string, { body: string; order: object }>();
 const registered: string[] = [];
+type MockBooking = Record<string, unknown> & {
+  startsAt: string;
+  status: string;
+};
+/** Tables booked, by the link token that opens each. */
+const bookings = new Map<string, MockBooking>();
+const bookingKeys = new Map<string, string>();
+/** Times taken since the guest read the open ones. */
+const takenTimes = new Set<string>();
+const dayInChicago = (offset: number) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(
+    Date.now() + offset * 24 * 60 * 60 * 1000,
+  );
 /** Messages sent from the contact page, with the location each went to. */
 const messages: object[] = [];
 const resetsAsked: string[] = [];
@@ -391,6 +404,9 @@ createServer(async (request, response) => {
     orders = seedOrders();
     registered.length = 0;
     messages.length = 0;
+    bookings.clear();
+    bookingKeys.clear();
+    takenTimes.clear();
     histories.clear();
     printJobs.clear();
     placed.clear();
@@ -436,6 +452,7 @@ createServer(async (request, response) => {
       cardTokens: card.tokens,
       registered,
       messages,
+      bookings: [...bookings.values()],
     });
   if (route === "GET /test/seen")
     return send(200, { ...lastHeaders, refreshes });
@@ -559,6 +576,78 @@ createServer(async (request, response) => {
   if (request.method !== "GET" && header("x-xsrf-token") !== "csrf-1")
     return refuse(403, "ACCESS_DENIED");
 
+  // Only Lotus takes table bookings.
+  if (route === `GET /locations/${uuid(9)}/reservation-options`)
+    return send(
+      200,
+      slug === "lotus"
+        ? {
+            enabled: true,
+            minPartySize: 1,
+            maxPartySize: 6,
+            firstDate: dayInChicago(0),
+            lastDate: dayInChicago(30),
+            timeZone: "America/Chicago",
+          }
+        : { enabled: false },
+    );
+  if (route === `GET /locations/${uuid(9)}/reservation-times`) {
+    const asked = new URL(request.url ?? "", "http://mock").searchParams;
+    const date = asked.get("date") ?? "";
+    const partySize = Number(asked.get("partySize"));
+    // Evening tables, in winter time there. Six guests find none.
+    const times = ["23:30", "00:00", "00:30", "01:00"]
+      .map((clock, index) => {
+        const day = new Date(`${date}T12:00:00Z`);
+        if (index > 0) day.setUTCDate(day.getUTCDate() + 1);
+        return `${day.toISOString().slice(0, 10)}T${clock}:00Z`;
+      })
+      .filter((startsAt) => !takenTimes.has(startsAt));
+    return send(200, {
+      date,
+      partySize,
+      timeZone: "America/Chicago",
+      times: partySize === 6 ? [] : times.map((startsAt) => ({ startsAt })),
+    });
+  }
+  if (route === `POST /locations/${uuid(9)}/reservations`) {
+    const sent = JSON.parse(body);
+    const key = header("idempotency-key") ?? "";
+    if (!key) return refuse(400, "VALIDATION_FAILED");
+    const made = (token: string) => ({
+      linkToken: token,
+      reservation: bookings.get(token),
+    });
+    const before = bookingKeys.get(key);
+    if (before) return send(200, made(before));
+    // Someone else took the table while this guest filled in the form.
+    if (sent.name === "Late Guest") {
+      takenTimes.add(sent.startsAt);
+      return refuse(409, "RESERVATION_TIME_UNAVAILABLE");
+    }
+    const token = `booking-link-${bookings.size + 1}`;
+    bookings.set(token, {
+      ...sent,
+      id: uuid(650 + bookings.size),
+      status: "BOOKED",
+      cancellable: true,
+      locationId: uuid(9),
+      locationName: "Downtown",
+      locationPhone: "+12175550100",
+      timeZone: "America/Chicago",
+    });
+    bookingKeys.set(key, token);
+    return send(201, made(token));
+  }
+  const bookingLink =
+    /^(GET|POST) \/reservations\/links\/([^/]+)(\/cancellation)?$/.exec(route);
+  if (bookingLink) {
+    const found = bookings.get(bookingLink[2]);
+    if (!found) return refuse(404, "NOT_FOUND");
+    if (bookingLink[3])
+      Object.assign(found, { status: "CANCELLED", cancellable: false });
+    return send(200, found);
+  }
   const contact = /^POST \/locations\/([^/]+)\/contact-messages$/.exec(route);
   if (contact) {
     const sent = JSON.parse(body);
