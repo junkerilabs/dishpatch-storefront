@@ -141,3 +141,54 @@ for (const theme of themes)
     await expect(button).toBeFocused();
     expect(problems).toEqual([]);
   });
+
+for (const theme of themes)
+  test(`the three home page tops in the ${theme.name} theme`, async ({
+    page,
+  }) => {
+    const problems = watch(page);
+    const videos: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith(".mp4")) videos.push(request.url());
+    });
+    // A guest who asked for less motion: nothing moves and no video loads.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(`/theme-tokens/${theme.name}/tops`);
+    await page.evaluate(() => document.fonts.ready);
+
+    const still = page.getByTestId("STILL_PHOTO");
+    await expect(still.getByRole("heading", { level: 1 })).toHaveText(
+      "Cooked to order, every day",
+    );
+    await expect(
+      still.getByRole("link", { name: "Order pickup" }),
+    ).toBeVisible();
+    await expect(still.getByText("Open now · until 10 pm")).toBeVisible();
+    // The main picture is asked for first.
+    await expect(still.locator("img").first()).toHaveAttribute(
+      "fetchpriority",
+      "high",
+    );
+
+    const changing = page.getByTestId("CHANGING_PHOTOS");
+    await expect(
+      changing.getByRole("button", { name: "Play photos" }),
+    ).toBeDisabled();
+    await changing.getByRole("button", { name: "Next photo" }).click();
+    await expect(changing.getByText(/^Photo 2 of/)).toBeAttached();
+
+    await expect(
+      page
+        .getByTestId("SILENT_VIDEO")
+        .getByRole("button", { name: "Play video" }),
+    ).toBeVisible();
+    expect(videos).toEqual([]);
+
+    // No photo yet: the top is still whole.
+    const bare = page.getByTestId("NO_PHOTO");
+    await expect(bare.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(bare.locator("img")).toHaveCount(0);
+
+    await checkPage(page, `tops-${theme.name}`, true, manyHeaders);
+    expect(problems).toEqual([]);
+  });

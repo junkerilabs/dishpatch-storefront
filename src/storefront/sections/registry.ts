@@ -6,7 +6,8 @@ import {
   MinimalHeader,
   OverPhotoHeader,
 } from "./headers";
-import { PlainFooter, PlainSection, PlainTop } from "./plain";
+import { PlainFooter, PlainSection } from "./plain";
+import { ChangingPhotosTop, SilentVideoTop, StillPhotoTop } from "./tops";
 import type { Registry } from "./types";
 
 /**
@@ -38,9 +39,9 @@ export const registry: Registry = {
     OVER_PHOTO: OverPhotoHeader,
   },
   tops: {
-    STILL_PHOTO: PlainTop,
-    CHANGING_PHOTOS: PlainTop,
-    SILENT_VIDEO: PlainTop,
+    STILL_PHOTO: StillPhotoTop,
+    CHANGING_PHOTOS: ChangingPhotosTop,
+    SILENT_VIDEO: SilentVideoTop,
   },
   footers: {
     SIMPLE: PlainFooter,
