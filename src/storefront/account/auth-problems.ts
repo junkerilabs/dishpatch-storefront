@@ -1,13 +1,27 @@
 import { ApiProblem } from "@/api/http";
 
-/** A path on this site to go back to after signing in, or the home page. */
+/**
+ * A path on this site to go back to after signing in, or the home page. The
+ * value is read the way a browser would read it, and what is checked and
+ * returned is that reading, so nothing that resolves to another site passes.
+ */
 export function returnPath(next: string | null | undefined) {
-  // Only a path on this site: never another site's address.
-  return next &&
-    /^\/(?![/\\])[^\s]*$/.test(next) &&
-    !next.startsWith("/sign-in")
-    ? next
-    : "/";
+  if (!next?.startsWith("/")) return "/";
+  const base = "http://site.invalid";
+  let url: URL;
+  try {
+    url = new URL(next, base);
+  } catch {
+    return "/";
+  }
+  if (
+    url.origin !== base ||
+    url.pathname.startsWith("//") ||
+    url.pathname.includes("\\") ||
+    url.pathname === "/sign-in"
+  )
+    return "/";
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 export type AuthProblem = {
