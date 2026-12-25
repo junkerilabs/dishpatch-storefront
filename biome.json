@@ -31,7 +31,17 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "style": {
+        "noRestrictedGlobals": {
+          "level": "error",
+          "options": {
+            "deniedGlobals": {
+              "fetch": "Call the backend through the generated client in src/api, which uses apiFetch."
+            }
+          }
+        }
+      }
     },
     "domains": {
       "next": "recommended",
@@ -67,6 +77,16 @@
             "noArrayIndexKey": "off",
             "noDocumentCookie": "off",
             "noDoubleEquals": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/api/http.ts", "e2e/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": "off"
           }
         }
       }

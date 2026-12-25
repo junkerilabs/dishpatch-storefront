@@ -45,6 +45,8 @@ at desktop and phone size, with accessibility checks and screenshots
   admin code.
 - `src/api`: the one API client both parts share. `src/api/generated` is written
   by Orval (`npm run api:generate`) from `openapi/dishpatch.json`. Do not edit it.
+  `npm run api:refresh` fetches the backend's current file and regenerates.
+  Components never call `fetch`; a lint rule refuses it outside `src/api/http.ts`.
 - `src/components/ui`: shadcn/ui components on Base UI.
 - `src/app`: routes only. `(storefront)` and `admin` each have their own layout.
 - `e2e`: browser tests, and `mock-api.ts`, a stand-in backend for them.

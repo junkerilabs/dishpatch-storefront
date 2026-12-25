@@ -14,6 +14,7 @@
     "start": "next start",
     "api:generate": "orval",
     "api:check": "orval --outdated",
+    "api:refresh": "curl -fsSL https://raw.githubusercontent.com/junkerilabs/dishpatch/main/docs/api/openapi.json -o openapi/dishpatch.json && orval",
     "lint": "biome ci",
     "format": "biome check --write",
     "typecheck": "next typegen && tsc --noEmit",

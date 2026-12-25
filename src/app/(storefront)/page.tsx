@@ -21,14 +21,13 @@ async function Restaurant() {
   const tenant = tenantFromHost((await headers()).get("host"));
   if (!tenant) notFound();
 
-  const request = { headers: { "X-Tenant": tenant } };
   const [config, locations] = await Promise.all([
-    getClientConfig(request),
-    listLocations(undefined, request),
+    getClientConfig(),
+    listLocations(),
   ]);
   const location = locations.data.content?.[0];
   if (!location?.id) notFound();
-  const menu = await getLocationMenu(location.id, request);
+  const menu = await getLocationMenu(location.id);
 
   return (
     <OrderPage config={config.data} location={location} menu={menu.data} />
