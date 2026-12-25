@@ -14,6 +14,7 @@ const browserTests = [
   "admin-shell.spec.ts",
   "admin-orders.spec.ts",
   "admin-order.spec.ts",
+  "admin-dashboard.spec.ts",
 ];
 
 export default defineConfig({

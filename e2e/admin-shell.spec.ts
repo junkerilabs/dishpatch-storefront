@@ -91,7 +91,9 @@ test("the owner's dashboard shows in the shell, with the way to the site", async
   isMobile,
 }) => {
   await signIn(page, "owner");
-  await expect(page.locator(".recharts-bar-rectangle")).toHaveCount(2);
+  await expect(
+    page.getByRole("heading", { name: "Sales by hour" }),
+  ).toBeVisible();
   const site = page.getByRole("link", { name: /View my site/ });
   await expect(site).toHaveAttribute("href", "/");
   await expect(page.getByRole("searchbox")).toHaveCount(0);

@@ -659,6 +659,81 @@ createServer(async (request, response) => {
       ),
     });
   }
+  if (route === "GET /orders/analytics/summary") {
+    if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
+    const asked = new URL(request.url ?? "", "http://mock").searchParams;
+    const from = asked.get("from") ?? "";
+    const to = asked.get("to") ?? "";
+    // Riverside has taken no orders yet.
+    if (asked.get("locationId") === uuid(10))
+      return send(200, { from, to, currencies: [] });
+    const oneDay = from === to;
+    const usd = {
+      currency: "USD",
+      totals: {
+        sales: oneDay ? "412.50" : "2890.75",
+        orders: oneDay ? 18 : 131,
+        averageOrder: oneDay ? "22.92" : "22.07",
+        newGuests: oneDay ? 5 : 41,
+        returningGuestOrders: oneDay ? 9 : 70,
+        averageMinutesToReady: 17.6,
+      },
+      previous: {
+        sales: oneDay ? "380.00" : "2610.20",
+        orders: oneDay ? 16 : 120,
+        averageOrder: oneDay ? "23.75" : "21.75",
+      },
+      byHour: Array.from({ length: 24 }, (_, hour) => ({
+        hour,
+        orders: hour === 12 ? 7 : hour === 18 ? 9 : hour === 19 ? 2 : 0,
+        sales:
+          hour === 12
+            ? "150.25"
+            : hour === 18
+              ? "214.00"
+              : hour === 19
+                ? "48.25"
+                : "0.00",
+      })),
+      byFulfillment: [
+        { fulfillment: "PICKUP", orders: 12, sales: "260.50" },
+        { fulfillment: "DELIVERY", orders: 6, sales: "152.00" },
+      ],
+      topByQuantity: [
+        {
+          menuItemId: uuid(1),
+          name: "Chicken momo",
+          sold: 14,
+          foodSales: "175.00",
+        },
+        {
+          menuItemId: uuid(2),
+          name: "Dal bhat thali",
+          sold: 6,
+          foodSales: "90.00",
+        },
+      ],
+    };
+    return send(200, {
+      from,
+      to,
+      previousFrom: "2026-12-18",
+      previousTo: "2026-12-18",
+      currencies: [
+        usd,
+        // A second currency, as a restaurant with a location abroad has.
+        ...(asked.get("locationId")
+          ? []
+          : [
+              {
+                currency: "CAD",
+                totals: { sales: "95.00", orders: 4, averageOrder: "23.75" },
+                previous: { sales: "0.00", orders: 0 },
+              },
+            ]),
+      ],
+    });
+  }
   if (route === "GET /orders/analytics")
     return send(200, {
       days: [
