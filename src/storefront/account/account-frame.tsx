@@ -32,9 +32,12 @@ export const accountQuiet =
  */
 export function AccountFrame({
   title,
+  columns = true,
   children,
 }: {
   title: string;
+  /** Cards side by side where there is room, or one under the other. */
+  columns?: boolean;
   children: ReactNode;
 }) {
   const session = useSession();
@@ -127,7 +130,9 @@ export function AccountFrame({
       </aside>
       <div className="grid min-w-0 flex-[3_1_420px] gap-5">
         <h1 className="sf-h m-0 text-(length:--sf-h2)">{title}</h1>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] items-start gap-5">
+        <div
+          className={`grid items-start gap-5 ${columns ? "grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))]" : ""}`}
+        >
           {children}
         </div>
       </div>

@@ -321,7 +321,17 @@ export function TrackOrder({ location }: { location: Location | undefined }) {
               (isDelivery ? " on delivery" : " when you collect it")}
           </p>
         )}
-        <Link className="sf-btn sf-btn-o justify-center" href={pages.menu}>
+        <button
+          type="button"
+          className="sf-btn sf-btn-o cursor-pointer justify-center print:hidden"
+          onClick={() => window.print()}
+        >
+          Print receipt
+        </button>
+        <Link
+          className="sf-btn sf-btn-o justify-center print:hidden"
+          href={pages.menu}
+        >
           Back to the menu
         </Link>
       </aside>

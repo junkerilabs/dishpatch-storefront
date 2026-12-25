@@ -293,6 +293,66 @@ const placed = new Map<string, { body: string; order: object }>();
 const registered: string[] = [];
 const resetsAsked: string[] = [];
 
+// The signed-in customer's own orders, newest first: one on its way, two
+// past ones, and an older one on the next page.
+const mine = (
+  n: number,
+  orderNumber: string,
+  status: string,
+  placedAt: string,
+  total: string,
+  lines: object[],
+  fulfillment = "PICKUP",
+) => ({
+  id: uuid(900 + n),
+  orderNumber,
+  status,
+  placedAt,
+  total,
+  currency: "USD",
+  fulfillment,
+  payment: "PAID",
+  locationId: uuid(9),
+  lines,
+});
+const momo = (quantity: number) => ({
+  itemId: uuid(1),
+  itemName: "Chicken momo",
+  quantity,
+  unitPrice: "12.50",
+});
+const customerOrders = [
+  mine(1, "1042", "PREPARING", "2026-03-14T18:22:00Z", "38.34", [momo(2)]),
+  mine(2, "1017", "PICKED_UP", "2026-03-10T18:00:00Z", "30.24", [
+    momo(1),
+    {
+      itemId: uuid(3),
+      itemName: "Thali plate",
+      quantity: 1,
+      unitPrice: "15.00",
+      modifiers: [
+        { choiceId: uuid(301), choiceName: "Paneer", groupName: "Curry" },
+        { choiceId: uuid(311), choiceName: "Extra roti", groupName: "Extras" },
+      ],
+    },
+  ]),
+  mine(
+    3,
+    "0984",
+    "DELIVERED",
+    "2026-03-06T18:00:00Z",
+    "37.80",
+    [
+      { itemId: uuid(2), itemName: "Thukpa", quantity: 2 },
+      // Taken off the menu since.
+      { itemId: uuid(98), itemName: "Jhol momo", quantity: 1 },
+      momo(1),
+    ],
+    "DELIVERY",
+  ),
+  mine(4, "0951", "CANCELLED", "2026-02-21T18:00:00Z", "39.96", [momo(3)]),
+];
+
 type MockAddress = Record<string, unknown> & { id: string; version: number };
 const newAccount = () => ({
   name: undefined as string | undefined,
@@ -745,6 +805,31 @@ createServer(async (request, response) => {
       },
       { ETag: `"${account.version}"` },
     );
+  if (who.role === "CUSTOMER" && route === "GET /orders") {
+    const older =
+      new URL(request.url ?? "", "http://mock").searchParams.get("cursor") ===
+      "older";
+    return send(200, {
+      orders: older ? customerOrders.slice(3) : customerOrders.slice(0, 3),
+      nextCursor: older ? undefined : "older",
+    });
+  }
+  if (who.role === "CUSTOMER" && request.method === "GET") {
+    const own = customerOrders.find(
+      (order) => route === `GET /orders/${order.id}`,
+    );
+    if (own)
+      return send(200, {
+        ...own,
+        totals: {
+          currency: "USD",
+          subtotal: "28.00",
+          tax: "2.24",
+          total: own.total,
+        },
+        history: [],
+      });
+  }
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
   if (route === "GET /orders") {
     const asked = new URL(request.url ?? "", "http://mock").searchParams;

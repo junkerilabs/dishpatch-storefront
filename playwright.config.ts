@@ -10,6 +10,7 @@ const browserTests = [
   "guest-sign-in.spec.ts",
   "guest-password.spec.ts",
   "guest-account.spec.ts",
+  "guest-orders.spec.ts",
   "card-payment.spec.ts",
   "track.spec.ts",
   "admin-kit.spec.ts",
