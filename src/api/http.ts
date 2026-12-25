@@ -15,6 +15,8 @@ export class ApiProblem extends Error {
   readonly requestId: string | undefined;
   /** Seconds to wait before trying again, from `Retry-After` on a 429 or 503. */
   readonly retryAfter: number | undefined;
+  /** Anything else the backend said, such as which dish a refusal is about. */
+  readonly extra: Readonly<Record<string, unknown>>;
 
   constructor(problem: Partial<Problem>, response: Response) {
     super(problem.title ?? `HTTP ${response.status}`);
@@ -25,6 +27,7 @@ export class ApiProblem extends Error {
     this.requestId =
       problem.requestId ?? response.headers.get("X-Request-Id") ?? undefined;
     this.retryAfter = retryAfterSeconds(response.headers.get("Retry-After"));
+    this.extra = problem as Record<string, unknown>;
   }
 
   /** 412: someone else changed the record since it was read. */

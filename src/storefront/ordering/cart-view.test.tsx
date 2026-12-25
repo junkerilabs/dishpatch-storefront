@@ -1,0 +1,291 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { server } from "@/api/mock-server";
+import type { Dish } from "@/storefront/site/dishes";
+import { cartProblem } from "./cart-problems";
+import { type CartLine, cartKeptForMs, cartKey } from "./cart-store";
+import { CartView } from "./cart-view";
+
+afterEach(() => {
+  localStorage.clear();
+  vi.useRealTimers();
+});
+
+const dish = (id: string, name: string, rest: Partial<Dish> = {}): Dish => ({
+  id,
+  name,
+  price: "$1.00",
+  soldOut: false,
+  hasChoices: false,
+  tags: [],
+  groups: [],
+  minQuantity: 1,
+  maxQuantity: 99,
+  ...rest,
+});
+const dishes = [
+  dish("momo", "Chicken momo"),
+  dish("thali", "Thali plate", {
+    groups: [
+      {
+        id: "g",
+        name: "Curry",
+        min: 1,
+        max: 1,
+        choices: [{ id: "paneer", name: "Paneer", soldOut: false }],
+      },
+    ],
+  }),
+  dish("soup", "Thukpa", { soldOut: true }),
+];
+const line = (key: string, itemId: string, rest: Partial<CartLine> = {}) => ({
+  key,
+  itemId,
+  choiceIds: [],
+  quantity: 1,
+  ...rest,
+});
+const saved = (lines: CartLine[], savedAt = Date.now()) =>
+  localStorage.setItem(
+    cartKey("loc"),
+    JSON.stringify({ v: 1, savedAt, lines }),
+  );
+
+/** Answers each check with figures no sum in the page could produce. */
+function priceWith(
+  answer?: (body: {
+    lines: { itemId: string; quantity: number }[];
+  }) => Response,
+) {
+  const asked: { lines: { itemId: string; quantity: number }[] }[] = [];
+  server.use(
+    http.post("*/api/v1/locations/loc/cart-check", async ({ request }) => {
+      const body = (await request.json()) as (typeof asked)[number];
+      asked.push(body);
+      if (answer) return answer(body);
+      return HttpResponse.json({
+        lines: body.lines.map(({ itemId, quantity }) => ({
+          itemId,
+          quantity,
+          lineTotal: { amount: `${quantity}3.17`, currency: "USD" },
+        })),
+        subtotal: { amount: `9${body.lines.length}1.07`, currency: "USD" },
+      });
+    }),
+  );
+  return asked;
+}
+const show = () =>
+  render(<CartView dishes={dishes} locationId="loc" currency="USD" />);
+
+describe("your order", () => {
+  it("says so when it is empty, with a way to the menu", () => {
+    show();
+    expect(screen.getByText(/Your order is empty/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "See the menu" })).toHaveAttribute(
+      "href",
+      "/menu",
+    );
+  });
+
+  it("shows names and choices from the live menu and prices from the server", async () => {
+    const asked = priceWith();
+    saved([
+      line("a", "momo", { quantity: 2 }),
+      line("b", "thali", { choiceIds: ["paneer"], note: "Mild" }),
+    ]);
+    show();
+    const [momo, thali] = screen.getAllByRole("listitem");
+    expect(momo).toHaveTextContent("Chicken momo");
+    expect(thali).toHaveTextContent("Paneer · Note: Mild");
+    expect(await within(momo).findByText("$23.17")).toBeVisible();
+    expect(within(thali).getByText("$13.17")).toBeVisible();
+    expect(screen.getByText("$921.07")).toBeVisible();
+    expect(asked).toEqual([
+      {
+        fulfillment: "PICKUP",
+        lines: [
+          { itemId: "momo", choiceIds: [], quantity: 2 },
+          {
+            itemId: "thali",
+            choiceIds: ["paneer"],
+            quantity: 1,
+            specialInstructions: "Mild",
+          },
+        ],
+      },
+    ]);
+    expect(
+      within(thali).getByRole("link", { name: "Edit Thali plate" }),
+    ).toHaveAttribute("href", "/menu?item=thali&line=b");
+  });
+
+  it("changes a quantity, removes a line, and asks the server again", async () => {
+    const asked = priceWith();
+    const user = userEvent.setup();
+    saved([line("a", "momo"), line("b", "thali", { choiceIds: ["paneer"] })]);
+    show();
+    await screen.findByText("$921.07");
+    await user.click(
+      within(
+        screen.getByRole("group", { name: "Quantity of Chicken momo" }),
+      ).getByRole("button", { name: "One more" }),
+    );
+    expect(await screen.findByText("$23.17")).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Remove Thali plate" }),
+    );
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    await waitFor(() => expect(asked.at(-1)?.lines).toHaveLength(1));
+    expect(await screen.findByText("$911.07")).toBeVisible();
+  });
+
+  it("sends one request for quick changes", async () => {
+    const asked = priceWith();
+    const user = userEvent.setup();
+    saved([line("a", "momo")]);
+    show();
+    await screen.findByText("$13.17");
+    const more = screen.getByRole("button", { name: "One more" });
+    await user.click(more);
+    await user.click(more);
+    await user.click(more);
+    expect(await screen.findByText("$43.17")).toBeVisible();
+    expect(asked.map((body) => body.lines[0].quantity)).toEqual([1, 4]);
+  });
+
+  it("never lets an older answer replace a newer one", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const waiting: (() => void)[] = [];
+    priceWith(
+      (body) =>
+        new Promise<Response>((resolve) =>
+          waiting.push(() =>
+            resolve(
+              HttpResponse.json({
+                lines: [
+                  {
+                    lineTotal: {
+                      amount: `${body.lines[0].quantity}0.00`,
+                      currency: "USD",
+                    },
+                  },
+                ],
+                subtotal: { amount: "1.00", currency: "USD" },
+              }),
+            ),
+          ),
+        ) as unknown as Response,
+    );
+    saved([line("a", "momo")]);
+    show();
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    await waitFor(() => expect(waiting).toHaveLength(1));
+    act(() => screen.getByRole("button", { name: "One more" }).click());
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    await waitFor(() => expect(waiting).toHaveLength(2));
+    // The newer answer arrives first, then the older one.
+    await act(async () => waiting[1]());
+    expect(await screen.findByText("$20.00")).toBeVisible();
+    await act(async () => waiting[0]());
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.getByText("$20.00")).toBeVisible();
+    expect(screen.queryByText("$10.00")).toBeNull();
+  });
+
+  it("says which dishes are gone or sold out, prices the rest, and removes them in one go", async () => {
+    const asked = priceWith();
+    const user = userEvent.setup();
+    saved([line("a", "momo"), line("b", "soup"), line("c", "archived")]);
+    show();
+    expect(
+      screen.getByText("2 dishes in your order are no longer available."),
+    ).toBeVisible();
+    expect(screen.getByText(/Sold out\. Remove it/)).toBeVisible();
+    expect(
+      screen.getAllByText("A dish that is no longer on the menu")[0],
+    ).toBeVisible();
+    await screen.findByText("$13.17");
+    expect(asked[0].lines.map((one) => one.itemId)).toEqual(["momo"]);
+    await user.click(screen.getByRole("button", { name: "Remove them" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("says when the order was started a while ago", () => {
+    priceWith();
+    saved([line("a", "momo")], Date.now() - cartKeptForMs - 1000);
+    show();
+    expect(screen.getByText(/started this order a while ago/)).toBeVisible();
+  });
+
+  it("gives a refusal its own message and fix", async () => {
+    priceWith(() =>
+      HttpResponse.json(
+        { code: "ITEM_SOLD_OUT", itemId: "momo", title: "Sold out" },
+        { status: 409 },
+      ),
+    );
+    const user = userEvent.setup();
+    saved([line("a", "momo"), line("b", "thali", { choiceIds: ["paneer"] })]);
+    show();
+    expect(await screen.findByText("Chicken momo is sold out.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Remove it" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("keeps the order and says so when the server cannot be reached", async () => {
+    priceWith(() => HttpResponse.json({}, { status: 500 }));
+    saved([line("a", "momo")]);
+    show();
+    expect(
+      await screen.findByText(/could not price your order just now/),
+    ).toBeVisible();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+});
+
+describe("what no longer fits", () => {
+  const lines = [
+    line("a", "momo"),
+    line("b", "thali", { choiceIds: ["paneer"] }),
+  ];
+  const byId = new Map(dishes.map((one) => [one.id, one]));
+  const read = (code: string, extra = {}) =>
+    cartProblem({ code, extra }, lines, byId, (amount) => `$${amount}`);
+
+  it("names the dish and offers to remove it", () => {
+    expect(read("ITEM_SOLD_OUT", { itemId: "momo" })).toEqual({
+      message: "Chicken momo is sold out.",
+      removeKeys: ["a"],
+    });
+    expect(read("ITEM_NOT_ON_MENU", { itemId: "momo" }).message).toBe(
+      "Chicken momo is no longer on the menu.",
+    );
+  });
+
+  it("offers to choose again when options changed", () => {
+    expect(
+      read("CHOICE_SOLD_OUT", { itemId: "thali", choiceId: "paneer" }),
+    ).toEqual({
+      message: "The options for Thali plate have changed. Please choose again.",
+      editKeys: ["b"],
+      removeKeys: ["b"],
+    });
+  });
+
+  it("gives closed, under the minimum and out of zone their own words", () => {
+    expect(read("LOCATION_CLOSED").message).toMatch(/closed right now/);
+    expect(read("BELOW_MINIMUM_ORDER", { minOrderAmount: "15.00" })).toEqual({
+      message:
+        "The smallest order we take is $15.00. Add a little more to go on.",
+      toMenu: true,
+    });
+    expect(read("OUTSIDE_DELIVERY_ZONES").message).toMatch(/outside the area/);
+  });
+
+  it("has a plain message for a code it does not know", () => {
+    expect(read("A_CODE_ADDED_LATER").message).toMatch(/no longer fits/);
+  });
+});
