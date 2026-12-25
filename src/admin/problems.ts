@@ -1,11 +1,21 @@
+import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { ApiProblem } from "@/api/http";
+
+/** 412: the record changed after it was read. */
+export function isEditConflict(error: unknown): error is ApiProblem {
+  return error instanceof ApiProblem && error.status === 412;
+}
+
+export const EDIT_CONFLICT_TITLE = "Someone else changed this";
+export const EDIT_CONFLICT_TEXT =
+  "It was changed after you opened it. Load the newer version, then save again.";
 
 /** What to tell staff. Chosen by status and code, never by the server's text. */
 export function problemText(error: unknown): string {
   if (!(error instanceof ApiProblem))
     return "The admin could not reach the server. Check your connection and try again.";
   if (error.status === 412)
-    return "Someone else changed this after you opened it. Reload to see the latest version, then make your change again.";
+    return `${EDIT_CONFLICT_TITLE}. ${EDIT_CONFLICT_TEXT}`;
   if (error.status === 428)
     return "This change was sent without its version. Reload and try again.";
   if (error.status === 429)
@@ -28,4 +38,36 @@ export function waitText(seconds: number) {
   if (seconds < 60) return `${seconds} second${seconds === 1 ? "" : "s"}`;
   const minutes = Math.ceil(seconds / 60);
   return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+}
+
+/**
+ * Puts the server's `errors[].field` on the form's inputs, and focuses the
+ * first. Returns the messages for fields the form does not have, to show
+ * above the form.
+ */
+export function applyFieldErrors<T extends FieldValues>(
+  error: unknown,
+  setError: UseFormSetError<T>,
+  fields: readonly Path<T>[],
+  /** The server's names for fields the form calls something else. */
+  renamed: Record<string, Path<T>> = {},
+): string[] {
+  if (!(error instanceof ApiProblem)) return [];
+  const rest: string[] = [];
+  let focused = false;
+  for (const { field, message } of error.errors) {
+    const text = message ?? "Not accepted";
+    const name = fields.find(
+      (known) => known === ((field && renamed[field]) ?? field),
+    );
+    if (name) {
+      setError(
+        name,
+        { type: "server", message: text },
+        { shouldFocus: !focused },
+      );
+      focused = true;
+    } else rest.push(field ? `${field}: ${text}` : text);
+  }
+  return rest;
 }
