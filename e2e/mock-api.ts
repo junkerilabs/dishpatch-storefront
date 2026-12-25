@@ -290,6 +290,7 @@ const roleOf = (email: string) =>
 const refreshCookie = (value: string, maxAge: number) =>
   `refresh_token=${value}; Path=/api/v1/auth; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
 const placed = new Map<string, { body: string; order: object }>();
+const registered: string[] = [];
 const resetsAsked: string[] = [];
 
 createServer(async (request, response) => {
@@ -313,6 +314,7 @@ createServer(async (request, response) => {
   // Not in the contract: each browser test starts from the same orders.
   if (route === "POST /test/reset") {
     orders = seedOrders();
+    registered.length = 0;
     histories.clear();
     printJobs.clear();
     placed.clear();
@@ -352,7 +354,11 @@ createServer(async (request, response) => {
   }
   // Not in the contract: lets a test see what the backend was sent.
   if (route === "GET /test/orders-placed")
-    return send(200, { count: placed.size, cardTokens: card.tokens });
+    return send(200, {
+      count: placed.size,
+      cardTokens: card.tokens,
+      registered,
+    });
   if (route === "GET /test/seen")
     return send(200, { ...lastHeaders, refreshes });
   lastHeaders = request.headers;
@@ -602,6 +608,14 @@ createServer(async (request, response) => {
       );
     if (password !== "right") return refuse(401, "INVALID_CREDENTIALS");
     return issue({ slug, role: roleOf(email) });
+  }
+  if (route === "POST /auth/register") {
+    const sent = JSON.parse(body);
+    if (String(sent.password).length < 8)
+      return refuse(400, "PASSWORD_TOO_SHORT");
+    // The same answer for a new address and one already in use.
+    registered.push(sent.email);
+    return send(202);
   }
   if (route === "POST /auth/password/forgot") {
     if (!csrfOk) return refuse(403, "FORBIDDEN");

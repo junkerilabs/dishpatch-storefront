@@ -41,6 +41,26 @@ const initials = (name: string) =>
 const outline =
   "border border-[color:var(--nl,var(--sf-line))] inline-flex items-center justify-center";
 
+function AccountChip({
+  href,
+  children,
+}: {
+  href: string | undefined;
+  children: React.ReactNode;
+}) {
+  const className = `${outline} phone:hidden min-h-[46px] gap-2 rounded-full py-0 pr-3.5 pl-1.5 font-semibold text-[15px] no-underline`;
+  return href ? (
+    <a href={href} aria-label="Your account" className={className}>
+      {children}
+    </a>
+  ) : (
+    <span data-signed-in className={className}>
+      <span className="sr-only">Signed in as </span>
+      {children}
+    </span>
+  );
+}
+
 /**
  * The right-hand side of every header: the account, the cart with its count,
  * the Order button on desktop, and the menu button on a phone.
@@ -53,12 +73,9 @@ export function HeaderActions(props: ActionsProps) {
 
   return (
     <div className="flex items-center gap-2">
-      {profile && props.accountHref ? (
-        <a
-          href={props.accountHref}
-          aria-label="Your account"
-          className={`${outline} phone:hidden min-h-[46px] gap-2 rounded-full py-0 pr-3.5 pl-1.5 font-semibold text-[15px] no-underline`}
-        >
+      {profile ? (
+        // A link once the account page exists; until then, who is signed in.
+        <AccountChip href={props.accountHref}>
           <span
             aria-hidden="true"
             className="flex size-[34px] items-center justify-center rounded-full bg-brand font-bold text-[13px] text-on-brand"
@@ -66,7 +83,7 @@ export function HeaderActions(props: ActionsProps) {
             {initials(profile.name ?? "")}
           </span>
           {firstName}
-        </a>
+        </AccountChip>
       ) : (
         props.signInHref && (
           <a

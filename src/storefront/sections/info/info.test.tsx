@@ -2,7 +2,6 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Location } from "@/api/generated/model";
 import type { SiteSection } from "@/storefront/site/config";
-import { pages } from "@/storefront/site/pages";
 import type { Review } from "@/storefront/site/reviews";
 import {
   detailsFixture,
@@ -135,9 +134,11 @@ describe("rewards", () => {
     ).toBeInTheDocument();
     expect(container).not.toHaveTextContent(/app|App Store|Google Play/);
     expect(screen.queryByRole("img")).toBeNull();
-    // The sign-in page is not built yet, so nothing links to it.
-    expect(pages.signIn).toBeUndefined();
-    expect(screen.queryByRole("link")).toBeNull();
+    // Joining starts on the sign-in page.
+    expect(screen.getByRole("link", { name: "Join rewards" })).toHaveAttribute(
+      "href",
+      "/sign-in",
+    );
   });
 
   it("hides when the program is off, whatever the owner's section says", async () => {

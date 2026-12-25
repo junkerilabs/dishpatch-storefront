@@ -11,6 +11,7 @@ export const pages: {
   cart?: string;
   checkout?: string;
   signIn?: string;
+  forgotPassword?: string;
   account?: string;
   contact?: string;
   reserve?: string;
@@ -19,6 +20,7 @@ export const pages: {
   menu: "/menu",
   cart: "/cart",
   checkout: "/checkout",
+  signIn: "/sign-in",
 };
 
 /** The id each home page section answers to, for the links that jump to it. */
