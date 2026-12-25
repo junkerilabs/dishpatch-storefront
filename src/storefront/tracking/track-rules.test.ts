@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { OrderResponse } from "@/api/generated/model";
-import { askEveryMs, paymentLine, trackHref, trackingOf } from "./track-rules";
+import {
+  askEveryMs,
+  orderIdFrom,
+  orderLinkFrom,
+  paymentLine,
+  trackHref,
+  trackingOf,
+} from "./track-rules";
 
 const order = (
   over: Omit<Partial<OrderResponse>, "status"> & { status: string },
@@ -205,4 +212,16 @@ it("links a guest by the order's link and a customer by the order", () => {
     "/orders/lookup?token=a%20b",
   );
   expect(trackHref({ id: "o-1" })).toBe("/orders/lookup?order=o-1");
+});
+
+it("takes only a plain link or order id from the address", () => {
+  expect(orderLinkFrom("aB3_-x")).toBe("aB3_-x");
+  for (const crafted of ["../auth/logout", "a/b", "a?b=1", "a%2Fb", "", ".."])
+    expect(orderLinkFrom(crafted)).toBeUndefined();
+  expect(orderLinkFrom(null)).toBeUndefined();
+  expect(orderIdFrom("00000000-0000-4000-8000-0000000001f4")).toBe(
+    "00000000-0000-4000-8000-0000000001f4",
+  );
+  expect(orderIdFrom("../me")).toBeUndefined();
+  expect(orderIdFrom("o-1")).toBeUndefined();
 });

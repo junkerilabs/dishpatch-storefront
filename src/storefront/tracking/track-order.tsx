@@ -12,7 +12,13 @@ import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import { CardPayment } from "@/storefront/ordering/card-payment";
 import { pages } from "@/storefront/site/pages";
-import { askEveryMs, paymentLine, trackingOf } from "./track-rules";
+import {
+  askEveryMs,
+  orderIdFrom,
+  orderLinkFrom,
+  paymentLine,
+  trackingOf,
+} from "./track-rules";
 
 /** A part of the price that is there and is not zero. */
 const charged = (amount: string | undefined) =>
@@ -39,8 +45,8 @@ const card = "grid gap-3 rounded-panel border border-line bg-card p-[22px]";
  */
 export function TrackOrder({ location }: { location: Location | undefined }) {
   const asked = useSearchParams();
-  const token = asked.get("token") ?? undefined;
-  const orderId = asked.get("order") ?? undefined;
+  const token = orderLinkFrom(asked.get("token"));
+  const orderId = orderIdFrom(asked.get("order"));
   const session = useSession();
   const hidden = useHidden();
   const [paying, setPaying] = useState(false);

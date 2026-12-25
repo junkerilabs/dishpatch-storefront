@@ -100,6 +100,18 @@ test("a link that opens no order says so", async ({ page }) => {
   await expect(page.getByRole("alert").first()).toContainText(
     "We could not find this order.",
   );
+  // A crafted address is no link at all, and asks the backend nothing.
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/v1/")) asked.push(request.url());
+  });
+  await page.goto("/orders/lookup?token=..%2F..%2Fme");
+  await expect(
+    page.getByText(
+      "Open this page with the link in your order confirmation email.",
+    ),
+  ).toBeVisible();
+  expect(asked.filter((url) => /lookup|\/me/.test(url))).toEqual([]);
   await page.goto("/orders/lookup");
   await expect(
     page.getByText(

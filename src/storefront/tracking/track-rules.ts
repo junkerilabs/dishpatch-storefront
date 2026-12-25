@@ -198,3 +198,14 @@ export function paymentLine(payment: OrderResponse["payment"] | string) {
 /** How often the page asks for changes: slower while it is in the background. */
 export const askEveryMs = (hidden: boolean, finished: boolean) =>
   finished ? (false as const) : hidden ? 30_000 : 5_000;
+
+// The address is typed by whoever made the link, and both values go into the
+// path of an API call. Anything that is not a plain link or order id is
+// treated as no link at all, so a crafted address cannot reach another path.
+const linkShape = /^[A-Za-z0-9_-]{1,100}$/;
+const idShape =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const orderLinkFrom = (value: string | null) =>
+  value && linkShape.test(value) ? value : undefined;
+export const orderIdFrom = (value: string | null) =>
+  value && idShape.test(value) ? value : undefined;
