@@ -156,3 +156,102 @@ export function heldRows(
     waiting: latest.filter((order) => !shownIds.has(order.id)).length,
   };
 }
+
+/** Every status in the kitchen's words, for an order's own page. */
+export function statusWords(status: string | undefined) {
+  const stage = stageOf({ status } as OrderSummaryResponse);
+  if (stage) return stageNames[stage];
+  switch (status) {
+    case "PICKED_UP":
+      return "Picked up";
+    case "DELIVERED":
+      return "Delivered";
+    case "CANCELLED":
+      return "Cancelled";
+    default:
+      return "Other";
+  }
+}
+
+export const isFinished = (status: string | undefined) =>
+  status === "PICKED_UP" || status === "DELIVERED" || status === "CANCELLED";
+
+/**
+ * What cancelling does to the money, said before the order is cancelled.
+ * The backend closes an open card payment and refunds one that arrived.
+ */
+export function cancelMoneyWords(
+  order: Pick<OrderSummaryResponse, "payment">,
+  total: string,
+) {
+  switch (order.payment) {
+    case "PAID":
+    case "PARTIALLY_REFUNDED":
+      return `The guest paid online. What is left of ${total} goes back to their card by itself. It can take a few days to show on their statement.`;
+    case "AWAITING_CARD_PAYMENT":
+      return "The guest has not paid yet. The card payment is closed, so it can no longer be made.";
+    case "CASH_DUE":
+      return "Nothing was paid online, so there is nothing to refund.";
+    case "REFUNDED":
+      return "This order is already refunded in full.";
+    default:
+      return "If the guest paid online, the payment goes back to their card by itself.";
+  }
+}
+
+/** Why a finished order has no cancel button. */
+export function cannotCancelWords(status: string | undefined) {
+  if (status === "CANCELLED") return "This order is already cancelled.";
+  return "This order is finished, so it can no longer be cancelled. To give money back, use a refund.";
+}
+
+/** How a print ended, in plain words. No outcome yet means it is waiting. */
+export function printOutcomeWords(outcome: string | undefined) {
+  switch (outcome) {
+    case "PRINTED":
+      return { tone: "ok" as const, words: "Printed" };
+    case "RECEIVED_NOT_PRINTED":
+      return {
+        tone: "bad" as const,
+        words: "Reached the printer, but did not print",
+      };
+    case "TIMED_OUT":
+      return {
+        tone: "bad" as const,
+        words: "The printer did not answer in time",
+      };
+    case "NOT_RECEIVED":
+      return { tone: "bad" as const, words: "Never reached the printer" };
+    case "EXPIRED":
+      return {
+        tone: "bad" as const,
+        words: "Waited too long for the printer and was dropped",
+      };
+    case "DISCARDED":
+      return { tone: "warn" as const, words: "Discarded" };
+    case undefined:
+      return { tone: "info" as const, words: "Waiting for the printer" };
+    default:
+      return { tone: "plain" as const, words: "Other" };
+  }
+}
+
+export const printDocumentWords = (document: string | undefined) =>
+  document === "KITCHEN_TICKET"
+    ? "Kitchen ticket"
+    : document === "CUSTOMER_RECEIPT"
+      ? "Receipt"
+      : document === "TEST_PAGE"
+        ? "Test page"
+        : "Other";
+
+/**
+ * A status in an order's history. The list calls a waiting and a confirmed
+ * order both "New"; the history tells them apart.
+ */
+export const historyWords = (status: string | undefined) =>
+  status === "PENDING"
+    ? "Received"
+    : status === "CONFIRMED"
+      ? "Confirmed"
+      : statusWords(status);

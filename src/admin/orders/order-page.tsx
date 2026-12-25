@@ -1,0 +1,546 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+import { etagOf, ifMatch } from "@/api/etag";
+import {
+  changeOrderStatus,
+  getOrder,
+  useGetOrder,
+} from "@/api/generated/endpoints/order-controller/order-controller";
+import {
+  reprintOrder,
+  useListOrderPrintJobs,
+} from "@/api/generated/endpoints/print-job-controller/print-job-controller";
+import type {
+  OrderStatusRequestStatus,
+  OrderSummaryResponse,
+  ReprintRequestDocument,
+} from "@/api/generated/model";
+import { ApiProblem } from "@/api/http";
+import { useSession } from "@/api/session";
+import { Button, linkClass } from "@/components/admin/button";
+import { Card, CardHead } from "@/components/admin/card";
+import { Chip } from "@/components/admin/chip";
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { DetailList } from "@/components/admin/detail-list";
+import { Field, Textarea } from "@/components/admin/field";
+import { Notice } from "@/components/admin/notice";
+import { PageHeader, PageMain } from "@/components/admin/page-header";
+import { ProblemNotice } from "@/components/admin/problem-notice";
+import { formatMoney } from "@/lib/money";
+import { adminHref } from "../locations";
+import { useListParams } from "../use-list-params";
+import {
+  cancelMoneyWords,
+  cannotCancelWords,
+  fulfillmentWords,
+  historyWords,
+  isFinished,
+  isUnpaid,
+  nextStep,
+  paymentWords,
+  printDocumentWords,
+  printOutcomeWords,
+  stageOf,
+  stageTones,
+  statusWords,
+} from "./order-rules";
+
+const refreshEveryMs = 10_000;
+/** A part of the price that is there and is not zero. */
+const charged = (amount: string | undefined) =>
+  amount !== undefined && !/^-?0*(\.0*)?$/.test(amount);
+const when = (instant: string | undefined) => {
+  const date = new Date(instant ?? "");
+  return Number.isNaN(date.getTime())
+    ? ""
+    : new Intl.DateTimeFormat("en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(date);
+};
+const idShape =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Everything about one order, and what staff can do with it. */
+export function OrderPage() {
+  const asked = useParams<{ id: string }>().id;
+  // Only a real order id reaches the API's path.
+  const id = idShape.test(asked) ? asked : "";
+  const { params } = useListParams({ filters: [] });
+  const back = adminHref("/orders", params.filters.location);
+  const session = useSession();
+  const me = session.status === "signedIn" ? session.profile.id : undefined;
+
+  const found = useGetOrder(id, {
+    query: {
+      enabled: id !== "",
+      refetchInterval: (query) =>
+        isFinished(query.state.data?.data.status) ? false : refreshEveryMs,
+      retry: false,
+    },
+  });
+  const order = found.data?.data;
+  const locationId = order?.locationId ?? "";
+  const prints = useListOrderPrintJobs(
+    locationId,
+    id,
+    { size: 10, sort: ["createdAt,desc"] },
+    { query: { enabled: locationId !== "" && id !== "", retry: false } },
+  );
+  const queries = useQueryClient();
+
+  const [busy, setBusy] = useState<string>();
+  const [failure, setFailure] = useState<unknown>();
+  const [note, setNote] = useState<string>();
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState("");
+  const [cancelFailure, setCancelFailure] = useState<unknown>();
+
+  /** Moves the order on, with the version just read, so nothing is overwritten. */
+  async function move(to: OrderStatusRequestStatus, why?: string) {
+    if (!order?.id || busy) return false;
+    setBusy(to);
+    setFailure(undefined);
+    setNote(undefined);
+    try {
+      const fresh = await getOrder(order.id);
+      if (fresh.data.status !== order.status) {
+        setNote(
+          `Someone else changed this order a moment ago: it is now ${statusWords(fresh.data.status).toLowerCase()}. Nothing was changed.`,
+        );
+        return false;
+      }
+      await changeOrderStatus(
+        order.id,
+        { status: to, ...(why ? { reason: why } : {}) },
+        ifMatch(etagOf(fresh)),
+      );
+      return true;
+    } catch (error) {
+      const beaten =
+        error instanceof ApiProblem &&
+        (error.status === 412 ||
+          error.status === 409 ||
+          error.code === "ORDER_STATUS_NOT_ALLOWED");
+      if (beaten)
+        setNote(
+          "Someone else changed this order a moment ago. Nothing was changed.",
+        );
+      else if (to === "CANCELLED") setCancelFailure(error);
+      else setFailure(error);
+      return beaten && to === "CANCELLED";
+    } finally {
+      await found.refetch();
+      setBusy(undefined);
+    }
+  }
+
+  async function printAgain(document: ReprintRequestDocument) {
+    if (!order?.id || !locationId || busy) return;
+    setBusy(document);
+    setFailure(undefined);
+    try {
+      await reprintOrder(locationId, order.id, { document });
+    } catch (error) {
+      setFailure(error);
+    } finally {
+      await queries.invalidateQueries({ queryKey: prints.queryKey });
+      setBusy(undefined);
+    }
+  }
+
+  if (!id || (found.isError && !order)) {
+    const missing =
+      !id || (found.error instanceof ApiProblem && found.error.status === 404);
+    return (
+      <PageMain>
+        <PageHeader title="Order" />
+        {missing ? (
+          // An order at a location this person does not work at reads the same.
+          <Notice tone="info" title="Order not found">
+            <p>
+              There is no such order, or it belongs to a location you do not
+              work at.
+            </p>
+          </Notice>
+        ) : (
+          <ProblemNotice error={found.error} onRetry={() => found.refetch()} />
+        )}
+        <Link href={back} className={linkClass}>
+          Back to orders
+        </Link>
+      </PageMain>
+    );
+  }
+  if (!order)
+    return (
+      <PageMain>
+        <PageHeader title="Order" />
+        <p className="text-mut" aria-busy>
+          Loading the order…
+        </p>
+      </PageMain>
+    );
+
+  const summary = order as OrderSummaryResponse;
+  const stage = stageOf(summary);
+  const next = nextStep(summary);
+  const finished = isFinished(order.status);
+  const totals = order.totals;
+  const money = (amount: string | undefined) =>
+    formatMoney({ amount, currency: totals?.currency });
+  const rows: [string, string | undefined, boolean][] = [
+    ["Subtotal", totals?.subtotal, true],
+    ["Discount", totals?.discount, charged(totals?.discount)],
+    ["Delivery fee", totals?.deliveryFee, charged(totals?.deliveryFee)],
+    ["Restaurant fee", totals?.restaurantFee, charged(totals?.restaurantFee)],
+    ["Service fee", totals?.serviceFee, charged(totals?.serviceFee)],
+    ["Tax", totals?.tax, true],
+    ["Tip", totals?.tip, charged(totals?.tip)],
+    [
+      "Credit card surcharge",
+      totals?.creditCardSurcharge,
+      charged(totals?.creditCardSurcharge),
+    ],
+  ];
+  const address = order.deliveryAddress;
+  const jobs = prints.data?.data.content ?? [];
+  const lastPrint = jobs[0];
+
+  return (
+    <PageMain>
+      <Link href={back} className={`${linkClass} justify-self-start text-sm`}>
+        ← All orders
+      </Link>
+      <PageHeader
+        title={`Order #${order.orderNumber}`}
+        sub={`${fulfillmentWords(summary)} · placed ${when(order.placedAt)}`}
+      >
+        <Chip tone={stage ? stageTones[stage] : "plain"}>
+          {statusWords(order.status)}
+        </Chip>
+      </PageHeader>
+
+      {note && (
+        <Notice tone="info">
+          <p>{note}</p>
+        </Notice>
+      )}
+      {failure ? <ProblemNotice error={failure} /> : null}
+      {found.isError && (
+        <Notice tone="warn" title="Connection lost">
+          <p>
+            This is the order as it last was. It updates when the connection is
+            back.
+          </p>
+        </Notice>
+      )}
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+        <div className="grid min-w-0 gap-4">
+          <Card aria-labelledby="order-next">
+            <CardHead id="order-next" title="Next step" />
+            <div className="flex flex-wrap items-center gap-3 px-4 pb-4">
+              {next ? (
+                <Button
+                  variant={stage === "new" ? "primary" : "dark"}
+                  busy={busy === next.to}
+                  disabled={busy !== undefined}
+                  onClick={() => void move(next.to)}
+                >
+                  {next.label}
+                </Button>
+              ) : isUnpaid(summary) && !finished ? (
+                <p className="text-mut text-sm">
+                  Waiting for the card payment. It can only wait or be
+                  cancelled.
+                </p>
+              ) : null}
+              {finished ? (
+                <p className="text-mut text-sm">
+                  {cannotCancelWords(order.status)}
+                </p>
+              ) : (
+                <Button
+                  variant="danger"
+                  disabled={busy !== undefined}
+                  onClick={() => {
+                    setCancelFailure(undefined);
+                    setCancelling(true);
+                  }}
+                >
+                  Cancel order
+                </Button>
+              )}
+            </div>
+          </Card>
+
+          <Card aria-labelledby="order-items">
+            <CardHead id="order-items" title="Items" />
+            <ul className="border-line mx-4 grid gap-2.5 border-y py-3 text-sm">
+              {(order.lines ?? []).map((line) => (
+                <li
+                  key={line.lineId}
+                  className="grid grid-cols-[1fr_auto] gap-x-3"
+                >
+                  <span>
+                    <b>{line.quantity} ×</b> {line.itemName}
+                    {(line.refundedQuantity ?? 0) > 0 && (
+                      <span className="text-mut">
+                        {" "}
+                        · {line.refundedQuantity} refunded
+                      </span>
+                    )}
+                  </span>
+                  <span>{money(line.lineTotal)}</span>
+                  {(line.modifiers?.length ?? 0) > 0 && (
+                    <span className="text-mut col-span-2 text-[13px]">
+                      {line.modifiers
+                        ?.map((choice) => choice.choiceName)
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  )}
+                  {line.specialInstructions && (
+                    <span className="text-warntx col-span-2 text-[13px] font-semibold">
+                      Note: {line.specialInstructions}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {order.specialInstructions && (
+              <p className="text-warntx px-4 pt-3 text-sm font-semibold">
+                Note: {order.specialInstructions}
+              </p>
+            )}
+            <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 px-4 py-3.5 text-sm">
+              {rows.map(
+                ([name, amount, show]) =>
+                  show &&
+                  amount !== undefined && (
+                    <div key={name} className="contents">
+                      <dt className="text-mut">{name}</dt>
+                      <dd>
+                        {name === "Discount" && !amount.startsWith("-")
+                          ? "−"
+                          : ""}
+                        {money(amount)}
+                      </dd>
+                    </div>
+                  ),
+              )}
+              <dt className="text-base font-bold">Total</dt>
+              <dd className="text-base font-bold">{money(totals?.total)}</dd>
+              {charged(totals?.refunded) && (
+                <div className="contents">
+                  <dt className="text-mut">Refunded</dt>
+                  <dd>{money(totals?.refunded)}</dd>
+                </div>
+              )}
+            </dl>
+          </Card>
+
+          <Card aria-labelledby="order-history">
+            <CardHead
+              id="order-history"
+              title="History"
+              sub="What changed, when, and who did it"
+            />
+            <ol className="grid gap-2.5 px-4 pb-4 text-sm">
+              <li className="grid grid-cols-[1fr_auto] gap-x-3">
+                <span>Placed by the guest</span>
+                <span className="text-mut">{when(order.placedAt)}</span>
+              </li>
+              {(order.history ?? [])
+                // The first entry is the placing itself, said above.
+                .filter((entry) => entry.from || entry.to !== "PENDING")
+                .map((entry, index) => (
+                  <li
+                    // biome-ignore lint/suspicious/noArrayIndexKey: history has no ids and only grows
+                    key={index}
+                    className="grid grid-cols-[1fr_auto] gap-x-3"
+                  >
+                    <span>
+                      {entry.from
+                        ? `${historyWords(entry.from)} → ${historyWords(entry.to)}`
+                        : historyWords(entry.to)}
+                      <span className="text-mut">
+                        {" · "}
+                        {entry.changedBy
+                          ? entry.changedBy === me
+                            ? "by you"
+                            : "by a person"
+                          : "by the system"}
+                      </span>
+                      {entry.reason && (
+                        <span className="block text-[13px]">
+                          Reason: {entry.reason}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-mut">{when(entry.changedAt)}</span>
+                  </li>
+                ))}
+            </ol>
+          </Card>
+        </div>
+
+        <div className="grid min-w-0 gap-4">
+          <Card aria-labelledby="order-guest">
+            <CardHead id="order-guest" title="Guest" />
+            <DetailList
+              rows={
+                order.guest
+                  ? [
+                      ["Name", order.guest.name ?? ""],
+                      [
+                        "Phone",
+                        order.guest.phone ? (
+                          <a
+                            key="phone"
+                            className={linkClass}
+                            href={`tel:${order.guest.phone.replace(/[^+\d]/g, "")}`}
+                          >
+                            {order.guest.phone}
+                          </a>
+                        ) : (
+                          ""
+                        ),
+                      ],
+                      ["Email", order.guest.email ?? ""],
+                    ]
+                  : [["Account", "A signed-in customer"]]
+              }
+            />
+          </Card>
+
+          {address && (
+            <Card aria-labelledby="order-address">
+              <CardHead id="order-address" title="Delivery address" />
+              <DetailList
+                rows={[
+                  [
+                    "Address",
+                    [
+                      address.line1,
+                      address.line2,
+                      address.city,
+                      address.postalCode,
+                    ]
+                      .filter(Boolean)
+                      .join(", "),
+                  ],
+                  ...(address.instructions
+                    ? ([["Instructions", address.instructions]] as [
+                        string,
+                        string,
+                      ][])
+                    : []),
+                ]}
+              />
+            </Card>
+          )}
+
+          <Card aria-labelledby="order-payment">
+            <CardHead id="order-payment" title="Payment" />
+            <DetailList
+              rows={[
+                ["Status", paymentWords(summary) || "Other"],
+                ["Total", money(totals?.total)],
+              ]}
+            />
+          </Card>
+
+          <Card aria-labelledby="order-print">
+            <CardHead id="order-print" title="Printing" />
+            <div className="grid gap-3 px-4 pb-4 text-sm">
+              {prints.isError ? (
+                <p className="text-mut">
+                  The print history could not be loaded.
+                </p>
+              ) : lastPrint ? (
+                <p>
+                  Last print: {printDocumentWords(lastPrint.document)},{" "}
+                  {when(lastPrint.createdAt)}
+                  {lastPrint.printerName ? `, ${lastPrint.printerName}` : ""}.{" "}
+                  <Chip tone={printOutcomeWords(lastPrint.outcome).tone}>
+                    {printOutcomeWords(lastPrint.outcome).words}
+                  </Chip>
+                </p>
+              ) : prints.isSuccess ? (
+                <p className="text-mut">Nothing was printed for this order.</p>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  small
+                  busy={busy === "KITCHEN_TICKET"}
+                  disabled={busy !== undefined}
+                  onClick={() => void printAgain("KITCHEN_TICKET")}
+                >
+                  Print ticket again
+                </Button>
+                <Button
+                  small
+                  busy={busy === "CUSTOMER_RECEIPT"}
+                  disabled={busy !== undefined}
+                  onClick={() => void printAgain("CUSTOMER_RECEIPT")}
+                >
+                  Print receipt again
+                </Button>
+              </div>
+              {jobs.length > 1 && (
+                <ul className="text-mut grid gap-1 text-[13px]">
+                  {jobs.slice(1).map((job) => (
+                    <li key={job.id}>
+                      {printDocumentWords(job.document)}, {when(job.createdAt)}:{" "}
+                      {printOutcomeWords(job.outcome).words}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={cancelling}
+        title={`Cancel order #${order.orderNumber}?`}
+        action="Cancel order"
+        busyAction="Cancelling…"
+        busy={busy === "CANCELLED"}
+        disabled={reason.trim() === ""}
+        error={cancelFailure}
+        onClose={() => setCancelling(false)}
+        onConfirm={async () => {
+          if (await move("CANCELLED", reason.trim())) {
+            setCancelling(false);
+            setReason("");
+          }
+        }}
+        fields={
+          <Field label="Reason" hint="The guest and your team see this.">
+            {(props) => (
+              <Textarea
+                {...props}
+                rows={2}
+                maxLength={200}
+                required
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            )}
+          </Field>
+        }
+      >
+        <p>The kitchen stops, and the guest is told. This cannot be undone.</p>
+        <p>{cancelMoneyWords(summary, money(totals?.total))}</p>
+      </ConfirmDialog>
+    </PageMain>
+  );
+}
