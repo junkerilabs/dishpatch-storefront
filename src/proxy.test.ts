@@ -51,3 +51,21 @@ describe("search engines", () => {
     expect(response.headers.get("x-robots-tag")).toBeNull();
   });
 });
+
+describe("the page of admin components", () => {
+  const request = () => new NextRequest("http://demo.localhost:3000/admin/kit");
+
+  it("is not found on a site that has not switched it on", async () => {
+    const backend = vi.spyOn(globalThis, "fetch");
+    const response = await proxy(request());
+    expect(response.status).toBe(404);
+    expect(backend).not.toHaveBeenCalled();
+  });
+
+  it("opens for a restaurant when THEME_TOKENS_PAGE is 1", async () => {
+    vi.stubEnv("THEME_TOKENS_PAGE", "1");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
+    const response = await proxy(request());
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+});

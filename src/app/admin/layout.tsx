@@ -1,6 +1,6 @@
 import "@fontsource-variable/red-hat-display/wght.css";
 import "@fontsource-variable/red-hat-text/wght.css";
-import "../globals.css";
+import "@/admin/admin.css";
 import "@/api/server";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
