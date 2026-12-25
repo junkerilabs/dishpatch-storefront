@@ -140,6 +140,9 @@ export function SignIn({
         </Notice>
       ) : null}
       <form
+        // If the page's script has not started yet, the browser sends the
+        // form itself. As a POST, the password never lands in the address.
+        method="post"
         onSubmit={submit}
         aria-label="Sign in"
         noValidate
@@ -314,6 +317,9 @@ function ForgotPassword({
         </Notice>
       ) : null}
       <form
+        // If the page's script has not started yet, the browser sends the
+        // form itself. As a POST, the password never lands in the address.
+        method="post"
         onSubmit={submit}
         aria-label="Reset your password"
         noValidate
