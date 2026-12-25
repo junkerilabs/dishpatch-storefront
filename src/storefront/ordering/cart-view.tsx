@@ -318,6 +318,20 @@ export function CartView({
         </p>
       )}
       <Totals check={check} />
+      {pages.checkout && (
+        // Checkout stays closed while the order does not pass.
+        <Link
+          href={pages.checkout}
+          aria-disabled={check.status !== "priced" || gone.length > 0}
+          onClick={(event) => {
+            if (check.status !== "priced" || gone.length > 0)
+              event.preventDefault();
+          }}
+          className="sf-btn sf-btn-p justify-center aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+        >
+          Go to checkout
+        </Link>
+      )}
       {!compact && (
         <Link
           href={pages.menu}

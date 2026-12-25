@@ -53,6 +53,49 @@ const modifierGroups = [
     ],
   },
 ];
+// Every part of an order's price, for the few orders the tests place: one
+// or two momo, with or without the code MOMO10 and a 2.00 tip.
+const quotes: Record<string, Record<string, string>> = {
+  "1": { subtotal: "12.50", tax: "1.00", total: "13.50" },
+  "1|MOMO10": {
+    subtotal: "12.50",
+    discount: "1.25",
+    tax: "0.90",
+    total: "12.15",
+  },
+  "1|tip": { subtotal: "12.50", tax: "1.00", tip: "2.00", total: "15.50" },
+  "1|MOMO10|tip": {
+    subtotal: "12.50",
+    discount: "1.25",
+    tax: "0.90",
+    tip: "2.00",
+    total: "14.15",
+  },
+  "2": { subtotal: "25.00", tax: "2.00", total: "27.00" },
+};
+function quoteFor(order: {
+  lines: { quantity?: number }[];
+  couponCode?: string;
+  tip?: string;
+}) {
+  if (order.couponCode && order.couponCode !== "MOMO10")
+    return "COUPON_NOT_FOUND";
+  const key = [
+    order.lines[0]?.quantity ?? 1,
+    ...(order.couponCode ? [order.couponCode] : []),
+    ...(order.tip ? ["tip"] : []),
+  ].join("|");
+  const parts = quotes[key] ?? quotes["1"];
+  return {
+    currency: "USD",
+    discount: "0.00",
+    deliveryFee: "0.00",
+    restaurantFee: "0.00",
+    serviceFee: "0.00",
+    tip: "0.00",
+    ...parts,
+  };
+}
 // What the thali costs, by whether it has the extra roti and by quantity.
 const thaliTotals: Record<string, string[]> = {
   plain: ["15.00", "30.00", "45.00"],
@@ -205,6 +248,8 @@ createServer(async (request, response) => {
     return send(204);
   }
   // Not in the contract: lets a test see what the backend was sent.
+  if (route === "GET /test/orders-placed")
+    return send(200, { count: placed.size });
   if (route === "GET /test/seen")
     return send(200, { ...lastHeaders, refreshes });
   lastHeaders = request.headers;
@@ -238,6 +283,8 @@ createServer(async (request, response) => {
       name: "Downtown",
       currency: "USD",
       preparationMinutes: 20,
+      paymentMethods: { online: false, cashOnPickup: true },
+      tips: { enabled: true, percentages: [10, 15, 20] },
       socialLinks: { instagram: "https://instagram.example.test/demo" },
       weeklyHours: ["SATURDAY", "SUNDAY"].map((day) => ({
         day,
@@ -322,6 +369,10 @@ createServer(async (request, response) => {
       subtotal: total,
     });
   }
+  if (route === `POST /locations/${uuid(9)}/order-quotes`) {
+    const quoted = quoteFor(JSON.parse(body));
+    return typeof quoted === "string" ? refuse(422, quoted) : send(200, quoted);
+  }
   if (route === `POST /locations/${uuid(9)}/orders`) {
     const key = header("idempotency-key");
     if (!key) return refuse(400, "IDEMPOTENCY_KEY_REQUIRED");
@@ -334,7 +385,13 @@ createServer(async (request, response) => {
       return refuse(400, "VALIDATION_FAILED", [
         { field: "guest.phone", code: "Phone", message: "Not a phone number" },
       ]);
-    const order = { id: uuid(500), orderNumber: "A-200", payment: "CASH_DUE" };
+    const totals = quoteFor(JSON.parse(body));
+    const order = {
+      id: uuid(500),
+      orderNumber: "A-200",
+      payment: "CASH_DUE",
+      ...(typeof totals === "string" ? {} : { totals }),
+    };
     placed.set(key, { body, order });
     return send(201, order);
   }

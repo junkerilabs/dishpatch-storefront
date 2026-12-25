@@ -6,6 +6,7 @@ const browserTests = [
   "site.spec.ts",
   "menu.spec.ts",
   "cart.spec.ts",
+  "checkout.spec.ts",
 ];
 
 export default defineConfig({
