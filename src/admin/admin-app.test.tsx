@@ -10,9 +10,14 @@ async function renderAdmin() {
   vi.resetModules();
   const { Providers } = await import("@/lib/providers");
   const { AdminApp } = await import("./admin-app");
+  const { AdminGate } = await import("./admin-gate");
   return render(
     <Providers>
-      <AdminApp />
+      <AdminGate
+        site={{ restaurant: "Example Kitchen", turnstileSiteKey: undefined }}
+      >
+        <AdminApp />
+      </AdminGate>
     </Providers>,
   );
 }
@@ -54,7 +59,14 @@ it("tells a guest account the admin is for staff, and loads nothing", async () =
   await user.type(screen.getByLabelText("Password"), "right");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(
-    await screen.findByText(/This page is for the restaurant's staff/),
+    await screen.findByRole("heading", {
+      name: "This page is for restaurant staff",
+    }),
+  ).toBeVisible();
+  expect(
+    screen.getByText(
+      "customer@demo.example is a guest account. It can order from Example Kitchen, but it cannot open the admin.",
+    ),
   ).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Orders" })).toBeNull();
   expect(ordersAsked).toBe(false);
@@ -72,7 +84,7 @@ it("signs in, then draws the orders chart with the token it was given", async ()
       return password === "right"
         ? HttpResponse.json({ accessToken: "token-1" })
         : HttpResponse.json(
-            { code: "X", title: "Wrong password", requestId: "r" },
+            { code: "INVALID_CREDENTIALS", title: "Invalid", requestId: "r" },
             { status: 401 },
           );
     }),
@@ -92,7 +104,11 @@ it("signs in, then draws the orders chart with the token it was given", async ()
   await user.type(await screen.findByLabelText("Email"), "owner@example.com");
   await user.type(screen.getByLabelText("Password"), "wrong");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
-  expect(await screen.findByText("Wrong password")).toBeVisible();
+  expect(
+    await screen.findByText(
+      "That email and password don’t match. Check both and try again.",
+    ),
+  ).toBeVisible();
   await user.clear(screen.getByLabelText("Password"));
   await user.type(screen.getByLabelText("Password"), "right");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
