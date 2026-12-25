@@ -2,7 +2,10 @@ import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { proxy } from "./proxy";
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 describe("the builders' token page", () => {
   const request = () =>
@@ -20,5 +23,31 @@ describe("the builders' token page", () => {
     const response = await proxy(request());
     expect(response.headers.get("x-middleware-next")).toBe("1");
     expect(backend).not.toHaveBeenCalled();
+  });
+});
+
+describe("search engines", () => {
+  const request = () => new NextRequest("http://demo.localhost:3000/menu");
+  const restaurant = () =>
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
+
+  it("are kept out of every page of a site that is not production", async () => {
+    restaurant();
+    vi.stubEnv("SITE_ENVIRONMENT", "staging");
+    const response = await proxy(request());
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("are kept out when the environment is not named at all", async () => {
+    restaurant();
+    const response = await proxy(request());
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("are let in on production", async () => {
+    restaurant();
+    vi.stubEnv("SITE_ENVIRONMENT", "production");
+    const response = await proxy(request());
+    expect(response.headers.get("x-robots-tag")).toBeNull();
   });
 });
