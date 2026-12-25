@@ -192,3 +192,37 @@ for (const theme of themes)
     await checkPage(page, `tops-${theme.name}`, true, manyHeaders);
     expect(problems).toEqual([]);
   });
+
+for (const theme of themes)
+  test(`the four footers in the ${theme.name} theme`, async ({ page }) => {
+    const problems = watch(page);
+    await page.goto(`/theme-tokens/${theme.name}/footers`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Footers in",
+    );
+    await page.evaluate(() => document.fonts.ready);
+
+    for (const option of ["SIMPLE", "COLUMNS", "BIG_NAME", "ORDER_BUTTON"]) {
+      // Inside a section a footer is not the page's footer, so find it by tag.
+      const footer = page.getByTestId(option).locator("footer");
+      await expect(footer).toContainText("Powered by Dishpatch");
+      await expect(footer.locator('a[href^="tel:"]')).toBeVisible();
+      await expect(footer.getByRole("link", { name: "Privacy" })).toBeVisible();
+    }
+    // The restaurant's name fills the width without pushing the page sideways.
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+
+    // A real page has one footer. This page shows four.
+    await checkPage(page, `footers-${theme.name}`, true, [
+      ...manyHeaders,
+      "landmark-no-duplicate-contentinfo",
+      "landmark-contentinfo-is-top-level",
+    ]);
+    expect(problems).toEqual([]);
+  });

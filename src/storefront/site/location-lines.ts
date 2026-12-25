@@ -65,3 +65,81 @@ export function phoneLabel(phone: string | undefined) {
   const us = phone?.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
   return us ? `(${us[1]}) ${us[2]}-${us[3]}` : phone;
 }
+
+type Window = { day?: string; opensAt?: string; closesAt?: string };
+const week = [
+  "MONDAY",
+  "TUESDAY",
+  "WEDNESDAY",
+  "THURSDAY",
+  "FRIDAY",
+  "SATURDAY",
+  "SUNDAY",
+];
+const dayName = (day: string) => day.charAt(0) + day.slice(1).toLowerCase();
+
+/** "17:30:00" as "5:30 pm", "12:00:00" as "12 pm". */
+function clockTime(time: string) {
+  const [hours, minutes] = time.split(":").map(Number);
+  const hour = hours % 12 || 12;
+  const half = hours < 12 ? "am" : "pm";
+  return minutes
+    ? `${hour}:${`${minutes}`.padStart(2, "0")} ${half}`
+    : `${hour} ${half}`;
+}
+
+/**
+ * A week of opening hours as a few lines: days that keep the same hours and
+ * follow each other share one. A day with no hours is "Closed".
+ */
+export function hoursLines(
+  weeklyHours: Window[] | undefined,
+): { days: string; hours: string }[] {
+  if (!weeklyHours?.length) return [];
+  const perDay = week.map((day) => {
+    const windows = weeklyHours
+      .filter(
+        (window) => window.day === day && window.opensAt && window.closesAt,
+      )
+      .sort((a, b) => (a.opensAt ?? "").localeCompare(b.opensAt ?? ""))
+      .map(
+        (window) =>
+          `${clockTime(window.opensAt ?? "")} – ${clockTime(window.closesAt ?? "")}`,
+      );
+    return { day, hours: windows.join(", ") || "Closed" };
+  });
+  const runs: { first: string; last: string; count: number; hours: string }[] =
+    [];
+  for (const { day, hours } of perDay) {
+    const run = runs.at(-1);
+    if (run && run.hours === hours) {
+      run.last = day;
+      run.count++;
+    } else runs.push({ first: day, last: day, count: 1, hours });
+  }
+  return runs.map(({ first, last, count, hours }) => ({
+    days:
+      count === 1
+        ? dayName(first)
+        : `${dayName(first)} ${count === 2 ? "and" : "to"} ${dayName(last)}`,
+    hours,
+  }));
+}
+
+type SocialName = "instagram" | "facebook" | "x" | "website";
+
+/** The restaurant's social pages, leaving out anything that is not HTTPS. */
+export function socialLinks(
+  links: Partial<Record<SocialName, string>> | undefined,
+): { label: string; href: string }[] {
+  const labels: [SocialName, string][] = [
+    ["instagram", "Instagram"],
+    ["facebook", "Facebook"],
+    ["x", "X"],
+    ["website", "Website"],
+  ];
+  return labels.flatMap(([key, label]) => {
+    const href = links?.[key];
+    return href && /^https:\/\/[^\s/?#]/.test(href) ? [{ label, href }] : [];
+  });
+}

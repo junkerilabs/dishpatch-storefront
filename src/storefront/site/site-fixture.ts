@@ -1,4 +1,4 @@
-import type { LocationSummary } from "@/api/generated/model";
+import type { Location, LocationSummary } from "@/api/generated/model";
 import type { Site } from "@/storefront/sections/types";
 import { loadTheme, type ThemeName } from "@/storefront/theme";
 import type { SiteConfig } from "./config";
@@ -38,6 +38,29 @@ export const locationsFixture: LocationSummary[] = [
   },
 ];
 
+const day = (name: string, opensAt: string, closesAt: string) =>
+  ({ day: name, opensAt, closesAt }) as NonNullable<
+    Location["weeklyHours"]
+  >[number];
+
+/** The first location in full. It is closed on Mondays. */
+export const detailsFixture: Location = {
+  ...locationsFixture[0],
+  preparationMinutes: 15,
+  socialLinks: {
+    instagram: "https://instagram.example.test/samplekitchen",
+    facebook: "https://facebook.example.test/samplekitchen",
+  },
+  weeklyHours: [
+    day("TUESDAY", "11:00:00", "22:00:00"),
+    day("WEDNESDAY", "11:00:00", "22:00:00"),
+    day("THURSDAY", "11:00:00", "22:00:00"),
+    day("FRIDAY", "11:00:00", "23:30:00"),
+    day("SATURDAY", "11:00:00", "23:30:00"),
+    day("SUNDAY", "12:00:00", "21:00:00"),
+  ],
+};
+
 /** A whole site for component tests and the builders' reference pages. */
 export async function siteFixture(
   theme: ThemeName = "HIMAL",
@@ -45,6 +68,8 @@ export async function siteFixture(
     look?: Partial<SiteConfig["look"]>;
     content?: Partial<SiteConfig["content"]>;
     locations?: LocationSummary[];
+    details?: Location;
+    restaurant?: Site["restaurant"];
   } = {},
 ): Promise<Site> {
   const locations = change.locations ?? locationsFixture;
@@ -55,7 +80,7 @@ export async function siteFixture(
       content: { ...siteConfigFixture.content, ...change.content },
     },
     theme: await loadTheme(theme),
-    restaurant: {
+    restaurant: change.restaurant ?? {
       name: "Sample Kitchen",
       legal: {
         termsUrl: "https://example.test/terms",
@@ -65,6 +90,7 @@ export async function siteFixture(
     name: "Sample Kitchen",
     locations,
     location: locations[0],
+    details: "details" in change ? change.details : detailsFixture,
     now: new Date("2026-12-23T18:00:00Z"),
   };
 }

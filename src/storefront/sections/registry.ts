@@ -1,4 +1,10 @@
 import {
+  BigNameFooter,
+  ColumnsFooter,
+  OrderButtonFooter,
+  SimpleFooter,
+} from "./footers";
+import {
   CenteredHeader,
   ClassicHeader,
   FloatingHeader,
@@ -6,7 +12,7 @@ import {
   MinimalHeader,
   OverPhotoHeader,
 } from "./headers";
-import { PlainFooter, PlainSection } from "./plain";
+import { PlainSection } from "./plain";
 import { ChangingPhotosTop, SilentVideoTop, StillPhotoTop } from "./tops";
 import type { Registry } from "./types";
 
@@ -44,9 +50,9 @@ export const registry: Registry = {
     SILENT_VIDEO: SilentVideoTop,
   },
   footers: {
-    SIMPLE: PlainFooter,
-    COLUMNS: PlainFooter,
-    BIG_NAME: PlainFooter,
-    ORDER_BUTTON: PlainFooter,
+    SIMPLE: SimpleFooter,
+    COLUMNS: ColumnsFooter,
+    BIG_NAME: BigNameFooter,
+    ORDER_BUTTON: OrderButtonFooter,
   },
 };

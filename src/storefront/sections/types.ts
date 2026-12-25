@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import type {
   ClientConfigResponse,
+  Location,
   LocationSummary,
 } from "@/api/generated/model";
 import type { SiteConfig, SiteSection } from "@/storefront/site/config";
@@ -16,6 +17,8 @@ export type Site = {
   locations: LocationSummary[];
   /** The location this visit orders from. DS-28 adds the picker. */
   location: LocationSummary | undefined;
+  /** That location in full: weekly hours, social links, preparation time. */
+  details: Location | undefined;
   /** When the page was asked for. "Open now" is worked out from it. */
   now: Date;
 };
