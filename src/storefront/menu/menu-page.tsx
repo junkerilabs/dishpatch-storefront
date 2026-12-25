@@ -4,6 +4,7 @@ import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
 import type { DishCategory } from "@/storefront/site/dishes";
 import { addressLine, openLine } from "@/storefront/site/location-lines";
+import { pages } from "@/storefront/site/pages";
 import { MenuBrowser } from "./menu-browser";
 import { OrderSummary, ViewOrderBar } from "./order-summary";
 
@@ -31,6 +32,11 @@ export function MenuPage({
           {(place || open) && (
             <p className="mt-2.5 mb-0 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-quiet">
               {place && <span>{place}</span>}
+              {pages.locate && site.locations.length > 1 && (
+                <a href={pages.locate} className="font-bold text-ink">
+                  Change location
+                </a>
+              )}
               {open && (
                 <span
                   className={`text-ink ${open.open ? "sf-open" : "sf-open sf-closed"}`}

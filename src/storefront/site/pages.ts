@@ -16,6 +16,8 @@ export const pages: {
   orders?: string;
   rewards?: string;
   contact?: string;
+  /** Choosing which location to order from. */
+  locate?: string;
   reserve?: string;
 } = {
   home: "/",
@@ -26,6 +28,7 @@ export const pages: {
   forgotPassword: "/forgot-password",
   account: "/account",
   contact: "/contact",
+  locate: "/locations",
   reserve: "/reserve",
   orders: "/account/orders",
   rewards: "/account/rewards",
