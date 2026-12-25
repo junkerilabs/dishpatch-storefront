@@ -1,0 +1,25 @@
+import type { SiteTheme } from "@/api/generated/model/siteTheme";
+import { type Theme, themeSchema } from "./schema";
+
+/**
+ * The themes this version can draw, by the backend's name for them. Each one
+ * loads only when a restaurant uses it.
+ */
+const themes = {
+  HIMAL: () => import("./data/himal").then((m) => m.himal),
+  CORNER: () => import("./data/corner").then((m) => m.corner),
+  TABLE: () => import("./data/table").then((m) => m.table),
+} satisfies Partial<Record<SiteTheme, unknown>>;
+
+export type ThemeName = keyof typeof themes;
+export const themeNames = Object.keys(themes) as ThemeName[];
+export const defaultThemeName: ThemeName = "HIMAL";
+
+export function isThemeName(name: unknown): name is ThemeName {
+  return typeof name === "string" && Object.hasOwn(themes, name);
+}
+
+/** The theme with that name, with its defaults filled in. */
+export async function loadTheme(name: ThemeName): Promise<Theme> {
+  return themeSchema.parse(await themes[name]());
+}

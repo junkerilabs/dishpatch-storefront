@@ -1,0 +1,228 @@
+/*
+ * The guest site's stylesheet. Every value comes from the theme's CSS variables
+ * (--sf-*), which theme-head.tsx writes into the page. The admin does not load
+ * this file.
+ */
+@import "../app/globals.css";
+
+/* Phone and desktop follow the width of the page frame, as in the designs. */
+@custom-variant phone {
+  @container (max-width: 700px) {
+    @slot;
+  }
+}
+@custom-variant desk {
+  @container (min-width: 701px) {
+    @slot;
+  }
+}
+
+@theme inline {
+  --color-page: var(--sf-bg);
+  --color-band: var(--sf-alt);
+  --color-ink: var(--sf-ink);
+  --color-quiet: var(--sf-mut);
+  --color-brand: var(--sf-pri);
+  --color-on-brand: var(--sf-on);
+  --color-second: var(--sf-acc);
+  --color-on-second: var(--sf-onacc);
+  --color-line: var(--sf-line);
+  --color-slot: var(--sf-slot);
+  --color-em: var(--sf-em);
+  --radius-panel: var(--sf-r);
+  --radius-button: var(--sf-rb);
+  --radius-picture: var(--sf-rc);
+  --radius-hero: var(--sf-rh);
+  --radius-gallery: var(--sf-rg);
+  --radius-spotlight: var(--sf-rs);
+  --font-sans: var(--sf-font-body);
+  --font-heading: var(--sf-font-display);
+  --font-display: var(--sf-font-display);
+}
+
+/* The shared form and dialog components follow the theme too. */
+:root {
+  --background: var(--sf-bg);
+  --foreground: var(--sf-ink);
+  --card: var(--sf-card);
+  --card-foreground: var(--sf-ink);
+  --popover: var(--sf-card);
+  --popover-foreground: var(--sf-ink);
+  --primary: var(--sf-pri);
+  --primary-foreground: var(--sf-on);
+  --secondary: var(--sf-alt);
+  --secondary-foreground: var(--sf-ink);
+  --muted: var(--sf-alt);
+  --muted-foreground: var(--sf-mut);
+  --accent: var(--sf-alt);
+  --accent-foreground: var(--sf-ink);
+  --border: var(--sf-line);
+  --input: var(--sf-line);
+  --ring: var(--sf-pri);
+  --radius: var(--sf-rb);
+}
+
+@layer components {
+  /* The page frame. Type sizes in cqi scale with its width. */
+  .sf {
+    container-type: inline-size;
+    overflow-x: clip;
+    background: var(--sf-bg);
+    color: var(--sf-ink);
+    font-family: var(--sf-font-body);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .sf a {
+    color: inherit;
+  }
+  .sf a:hover {
+    opacity: 0.82;
+  }
+  .sf :focus-visible {
+    outline: 2px solid var(--sf-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--sf-bg);
+  }
+
+  /* Display type: headings, the logo, prices that shout. */
+  .sf-h {
+    font-family: var(--sf-font-display);
+    font-weight: var(--sf-display-weight);
+    font-style: var(--sf-display-style);
+    font-stretch: var(--sf-display-stretch);
+    font-variation-settings: var(--sf-display-variation);
+    text-transform: var(--sf-display-transform);
+    letter-spacing: var(--sf-display-tracking);
+    line-height: var(--sf-display-leading);
+  }
+  /* Stressed words in a heading. Over the top photo they take the colour
+     the theme picked to stand out against a dark picture. */
+  .sf h1 em,
+  .sf h2 em {
+    font-style: inherit;
+    color: var(--sf-pri);
+  }
+  .sf .sf-on-photo em {
+    color: var(--sf-em);
+  }
+  h1.sf-h {
+    font-size: var(--sf-h1);
+  }
+  h2.sf-h {
+    font-size: var(--sf-h2);
+  }
+  .sf-logo {
+    font-size: clamp(17px, 4.8cqi, var(--sf-logo));
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  /* The small capital line above a heading. */
+  .sf-eb {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .sf-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 24px;
+    border: 2px solid transparent;
+    border-radius: var(--sf-rb);
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    text-transform: var(--sf-btn-transform);
+    letter-spacing: var(--sf-btn-tracking);
+    transform: var(--sf-btn-skew);
+    cursor: pointer;
+  }
+  .sf-btn-p {
+    background: var(--sf-pri);
+    color: var(--sf-on);
+  }
+  .sf .sf-btn-p {
+    color: var(--sf-on);
+  }
+  .sf-btn-o {
+    border-color: currentColor;
+    background: transparent;
+  }
+
+  /* The "add" button on a dish. */
+  .sf-plus {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--sf-line);
+    border-radius: var(--sf-plus-r);
+    background: var(--sf-card);
+    color: var(--sf-ink);
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 4px 10px #0000001f;
+  }
+
+  .sf-wrap {
+    padding-inline: clamp(20px, 4.4cqi, 56px);
+  }
+  .sf-sec {
+    padding-block: clamp(32px, 4.6cqi, 64px);
+  }
+
+  /* Where a photo goes. Shows the theme's placeholder colour until it loads. */
+  .sf-slot {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--sf-slot);
+    color: var(--sf-mut);
+  }
+
+  /* A row that scrolls sideways and snaps, bleeding to the page edge. */
+  .sf-hs {
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    scroll-padding-inline: clamp(20px, 4.4cqi, 56px);
+    margin-inline: calc(-1 * clamp(20px, 4.4cqi, 56px));
+    padding-inline: clamp(20px, 4.4cqi, 56px);
+  }
+
+  /* "Open now", with its green dot. */
+  .sf-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .sf-open::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #2fa84f;
+  }
+
+  /* The patterned bands some themes put above the header and the footer. */
+  .sf-band-top {
+    height: var(--sf-band-top-h);
+    background: var(--sf-band-top);
+  }
+  .sf-band-bottom {
+    height: var(--sf-band-bottom-h);
+    background: var(--sf-band-bottom);
+  }
+}

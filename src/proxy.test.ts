@@ -1,0 +1,24 @@
+import { NextRequest } from "next/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { proxy } from "./proxy";
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("the builders' token page", () => {
+  const request = () =>
+    new NextRequest("http://demo.localhost:3000/theme-tokens/himal");
+
+  it("is not found on a site that has not switched it on", async () => {
+    const response = await proxy(request());
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain("Page not found");
+  });
+
+  it("opens when THEME_TOKENS_PAGE is 1, without asking the backend", async () => {
+    vi.stubEnv("THEME_TOKENS_PAGE", "1");
+    const backend = vi.spyOn(globalThis, "fetch");
+    const response = await proxy(request());
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(backend).not.toHaveBeenCalled();
+  });
+});

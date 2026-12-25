@@ -1,0 +1,60 @@
+import type { ThemeInput } from "../schema";
+
+export const sprout: ThemeInput = {
+  id: "sprout",
+  name: "Sprout",
+  mode: "light",
+  light: {
+    bg: "#F3F7EC",
+    alt: "#E5EFD6",
+    card: "#FFFFFF",
+    ink: "#10231A",
+    mut: "#50624F",
+    pri: "#134B33",
+    on: "#F3F7EC",
+    acc: "#C6F24E",
+    onacc: "#10231A",
+    line: "#10231A1F",
+    slot: "#DCE8CB",
+  },
+  dark: {
+    bg: "#0C1A13",
+    alt: "#11241A",
+    card: "#172E21",
+    ink: "#EEF6E4",
+    mut: "#A6B8A4",
+    pri: "#C6F24E",
+    on: "#0C1A13",
+    acc: "#C6F24E",
+    onacc: "#10231A",
+    line: "#EEF6E426",
+    slot: "#1E3A2A",
+  },
+  type: {
+    display: {
+      family: "'Bricolage Grotesque',sans-serif",
+      weight: "700",
+      tracking: "-.03em",
+      leading: ".98",
+    },
+    body: "'Hanken Grotesk', sans-serif",
+    h1: "clamp(46px,7.200cqi,104px)",
+    h2: "clamp(32px,4.400cqi,58px)",
+    logo: "32px",
+  },
+  radius: {
+    base: "32px",
+    button: "999px",
+    picture: "24px",
+    hero: "44px",
+    plus: "50%",
+  },
+  decor: {
+    heroGradient: "var(--sf-acc)",
+  },
+  layout: {
+    hero: "split",
+    featured: "tile",
+    spotlight: "inset",
+  },
+};

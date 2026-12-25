@@ -1,0 +1,60 @@
+import type { ThemeInput } from "../schema";
+
+export const kaito: ThemeInput = {
+  id: "kaito",
+  name: "Kaito",
+  mode: "light",
+  light: {
+    bg: "#F4F1EA",
+    alt: "#EBE7DD",
+    card: "#FBF9F4",
+    ink: "#16181A",
+    mut: "#5E615F",
+    pri: "#C8371F",
+    on: "#FFFFFF",
+    acc: "#16181A",
+    onacc: "#F4F1EA",
+    line: "#16181A26",
+    slot: "#E0DBCF",
+  },
+  dark: {
+    bg: "#101214",
+    alt: "#16191C",
+    card: "#1B1F22",
+    ink: "#ECE8DF",
+    mut: "#A3A6A3",
+    pri: "#E8563D",
+    on: "#101214",
+    acc: "#ECE8DF",
+    onacc: "#101214",
+    line: "#ECE8DF2B",
+    slot: "#24292D",
+  },
+  type: {
+    display: {
+      family: "'Shippori Mincho',serif",
+      weight: "500",
+      tracking: ".01em",
+      leading: "1.100",
+    },
+    body: "'Zen Kaku Gothic New', sans-serif",
+    h1: "clamp(40px,6.200cqi,88px)",
+    h2: "clamp(28px,3.600cqi,46px)",
+    logo: "22px",
+  },
+  radius: {
+    base: "4px",
+    button: "2px",
+    picture: "2px",
+    hero: "2px",
+    plus: "50%",
+  },
+  decor: {
+    board: "#2A2420",
+  },
+  layout: {
+    hero: "framed",
+    featured: "list",
+    spotlight: "inset",
+  },
+};

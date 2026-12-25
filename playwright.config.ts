@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const browserTests = ["stack.spec.ts", "theme.spec.ts"];
+
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: true,
@@ -14,10 +16,10 @@ export default defineConfig({
     },
     {
       name: "desktop",
-      testMatch: "stack.spec.ts",
+      testMatch: browserTests,
       use: devices["Desktop Chrome"],
     },
-    { name: "phone", testMatch: "stack.spec.ts", use: devices["Pixel 7"] },
+    { name: "phone", testMatch: browserTests, use: devices["Pixel 7"] },
   ],
   webServer: [
     {
@@ -29,7 +31,12 @@ export default defineConfig({
       command: "npx next start --port 3100",
       url: "http://demo.localhost:3100/admin",
       // One front door, as in production: the last X-Forwarded-For entry counts.
-      env: { API_ORIGIN: "http://localhost:4010", TRUSTED_PROXY_HOPS: "1" },
+      env: {
+        API_ORIGIN: "http://localhost:4010",
+        TRUSTED_PROXY_HOPS: "1",
+        // The builders' token page, which is off on a real site.
+        THEME_TOKENS_PAGE: "1",
+      },
       reuseExistingServer: false,
     },
   ],
