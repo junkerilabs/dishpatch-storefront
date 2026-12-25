@@ -25,6 +25,7 @@ export const pages: {
   signIn: "/sign-in",
   forgotPassword: "/forgot-password",
   account: "/account",
+  contact: "/contact",
   orders: "/account/orders",
   rewards: "/account/rewards",
 };
