@@ -16,14 +16,15 @@ async function renderAdmin() {
   vi.stubGlobal("BroadcastChannel", undefined);
   vi.resetModules();
   const { Providers } = await import("@/lib/providers");
-  const { DashboardProof, OrdersProof } = await import("./admin-app");
+  const { DashboardProof } = await import("./admin-app");
+  const { LiveOrders } = await import("./orders/live-orders");
   const { AdminGate } = await import("./admin-gate");
   return render(
     <Providers>
       <AdminGate
         site={{ restaurant: "Example Kitchen", turnstileSiteKey: undefined }}
       >
-        <OrdersProof />
+        <LiveOrders />
         <DashboardProof />
       </AdminGate>
     </Providers>,
@@ -174,11 +175,11 @@ it("shows nothing the last person loaded to the next person", async () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
   };
   await signIn();
-  expect(await screen.findByText("Guest of owner")).toBeVisible();
+  expect(await screen.findAllByText("Guest of owner")).not.toHaveLength(0);
   await user.click(screen.getByRole("button", { name: "Sign out" }));
   who = "manager";
   await signIn();
   await screen.findByRole("heading", { name: "Orders" });
   expect(screen.queryByText("Guest of owner")).toBeNull();
-  expect(await screen.findByText("Guest of manager")).toBeVisible();
+  expect(await screen.findAllByText("Guest of manager")).not.toHaveLength(0);
 });

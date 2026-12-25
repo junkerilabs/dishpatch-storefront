@@ -95,7 +95,7 @@ test("a guest places an order, and the owner signs in and sees it", async ({
   await pressSignIn(page);
   await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
   await expect(
-    page.getByRole("row", { name: new RegExp(guest) }),
+    page.locator("[data-order]").filter({ visible: true, hasText: guest }),
   ).toContainText(orderNumber);
   await checkPage(page, "admin-orders");
   if (boardsDir())
@@ -104,7 +104,7 @@ test("a guest places an order, and the owner signs in and sees it", async ({
   // Signed in means signed in after a reload too, with the real cookie.
   await page.reload();
   await expect(
-    page.getByRole("row", { name: new RegExp(guest) }),
+    page.locator("[data-order]").filter({ visible: true, hasText: guest }),
   ).toBeVisible();
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });

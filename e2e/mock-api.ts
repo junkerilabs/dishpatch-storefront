@@ -101,20 +101,58 @@ const thaliTotals: Record<string, string[]> = {
   plain: ["15.00", "30.00", "45.00"],
   roti: ["17.00", "34.00", "51.00"],
 };
-const seedOrders = () =>
-  [
-    ["A-101", "Zoe", "PENDING"],
-    ["A-102", "Asha", "CONFIRMED"],
-    ["A-103", "Milan", "A_STATUS_ADDED_LATER"],
-  ].map(([orderNumber, guestName, status], index) => ({
-    id: uuid(100 + index),
-    orderNumber,
-    guestName,
-    status,
-    total: "12.50",
-    currency: "USD",
-    version: 1,
-  }));
+type MockOrder = {
+  id: string;
+  orderNumber: string;
+  guestName: string;
+  status: string;
+  fulfillment: string;
+  payment: string;
+  placedAt: string;
+  total: string;
+  currency: string;
+  lines: object[];
+  specialInstructions?: string;
+  locationId: string;
+  version: number;
+};
+const minutesAgo = (minutes: number) =>
+  new Date(Date.now() - minutes * 60_000).toISOString();
+const line = (quantity: number, itemName: string, choice?: string) => ({
+  lineId: `${itemName}-${quantity}`,
+  quantity,
+  itemName,
+  modifiers: choice ? [{ choiceName: choice }] : [],
+});
+const seedOrders = (): MockOrder[] =>
+  (
+    [
+      ["A-101", "Zoe", "PREPARING", "PICKUP", "PAID", 22],
+      ["A-102", "Asha", "CONFIRMED", "PICKUP", "PAID", 2],
+      ["A-103", "Milan", "A_STATUS_ADDED_LATER", "PICKUP", "PAID", 30],
+      ["A-104", "Noor", "READY", "DELIVERY", "CASH_DUE", 17],
+      ["A-105", "Sam", "PENDING", "DELIVERY", "AWAITING_CARD_PAYMENT", 1],
+      ["A-106", "Jon", "OUT_FOR_DELIVERY", "DELIVERY", "PAID", 21],
+      ["A-107", "Elena", "PICKED_UP", "PICKUP", "PAID", 50],
+    ] as const
+  ).map(
+    ([orderNumber, guestName, status, fulfillment, payment, age], index) => ({
+      id: uuid(100 + index),
+      orderNumber,
+      guestName,
+      status,
+      fulfillment,
+      payment,
+      placedAt: minutesAgo(age),
+      total: "12.50",
+      currency: "USD",
+      lines: [line(2, "Chicken momo", "Steamed"), line(1, "Masala chiya")],
+      specialInstructions:
+        guestName === "Asha" ? "No peanuts, please" : undefined,
+      locationId: index % 2 ? uuid(10) : uuid(9),
+      version: 1,
+    }),
+  );
 let orders = seedOrders();
 
 // Two restaurants, one of them also on its own domain, and a suspended one.
@@ -241,6 +279,18 @@ createServer(async (request, response) => {
     orders = seedOrders();
     placed.clear();
     valid = seedTokens();
+    return send(204);
+  }
+  // Not in the contract: a guest places an order while the kitchen watches.
+  if (route === "POST /test/new-order") {
+    orders.push({
+      ...seedOrders()[1],
+      id: uuid(150 + orders.length),
+      orderNumber: `A-${150 + orders.length}`,
+      guestName: "Priya",
+      placedAt: new Date().toISOString(),
+      specialInstructions: undefined,
+    });
     return send(204);
   }
   // Not in the contract: every access token runs out at once.
@@ -486,7 +536,18 @@ createServer(async (request, response) => {
             : [],
     });
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
-  if (route === "GET /orders") return send(200, { orders });
+  if (route === "GET /orders") {
+    const asked = new URL(request.url ?? "", "http://mock").searchParams;
+    const statuses = asked.getAll("statuses");
+    const locationId = asked.get("locationId");
+    return send(200, {
+      orders: orders.filter(
+        (order) =>
+          (statuses.length === 0 || statuses.includes(order.status)) &&
+          (!locationId || order.locationId === locationId),
+      ),
+    });
+  }
   if (route === "GET /orders/analytics")
     return send(200, {
       days: [
