@@ -176,6 +176,18 @@ const newCard = () => ({
   tokens: [] as string[],
 });
 let card = newCard();
+/** The payment arrived: the order is paid and accepted by itself. */
+function settle() {
+  card.status = "SUCCEEDED";
+  if (tracked) Object.assign(tracked, { payment: "PAID", status: "CONFIRMED" });
+}
+// The order a guest placed, as its tracking page reads it.
+let tracked:
+  | (Record<string, unknown> & {
+      status: string;
+      history: { from: string; to: string; changedAt: string }[];
+    })
+  | undefined;
 
 // Two restaurants, one of them also on its own domain, and a suspended one.
 const tenants: Record<string, { name: string; dish: string }> = {
@@ -301,6 +313,7 @@ createServer(async (request, response) => {
     orders = seedOrders();
     placed.clear();
     card = newCard();
+    tracked = undefined;
     valid = seedTokens();
     return send(204);
   }
@@ -314,6 +327,18 @@ createServer(async (request, response) => {
       placedAt: new Date().toISOString(),
       specialInstructions: undefined,
     });
+    return send(204);
+  }
+  // Not in the contract: the kitchen moves the guest's order on.
+  if (route === "POST /test/guest-order") {
+    if (!tracked) return refuse(404, "ORDER_NOT_FOUND");
+    const { status } = JSON.parse(body);
+    tracked.history.push({
+      from: tracked.status,
+      to: status,
+      changedAt: new Date().toISOString(),
+    });
+    tracked.status = status;
     return send(204);
   }
   // Not in the contract: every access token runs out at once.
@@ -492,15 +517,41 @@ createServer(async (request, response) => {
       ...(typeof totals === "string" ? {} : { totals }),
     };
     placed.set(key, { body, order });
+    tracked = {
+      ...order,
+      guestToken: undefined,
+      status: online ? "PENDING" : "CONFIRMED",
+      fulfillment: "PICKUP",
+      placedAt: new Date().toISOString(),
+      lines: [
+        {
+          lineId: "line-1",
+          quantity: JSON.parse(body).lines[0]?.quantity ?? 1,
+          itemName: tenant.dish,
+          lineTotal: (order.totals as Record<string, string> | undefined)
+            ?.subtotal,
+          modifiers: [],
+        },
+      ],
+      history: [],
+    };
     return send(201, order);
   }
 
+  // A guest's order, by its link. Not in the contract: a test moves it on.
+  if (route === "GET /orders/lookup/link-200") {
+    // By now the bank has approved the extra check, as Stripe would report.
+    if (card.status === "REQUIRES_ACTION") settle();
+    return tracked ? send(200, tracked) : refuse(404, "ORDER_NOT_FOUND");
+  }
+  if (route.startsWith("GET /orders/lookup/"))
+    return refuse(404, "ORDER_NOT_FOUND");
   // A guest's card payment, by the order's link. The card "number" a test
   // types into the stand-in for Stripe's field picks what the bank answers.
   if (route === "POST /orders/lookup/link-200/payment") {
     if (card.status === "SUCCEEDED") return refuse(409, "ORDER_ALREADY_PAID");
     // The bank answers after the page has asked once more.
-    if (card.status === "PROCESSING") card.status = "SUCCEEDED";
+    if (card.status === "PROCESSING") settle();
     return send(200, { ...cardPayment, status: card.status });
   }
   if (route === "POST /orders/lookup/link-200/payment/confirmation") {
@@ -516,6 +567,7 @@ createServer(async (request, response) => {
         : confirmationToken === "ctoken_slow"
           ? "PROCESSING"
           : "SUCCEEDED";
+    if (card.status === "SUCCEEDED") settle();
     return send(200, {
       ...cardPayment,
       status: card.status,

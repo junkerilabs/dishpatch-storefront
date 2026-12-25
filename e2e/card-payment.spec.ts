@@ -36,6 +36,15 @@ const payWith = async (page: Page, card: string) => {
   await page.getByLabel("Card number").fill(card);
   await page.getByRole("button", { name: /^Pay/ }).click();
 };
+/** The payment arrived, and the guest is on the order's own page. */
+const paid = async (page: Page) => {
+  await expect(page).toHaveURL(/\/orders\/lookup\?token=link-200$/, {
+    timeout: 12_000,
+  });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Your order is confirmed",
+  );
+};
 const cardTokens = async (page: Page) =>
   (await (await page.request.get(`${mock}/test/orders-placed`)).json())
     .cardTokens;
@@ -62,10 +71,9 @@ test("a guest pays by card on the restaurant's own Stripe account", async ({
 
   await payWith(page, "ok");
   // What the backend charged, surcharge included.
-  await expect(
-    page.getByText("Payment received: $13.91. Thank you."),
-  ).toBeVisible();
-  await expect(page.getByText("Order A-200 received")).toBeVisible();
+  // Paid: on to the order's own page, which reads the backend's word.
+  await paid(page);
+  await expect(page.getByText("Paid online")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Pay/ })).toHaveCount(0);
   expect(await cardTokens(page)).toEqual(["ctoken_ok"]);
 
@@ -73,8 +81,7 @@ test("a guest pays by card on the restaurant's own Stripe account", async ({
   expect(
     await page.evaluate(() => JSON.stringify({ ...sessionStorage })),
   ).not.toContain("link-200");
-  await page.reload();
-  await expect(page.getByText("Order A-200 received")).toBeVisible();
+  await page.goto(`${site}/checkout`);
   await expect(page.getByRole("button", { name: /^Pay/ })).toHaveCount(0);
 });
 
@@ -82,7 +89,7 @@ test("the bank's extra check finishes the payment", async ({ page }) => {
   await standInForStripe(page);
   await toPayment(page);
   await payWith(page, "bank");
-  await expect(page.getByText(/Payment received/)).toBeVisible();
+  await paid(page);
   expect(await page.evaluate("window.__bankCheckFor")).toBe(
     "pi_e2e_secret_e2e",
   );
@@ -101,9 +108,7 @@ test("a payment still processing says so, takes no second card, then shows the a
   await expect(page.getByRole("button", { name: /^Pay/ })).toHaveCount(0);
   await expect(page.getByLabel("Card number")).toHaveCount(0);
   // The page asks again by itself, and the bank has answered.
-  await expect(page.getByText(/Payment received/)).toBeVisible({
-    timeout: 12_000,
-  });
+  await paid(page);
   expect(await cardTokens(page)).toEqual(["ctoken_slow"]);
 });
 
@@ -118,6 +123,6 @@ test("a refused card keeps the order and takes another card", async ({
   ).toBeVisible();
   await expect(page.getByText("Order A-200 is ready to pay")).toBeVisible();
   await payWith(page, "ok");
-  await expect(page.getByText(/Payment received/)).toBeVisible();
+  await paid(page);
   expect(await cardTokens(page)).toEqual(["ctoken_declined", "ctoken_ok"]);
 });

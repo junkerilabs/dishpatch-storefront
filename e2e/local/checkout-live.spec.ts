@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { besideBoard, boardsDir } from "../boards";
 import { checkPage, watch } from "../check-page";
 import { cancelOrder, openAllDay, setCashOnPickup } from "./backend";
 
@@ -11,6 +12,7 @@ test.afterEach(async () => {
 test("a guest orders from the menu to a placed order, and the total is the one quoted", async ({
   page,
   request,
+  browser,
 }) => {
   const [location] = (await (await request.get("/api/v1/locations")).json())
     .content;
@@ -66,9 +68,17 @@ test("a guest orders from the menu to a placed order, and the total is the one q
 
   // The placed order's total is the quoted one, and no warning says otherwise.
   expect(order.totals.total).toBe(quote.total);
+  // A cash order goes straight to its own page, read from the backend.
+  await expect(page).toHaveURL(/\/orders\/lookup\?token=/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    /Your order is confirmed|We have your order/,
+  );
   await expect(
-    page.getByRole("status").filter({ hasText: order.orderNumber }),
-  ).toContainText("received");
+    page.getByText(`Order #${order.orderNumber}`).first(),
+  ).toBeVisible();
+  await expect(page.getByText(guest)).toHaveCount(0);
+  await checkPage(page, "track-live");
+  if (boardsDir()) await besideBoard(browser, page, "ThemeHimalTrack", "track");
   await expect(page.getByText(/total changed/)).toHaveCount(0);
   await expect(page.getByText(money(order.totals.total)).first()).toBeVisible();
   expect(problems).toEqual([]);
