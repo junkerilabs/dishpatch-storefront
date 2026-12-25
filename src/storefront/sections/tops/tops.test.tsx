@@ -245,6 +245,9 @@ describe("each theme's top", () => {
     "FORNO",
     "COMAL",
     "SAIGON",
+    "KAITO",
+    "TAMARIND",
+    "LANTERN",
   ] as const)(
     "%s shows the owner's headline, the open line and a finished top without a photo",
     async (theme) => {
@@ -273,6 +276,31 @@ describe("each theme's top", () => {
     expect(word).toHaveTextContent("Sample Kitchen");
     expect(container.querySelectorAll("img")).toHaveLength(1);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
+  it("KAITO keeps one framed photo at a frame's size, and gives three the full width", async () => {
+    const Top = registry.tops.STILL_PHOTO;
+    const top = (imageUrls: string[]) =>
+      siteFixture("KAITO", {
+        content: { top: { heading: "Our headline", imageUrls } },
+      });
+    const one = render(
+      <Top site={await top([photos[0]])} Header={PlainHeader} />,
+    );
+    const frame = one.container.querySelector("img")?.closest(".grid");
+    expect(frame).toHaveStyle({ maxWidth: "420px" });
+    one.unmount();
+
+    const three = render(
+      <Top
+        site={await top([photos[0], photos[1], photos[0]])}
+        Header={PlainHeader}
+      />,
+    );
+    expect(three.container.querySelectorAll("img")).toHaveLength(3);
+    expect(
+      three.container.querySelector("img")?.closest(".grid"),
+    ).not.toHaveStyle({ maxWidth: "420px" });
   });
 
   it("falls back to the restaurant's name when there is no headline", async () => {

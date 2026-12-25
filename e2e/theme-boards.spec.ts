@@ -4,15 +4,39 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { besideBoard, boardsDir } from "./boards";
+import { besideBoard, boardsDir, hasBoard } from "./boards";
 import { checkPage, watch } from "./check-page";
 
-const themes = ["marquee", "stack", "smoke", "forno", "comal", "saigon"];
+const themes = [
+  "marquee",
+  "stack",
+  "smoke",
+  "forno",
+  "comal",
+  "saigon",
+  "kaito",
+  "tamarind",
+  "lantern",
+];
 /** The first dish, which some test restaurants name with accented letters. */
 const dishes: Record<string, string> = {
   forno: "Prosciutto e rúcola",
   comal: "Tacos de piña y jalapeño",
   saigon: "Phở bò tái nạm",
+  kaito: "サーモン握り Salmon nigiri",
+  tamarind: "पनीर टिक्का Paneer tikka",
+  lantern: "麻婆豆腐 Mapo tofu",
+};
+/**
+ * A page with a dish named in another script, and the font file the browser
+ * must fetch for it. A browser fetches one only when the page has such
+ * letters and the font has them.
+ */
+const scripts: Record<string, { page: string; font: RegExp }> = {
+  saigon: { page: "menu", font: /-vietnamese-/ },
+  kaito: { page: "menu", font: /zen-kaku-gothic-new-\d+-/ },
+  tamarind: { page: "menu", font: /hind-devanagari-/ },
+  lantern: { page: "home", font: /noto-serif-sc-\d+-/ },
 };
 const dishOf = (theme: string) => dishes[theme] ?? "Chicken momo";
 const mock = "http://localhost:4010";
@@ -23,14 +47,30 @@ const onePixel = Buffer.from(
   "base64",
 );
 
+const nearest: Record<string, string[]> = {
+  top0: ["hero", "h1"],
+  top1: ["h0", "g0", "d1"],
+  top2: ["h2", "g1", "d2"],
+  story: ["story", "d4", "d3"],
+  g0: ["g0", "h0", "d0"],
+  g1: ["g1", "h2", "d1"],
+  g2: ["g2", "d2"],
+  d3: ["d3", "d1"],
+};
+
 test.beforeEach(async ({ request, page }) => {
   await request.post(`${mock}/test/reset`);
   // The test restaurant's photos: the boards' own where they are at hand.
   await page.route("https://photos.test/**", (route) => {
-    // A theme without that photo uses its main one.
-    const name = path.basename(new URL(route.request().url()).pathname);
-    const file = [name, name.replace(/-\w+\.jpg$/, "-hero.jpg")]
-      .map((each) => path.join(boardsDir(), "..", "photos", each))
+    // The boards name their photos in more than one way, and no theme has
+    // every one: take the nearest there is.
+    const [theme, part] = path
+      .basename(new URL(route.request().url()).pathname, ".jpg")
+      .split("-");
+    const file = [...(nearest[part] ?? [part]), "hero", "h1", "d0"]
+      .map((each) =>
+        path.join(boardsDir(), "..", "photos", `${theme}-${each}.jpg`),
+      )
       .find((each) => boardsDir() && existsSync(each));
     return file
       ? route.fulfill({ path: file })
@@ -235,15 +275,24 @@ for (const theme of themes)
     }) => {
       const problems = watch(page);
       const fonts: string[] = [];
+      const scriptSheets: string[] = [];
       page.on("request", (request) => {
         if (request.resourceType() === "font") fonts.push(request.url());
+        if (request.url().endsWith("-scripts.css"))
+          scriptSheets.push(request.url());
       });
       await open(page, theme);
       await page.evaluate(() => document.fonts.ready);
-      // A browser fetches a font's Vietnamese part only when the page has
-      // such letters and the font has them.
-      if (theme === "saigon" && name === "menu")
-        expect(fonts.some((url) => url.includes("-vietnamese-"))).toBe(true);
+      const script = scripts[theme];
+      if (script?.page === name) {
+        await expect
+          .poll(() => fonts.some((url) => script.font.test(url)))
+          .toBe(true);
+        await page.evaluate(() => document.fonts.ready);
+      }
+      // The long list of Japanese or Chinese font files is for a page with
+      // such letters only. The sign-in page has none.
+      if (name === "auth") expect(scriptSheets).toEqual([]);
       // A pop-up takes the theme's panel corner. A theme with pill-shaped
       // buttons must not turn it into an oval.
       if (name === "item" || name === "popup")
@@ -257,12 +306,8 @@ for (const theme of themes)
             ),
         ).toBe(true);
       await checkPage(page, `${theme}-${name}`, fullPage);
-      if (boardsDir())
-        await besideBoard(
-          browser,
-          page,
-          `Theme${theme.charAt(0).toUpperCase()}${theme.slice(1)}${board}`,
-          `${theme}-${name}`,
-        );
+      const itsBoard = `Theme${theme.charAt(0).toUpperCase()}${theme.slice(1)}${board}`;
+      if (boardsDir() && hasBoard(itsBoard))
+        await besideBoard(browser, page, itsBoard, `${theme}-${name}`);
       expect(problems).toEqual([]);
     });

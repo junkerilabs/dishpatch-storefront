@@ -216,9 +216,12 @@ function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
         )}
         {frames.length > 0 && (
           <div
-            className="mt-[clamp(32px,5cqi,56px)] grid items-end gap-[clamp(8px,2cqi,24px)]"
+            className="mx-auto mt-[clamp(32px,5cqi,56px)] grid items-end gap-[clamp(8px,2cqi,24px)]"
             style={{
               gridTemplateColumns: `repeat(${frames.length},minmax(0,1fr))`,
+              // One or two photos keep a frame's size, not the page's width.
+              maxWidth:
+                frames.length < 3 ? `${frames.length * 420}px` : undefined,
             }}
           >
             {frames.map((frame) =>

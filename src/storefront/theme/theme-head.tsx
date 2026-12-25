@@ -1,6 +1,7 @@
 import { themeCss, themeVariables } from "./css";
-import { themeFontsHref } from "./fonts";
+import { themeFontsHref, themeScriptFontsHref } from "./fonts";
 import { loadTheme, type ThemeName } from "./index";
+import { ScriptFonts } from "./script-fonts";
 
 /**
  * Puts one theme on the page: its values as CSS variables, and its fonts.
@@ -19,6 +20,7 @@ export async function ThemeHead({
     console.warn(
       `Brand colour adjusted in theme ${theme.id}: ${change.role} ${change.from} -> ${change.to} (${change.reason})`,
     );
+  const scriptFonts = themeScriptFontsHref(name);
   return (
     <>
       {/* React moves both to the head and holds the page back until the
@@ -30,6 +32,7 @@ export async function ThemeHead({
       >
         {themeCss(variables)}
       </style>
+      {scriptFonts && <ScriptFonts href={scriptFonts} />}
     </>
   );
 }

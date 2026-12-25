@@ -22,4 +22,8 @@ export const themeLooks: Record<
   FORNO: { header: "CENTERED", top: "STILL_PHOTO", footer: "ORDER_BUTTON" },
   COMAL: { header: "FLOATING", top: "CHANGING_PHOTOS", footer: "ORDER_BUTTON" },
   SAIGON: { header: "CLASSIC", top: "STILL_PHOTO", footer: "SIMPLE" },
+  // Kaito's board has a centred footer, as Table's does.
+  KAITO: { header: "MINIMAL", top: "STILL_PHOTO", footer: "SIMPLE" },
+  TAMARIND: { header: "OVER_PHOTO", top: "STILL_PHOTO", footer: "COLUMNS" },
+  LANTERN: { header: "FLOATING", top: "STILL_PHOTO", footer: "ORDER_BUTTON" },
 };

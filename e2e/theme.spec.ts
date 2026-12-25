@@ -84,6 +84,33 @@ const themes = [
     buttonRadius: "999px",
     fonts: ["bricolage-grotesque", "be-vietnam-pro"],
   },
+  {
+    name: "kaito",
+    background: "rgb(244, 241, 234)",
+    main: "rgb(200, 55, 31)",
+    display: "Shippori Mincho",
+    body: "Zen Kaku Gothic New",
+    buttonRadius: "2px",
+    fonts: ["shippori-mincho", "zen-kaku-gothic-new"],
+  },
+  {
+    name: "tamarind",
+    background: "rgb(14, 42, 43)",
+    main: "rgb(242, 160, 29)",
+    display: "Rozha One",
+    body: "Hind",
+    buttonRadius: "10px",
+    fonts: ["rozha-one", "hind"],
+  },
+  {
+    name: "lantern",
+    background: "rgb(253, 244, 231)",
+    main: "rgb(193, 18, 31)",
+    display: "DM Serif Display",
+    body: "Figtree Variable",
+    buttonRadius: "8px",
+    fonts: ["dm-serif-display", "figtree"],
+  },
 ];
 
 for (const theme of themes)
