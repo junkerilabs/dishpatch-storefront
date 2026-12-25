@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkPage, watch } from "../check-page";
+import { asOwner } from "./backend";
 import {
   demoContent,
   previewLink,
@@ -81,6 +82,68 @@ test("the home page shows dishes from the backend's live menu", async ({
   ).toHaveAttribute("href", "/menu?coupon=TESTCODE");
   await checkPage(page, "home-dishes");
   expect(problems).toEqual([]);
+});
+
+test("the home page shows the backend's real reviews, hours and rewards state", async ({
+  page,
+  request,
+}) => {
+  const locations = await (await request.get("/api/v1/locations")).json();
+  const location = locations.content[0];
+  const program = await (await request.get("/api/v1/loyalty/program")).json();
+  const owner = await asOwner(request);
+  const body = `E2E review ${Date.now()}`;
+  const added = await request.post(`/api/v1/locations/${location.id}/reviews`, {
+    headers: owner,
+    data: {
+      body,
+      rating: 4,
+      reviewerName: "E2E Guest",
+      source: "GOOGLE",
+      reviewedAt: new Date().toISOString(),
+    },
+  });
+  expect(added.status(), await added.text()).toBe(201);
+  const review = await added.json();
+
+  try {
+    await publishDesign(request, {
+      ...demoContent,
+      sections: [
+        { type: "REVIEWS", enabled: true },
+        { type: "REWARDS", enabled: true },
+        { type: "LOCATIONS", enabled: true },
+        ...demoContent.sections.filter((section) => section.type !== "REWARDS"),
+      ],
+    });
+
+    const problems = watch(page);
+    await page.goto("/");
+    // The newest review is the one just added.
+    const first = page.getByRole("figure").first();
+    await expect(first).toContainText(body);
+    await expect(first).toContainText("E2E Guest · on Google");
+    await expect(
+      first.getByRole("img", { name: "4 out of 5 stars" }),
+    ).toBeVisible();
+
+    const card = page.locator("#locations").getByRole("listitem").first();
+    await expect(card.getByRole("heading", { level: 3 })).toHaveText(
+      location.name,
+    );
+    await expect(card.locator("dl")).toBeVisible();
+    // The section shows exactly when the restaurant's program is on.
+    await expect(page.locator("#rewards")).toHaveCount(program.enabled ? 1 : 0);
+    await expect(page.getByText("Pickup only for now.")).toBeVisible();
+    await checkPage(page, "home-information");
+    expect(problems).toEqual([]);
+  } finally {
+    const removed = await request.delete(
+      `/api/v1/locations/${location.id}/reviews/${review.id}`,
+      { headers: owner },
+    );
+    expect(removed.status(), await removed.text()).toBeLessThan(300);
+  }
 });
 
 test("a draft shows through its preview link, and guests see it only once published", async ({

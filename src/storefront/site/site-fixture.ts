@@ -4,6 +4,7 @@ import { loadTheme, type ThemeName } from "@/storefront/theme";
 import type { SiteConfig } from "./config";
 import type { Dish, Dishes } from "./dishes";
 import { siteConfigFixture } from "./fixture";
+import type { Review } from "./reviews";
 
 /** Two sample locations. Test data, not a real restaurant's. */
 export const locationsFixture: LocationSummary[] = [
@@ -47,6 +48,7 @@ const day = (name: string, opensAt: string, closesAt: string) =>
 /** The first location in full. It is closed on Mondays. */
 export const detailsFixture: Location = {
   ...locationsFixture[0],
+  currency: "USD",
   preparationMinutes: 15,
   socialLinks: {
     instagram: "https://instagram.example.test/samplekitchen",
@@ -87,6 +89,27 @@ export const dishesFixture: Dishes = new Map(
     dish(4, "Sample salad", "$9.50", { imageUrl: undefined }),
   ].map((entry) => [entry.id, entry]),
 );
+
+/** Sample reviews, newest first. Written for the builders' pages only. */
+export const reviewsFixture: Review[] = [
+  {
+    id: "review-1",
+    body: "A sample review, a couple of sentences long. It says what the guest ordered and how it was.",
+    name: "Sample Guest",
+    rating: 5,
+    source: "Google",
+    when: "December 2026",
+  },
+  {
+    id: "review-2",
+    body: "A shorter sample review.",
+    name: "Another Guest",
+    rating: 4,
+    source: "Yelp",
+    when: "November 2026",
+  },
+  { id: "review-3", body: "A sample review with no rating and no source." },
+];
 
 /** A whole site for component tests and the builders' reference pages. */
 export async function siteFixture(

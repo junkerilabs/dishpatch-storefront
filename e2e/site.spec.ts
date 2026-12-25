@@ -51,6 +51,35 @@ test("the home page shows dishes from the live menu, and the offer", async ({
   await expect(page.getByText("Steamed to order. Open late.")).toBeAttached();
 });
 
+test("the home page shows real reviews, newest first, and the owner's answers", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const reviews = page.getByRole("figure");
+  await expect(reviews).toHaveCount(2);
+  await expect(reviews.nth(0)).toContainText("Quick pickup, hot food.");
+  await expect(reviews.nth(0)).toContainText("Sam · on Yelp, December 2026");
+  await expect(reviews.nth(1)).toContainText("Pema · on Google, October 2026");
+  await expect(page.getByText("Pickup only for now.")).toBeVisible();
+  // This restaurant's rewards program is off, so the section is not there.
+  await expect(page.locator("#rewards")).toHaveCount(0);
+});
+
+test("rewards show the restaurant's own rates, and locations their hours", async ({
+  page,
+}) => {
+  await page.goto("http://lotus.localhost:3100/");
+  const rewards = page.locator("#rewards");
+  await expect(rewards).toContainText("Earn 2 points for every $1 you spend.");
+  await expect(rewards).toContainText("200 points take $10.00 off an order.");
+  const locations = page.locator("#locations");
+  await expect(locations.getByRole("heading", { level: 3 })).toHaveText(
+    "Downtown",
+  );
+  await expect(locations).toContainText("Saturday and Sunday");
+  await expect(locations).toContainText("10 am – 9:30 pm");
+});
+
 test("a design from a newer backend still opens, on safe defaults", async ({
   page,
 }) => {
