@@ -9,6 +9,9 @@ const themes = {
   HIMAL: () => import("./data/himal").then((m) => m.himal),
   CORNER: () => import("./data/corner").then((m) => m.corner),
   TABLE: () => import("./data/table").then((m) => m.table),
+  MARQUEE: () => import("./data/marquee").then((m) => m.marquee),
+  STACK: () => import("./data/stack").then((m) => m.stack),
+  SMOKE: () => import("./data/smoke").then((m) => m.smoke),
 } satisfies Partial<Record<SiteTheme, unknown>>;
 
 export type ThemeName = keyof typeof themes;

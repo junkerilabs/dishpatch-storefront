@@ -199,7 +199,7 @@ export function BigNameFooter({ site }: FooterProps) {
       </div>
       <p
         aria-hidden="true"
-        className="sf-h mt-[clamp(20px,3cqi,40px)] mb-0 whitespace-nowrap px-[clamp(20px,4.4cqi,56px)] text-[clamp(28px,min(17cqi,calc(150cqi/var(--letters))),230px)] leading-[0.9]"
+        className="sf-h mt-[clamp(20px,3cqi,40px)] mb-0 whitespace-nowrap px-[clamp(20px,4.4cqi,56px)] text-[clamp(28px,min(17cqi,calc(90cqi/var(--letters)/var(--sf-letter-w))),230px)] leading-[0.9]"
         style={{ "--letters": Math.max(site.name.length, 1) } as CSSProperties}
       >
         {site.name}
@@ -224,7 +224,7 @@ export function OrderButtonFooter({ site }: FooterProps) {
         <div className="min-w-0 flex-[1_1_300px]">
           <h2 className="sf-h m-0">Hungry yet?</h2>
           {pickup && minutes !== undefined && (
-            <p className="mt-2.5 mb-0 max-w-[28em] opacity-90">
+            <p className="mt-2.5 mb-0 max-w-[28em]">
               Pickup is usually ready in about {minutes} minutes.
             </p>
           )}

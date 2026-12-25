@@ -235,7 +235,7 @@ describe("the order buttons", () => {
 });
 
 describe("each theme's top", () => {
-  it.each(["HIMAL", "CORNER", "TABLE"] as const)(
+  it.each(["HIMAL", "CORNER", "TABLE", "MARQUEE", "STACK", "SMOKE"] as const)(
     "%s shows the owner's headline, the open line and a finished top without a photo",
     async (theme) => {
       const site = await siteFixture(theme, {
@@ -250,6 +250,20 @@ describe("each theme's top", () => {
       expect(container.querySelector("img")).toBeNull();
     },
   );
+
+  it("STACK sets the name as a word behind one round photo, hidden from screen readers", async () => {
+    const site = await siteFixture("STACK", {
+      content: {
+        top: { heading: "Our headline", imageUrls: [photos[0]] },
+      },
+    });
+    const Top = registry.tops.STILL_PHOTO;
+    const { container } = render(<Top site={site} Header={PlainHeader} />);
+    const word = container.querySelector("p[aria-hidden=true]");
+    expect(word).toHaveTextContent("Sample Kitchen");
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
 
   it("falls back to the restaurant's name when there is no headline", async () => {
     const site = await siteFixture("TABLE", {

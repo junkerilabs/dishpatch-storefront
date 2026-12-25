@@ -30,6 +30,33 @@ const themes = [
     buttonRadius: "0px",
     fonts: ["newsreader", "albert-sans"],
   },
+  {
+    name: "marquee",
+    background: "rgb(246, 245, 240)",
+    main: "rgb(217, 43, 20)",
+    display: "Anton",
+    body: "Schibsted Grotesk Variable",
+    buttonRadius: "8px",
+    fonts: ["anton", "schibsted-grotesk"],
+  },
+  {
+    name: "stack",
+    background: "rgb(18, 17, 16)",
+    main: "rgb(255, 90, 31)",
+    display: "Archivo Variable",
+    body: "Archivo Variable",
+    buttonRadius: "12px",
+    fonts: ["archivo"],
+  },
+  {
+    name: "smoke",
+    background: "rgb(22, 17, 13)",
+    main: "rgb(224, 97, 31)",
+    display: "Holtwood One SC",
+    body: "Work Sans Variable",
+    buttonRadius: "4px",
+    fonts: ["holtwood-one-sc", "work-sans"],
+  },
 ];
 
 for (const theme of themes)
@@ -216,6 +243,13 @@ for (const theme of themes)
           document.documentElement.scrollWidth <=
           document.documentElement.clientWidth,
       ),
+    ).toBe(true);
+
+    // And none of its letters is cut off, however wide the theme's letters.
+    expect(
+      await page
+        .locator('[data-footer="big-name"] .sf-h')
+        .evaluate((name) => name.scrollWidth <= name.clientWidth),
     ).toBe(true);
 
     // A real page has one footer. This page shows four.

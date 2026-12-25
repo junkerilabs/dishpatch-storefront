@@ -32,15 +32,16 @@ export const stack: ThemeInput = {
   },
   type: {
     display: {
-      family: "Archivo,sans-serif",
+      family: "'Archivo Variable',Archivo,sans-serif",
       weight: "900",
       style: "italic",
       stretch: "125%",
       transform: "uppercase",
       tracking: "-.02em",
       leading: ".95",
+      letterWidth: 0.9,
     },
-    body: "Archivo, sans-serif",
+    body: "'Archivo Variable', Archivo, sans-serif",
     h1: "clamp(34px,5.600cqi,72px)",
     h2: "clamp(30px,4.600cqi,60px)",
     logo: "24px",

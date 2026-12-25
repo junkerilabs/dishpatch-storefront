@@ -303,7 +303,7 @@ export function OfferSection({ section }: SectionProps) {
       <div className="flex flex-wrap overflow-hidden rounded-panel bg-brand text-on-brand">
         <div className="flex min-w-0 flex-[1_1_340px] flex-col items-start gap-3.5 p-[clamp(28px,4.4cqi,56px)]">
           {heading && <h2 className="sf-h m-0">{heading}</h2>}
-          {text && <p className="m-0 max-w-[28em] opacity-90">{text}</p>}
+          {text && <p className="m-0 max-w-[28em]">{text}</p>}
           <div className="mt-1.5 flex flex-wrap items-center gap-3">
             {couponCode && (
               <p className="m-0 inline-flex min-h-[52px] items-center rounded-button border-2 border-current border-dashed px-[18px] font-extrabold tracking-[0.08em]">

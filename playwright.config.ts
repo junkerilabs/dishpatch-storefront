@@ -3,6 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const browserTests = [
   "stack.spec.ts",
   "theme.spec.ts",
+  "theme-boards.spec.ts",
   "site.spec.ts",
   "menu.spec.ts",
   "cart.spec.ts",
