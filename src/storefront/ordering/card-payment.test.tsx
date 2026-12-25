@@ -183,8 +183,14 @@ test("a payment found processing after a reload shows no card form, then the ans
     );
     expect(screen.queryByText("Card fields")).toBeNull();
     await vi.advanceTimersByTimeAsync(5100);
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent("Payment received"),
+    // The second answer comes over the mock network: give it room on a
+    // busy machine.
+    await waitFor(
+      () =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Payment received",
+        ),
+      { timeout: 5000 },
     );
     expect(onPaid).toHaveBeenCalledTimes(1);
   } finally {

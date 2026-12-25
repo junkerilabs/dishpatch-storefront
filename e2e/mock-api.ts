@@ -163,6 +163,8 @@ const seedOrders = (): MockOrder[] =>
     }),
   );
 let orders = seedOrders();
+const histories = new Map<string, object[]>();
+const printJobs = new Map<string, object[]>();
 const cardPayment = {
   paymentId: uuid(600),
   clientSecret: "pi_e2e_secret_e2e",
@@ -313,6 +315,8 @@ createServer(async (request, response) => {
   if (route === "POST /test/reset") {
     orders = seedOrders();
     registered.length = 0;
+    histories.clear();
+    printJobs.clear();
     placed.clear();
     card = newCard();
     tracked = undefined;
@@ -669,6 +673,81 @@ createServer(async (request, response) => {
       ),
     });
   }
+  if (route === "GET /orders/analytics/summary") {
+    if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
+    const asked = new URL(request.url ?? "", "http://mock").searchParams;
+    const from = asked.get("from") ?? "";
+    const to = asked.get("to") ?? "";
+    // Riverside has taken no orders yet.
+    if (asked.get("locationId") === uuid(10))
+      return send(200, { from, to, currencies: [] });
+    const oneDay = from === to;
+    const usd = {
+      currency: "USD",
+      totals: {
+        sales: oneDay ? "412.50" : "2890.75",
+        orders: oneDay ? 18 : 131,
+        averageOrder: oneDay ? "22.92" : "22.07",
+        newGuests: oneDay ? 5 : 41,
+        returningGuestOrders: oneDay ? 9 : 70,
+        averageMinutesToReady: 17.6,
+      },
+      previous: {
+        sales: oneDay ? "380.00" : "2610.20",
+        orders: oneDay ? 16 : 120,
+        averageOrder: oneDay ? "23.75" : "21.75",
+      },
+      byHour: Array.from({ length: 24 }, (_, hour) => ({
+        hour,
+        orders: hour === 12 ? 7 : hour === 18 ? 9 : hour === 19 ? 2 : 0,
+        sales:
+          hour === 12
+            ? "150.25"
+            : hour === 18
+              ? "214.00"
+              : hour === 19
+                ? "48.25"
+                : "0.00",
+      })),
+      byFulfillment: [
+        { fulfillment: "PICKUP", orders: 12, sales: "260.50" },
+        { fulfillment: "DELIVERY", orders: 6, sales: "152.00" },
+      ],
+      topByQuantity: [
+        {
+          menuItemId: uuid(1),
+          name: "Chicken momo",
+          sold: 14,
+          foodSales: "175.00",
+        },
+        {
+          menuItemId: uuid(2),
+          name: "Dal bhat thali",
+          sold: 6,
+          foodSales: "90.00",
+        },
+      ],
+    };
+    return send(200, {
+      from,
+      to,
+      previousFrom: "2026-12-18",
+      previousTo: "2026-12-18",
+      currencies: [
+        usd,
+        // A second currency, as a restaurant with a location abroad has.
+        ...(asked.get("locationId")
+          ? []
+          : [
+              {
+                currency: "CAD",
+                totals: { sales: "95.00", orders: 4, averageOrder: "23.75" },
+                previous: { sales: "0.00", orders: 0 },
+              },
+            ]),
+      ],
+    });
+  }
   if (route === "GET /orders/analytics")
     return send(200, {
       days: [
@@ -678,12 +757,68 @@ createServer(async (request, response) => {
     });
 
   const order = orders.find(({ id }) => pathname.includes(id));
-  if (!order) return refuse(404, "NOT_FOUND");
+  // Staff see only the orders of the location they work at: the rest read
+  // as not found, as the backend answers.
+  if (!order || (who.role === "STAFF" && order.locationId !== uuid(9)))
+    return refuse(404, "ORDER_NOT_FOUND");
+  if (pathname.endsWith("/print-jobs")) {
+    const jobs = printJobs.get(order.id) ?? [];
+    if (request.method === "GET")
+      return send(200, {
+        content: [...jobs].reverse(),
+        page: {
+          size: 10,
+          number: 0,
+          totalElements: jobs.length,
+          totalPages: 1,
+        },
+      });
+    const { document } = JSON.parse(body);
+    const job = {
+      id: `job-${jobs.length + 1}`,
+      document,
+      reason: "REPRINT",
+      printerName: "Kitchen printer",
+      createdAt: new Date().toISOString(),
+      // The receipt printer is switched off in this stand-in.
+      outcome: document === "CUSTOMER_RECEIPT" ? "TIMED_OUT" : "PRINTED",
+    };
+    printJobs.set(order.id, [...jobs, job]);
+    return send(201, job);
+  }
   const etag = `"${order.version}"`;
-  if (request.method === "GET") return send(200, order, { ETag: etag });
+  const detail = {
+    ...order,
+    guest: {
+      name: order.guestName,
+      phone: "+12175550123",
+      email: "guest@example.test",
+    },
+    totals: {
+      currency: order.currency,
+      subtotal: "11.50",
+      tax: "1.00",
+      total: order.total,
+    },
+    history: histories.get(order.id) ?? [],
+  };
+  if (request.method === "GET") return send(200, detail, { ETag: etag });
   if (!header("if-match")) return refuse(428, "PRECONDITION_REQUIRED");
   if (header("if-match") !== etag) return refuse(412, "PRECONDITION_FAILED");
-  order.status = JSON.parse(body).status;
+  if (["PICKED_UP", "DELIVERED", "CANCELLED"].includes(order.status))
+    return refuse(422, "ORDER_STATUS_NOT_ALLOWED");
+  const change = JSON.parse(body);
+  histories.set(order.id, [
+    ...(histories.get(order.id) ?? []),
+    {
+      from: order.status,
+      to: change.status,
+      reason: change.reason,
+      changedAt: new Date().toISOString(),
+      changedBy: `${slug}-${who.role}`,
+    },
+  ]);
+  order.status = change.status;
   order.version += 1;
-  return send(200, order, { ETag: `"${order.version}"` });
+  return send(200, detail, { ETag: `"${order.version}"` });
 }).listen(4010);

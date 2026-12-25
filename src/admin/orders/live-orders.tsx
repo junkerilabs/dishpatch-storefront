@@ -71,7 +71,13 @@ function useHold() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setHolding(false), holdForMs);
   };
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    // The list is kept, hidden, while an order's page is open, and its
+    // timer is cleared then. Coming back starts with nothing held, or the
+    // rows would stay frozen as they were when the order was opened.
+    setHolding(false);
+    return () => clearTimeout(timer.current);
+  }, []);
   return { holding, touch };
 }
 
