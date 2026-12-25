@@ -76,3 +76,24 @@ test("a customer changes their name and keeps an address, on the real backend", 
   );
   expect(problems).toEqual([]);
 });
+
+test("a customer's order history reads from the real backend", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto("/sign-in?next=/account/orders");
+  const signIn = page.getByRole("form", { name: "Sign in" });
+  await signIn.getByLabel("Email").fill(accounts.customer);
+  await signIn.getByLabel("Password", { exact: true }).fill(password);
+  await signIn.getByRole("button", { name: "Sign in" }).click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Your orders" }),
+  ).toBeVisible();
+  // Either the customer's orders, each with its dishes, or the empty state.
+  const order = page.locator("[data-order]").first();
+  const none = page.getByText("You have not ordered here yet.");
+  await expect(order.or(none)).toBeVisible();
+  if (await order.isVisible()) await expect(order).toContainText(/\d+ × \S/);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
