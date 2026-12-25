@@ -10,7 +10,7 @@ export async function proxy(request: NextRequest) {
   // The builders' reference page belongs to no restaurant. Off unless asked for.
   if (request.nextUrl.pathname.startsWith("/theme-tokens"))
     return process.env.THEME_TOKENS_PAGE === "1"
-      ? NextResponse.next()
+      ? unlisted(NextResponse.next())
       : systemPage(404, "Page not found", "There is nothing at this address.");
 
   const code = await refusal(request);
@@ -26,7 +26,17 @@ export async function proxy(request: NextRequest) {
       "There is no restaurant at this address",
       "Check the address for a typing mistake, or ask the restaurant for its ordering link.",
     );
-  return NextResponse.next();
+  return unlisted(NextResponse.next());
+}
+
+/**
+ * Only a production site may be found by search engines. Staging, a preview
+ * or a developer's machine tells them to stay out, on every page.
+ */
+function unlisted(response: NextResponse) {
+  if (process.env.SITE_ENVIRONMENT !== "production")
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
 }
 
 /** The backend's reason for refusing this address, if it does. */

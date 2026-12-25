@@ -104,6 +104,91 @@ To put one page beside its board at 1280 px and 390 px without a test:
 npm run board -- http://demo.localhost:3000/ ThemeHimal home
 ```
 
+## Staging
+
+Staging is one container on the same server as the backend. It is built on the
+server from a checkout of this repository. Nothing here deploys by itself:
+every step below is a command you run on the server.
+
+The server needs Docker with the compose plugin, git, the backend already
+running on a loopback port, and a web server (Caddy or nginx) that holds the
+certificates.
+
+**First time**
+
+1. Clone this repository on the server and go into it.
+2. `cp deploy/.env.example deploy/.env` and check its four settings:
+   `SITE_ENVIRONMENT=staging`, a free `STOREFRONT_PORT`, `API_ORIGIN` set to
+   the staging backend's loopback address, and `TRUSTED_PROXY_HOPS=1` for one
+   web server in front. The file holds no secret.
+3. `sh deploy/deploy.sh`. It builds the image from the checked-out commit,
+   starts it, and waits until `/api/health` answers.
+4. In the web server, send each restaurant's domain to
+   `127.0.0.1:<STOREFRONT_PORT>`. Keep the `Host` header as the guest sent it,
+   and add the guest's address to `X-Forwarded-For`. For Caddy that is:
+
+   ```
+   momo.staging.example.test {
+       reverse_proxy 127.0.0.1:3100
+   }
+   ```
+
+   The storefront listens on loopback only, so it cannot be reached past the
+   web server.
+
+**Add a restaurant's domain**
+
+1. In the operator console, add the domain to the restaurant and verify it.
+   The storefront finds a restaurant only by a domain the backend has
+   verified.
+2. Point the domain's DNS at the server and add it to the web server as in
+   step 4 above.
+3. Open the site. An address the backend does not know answers "There is no
+   restaurant at this address", which means step 1 is not done.
+
+**Update**
+
+```sh
+git pull
+```
+
+```sh
+sh deploy/deploy.sh
+```
+
+If the new container does not come up healthy, the script starts the previous
+image again and exits with an error. `deploy/deploys.log` keeps one line for
+each deploy.
+
+**Go back**
+
+```sh
+sh deploy/deploy.sh rollback
+```
+
+This starts the image that ran before the last deploy. Running it a second
+time returns to the newer one.
+
+**Check it after a deploy**
+
+From any computer with this repository installed:
+
+```sh
+SMOKE_SITES=https://momo.staging.example.test,https://thali.staging.example.test npm run test:smoke
+```
+
+For each site it opens the home page, the menu and the admin's sign-in, and
+checks that the site tells search engines to stay out. With two or more sites
+it also checks that each shows its own restaurant. It only reads: it signs in
+nowhere and places no order.
+
+**What staging does differently**
+
+- Every page carries `X-Robots-Tag: noindex, nofollow` unless
+  `SITE_ENVIRONMENT` is `production`.
+- Card payments use whatever Stripe keys the staging backend holds. Use test
+  keys there.
+
 ## What is where
 
 - `src/storefront`: the storefront's sections and themes.

@@ -46,3 +46,7 @@ next-env.d.ts
 
 # built from the font packages by scripts/theme-fonts.ts
 /public/theme-fonts
+
+# the staging settings example holds no secret
+!deploy/.env.example
+/deploy/deploys.log
