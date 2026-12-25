@@ -76,7 +76,7 @@ test("a customer joins, sees their points and rewards, and leaves", async ({
 
   await checkPage(page, "guest-rewards");
   if (boardsDir())
-    await besideBoard(browser, page, "ThemeHimalAccount", "rewards");
+    await besideBoard(browser, page, "ThemeTableAccount", "rewards");
 
   // Kept across a reload, and the side list has the page.
   await page.reload();
