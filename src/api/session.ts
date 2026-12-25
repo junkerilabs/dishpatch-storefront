@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { getProfile } from "./generated/endpoints/profile-controller/profile-controller";
 import {
-  csrf,
   login,
   logout,
   logoutEverywhere,
@@ -86,11 +85,6 @@ async function loadProfile() {
   if (asked === epoch) set({ status: "signedIn", profile: data });
 }
 
-/** The backend wants its CSRF cookie back in a header on every change. */
-async function ensureCsrf() {
-  if (!/(?:^|; )XSRF-TOKEN=/.test(document.cookie)) await csrf();
-}
-
 type Renewal = "renewed" | "refused" | "failed";
 let renewing: Promise<Renewal> | undefined;
 const lockName = "dishpatch-session";
@@ -120,7 +114,6 @@ async function renew(): Promise<Renewal> {
   const refreshNow = async (): Promise<Renewal> => {
     const session = epoch;
     try {
-      await ensureCsrf();
       const { data } = await refresh();
       // Signed out or in again while this was on its way: not wanted.
       if (!data.accessToken || session !== epoch) return "failed";
@@ -202,7 +195,6 @@ export async function signIn(
   credentials: { email: string; password: string },
   turnstileToken?: string,
 ) {
-  await ensureCsrf();
   // Under the renewal lock: a renewal for the earlier session, here or in
   // another tab, cannot finish across the sign-in.
   const run = async () => {
@@ -236,7 +228,6 @@ export async function signOut(everywhere = false) {
   // Decided afresh for this attempt, not left over from an earlier one.
   gone = false;
   try {
-    await ensureCsrf();
     await (everywhere ? logoutEverywhere() : logout());
   } catch (error) {
     // A 401 alone proves nothing: a lapsed access token gets one too. Only

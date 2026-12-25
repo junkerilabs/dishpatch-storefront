@@ -1,41 +1,11 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
-
-/** Fails the test on any page error, console error or refused request. */
-function watch(page: Page) {
-  const problems: string[] = [];
-  page.on("pageerror", (error) => problems.push(error.message));
-  page.on("console", (message) => {
-    // The browser logs each 4xx itself; the tests cause those on purpose.
-    if (message.type() === "error" && !/status of 4\d\d/.test(message.text()))
-      problems.push(message.text());
-  });
-  return problems;
-}
+import { expect, test } from "@playwright/test";
+import { checkPage, watch } from "./check-page";
 
 // Desktop and phone share one stand-in backend. Start each test from its seed.
 test.beforeEach(async ({ request }) => {
   const reset = await request.post("http://localhost:4010/test/reset");
   expect(reset.status()).toBe(204);
 });
-
-async function checkPage(page: Page, name: string, fullPage = true) {
-  // Popups fade in over 100 ms. Check the page people see, not a faded frame.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
-        .map((a) => a.finished.catch(() => {})),
-    ),
-  );
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations).toEqual([]);
-  await test.info().attach(name, {
-    body: await page.screenshot({ fullPage }),
-    contentType: "image/png",
-  });
-}
 
 test("a guest orders, using the keyboard for the Base UI select", async ({
   page,
@@ -109,7 +79,11 @@ test("an owner signs in, sorts, and starts an order from a dialog", async ({
   await start.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.evaluate(async () => {
-    const headers = { Authorization: "Bearer token-1", "If-Match": '"1"' };
+    const headers = {
+      Authorization: "Bearer token-1",
+      "If-Match": '"1"',
+      "X-XSRF-TOKEN": "csrf-1",
+    };
     const { orders } = await (
       await fetch("/api/v1/orders", { headers })
     ).json();
