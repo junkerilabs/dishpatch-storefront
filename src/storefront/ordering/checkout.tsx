@@ -1,9 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Turnstile } from "@marsidev/react-turnstile";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { applyFieldErrors } from "@/api/form-errors";
@@ -13,7 +13,7 @@ import type {
   OrderQuoteResponse,
   PlaceOrderRequest,
 } from "@/api/generated/model";
-import { ApiProblem } from "@/api/http";
+import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import { CardPayment } from "@/storefront/card-payment";
@@ -23,7 +23,6 @@ import { checkBody } from "./cart-check";
 import { cartProblem } from "./cart-problems";
 import { useCart } from "./cart-store";
 import {
-  forgetAttempt,
   forgetPlacedOrder,
   idempotencyKeyFor,
   keepPlacedOrder,
@@ -215,6 +214,7 @@ export function Checkout({
   const [codeTyped, setCodeTyped] = useState("");
   const [code, setCode] = useState<string>();
   const [botToken, setBotToken] = useState<string>();
+  const botCheck = useRef<TurnstileInstance>(null);
   const tip = useWatch({ control, name: "tip" });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
   const tipOk = schema.shape.tip.safeParse(tip).success;
@@ -253,18 +253,10 @@ export function Checkout({
         setPlaced(keepPlacedOrder(response.data, quotedTotal));
         cart.clear();
       },
-      onError: (error) => {
-        // A plain refusal means no order was made, so the attempt is over.
-        // A lost connection, a timeout or a busy server leaves it open: the
-        // order may exist, and the same key finds it again.
-        if (
-          error instanceof ApiProblem &&
-          error.status >= 400 &&
-          error.status < 500 &&
-          ![408, 409, 425, 429].includes(error.status)
-        )
-          forgetAttempt();
-      },
+      // A refusal keeps the attempt's key too. The backend leaves nothing
+      // behind for a refused request, so the same order sent again runs
+      // again, and a changed order gets a new key of its own. Forgetting the
+      // key here could make a second order after an answer that was lost.
     },
   });
   const submit = form.handleSubmit(async (values) => {
@@ -292,6 +284,9 @@ export function Checkout({
       },
       {
         onError: (error) => {
+          // A bot check's token works once: ask for a fresh one.
+          setBotToken(undefined);
+          botCheck.current?.reset();
           // The backend names fields as the request does: "guest.phone".
           applyFieldErrors(
             {
@@ -540,7 +535,11 @@ export function Checkout({
           </p>
         )}
         {turnstileSiteKey && (
-          <Turnstile siteKey={turnstileSiteKey} onSuccess={setBotToken} />
+          <Turnstile
+            ref={botCheck}
+            siteKey={turnstileSiteKey}
+            onSuccess={setBotToken}
+          />
         )}
         {failure && (
           <p role="alert" className="m-0 font-semibold text-destructive">

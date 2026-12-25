@@ -420,8 +420,8 @@ describe("when an order attempt ends", () => {
     expect(await idempotencyKeyFor({ lines: [1] })).not.toBe(first);
   });
 
-  it("is over when the server refuses the order outright", async () => {
-    backend({
+  it("keeps its key when the server refuses the order, so a lost answer cannot make a second order", async () => {
+    const { orders } = backend({
       order: () =>
         HttpResponse.json({ code: "ITEM_SOLD_OUT" }, { status: 422 }),
     });
@@ -429,7 +429,13 @@ describe("when an order attempt ends", () => {
     await screen.findByTestId("total");
     await fill(user);
     await user.click(pay());
-    await waitFor(() => expect(kept()).toBeNull());
+    await waitFor(() => expect(orders).toHaveLength(1));
+    await waitFor(() => expect(pay()).toBeEnabled());
+    await user.click(pay());
+    await waitFor(() => expect(orders).toHaveLength(2));
+    expect(orders[0].key).toBeTruthy();
+    expect(orders[1].key).toBe(orders[0].key);
+    expect(kept()).not.toBeNull();
   });
 });
 
