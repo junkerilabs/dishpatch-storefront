@@ -17,9 +17,9 @@ export function OrdersChart() {
   const analytics = useGetOrderAnalytics();
 
   return (
-    <figure className="grid gap-2">
+    <figure className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <figcaption>Orders a day</figcaption>
-      <ChartContainer config={config} className="h-60 w-full">
+      <ChartContainer config={config} className="aspect-auto h-60 w-full">
         <BarChart data={analytics.data?.data.days} accessibilityLayer>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="date" />

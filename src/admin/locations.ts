@@ -1,0 +1,92 @@
+"use client";
+
+import { usePathname, useSearchParams } from "next/navigation";
+import { useListLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
+import type { LocationSummary, ProfileResponse } from "@/api/generated/model";
+import { formatDate } from "@/lib/format";
+import { locationsFor, sectionAt } from "./permissions";
+
+/** The restaurant's locations this person may pick, by name. */
+export function useMyLocations(profile: ProfileResponse) {
+  const query = useListLocations({ size: 50 });
+  const all = query.data?.data.content ?? [];
+  return {
+    locations: locationsFor(profile, all).sort((a, b) =>
+      (a.name ?? "").localeCompare(b.name ?? ""),
+    ),
+    loading: query.isPending,
+    error: query.error,
+    retry: () => void query.refetch(),
+  };
+}
+
+export type Chosen = {
+  /** The location in the address, if it is one this person may pick. */
+  location: LocationSummary | undefined;
+  /** True when the screen shows every location the person may pick. */
+  all: boolean;
+};
+
+/**
+ * Which location the address names. No `?location=` means all of them, where
+ * the screen can show that; elsewhere, and for a location that is not this
+ * person's, the first of theirs.
+ */
+export function chooseLocation(
+  locations: readonly LocationSummary[],
+  asked: string | null,
+  allowsAll: boolean,
+): Chosen {
+  const named = locations.find((location) => location.id === asked);
+  if (named) return { location: named, all: false };
+  if (allowsAll && locations.length !== 1)
+    return { location: undefined, all: true };
+  return { location: locations[0], all: false };
+}
+
+export function useChosenLocation(locations: readonly LocationSummary[]) {
+  const asked = useSearchParams().get("location");
+  const section = sectionAt(usePathname());
+  return chooseLocation(locations, asked, section?.allLocations ?? true);
+}
+
+/** An address under /admin that keeps the chosen location. */
+export function adminHref(path: string, locationId: string | undefined) {
+  return locationId
+    ? `/admin${path}?location=${encodeURIComponent(locationId)}`
+    : `/admin${path}`;
+}
+
+const time = (instant: string | undefined, zone: string | undefined) =>
+  formatDate(instant, zone, { hour: "numeric", minute: "2-digit" });
+const dayAndTime = (instant: string | undefined, zone: string | undefined) =>
+  formatDate(instant, zone, {
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+/** "Open now · closes 10:00 PM", in the location's own time. */
+export function openLine(location: LocationSummary): string {
+  if (location.openNow) {
+    const closes = time(location.nextClosing, location.timeZone);
+    return closes ? `Open now · closes ${closes}` : "Open now";
+  }
+  const opens = dayAndTime(location.nextOpening, location.timeZone);
+  return opens ? `Closed · opens ${opens}` : "Closed";
+}
+
+/** The same for several locations: "2 of 3 locations open". */
+export function openLineForAll(locations: readonly LocationSummary[]): string {
+  const open = locations.filter((location) => location.openNow).length;
+  if (locations.length === 0) return "No locations";
+  if (open === locations.length)
+    return locations.length === 2
+      ? "Both locations open"
+      : "All locations open";
+  if (open === 0)
+    return locations.length === 2
+      ? "Both locations closed"
+      : "All locations closed";
+  return `${open} of ${locations.length} locations open`;
+}

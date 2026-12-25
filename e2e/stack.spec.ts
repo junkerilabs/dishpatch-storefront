@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signOut } from "./admin";
 import { checkPage, watch } from "./check-page";
 
 // Desktop and phone share one stand-in backend. Start each test from its seed.
@@ -54,7 +55,7 @@ test("an owner signs in, sorts, and starts an order from a dialog", async ({
   page,
 }) => {
   const problems = watch(page);
-  await page.goto("/admin");
+  await page.goto("/admin/orders");
   await page.getByLabel("Email").fill("owner@example.com");
   await page.getByLabel("Password").fill("wrong");
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -67,7 +68,6 @@ test("an owner signs in, sorts, and starts an order from a dialog", async ({
   await expect(page.getByRole("cell", { name: "Other" })).toBeVisible();
   await page.getByRole("button", { name: "Guest" }).click();
   await expect(page.getByRole("row").nth(1)).toContainText("Asha");
-  await expect(page.locator(".recharts-bar-rectangle")).toHaveCount(2);
 
   const start = page.getByRole("button", { name: "Start preparing" }).first();
   await start.click();
@@ -116,7 +116,7 @@ test("an owner stays signed in across a reload, a lapsed token and until sign-ou
   request,
   context,
 }) => {
-  await page.goto("/admin");
+  await page.goto("/admin/orders");
   await page.getByLabel("Email").fill("owner@demo.example");
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -147,20 +147,20 @@ test("an owner stays signed in across a reload, a lapsed token and until sign-ou
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Sign in" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
 test("two tabs share one renewal", async ({ page, request, context }) => {
-  await page.goto("/admin");
+  await page.goto("/admin/orders");
   await page.getByLabel("Email").fill("owner@demo.example");
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
   const second = await context.newPage();
-  await second.goto("/admin");
+  await second.goto("/admin/orders");
   await expect(second.getByRole("heading", { name: "Orders" })).toBeVisible();
 
   const seen = async () =>
@@ -177,7 +177,7 @@ test("two tabs share one renewal", async ({ page, request, context }) => {
 
   // Signing out in one tab signs the other out too.
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(second.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 

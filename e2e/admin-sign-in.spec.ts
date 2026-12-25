@@ -33,10 +33,10 @@ test("the sign-in page names its restaurant, in the Dishpatch look", async ({
 
 for (const role of ["owner", "manager", "staff"])
   test(`the ${role} signs in and reaches the admin`, async ({ page }) => {
-    await page.goto("/admin");
+    await page.goto("/admin/orders");
     await signIn(page, `${role}@demo.example`);
     await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
-    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page).toHaveURL(/\/admin\/orders$/);
     // Nothing of the session is kept where a script could read it later.
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
     expect(await page.evaluate(() => sessionStorage.length)).toBe(0);

@@ -9,6 +9,7 @@ const browserTests = [
   "checkout.spec.ts",
   "admin-kit.spec.ts",
   "admin-sign-in.spec.ts",
+  "admin-shell.spec.ts",
 ];
 
 export default defineConfig({

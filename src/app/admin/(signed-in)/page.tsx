@@ -1,5 +1,5 @@
-import { AdminApp } from "@/admin/admin-app";
+import { DashboardProof } from "@/admin/admin-app";
 
-export default function AdminPage() {
-  return <AdminApp />;
+export default function DashboardPage() {
+  return <DashboardProof />;
 }

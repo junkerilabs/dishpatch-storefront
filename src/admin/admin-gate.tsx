@@ -5,6 +5,7 @@ import { restoreSession, signOut, useSession } from "@/api/session";
 import { Button, buttonClass } from "@/components/admin/button";
 import { Notice } from "@/components/admin/notice";
 import { canOpenAdmin } from "./access";
+import { AdminShell } from "./admin-shell";
 import type { AdminSite } from "./get-restaurant";
 import { SignIn } from "./sign-in";
 import { CardTitle, Eyebrow, SignInFrame } from "./sign-in-frame";
@@ -53,7 +54,11 @@ export function AdminGate({
         />
       </SignInFrame>
     );
-  return children;
+  return (
+    <AdminShell restaurant={site.restaurant} profile={session.profile}>
+      {children}
+    </AdminShell>
+  );
 }
 
 /** A guest's account signed in. It gets no further than this card. */
