@@ -26,6 +26,7 @@ const siteWith = (sections: SiteSection[]): Site => ({
   name: "Test Kitchen",
   locations: [],
   location: undefined,
+  details: undefined,
   now: new Date("2026-12-23T18:00:00Z"),
 });
 

@@ -159,6 +159,18 @@ createServer(async (request, response) => {
       : refuse(404, "SITE_PREVIEW_EXPIRED");
   if (route === "GET /locations")
     return send(200, { content: [{ id: uuid(9), name: "Downtown" }] });
+  if (route === `GET /locations/${uuid(9)}`)
+    return send(200, {
+      id: uuid(9),
+      name: "Downtown",
+      preparationMinutes: 20,
+      socialLinks: { instagram: "https://instagram.example.test/demo" },
+      weeklyHours: ["SATURDAY", "SUNDAY"].map((day) => ({
+        day,
+        opensAt: "10:00:00",
+        closesAt: "21:30:00",
+      })),
+    });
   if (route === `GET /locations/${uuid(9)}/menu`)
     return send(200, {
       categories: [

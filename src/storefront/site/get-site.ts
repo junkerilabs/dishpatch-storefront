@@ -1,5 +1,8 @@
 import { cache } from "react";
-import { listLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
+import {
+  getLocation,
+  listLocations,
+} from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import type { Site } from "@/storefront/sections/types";
 import { loadTheme } from "@/storefront/theme";
 import type { SiteConfig } from "./config";
@@ -13,13 +16,22 @@ export async function siteFor(config: SiteConfig): Promise<Site> {
     listLocations().then((response) => response.data.content ?? []),
     loadTheme(config.look.theme),
   ]);
+  const location = locations[0];
+  // A footer without hours is better than no page.
+  const details = location?.id
+    ? await getLocation(location.id).then(
+        (response) => response.data,
+        () => undefined,
+      )
+    : undefined;
   return {
     config,
     theme,
     restaurant,
     name: restaurant.name ?? "",
     locations,
-    location: locations[0],
+    location,
+    details,
     // Read after the backend answered, so this is a real request's time.
     now: new Date(),
   };
