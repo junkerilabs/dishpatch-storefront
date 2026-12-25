@@ -204,19 +204,10 @@ describe("the info strip", () => {
 });
 
 describe("the header over the photo", () => {
-  it("is the classic header where there is no photo", async () => {
+  it("is the classic header on every page but the home page's photo", async () => {
     const Header = registry.headers.OVER_PHOTO;
-    const noPhoto = await siteFixture("HIMAL", {
-      content: { top: { imageUrls: [] } },
-    });
-    const { container, unmount } = render(<Header site={noPhoto} overPhoto />);
+    const { container } = render(<Header site={await siteFixture()} inner />);
     expect(container.querySelector("[data-header]")).toHaveAttribute(
-      "data-header",
-      "classic",
-    );
-    unmount();
-    const inner = render(<Header site={await siteFixture()} inner />);
-    expect(inner.container.querySelector("[data-header]")).toHaveAttribute(
       "data-header",
       "classic",
     );

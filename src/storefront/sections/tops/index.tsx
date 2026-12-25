@@ -1,0 +1,218 @@
+import { openLine } from "@/storefront/site/location-lines";
+import { pages } from "@/storefront/site/pages";
+import type { Site, TopProps } from "../types";
+import { TopMedia } from "./top-media";
+
+type Mode = "STILL_PHOTO" | "CHANGING_PHOTOS" | "SILENT_VIDEO";
+
+/** Pickup and delivery, each only if this location offers it. */
+function OrderButtons({ site, second }: { site: Site; second: "p" | "o" }) {
+  const { location } = site;
+  const pickup = location?.acceptsPickup === true;
+  const delivery = location?.acceptsDelivery === true;
+  if (!pickup && !delivery)
+    return (
+      <a className="sf-btn sf-btn-p" href={pages.menu}>
+        View the menu
+      </a>
+    );
+  return (
+    <>
+      {pickup && (
+        <a className="sf-btn sf-btn-p" href={`${pages.menu}?order=pickup`}>
+          Order pickup
+        </a>
+      )}
+      {delivery && (
+        <a
+          className={`sf-btn ${pickup && second === "o" ? "sf-btn-o" : "sf-btn-p"}`}
+          href={`${pages.menu}?order=delivery`}
+        >
+          Order delivery
+        </a>
+      )}
+    </>
+  );
+}
+
+function OpenLine({ site }: { site: Site }) {
+  const open = openLine(site.location, site.now);
+  if (!open) return null;
+  return (
+    <span className={open.open ? "sf-open" : "sf-open sf-closed"}>
+      {open.text}
+    </span>
+  );
+}
+
+/** A full-width photo with the header and the headline on it. */
+function BleedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
+  const { top } = site.config.content;
+  return (
+    <section className="relative flex min-h-[clamp(600px,60cqi,780px)] flex-col text-white">
+      <TopMedia
+        mode={mode}
+        images={top.imageUrls}
+        video={top.videoUrl}
+        className="!absolute inset-0"
+        // Until the photo arrives, and for a restaurant with no photo yet,
+        // the theme's own dark gradient makes a finished top.
+        style={{ background: "var(--sf-hero-grad)" }}
+        controlsClassName="right-[clamp(20px,4.4cqi,56px)] bottom-[clamp(32px,5cqi,64px)]"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "var(--sf-scrim),linear-gradient(180deg,#00000066 0%,#00000000 26%,#000000A6 100%)",
+          }}
+        />
+      </TopMedia>
+      <Header site={site} overPhoto />
+      <div className="sf-wrap sf-on-photo relative mt-auto pb-[clamp(32px,5cqi,64px)]">
+        <h1 className="sf-h m-0 max-w-[max(56cqi,330px)]">
+          {top.heading ?? site.name}
+        </h1>
+        {top.text && (
+          <p className="mt-3 mb-0 max-w-[30em] text-[clamp(17px,1.8cqi,22px)]">
+            {top.text}
+          </p>
+        )}
+        <div className="mt-[26px] flex flex-wrap items-center gap-x-3.5 gap-y-3">
+          <OrderButtons site={site} second="p" />
+        </div>
+        <div className="mt-[22px]">
+          <OpenLine site={site} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The headline on the left, a large photo on the right. */
+function SplitTop({ site, Header, mode }: TopProps & { mode: Mode }) {
+  const { top } = site.config.content;
+  const hasMedia = top.imageUrls.length > 0 || top.videoUrl !== undefined;
+  return (
+    <>
+      <Header site={site} />
+      <section className="sf-wrap flex flex-wrap items-center gap-x-14 gap-y-9 pt-[clamp(12px,2.6cqi,36px)] pb-[clamp(48px,7cqi,88px)]">
+        <div className="min-w-0 flex-[1_1_380px]">
+          <h1 className="sf-h m-0">{top.heading ?? site.name}</h1>
+          {top.text && (
+            <p className="mt-[22px] mb-0 max-w-[30em] text-[19px] text-quiet">
+              {top.text}
+            </p>
+          )}
+          <div className="mt-7 flex flex-wrap gap-3">
+            <OrderButtons site={site} second="o" />
+          </div>
+          <div className="mt-6">
+            <OpenLine site={site} />
+          </div>
+        </div>
+        {hasMedia && (
+          <div className="relative min-w-0 flex-[1_1_380px]">
+            <TopMedia
+              mode={mode}
+              images={top.imageUrls}
+              video={top.videoUrl}
+              className="w-full rounded-hero"
+              style={{
+                aspectRatio: site.theme.layout.heroAspect,
+                background: "var(--sf-hero-grad)",
+              }}
+            />
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+/** The headline in the middle, above a row of three framed photos. */
+function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
+  const { top } = site.config.content;
+  const [first, left, right, ...more] = top.imageUrls;
+  // The middle frame is the one that moves. The side frames stay still.
+  const middle = first ? [first, ...more] : [];
+  const frames = [left, "middle", right].filter(
+    (frame) =>
+      frame !== undefined && (frame !== "middle" || first || top.videoUrl),
+  );
+  return (
+    <>
+      <Header site={site} />
+      <section className="sf-wrap relative pt-[clamp(20px,4cqi,56px)] pb-[clamp(48px,7cqi,88px)] text-center">
+        <h1 className="sf-h mx-auto my-0 max-w-[12em]">
+          {top.heading ?? site.name}
+        </h1>
+        {top.text && (
+          <p className="mx-auto mt-5 mb-0 max-w-[32em] text-[19px] text-quiet">
+            {top.text}
+          </p>
+        )}
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <OrderButtons site={site} second="o" />
+        </div>
+        {/* The info strip header already says whether the kitchen is open. */}
+        {site.config.look.header !== "INFO_STRIP" && (
+          <div className="mt-5">
+            <OpenLine site={site} />
+          </div>
+        )}
+        {frames.length > 0 && (
+          <div
+            className="mt-[clamp(32px,5cqi,56px)] grid items-end gap-[clamp(8px,2cqi,24px)]"
+            style={{
+              gridTemplateColumns: `repeat(${frames.length},minmax(0,1fr))`,
+            }}
+          >
+            {frames.map((frame) =>
+              frame === "middle" ? (
+                <TopMedia
+                  key="middle"
+                  mode={mode}
+                  images={middle}
+                  video={top.videoUrl}
+                  className="aspect-[4/5] w-full rounded-hero"
+                  style={{ background: "var(--sf-acc)" }}
+                />
+              ) : (
+                <TopMedia
+                  key={frame}
+                  mode="STILL_PHOTO"
+                  images={[frame as string]}
+                  className="aspect-square w-full rounded-hero"
+                />
+              ),
+            )}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+/**
+ * The theme decides how the top is laid out. The operator's choice decides
+ * what its picture does: stay still, change, or play as a silent video.
+ */
+function Top(props: TopProps & { mode: Mode }) {
+  const layout = props.site.theme.layout.hero;
+  if (layout === "bleed") return <BleedTop {...props} />;
+  if (layout === "framed") return <FramedTop {...props} />;
+  // "type" (a giant word behind one dish) arrives with the themes that use it.
+  return <SplitTop {...props} />;
+}
+
+export function StillPhotoTop(props: TopProps) {
+  return <Top {...props} mode="STILL_PHOTO" />;
+}
+export function ChangingPhotosTop(props: TopProps) {
+  return <Top {...props} mode="CHANGING_PHOTOS" />;
+}
+export function SilentVideoTop(props: TopProps) {
+  return <Top {...props} mode="SILENT_VIDEO" />;
+}

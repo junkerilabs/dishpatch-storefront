@@ -67,11 +67,6 @@ function actions(site: Site, extra: Partial<ActionsProps> = {}): ReactNode {
   );
 }
 
-/** The top photo exists, so a header may sit on it. */
-const hasPhoto = ({ config }: Site) =>
-  config.content.top.imageUrls.length > 0 ||
-  config.content.top.videoUrl !== undefined;
-
 /**
  * On a photo the header's text is white and its outlines are pale. A dark
  * fade behind it keeps the text readable when the photo is light.
@@ -197,14 +192,16 @@ export function FloatingHeader({ site, overPhoto, inner }: HeaderProps) {
 }
 
 /**
- * See-through, with white text, on the home page's photo. Anywhere without a
- * photo it is the classic header.
+ * See-through, with white text, when the home page's top lays it on a photo.
+ * Everywhere else it is the classic header.
  */
 export function OverPhotoHeader(props: HeaderProps) {
-  const over = Boolean(props.overPhoto) && hasPhoto(props.site);
   return (
-    <div data-header={over ? "over-photo" : undefined} className="contents">
-      <ClassicHeader {...props} overPhoto={over} />
+    <div
+      data-header={props.overPhoto ? "over-photo" : undefined}
+      className="contents"
+    >
+      <ClassicHeader {...props} />
     </div>
   );
 }
