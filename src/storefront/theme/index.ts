@@ -12,6 +12,9 @@ const themes = {
   MARQUEE: () => import("./data/marquee").then((m) => m.marquee),
   STACK: () => import("./data/stack").then((m) => m.stack),
   SMOKE: () => import("./data/smoke").then((m) => m.smoke),
+  FORNO: () => import("./data/forno").then((m) => m.forno),
+  COMAL: () => import("./data/comal").then((m) => m.comal),
+  SAIGON: () => import("./data/saigon").then((m) => m.saigon),
 } satisfies Partial<Record<SiteTheme, unknown>>;
 
 export type ThemeName = keyof typeof themes;

@@ -57,6 +57,33 @@ const themes = [
     buttonRadius: "4px",
     fonts: ["holtwood-one-sc", "work-sans"],
   },
+  {
+    name: "forno",
+    background: "rgb(251, 241, 223)",
+    main: "rgb(201, 47, 27)",
+    display: "Fraunces Variable",
+    body: "Figtree Variable",
+    buttonRadius: "999px",
+    fonts: ["fraunces", "figtree"],
+  },
+  {
+    name: "comal",
+    background: "rgb(255, 244, 220)",
+    main: "rgb(216, 27, 96)",
+    display: "Bowlby One",
+    body: "Karla Variable",
+    buttonRadius: "999px",
+    fonts: ["bowlby-one", "karla"],
+  },
+  {
+    name: "saigon",
+    background: "rgb(248, 245, 234)",
+    main: "rgb(210, 56, 43)",
+    display: "Bricolage Grotesque Variable",
+    body: "Be Vietnam Pro",
+    buttonRadius: "999px",
+    fonts: ["bricolage-grotesque", "be-vietnam-pro"],
+  },
 ];
 
 for (const theme of themes)

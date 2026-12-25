@@ -7,7 +7,14 @@ import { expect, type Page, test } from "@playwright/test";
 import { besideBoard, boardsDir } from "./boards";
 import { checkPage, watch } from "./check-page";
 
-const themes = ["marquee", "stack", "smoke"];
+const themes = ["marquee", "stack", "smoke", "forno", "comal", "saigon"];
+/** The first dish, which some test restaurants name with accented letters. */
+const dishes: Record<string, string> = {
+  forno: "Prosciutto e rúcola",
+  comal: "Tacos de piña y jalapeño",
+  saigon: "Phở bò tái nạm",
+};
+const dishOf = (theme: string) => dishes[theme] ?? "Chicken momo";
 const mock = "http://localhost:4010";
 const site = (theme: string, restaurant = "demo") =>
   `http://${theme}-${restaurant}.localhost:3100`;
@@ -31,7 +38,7 @@ test.beforeEach(async ({ request, page }) => {
   });
 });
 
-async function addDish(page: Page, origin: string, dish = "Chicken momo") {
+async function addDish(page: Page, origin: string, dish: string) {
   await page.goto(`${origin}/menu`);
   await page.getByRole("link", { name: `Add ${dish}` }).click();
   const sheet = page.getByRole("dialog", { name: dish });
@@ -69,7 +76,7 @@ const pages: {
     open: async (page, theme) => {
       await page.goto(`${site(theme)}/menu`);
       await expect(
-        page.getByRole("link", { name: "Add Chicken momo" }),
+        page.getByRole("link", { name: `Add ${dishOf(theme)}` }),
       ).toBeVisible();
     },
   },
@@ -91,7 +98,7 @@ const pages: {
     name: "cart",
     board: "Cart",
     open: async (page, theme) => {
-      await addDish(page, site(theme));
+      await addDish(page, site(theme), dishOf(theme));
       await page.goto(`${site(theme)}/cart`);
       await expect(
         page.getByRole("link", { name: "Go to checkout" }),
@@ -102,7 +109,7 @@ const pages: {
     name: "checkout",
     board: "Checkout",
     open: async (page, theme) => {
-      await addDish(page, site(theme));
+      await addDish(page, site(theme), dishOf(theme));
       await page.goto(`${site(theme)}/checkout`);
       await page.getByLabel("Name").fill("Asha Rai");
       await page.getByLabel("Email").fill("asha@example.test");
@@ -113,7 +120,7 @@ const pages: {
     name: "track",
     board: "Track",
     open: async (page, theme) => {
-      await addDish(page, site(theme));
+      await addDish(page, site(theme), dishOf(theme));
       await page.goto(`${site(theme)}/checkout`);
       await page.getByLabel("Name").fill("Asha Rai");
       await page.getByLabel("Email").fill("asha@example.test");
@@ -227,8 +234,28 @@ for (const theme of themes)
       browser,
     }) => {
       const problems = watch(page);
+      const fonts: string[] = [];
+      page.on("request", (request) => {
+        if (request.resourceType() === "font") fonts.push(request.url());
+      });
       await open(page, theme);
       await page.evaluate(() => document.fonts.ready);
+      // A browser fetches a font's Vietnamese part only when the page has
+      // such letters and the font has them.
+      if (theme === "saigon" && name === "menu")
+        expect(fonts.some((url) => url.includes("-vietnamese-"))).toBe(true);
+      // A pop-up takes the theme's panel corner. A theme with pill-shaped
+      // buttons must not turn it into an oval.
+      if (name === "item" || name === "popup")
+        expect(
+          await page
+            .getByRole("dialog")
+            .evaluate(
+              (dialog) =>
+                getComputedStyle(dialog).borderTopLeftRadius ===
+                getComputedStyle(dialog).getPropertyValue("--sf-r").trim(),
+            ),
+        ).toBe(true);
       await checkPage(page, `${theme}-${name}`, fullPage);
       if (boardsDir())
         await besideBoard(

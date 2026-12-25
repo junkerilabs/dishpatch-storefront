@@ -67,7 +67,7 @@ function Popup({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         data-announcement={announcement.type}
-        className="flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-0 overflow-hidden rounded-panel bg-card p-0 text-[17px] text-ink sm:max-w-[460px]"
+        className="flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-0 overflow-hidden rounded-(--sf-r) bg-card p-0 text-[17px] text-ink sm:max-w-[460px]"
       >
         <div className="grid gap-4 overflow-y-auto p-[26px]">
           {announcement.imageUrl && (

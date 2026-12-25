@@ -32,7 +32,7 @@ export const saigon: ThemeInput = {
   },
   type: {
     display: {
-      family: "'Bricolage Grotesque',sans-serif",
+      family: "'Bricolage Grotesque Variable','Bricolage Grotesque',sans-serif",
       weight: "800",
       tracking: "-.035em",
       leading: ".98",

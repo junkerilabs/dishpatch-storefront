@@ -261,6 +261,12 @@ const designs: Record<string, object> = {
     },
   },
 };
+// Dish names with the letters a kitchen needs, to show a theme's fonts have them.
+const accentedDishes: Record<string, string> = {
+  forno: "Prosciutto e rúcola",
+  comal: "Tacos de piña y jalapeño",
+  saigon: "Phở bò tái nạm",
+};
 // Not in the contract: a test restaurant in one of the themes, with the
 // header and footer left to the theme, every kind of section and photos.
 function themedDesign(theme: string, slug: string) {
@@ -690,7 +696,11 @@ createServer(async (request, response) => {
           id: uuid(8),
           name: "Mains",
           items: [
-            { ...items[0], name: tenant.dish, ...photo("d0") },
+            {
+              ...items[0],
+              name: (themed && accentedDishes[themed[1]]) ?? tenant.dish,
+              ...photo("d0"),
+            },
             { ...items[1], ...photo("d1") },
           ],
         },

@@ -5,6 +5,9 @@ import { TopMedia } from "./top-media";
 
 type Mode = "STILL_PHOTO" | "CHANGING_PHOTOS" | "SILENT_VIDEO";
 
+/** A round photo has no corner to put its buttons in: bottom, in the middle. */
+const insideRound = "bottom-[7%] left-1/2 -translate-x-1/2";
+
 /** Pickup and delivery, each only if this location offers it. */
 function OrderButtons({ site, second }: { site: Site; second: "p" | "o" }) {
   const { location } = site;
@@ -119,6 +122,9 @@ function SplitTop({ site, Header, mode }: TopProps & { mode: Mode }) {
               images={top.imageUrls}
               video={top.videoUrl}
               className="w-full rounded-hero"
+              controlsClassName={
+                site.theme.radius.hero === "50%" ? insideRound : undefined
+              }
               style={{
                 aspectRatio: site.theme.layout.heroAspect,
                 background: "var(--sf-hero-grad)",
@@ -154,8 +160,7 @@ function TypeTop({ site, Header, mode }: TopProps & { mode: Mode }) {
               images={top.imageUrls}
               video={top.videoUrl}
               className="aspect-square w-full rounded-full"
-              // A round photo has no corner to put its buttons in.
-              controlsClassName="bottom-[7%] left-1/2 -translate-x-1/2"
+              controlsClassName={insideRound}
             />
           </div>
         )}

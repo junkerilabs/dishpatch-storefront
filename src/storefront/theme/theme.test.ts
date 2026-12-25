@@ -311,13 +311,9 @@ describe("the themes still waiting for their own story", () => {
     // As the design source has them. Each theme's own story settles its
     // list before the theme is switched on, and this test then shrinks.
     const band = "main colour as text on a band";
-    const page = "main colour as text on the page";
     expect(shortfalls).toEqual({
-      comal: [band],
-      forno: [band],
       kaito: [band],
       pantry: [band],
-      saigon: [page, band],
       tamarind: ["badge text"],
     });
   });

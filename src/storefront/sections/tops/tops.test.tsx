@@ -235,7 +235,17 @@ describe("the order buttons", () => {
 });
 
 describe("each theme's top", () => {
-  it.each(["HIMAL", "CORNER", "TABLE", "MARQUEE", "STACK", "SMOKE"] as const)(
+  it.each([
+    "HIMAL",
+    "CORNER",
+    "TABLE",
+    "MARQUEE",
+    "STACK",
+    "SMOKE",
+    "FORNO",
+    "COMAL",
+    "SAIGON",
+  ] as const)(
     "%s shows the owner's headline, the open line and a finished top without a photo",
     async (theme) => {
       const site = await siteFixture(theme, {

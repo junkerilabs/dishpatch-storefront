@@ -35,6 +35,24 @@ export const themeFonts = {
     "@fontsource/holtwood-one-sc/400.css",
     "@fontsource-variable/work-sans/wght.css",
   ],
+  // Forno's headings are soft, heavy italics: the softness axis is needed.
+  FORNO: [
+    "@fontsource-variable/fraunces/soft-italic.css",
+    "@fontsource-variable/figtree/wght.css",
+  ],
+  COMAL: [
+    "@fontsource/bowlby-one/400.css",
+    "@fontsource-variable/karla/wght.css",
+  ],
+  // Both of Saigon's fonts carry Vietnamese letters.
+  SAIGON: [
+    "@fontsource-variable/bricolage-grotesque/wght.css",
+    "@fontsource/be-vietnam-pro/400.css",
+    "@fontsource/be-vietnam-pro/500.css",
+    "@fontsource/be-vietnam-pro/600.css",
+    "@fontsource/be-vietnam-pro/700.css",
+    "@fontsource/be-vietnam-pro/800.css",
+  ],
 } as const;
 
 /** Where the site serves a theme's font stylesheet. */
