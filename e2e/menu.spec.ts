@@ -32,7 +32,7 @@ test("a guest browses and searches the menu", async ({ page }) => {
   await search.fill("pizza");
   await expect(page.getByText("Nothing on the menu matches")).toBeVisible();
   await page.getByRole("button", { name: "Show the whole menu" }).click();
-  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(2);
+  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(3);
 
   // The order summary sits beside the menu on a desktop only.
   const phone = (page.viewportSize()?.width ?? 0) <= 700;
@@ -51,4 +51,95 @@ test("each restaurant's menu page shows its own dishes", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Chicken momo" })).toHaveCount(
     0,
   );
+});
+
+test("a guest picks a dish's options and adds it to the order", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto("/menu");
+  const open = page.getByRole("link", {
+    name: "Choose options for Thali plate",
+  });
+  await open.click();
+  // The sheet has its own address.
+  await expect(page).toHaveURL(/\/menu\?item=/);
+  const sheet = page.getByRole("dialog", { name: "Thali plate" });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("radio", { name: /Jackfruit/ })).toBeDisabled();
+
+  // Adding without the required choice says what is missing.
+  await sheet.getByRole("button", { name: /Add to order/ }).click();
+  await expect(sheet.getByText("Choose one")).toBeVisible();
+  await expect(sheet).toBeVisible();
+
+  await sheet.getByRole("radio", { name: "Paneer" }).check();
+  await expect(
+    sheet.getByRole("button", { name: /Add to order/ }),
+  ).toContainText("$15.00");
+  // The server prices the extras and the quantity.
+  await sheet.getByRole("checkbox", { name: /Extra roti/ }).check();
+  await sheet.getByRole("button", { name: "One more" }).click();
+  await expect(
+    sheet.getByRole("button", { name: /Add to order/ }),
+  ).toContainText("$34.00");
+  await sheet.getByLabel("Note for the kitchen").fill("No onions");
+  await checkPage(page, "dish-sheet");
+
+  await sheet.getByRole("button", { name: /Add to order/ }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/menu$/);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Thali plate added" }),
+  ).toHaveText("Thali plate added to your order.");
+  await expect(open).toBeFocused();
+  // The cart holds ids, choices, quantity and the note. No name, no price.
+  const saved = await page.evaluate(() =>
+    Object.entries(localStorage).filter(([key]) =>
+      key.startsWith("dishpatch.cart."),
+    ),
+  );
+  expect(saved).toHaveLength(1);
+  const cart = JSON.parse(saved[0][1]);
+  expect(cart.lines).toHaveLength(1);
+  expect(Object.keys(cart.lines[0]).sort()).toEqual([
+    "choiceIds",
+    "itemId",
+    "key",
+    "note",
+    "quantity",
+  ]);
+  expect(cart.lines[0]).toMatchObject({ quantity: 2, note: "No onions" });
+  expect(problems).toEqual([]);
+});
+
+test("the dish sheet opens from its link, and Back and Escape close it", async ({
+  page,
+}) => {
+  await page.goto("/menu");
+  await page.getByRole("link", { name: "Add Chicken momo" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Chicken momo" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  const link = await page
+    .getByRole("link", { name: "Choose options for Thali plate" })
+    .getAttribute("href");
+  await page.goto(link ?? "");
+  const sheet = page.getByRole("dialog", { name: "Thali plate" });
+  await expect(sheet).toBeVisible();
+  // The keyboard stays inside the sheet.
+  for (let presses = 0; presses < 20; presses++) {
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(
+        () => document.activeElement?.closest('[role="dialog"]') !== null,
+      ),
+    ).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/menu$/);
 });

@@ -1,9 +1,9 @@
 "use client";
 
-/**
- * How many items are in the guest's cart, for the header's badge. The cart
- * story (DS-35) gives this its real value. Until then the cart is empty.
- */
+import { useCart } from "@/storefront/ordering/cart-store";
+import { useCartLocation } from "./cart-location";
+
+/** How many items are in the guest's cart, for the header's badge. */
 export function useCartCount() {
-  return 0;
+  return useCart(useCartLocation()).count;
 }

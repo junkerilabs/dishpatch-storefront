@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { DishSheetHost } from "@/storefront/ordering/dish-sheet";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
 import type { DishCategory } from "@/storefront/site/dishes";
@@ -51,6 +53,12 @@ export function MenuPage({
           )}
         </div>
         <OrderSummary from={location?.name} />
+        <Suspense fallback={null}>
+          <DishSheetHost
+            dishes={categories.flatMap((category) => category.dishes)}
+            locationId={location?.id}
+          />
+        </Suspense>
       </div>
     </SiteShell>
   );
