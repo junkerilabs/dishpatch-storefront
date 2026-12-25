@@ -21,6 +21,7 @@ export const pages: {
   cart: "/cart",
   checkout: "/checkout",
   signIn: "/sign-in",
+  forgotPassword: "/forgot-password",
 };
 
 /** The id each home page section answers to, for the links that jump to it. */
