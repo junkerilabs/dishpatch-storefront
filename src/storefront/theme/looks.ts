@@ -19,4 +19,7 @@ export const themeLooks: Record<
   MARQUEE: { header: "FLOATING", top: "SILENT_VIDEO", footer: "BIG_NAME" },
   STACK: { header: "CLASSIC", top: "STILL_PHOTO", footer: "BIG_NAME" },
   SMOKE: { header: "FLOATING", top: "SILENT_VIDEO", footer: "BIG_NAME" },
+  FORNO: { header: "CENTERED", top: "STILL_PHOTO", footer: "ORDER_BUTTON" },
+  COMAL: { header: "FLOATING", top: "CHANGING_PHOTOS", footer: "ORDER_BUTTON" },
+  SAIGON: { header: "CLASSIC", top: "STILL_PHOTO", footer: "SIMPLE" },
 };

@@ -36,6 +36,7 @@ export const corner: ThemeInput = {
       weight: "400",
       tracking: ".005em",
       leading: "1.020",
+      letterWidth: 0.66,
     },
     body: "'Libre Franklin Variable', 'Libre Franklin', sans-serif",
     h1: "clamp(38px,6cqi,84px)",

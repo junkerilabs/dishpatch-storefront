@@ -32,14 +32,14 @@ export const forno: ThemeInput = {
   },
   type: {
     display: {
-      family: "Fraunces,serif",
+      family: "'Fraunces Variable',Fraunces,serif",
       weight: "800",
       style: "italic",
       variation: '"SOFT" 100',
       tracking: "-.02em",
       leading: ".95",
     },
-    body: "Figtree, sans-serif",
+    body: "'Figtree Variable', Figtree, sans-serif",
     h1: "clamp(52px,8.400cqi,120px)",
     h2: "clamp(36px,5cqi,66px)",
     logo: "36px",

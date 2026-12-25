@@ -188,7 +188,7 @@ export function DishSheet({
   const problems = dish.groups.filter((group) => missing(group, picked));
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-0 overflow-hidden rounded-panel bg-card p-0 text-[17px] text-ink sm:max-w-[520px]">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-0 overflow-hidden rounded-(--sf-r) bg-card p-0 text-[17px] text-ink sm:max-w-[520px]">
         <div ref={body} className="grid gap-[22px] overflow-y-auto p-[22px]">
           {dish.imageUrl && (
             <div className="sf-slot -mx-[22px] -mt-[22px] aspect-[16/10]">
