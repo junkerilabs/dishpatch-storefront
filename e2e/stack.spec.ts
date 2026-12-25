@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signOut } from "./admin";
 import { checkPage, watch } from "./check-page";
+import { standInForStripe } from "./stripe-stand-in";
 
 // Desktop and phone share one stand-in backend. Start each test from its seed.
 test.beforeEach(async ({ request }) => {
@@ -12,6 +13,8 @@ test("a guest orders, using the keyboard for the Base UI select", async ({
   page,
 }) => {
   const problems = watch(page);
+  // The order is paid by card: no test reaches the real Stripe.
+  await standInForStripe(page);
   await page.goto("/order-proof");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Namche Kitchen",

@@ -3,7 +3,14 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import Link from "next/link";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { applyFieldErrors } from "@/api/form-errors";
@@ -16,13 +23,14 @@ import type {
 import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
-import { CardPayment } from "@/storefront/card-payment";
 import type { Dish } from "@/storefront/site/dishes";
 import { pages } from "@/storefront/site/pages";
+import { CardPayment } from "./card-payment";
 import { checkBody } from "./cart-check";
 import { cartProblem } from "./cart-problems";
 import { useCart } from "./cart-store";
 import {
+  dropPlacedOrderLink,
   forgetPlacedOrder,
   idempotencyKeyFor,
   keepPlacedOrder,
@@ -138,7 +146,12 @@ function Placed({
     placed.quotedTotal !== undefined &&
     placed.totals?.total !== undefined &&
     placed.quotedTotal !== placed.totals.total;
-  const toPay = placed.payment === "AWAITING_CARD_PAYMENT";
+  const [paid, setPaid] = useState(false);
+  const toPay = placed.payment === "AWAITING_CARD_PAYMENT" && !paid;
+  const markPaid = useCallback(() => {
+    setPaid(true);
+    dropPlacedOrderLink();
+  }, []);
   return (
     <div className="grid justify-items-start gap-4">
       <p role="status" className="m-0 font-bold text-[19px]">
@@ -156,7 +169,19 @@ function Placed({
         {toPay ? "Total to pay" : "Total"}: <b>{total}</b>
         {placed.payment === "CASH_DUE" && " · pay when you collect it"}
       </p>
-      {toPay && placed.id && <CardPayment orderId={placed.id} />}
+      {toPay && placed.surchargeNote && (
+        // Before the guest pays, in the backend's own words.
+        <p className="m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band px-3.5 py-2.5 text-[14px]">
+          {placed.surchargeNote}
+        </p>
+      )}
+      {placed.payment === "AWAITING_CARD_PAYMENT" && placed.id && (
+        <CardPayment
+          orderId={placed.id}
+          guestToken={placed.guestToken}
+          onPaid={markPaid}
+        />
+      )}
       {!toPay && (
         <Link className="sf-btn sf-btn-o" href={pages.menu} onClick={onAnother}>
           Back to the menu
@@ -247,10 +272,14 @@ export function Checkout({
   // Set here, not where the order is sent, so the order is kept and the cart
   // emptied even if the guest has left the page when the answer arrives.
   const quotedTotal = shown?.total;
+  const surcharge = shown?.creditCardSurcharge;
+  const surchargeNote = surcharge?.disclosure
+    ? `${surcharge.disclosure}${charged(surcharge.amount) ? ` (${money(surcharge.amount, shown?.currency)})` : ""}`
+    : undefined;
   const place = usePlaceOrder<ApiProblem>({
     mutation: {
       onSuccess: (response) => {
-        setPlaced(keepPlacedOrder(response.data, quotedTotal));
+        setPlaced(keepPlacedOrder(response.data, quotedTotal, surchargeNote));
         cart.clear();
       },
       // A refusal keeps the attempt's key too. The backend leaves nothing

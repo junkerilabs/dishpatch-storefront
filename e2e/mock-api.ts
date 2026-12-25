@@ -77,6 +77,7 @@ function quoteFor(order: {
   lines: { quantity?: number }[];
   couponCode?: string;
   tip?: string;
+  paymentMethod?: string;
 }) {
   if (order.couponCode && order.couponCode !== "MOMO10")
     return "COUPON_NOT_FOUND";
@@ -87,6 +88,14 @@ function quoteFor(order: {
   ].join("|");
   const parts = quotes[key] ?? quotes["1"];
   return {
+    ...(order.paymentMethod === "ONLINE"
+      ? {
+          creditCardSurcharge: {
+            amount: "0.41",
+            disclosure: "Credit cards add a 3% surcharge. Debit cards do not.",
+          },
+        }
+      : {}),
     currency: "USD",
     discount: "0.00",
     deliveryFee: "0.00",
@@ -154,6 +163,19 @@ const seedOrders = (): MockOrder[] =>
     }),
   );
 let orders = seedOrders();
+const cardPayment = {
+  paymentId: uuid(600),
+  clientSecret: "pi_e2e_secret_e2e",
+  publishableKey: "pk_test_e2e",
+  stripeAccount: "acct_e2e",
+  amount: "13.50",
+  currency: "USD",
+};
+const newCard = () => ({
+  status: "REQUIRES_PAYMENT_METHOD",
+  tokens: [] as string[],
+});
+let card = newCard();
 
 // Two restaurants, one of them also on its own domain, and a suspended one.
 const tenants: Record<string, { name: string; dish: string }> = {
@@ -278,6 +300,7 @@ createServer(async (request, response) => {
   if (route === "POST /test/reset") {
     orders = seedOrders();
     placed.clear();
+    card = newCard();
     valid = seedTokens();
     return send(204);
   }
@@ -300,7 +323,7 @@ createServer(async (request, response) => {
   }
   // Not in the contract: lets a test see what the backend was sent.
   if (route === "GET /test/orders-placed")
-    return send(200, { count: placed.size });
+    return send(200, { count: placed.size, cardTokens: card.tokens });
   if (route === "GET /test/seen")
     return send(200, { ...lastHeaders, refreshes });
   lastHeaders = request.headers;
@@ -356,7 +379,8 @@ createServer(async (request, response) => {
       name: "Downtown",
       currency: "USD",
       preparationMinutes: 20,
-      paymentMethods: { online: false, cashOnPickup: true },
+      // Lotus takes cards too, with a surcharge on credit cards.
+      paymentMethods: { online: slug === "lotus", cashOnPickup: true },
       tips: { enabled: true, percentages: [10, 15, 20] },
       socialLinks: { instagram: "https://instagram.example.test/demo" },
       weeklyHours: ["SATURDAY", "SUNDAY"].map((day) => ({
@@ -459,14 +483,45 @@ createServer(async (request, response) => {
         { field: "guest.phone", code: "Phone", message: "Not a phone number" },
       ]);
     const totals = quoteFor(JSON.parse(body));
+    const online = JSON.parse(body).paymentMethod === "ONLINE";
     const order = {
       id: uuid(500),
       orderNumber: "A-200",
-      payment: "CASH_DUE",
+      payment: online ? "AWAITING_CARD_PAYMENT" : "CASH_DUE",
+      guestToken: "link-200",
       ...(typeof totals === "string" ? {} : { totals }),
     };
     placed.set(key, { body, order });
     return send(201, order);
+  }
+
+  // A guest's card payment, by the order's link. The card "number" a test
+  // types into the stand-in for Stripe's field picks what the bank answers.
+  if (route === "POST /orders/lookup/link-200/payment") {
+    if (card.status === "SUCCEEDED") return refuse(409, "ORDER_ALREADY_PAID");
+    // The bank answers after the page has asked once more.
+    if (card.status === "PROCESSING") card.status = "SUCCEEDED";
+    return send(200, { ...cardPayment, status: card.status });
+  }
+  if (route === "POST /orders/lookup/link-200/payment/confirmation") {
+    if (card.status !== "REQUIRES_PAYMENT_METHOD")
+      return refuse(409, "PAYMENT_IN_PROGRESS");
+    const { confirmationToken } = JSON.parse(body);
+    card.tokens.push(confirmationToken);
+    if (confirmationToken === "ctoken_declined")
+      return refuse(422, "PAYMENT_CARD_REFUSED");
+    card.status =
+      confirmationToken === "ctoken_bank"
+        ? "REQUIRES_ACTION"
+        : confirmationToken === "ctoken_slow"
+          ? "PROCESSING"
+          : "SUCCEEDED";
+    return send(200, {
+      ...cardPayment,
+      status: card.status,
+      // A credit card: the surcharge is in what was charged.
+      amount: "13.91",
+    });
   }
 
   const csrfOk = header("x-xsrf-token") === "csrf-1";

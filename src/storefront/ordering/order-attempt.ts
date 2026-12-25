@@ -66,14 +66,20 @@ export function forgetAttempt() {
 
 export type PlacedOrder = Pick<
   OrderResponse,
-  "id" | "orderNumber" | "payment" | "totals" | "fulfillment"
+  "id" | "orderNumber" | "payment" | "totals" | "fulfillment" | "guestToken"
 > & {
   /** What the guest was shown as the total before the order was placed. */
   quotedTotal?: string;
+  /** The backend's wording about a credit card surcharge, when there is one. */
+  surchargeNote?: string;
 };
 
 /** Called when the order exists: the attempt is over and the order is kept. */
-export function keepPlacedOrder(order: OrderResponse, quotedTotal?: string) {
+export function keepPlacedOrder(
+  order: OrderResponse,
+  quotedTotal?: string,
+  surchargeNote?: string,
+) {
   forgetAttempt();
   const placed: PlacedOrder = {
     id: order.id,
@@ -81,11 +87,25 @@ export function keepPlacedOrder(order: OrderResponse, quotedTotal?: string) {
     payment: order.payment,
     totals: order.totals,
     fulfillment: order.fulfillment,
+    // The order's own link opens the order and pays for it, so it is kept
+    // only while a card payment is still owed, and for this tab only. It is
+    // the same link the backend emails to the guest.
+    ...(order.payment === "AWAITING_CARD_PAYMENT"
+      ? { guestToken: order.guestToken }
+      : {}),
     quotedTotal,
+    surchargeNote,
   };
   write(placedKey, placed);
   return placed;
 }
 
 export const placedOrder = () => read<PlacedOrder>(placedKey);
+/** The payment arrived: the order's link is no longer needed here. */
+export function dropPlacedOrderLink() {
+  const placed = placedOrder();
+  if (!placed) return;
+  const { guestToken: _dropped, ...rest } = placed;
+  write(placedKey, { ...rest, payment: "PAID" });
+}
 export const forgetPlacedOrder = () => write(placedKey, undefined);
