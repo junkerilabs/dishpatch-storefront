@@ -121,8 +121,22 @@ test("a refused card keeps the order and takes another card", async ({
   await expect(
     page.getByText("Your card was not accepted, and nothing was charged."),
   ).toBeVisible();
+  await expect(page.getByText("Your card was declined")).toBeVisible();
+  await expect(
+    page.getByText("Your order is saved, with every detail."),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Nothing has been charged. Still stuck\? Call/),
+  ).toBeVisible();
+  // The order is still the same one, waiting to be paid.
   await expect(page.getByText("Order A-200 is ready to pay")).toBeVisible();
-  await payWith(page, "ok");
+  await checkPage(page, "card-declined");
+  await page.getByLabel("Card number").fill("ok");
+  await page.getByRole("button", { name: /Try payment again/ }).click();
   await paid(page);
   expect(await cardTokens(page)).toEqual(["ctoken_declined", "ctoken_ok"]);
+  // One order, not two.
+  expect(
+    (await (await page.request.get(`${mock}/test/orders-placed`)).json()).count,
+  ).toBe(1);
 });

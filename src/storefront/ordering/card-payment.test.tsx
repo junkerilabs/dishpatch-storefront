@@ -75,7 +75,14 @@ const goodCard = () => {
   });
 };
 const show = (onPaid = vi.fn()) => {
-  render(<CardPayment orderId="order-1" guestToken="link-1" onPaid={onPaid} />);
+  render(
+    <CardPayment
+      orderId="order-1"
+      guestToken="link-1"
+      helpPhone="(555) 010-0142"
+      onPaid={onPaid}
+    />,
+  );
   return onPaid;
 };
 
@@ -139,7 +146,9 @@ test("a bank check that fails says nothing was charged and lets the guest pay ag
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "We could not verify your card. Nothing was charged.",
   );
-  expect(await screen.findByRole("button", { name: /^Pay/ })).toBeEnabled();
+  expect(
+    await screen.findByRole("button", { name: /Try payment again/ }),
+  ).toBeEnabled();
   expect(onPaid).not.toHaveBeenCalled();
 });
 
@@ -193,13 +202,24 @@ test("a refused card keeps the form and says nothing was charged", async () => {
   goodCard();
   show();
   await userEvent.click(await screen.findByRole("button", { name: /^Pay/ }));
-  expect(await screen.findByRole("alert")).toHaveTextContent(
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Your card was declined");
+  expect(alert).toHaveTextContent(
     "Your card was not accepted, and nothing was charged.",
+  );
+  expect(alert).toHaveTextContent("Your order is saved, with every detail.");
+  // The same card, another card or a wallet: the fields are still here.
+  expect(screen.getByText("Card fields")).toBeVisible();
+  expect(screen.getByRole("link", { name: "(555) 010-0142" })).toHaveAttribute(
+    "href",
+    "tel:5550100142",
   );
   stripe.createConfirmationToken.mockResolvedValue({
     confirmationToken: { id: "ctoken_2" },
   });
-  await userEvent.click(screen.getByRole("button", { name: /^Pay/ }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Try payment again · $13.53" }),
+  );
   expect(await screen.findByRole("status")).toHaveTextContent(
     "Payment received",
   );

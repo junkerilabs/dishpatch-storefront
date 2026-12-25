@@ -85,23 +85,37 @@ const note = "m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band px-3.5 py-2.5";
 export function CardPayment({
   orderId,
   guestToken,
+  helpPhone,
   onPaid,
-}: Payer & { onPaid?: () => void }) {
+}: Payer & {
+  /** The restaurant's number, for a guest whose card keeps being refused. */
+  helpPhone?: string;
+  onPaid?: () => void;
+}) {
   const [payment, setPayment] = useState<PaymentResponse>();
   const [phase, setPhase] = useState<PaymentPhase>();
-  const [message, setMessage] = useState<string>();
+  const [message, setMessageOnly] = useState<string>();
+  const [declined, setDeclined] = useState(false);
+  /** Any new message ends the declined state unless it says otherwise. */
+  const setMessage = useCallback((next: string | undefined, card = false) => {
+    setMessageOnly(next);
+    setDeclined(card);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [stripe, setStripe] = useState<Promise<Stripe | null>>();
   const frame = useRef<HTMLDivElement>(null);
   const told = useRef(false);
 
-  const refused = useCallback((problem: unknown) => {
-    const refusal = paymentRefusal(
-      problem instanceof ApiProblem ? problem : { code: "", status: 0 },
-    );
-    if (refusal.phase) setPhase(refusal.phase);
-    setMessage(refusal.message);
-  }, []);
+  const refused = useCallback(
+    (problem: unknown) => {
+      const refusal = paymentRefusal(
+        problem instanceof ApiProblem ? problem : { code: "", status: 0 },
+      );
+      if (refusal.phase) setPhase(refusal.phase);
+      setMessage(refusal.message, refusal.declined);
+    },
+    [setMessage],
+  );
 
   const start = useCallback(async () => {
     try {
@@ -155,6 +169,7 @@ export function CardPayment({
       if (error) {
         setMessage(
           `${error.message ?? "Your bank did not approve the payment."} Nothing was charged.`,
+          true,
         );
         // The backend says where the payment stands now.
         const fresh = await start();
@@ -163,7 +178,7 @@ export function CardPayment({
       }
       setPhase(phaseOf(paymentIntent?.status));
     },
-    [stripe, start],
+    [stripe, start, setMessage],
   );
 
   const confirm = useCallback(
@@ -206,12 +221,18 @@ export function CardPayment({
         </p>
       )}
       {message && phase !== "paid" && phase !== "processing" && (
-        <p
+        <div
           role="alert"
-          className="m-0 rounded-[calc(var(--sf-r)*0.5)] border border-destructive px-3.5 py-2.5 font-semibold"
+          className="grid gap-1 rounded-[calc(var(--sf-r)*0.5)] border border-destructive px-3.5 py-2.5"
         >
-          {message}
-        </p>
+          {declined && (
+            <p className="m-0 font-bold text-[19px]">Your card was declined</p>
+          )}
+          <p className="m-0 font-semibold">{message}</p>
+          {declined && (
+            <p className="m-0">Your order is saved, with every detail.</p>
+          )}
+        </div>
       )}
       {phase === "bank" && (
         <div className="grid justify-items-start gap-3">
@@ -240,6 +261,7 @@ export function CardPayment({
             }}
           >
             <PayForm
+              again={declined}
               amount={payment?.amount ? amount : undefined}
               confirm={confirm}
               setMessage={setMessage}
@@ -259,15 +281,29 @@ export function CardPayment({
             </button>
           )
         ))}
+      {declined && phase === "pay" && (
+        <p className="m-0 text-[14px] text-quiet">
+          Nothing has been charged. Still stuck? Call{" "}
+          {helpPhone ? (
+            <a href={`tel:${helpPhone.replace(/[^+\d]/g, "")}`}>{helpPhone}</a>
+          ) : (
+            "the restaurant"
+          )}
+          .
+        </p>
+      )}
     </div>
   );
 }
 
 function PayForm({
+  again,
   amount,
   confirm,
   setMessage,
 }: {
+  /** After a refused card: the button offers another try. */
+  again: boolean;
   amount: string | undefined;
   confirm: (confirmationToken: string) => Promise<boolean>;
   setMessage: (message: string | undefined) => void;
@@ -324,7 +360,13 @@ function PayForm({
         disabled={!stripe || busy}
         className="sf-btn w-full cursor-pointer justify-center border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {busy ? "Paying…" : amount ? `Pay ${amount}` : "Pay"}
+        {busy
+          ? "Paying…"
+          : again
+            ? `Try payment again${amount ? ` · ${amount}` : ""}`
+            : amount
+              ? `Pay ${amount}`
+              : "Pay"}
       </button>
     </form>
   );

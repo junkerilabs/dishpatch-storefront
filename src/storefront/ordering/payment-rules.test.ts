@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { paymentRefusal, phaseOf } from "./payment-rules";
+import { paymentChoices, paymentRefusal, phaseOf } from "./payment-rules";
 
 test("each status the backend reports has a place on the page", () => {
   expect(phaseOf("SUCCEEDED")).toBe("paid");
@@ -30,4 +30,29 @@ test("a refusal never asks for a second payment by mistake", () => {
     paymentRefusal({ code: "PAYMENT_PROVIDER_FAILED", status: 502 }).message,
   ).toMatch(/not be charged twice/);
   expect(paymentRefusal({ code: undefined, status: 0 }).phase).toBeUndefined();
+});
+
+test("cash shows only where the location takes it for this kind of order", () => {
+  const values = (...asked: Parameters<typeof paymentChoices>) =>
+    paymentChoices(...asked).map((choice) => choice.value);
+  const all = { online: true, cashOnPickup: true, cashOnDelivery: true };
+  expect(values(all, "PICKUP")).toEqual(["ONLINE", "CASH_ON_PICKUP"]);
+  expect(values(all, "DELIVERY")).toEqual(["ONLINE", "CASH_ON_DELIVERY"]);
+  expect(values({ online: true, cashOnDelivery: true }, "PICKUP")).toEqual([
+    "ONLINE",
+  ]);
+  expect(values({ cashOnPickup: true }, "DELIVERY")).toEqual([]);
+  expect(values({ cashOnDelivery: true }, "DELIVERY")).toEqual([
+    "CASH_ON_DELIVERY",
+  ]);
+  expect(values(undefined, "PICKUP")).toEqual([]);
+});
+
+test("a refused card is marked as declined, other refusals are not", () => {
+  expect(
+    paymentRefusal({ code: "PAYMENT_CARD_REFUSED", status: 422 }).declined,
+  ).toBe(true);
+  expect(
+    paymentRefusal({ code: "PAYMENT_PROVIDER_FAILED", status: 502 }).declined,
+  ).toBeUndefined();
 });
