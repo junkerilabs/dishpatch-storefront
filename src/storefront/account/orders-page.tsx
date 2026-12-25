@@ -4,11 +4,19 @@ import type { Dish } from "@/storefront/site/dishes";
 import { AccountFrame } from "./account-frame";
 import { Orders } from "./orders";
 
-export function OrdersPage({ site, dishes }: { site: Site; dishes: Dish[] }) {
+export function OrdersPage({
+  site,
+  dishes,
+  rewards,
+}: {
+  site: Site;
+  dishes: Dish[];
+  rewards: boolean;
+}) {
   return (
     <SiteShell site={site}>
       <div className="sf-wrap pt-7 pb-16">
-        <AccountFrame title="Your orders" columns={false}>
+        <AccountFrame title="Your orders" columns={false} rewards={rewards}>
           <Orders
             dishes={dishes}
             locationId={site.location?.id}

@@ -358,6 +358,8 @@ const newAccount = () => ({
   name: undefined as string | undefined,
   version: 1,
   orderUpdates: true,
+  loyalty: "NOT_JOINED" as "NOT_JOINED" | "JOINED" | "LEFT",
+  birthday: undefined as { month: number; day: number } | undefined,
   addresses: [] as MockAddress[],
   made: 0,
 });
@@ -749,6 +751,98 @@ createServer(async (request, response) => {
   if (route === "PUT /me/email-preferences") {
     account.orderUpdates = JSON.parse(body).orderUpdates;
     return send(200, { orderUpdates: account.orderUpdates });
+  }
+  const programOn = slug === "lotus";
+  const standing = () => ({
+    programEnabled: programOn,
+    status: account.loyalty,
+    balance: account.loyalty === "NOT_JOINED" ? 0 : 175,
+    balanceValue: account.loyalty === "NOT_JOINED" ? "0.00" : "5.00",
+    lifetimePoints: 375,
+    qualifyingPoints: 175,
+    pointsOwed: 0,
+    tier: { id: uuid(801), name: "Silver", benefits: "Free tea on Sundays" },
+    nextTier: { id: uuid(802), name: "Gold", minPoints: 200, pointsNeeded: 25 },
+    expiresAt: "2027-03-14T12:00:00Z",
+    leftAt: account.loyalty === "LEFT" ? "2026-03-20T12:00:00Z" : undefined,
+    birthMonth: account.birthday?.month,
+    birthDay: account.birthday?.day,
+  });
+  if (route === "GET /loyalty/me") return send(200, standing());
+  if (route === "POST /loyalty/me/join" || route === "POST /loyalty/me/leave") {
+    if (!programOn) return refuse(422, "LOYALTY_PROGRAM_OFF");
+    account.loyalty = route.endsWith("join") ? "JOINED" : "LEFT";
+    return send(200, standing());
+  }
+  if (route === "PUT /loyalty/me/birthday") {
+    account.birthday = JSON.parse(body);
+    return send(200, standing());
+  }
+  if (route === "GET /loyalty/me/rewards")
+    return send(200, {
+      programEnabled: programOn,
+      status: account.loyalty,
+      balance: 175,
+      rewards:
+        account.loyalty === "JOINED"
+          ? [
+              {
+                id: uuid(811),
+                name: "Free masala chiya",
+                type: "FREE_ITEM",
+                pointsCost: 100,
+                unlocked: true,
+                pointsNeeded: 0,
+              },
+              {
+                id: uuid(812),
+                name: "$10 off",
+                type: "AMOUNT_OFF",
+                amountOff: "10.00",
+                pointsCost: 200,
+                unlocked: false,
+                reason: "NOT_ENOUGH_POINTS",
+                pointsNeeded: 25,
+              },
+              {
+                id: uuid(813),
+                name: "Chef's table",
+                description: "A tasting plate, for Gold members.",
+                type: "PERCENT_OFF",
+                percentOff: 20,
+                pointsCost: 150,
+                unlocked: false,
+                reason: "TIER_REQUIRED",
+                minTierName: "Gold",
+              },
+            ]
+          : [],
+    });
+  if (route === "GET /loyalty/me/transactions") {
+    const older =
+      new URL(request.url ?? "", "http://mock").searchParams.get("cursor") ===
+      "older";
+    const row = (n: number, type: string, points: number, after: number) => ({
+      id: uuid(820 + n),
+      type,
+      points,
+      balanceAfter: after,
+      createdAt: `2026-03-${10 + n}T18:00:00Z`,
+    });
+    return send(
+      200,
+      older
+        ? { transactions: [row(0, "SIGNUP_BONUS", 50, 50)] }
+        : {
+            transactions: [
+              row(4, "EARN_REVERSAL", -22, 175),
+              row(3, "REDEEM_REVERSAL", 200, 197),
+              row(2, "REDEEM", -200, -3),
+              row(1, "EARN", 147, 197),
+            ],
+            nextCursor: "older",
+          },
+    );
   }
   if (pathname.startsWith("/api/v1/me/addresses")) {
     const id = pathname.split("/")[5];

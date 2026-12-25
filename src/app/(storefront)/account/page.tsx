@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AccountPage } from "@/storefront/account/account-page";
 import { getSite } from "@/storefront/site/get-site";
+import { hasRewards } from "@/storefront/site/rewards";
 
 export const metadata: Metadata = {
   title: "Your account",
@@ -17,5 +18,6 @@ export default function Account() {
 }
 
 async function LiveAccount() {
-  return <AccountPage site={await getSite()} />;
+  const site = await getSite();
+  return <AccountPage site={site} rewards={await hasRewards(site)} />;
 }

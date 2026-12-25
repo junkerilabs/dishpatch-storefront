@@ -264,3 +264,23 @@
     display: none;
   }
 }
+
+/* Progress toward the next rewards tier. */
+.sf-progress {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--sf-alt);
+}
+.sf-progress::-webkit-progress-bar {
+  background: transparent;
+}
+.sf-progress::-webkit-progress-value {
+  background: var(--sf-pri);
+  border-radius: 999px;
+}
+.sf-progress::-moz-progress-bar {
+  background: var(--sf-pri);
+  border-radius: 999px;
+}

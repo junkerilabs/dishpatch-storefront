@@ -135,7 +135,14 @@ export function RewardsView({
           </ul>
         )}
         {pages.signIn && (
-          <a className="sf-btn sf-btn-p mt-6" href={pages.signIn}>
+          <a
+            className="sf-btn sf-btn-p mt-6"
+            href={
+              pages.rewards
+                ? `${pages.signIn}?next=${encodeURIComponent(pages.rewards)}`
+                : pages.signIn
+            }
+          >
             Join rewards
           </a>
         )}
