@@ -291,6 +291,8 @@ const refreshCookie = (value: string, maxAge: number) =>
   `refresh_token=${value}; Path=/api/v1/auth; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
 const placed = new Map<string, { body: string; order: object }>();
 const registered: string[] = [];
+/** Messages sent from the contact page, with the location each went to. */
+const messages: object[] = [];
 const resetsAsked: string[] = [];
 
 // The signed-in customer's own orders, newest first: one on its way, two
@@ -388,6 +390,7 @@ createServer(async (request, response) => {
   if (route === "POST /test/reset") {
     orders = seedOrders();
     registered.length = 0;
+    messages.length = 0;
     histories.clear();
     printJobs.clear();
     placed.clear();
@@ -432,6 +435,7 @@ createServer(async (request, response) => {
       count: placed.size,
       cardTokens: card.tokens,
       registered,
+      messages,
     });
   if (route === "GET /test/seen")
     return send(200, { ...lastHeaders, refreshes });
@@ -474,6 +478,14 @@ createServer(async (request, response) => {
               {
                 id: uuid(10),
                 name: "Riverside",
+                phone: "+12175550142",
+                address: {
+                  line1: "40 River Road",
+                  city: "Springfield",
+                  region: "IL",
+                  postalCode: "62701",
+                  countryCode: "US",
+                },
                 timeZone: "America/Chicago",
                 openNow: false,
                 nextOpening: "2026-12-26T17:00:00.000Z",
@@ -547,6 +559,22 @@ createServer(async (request, response) => {
   if (request.method !== "GET" && header("x-xsrf-token") !== "csrf-1")
     return refuse(403, "ACCESS_DENIED");
 
+  const contact = /^POST \/locations\/([^/]+)\/contact-messages$/.exec(route);
+  if (contact) {
+    const sent = JSON.parse(body);
+    if (sent.name === "Too Many")
+      return send(
+        429,
+        { code: "RATE_LIMITED", title: "Too many requests" },
+        { "Retry-After": "300" },
+      );
+    if (!String(sent.email).includes("."))
+      return refuse(400, "VALIDATION_FAILED", [
+        { field: "email", message: "Enter a full email address." },
+      ]);
+    messages.push({ locationId: contact[1], ...sent });
+    return send(201, { id: uuid(600 + messages.length) });
+  }
   if (route === `POST /locations/${uuid(9)}/cart-check`) {
     const [first] = JSON.parse(body).lines;
     const { quantity = 1 } = first;
