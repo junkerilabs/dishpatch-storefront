@@ -12,6 +12,12 @@ import {
   MinimalHeader,
   OverPhotoHeader,
 } from "./headers";
+import {
+  DishSpotlightsSection,
+  FeaturedDishesSection,
+  MovingStripSection,
+  OfferSection,
+} from "./menu";
 import { PlainSection } from "./plain";
 import { ChangingPhotosTop, SilentVideoTop, StillPhotoTop } from "./tops";
 import type { Registry } from "./types";
@@ -24,10 +30,10 @@ import type { Registry } from "./types";
  */
 export const registry: Registry = {
   sections: {
-    FEATURED_DISHES: PlainSection,
-    DISH_SPOTLIGHTS: PlainSection,
-    OFFER: PlainSection,
-    MOVING_STRIP: PlainSection,
+    FEATURED_DISHES: FeaturedDishesSection,
+    DISH_SPOTLIGHTS: DishSpotlightsSection,
+    OFFER: OfferSection,
+    MOVING_STRIP: MovingStripSection,
     STORY: PlainSection,
     GALLERY: PlainSection,
     REWARDS: PlainSection,

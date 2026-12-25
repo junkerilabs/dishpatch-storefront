@@ -25,6 +25,32 @@ test("a restaurant's site opens in its published theme and brand colour", async 
   expect(problems).toEqual([]);
 });
 
+test("the home page shows dishes from the live menu, and the offer", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const featured = page.locator("#featured");
+  await expect(
+    featured.getByRole("heading", { level: 2, name: "Most ordered" }),
+  ).toBeVisible();
+  // Two of the three picks are on the menu. One of those is sold out.
+  const dishes = featured.getByRole("listitem");
+  await expect(dishes).toHaveCount(2);
+  await expect(dishes.nth(0)).toContainText("Chicken momo");
+  await expect(dishes.nth(0)).toContainText("$12.50");
+  await expect(
+    dishes.nth(0).getByRole("link", { name: "Add Chicken momo" }),
+  ).toHaveAttribute("href", /^\/menu\?item=/);
+  await expect(dishes.nth(1)).toContainText("Sold out");
+  await expect(dishes.nth(1).getByRole("link")).toHaveCount(0);
+
+  await expect(page.getByText("MOMO10", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Add to my order" }),
+  ).toHaveAttribute("href", "/menu?coupon=MOMO10");
+  await expect(page.getByText("Steamed to order. Open late.")).toBeAttached();
+});
+
 test("a design from a newer backend still opens, on safe defaults", async ({
   page,
 }) => {

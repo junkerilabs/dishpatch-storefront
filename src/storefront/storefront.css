@@ -200,6 +200,24 @@
     padding-inline: clamp(20px, 4.4cqi, 56px);
   }
 
+  /* The moving strip: two equal halves, moved left by one of them. */
+  .sf-strip-track {
+    animation: sf-strip 40s linear infinite;
+  }
+  [data-paused] .sf-strip-track {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sf-strip-track {
+      animation: none;
+    }
+  }
+  @keyframes sf-strip {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
   /* "Open now", with its green dot. */
   .sf-open {
     display: inline-flex;

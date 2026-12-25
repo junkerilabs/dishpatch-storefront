@@ -49,6 +49,23 @@ const designs: Record<string, object> = {
     content: {
       top: { heading: "Folded by hand, every morning", imageUrls: [] },
       sections: [
+        {
+          type: "MOVING_STRIP",
+          enabled: true,
+          items: [{ title: "Steamed to order" }, { title: "Open late" }],
+        },
+        {
+          ...section("FEATURED_DISHES", "Most ordered"),
+          // The third dish is no longer on the menu.
+          items: [uuid(1), uuid(2), uuid(50)].map((menuItemId) => ({
+            menuItemId,
+          })),
+        },
+        {
+          ...section("OFFER", "Momo Monday"),
+          text: "A plate of momo with any soup.",
+          couponCode: "MOMO10",
+        },
         section("STORY", "How the kitchen started"),
         section("REWARDS", "Rewards are switched off", false),
       ],
@@ -163,6 +180,7 @@ createServer(async (request, response) => {
     return send(200, {
       id: uuid(9),
       name: "Downtown",
+      currency: "USD",
       preparationMinutes: 20,
       socialLinks: { instagram: "https://instagram.example.test/demo" },
       weeklyHours: ["SATURDAY", "SUNDAY"].map((day) => ({

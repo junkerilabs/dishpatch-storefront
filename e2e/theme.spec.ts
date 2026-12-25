@@ -226,3 +226,54 @@ for (const theme of themes)
     ]);
     expect(problems).toEqual([]);
   });
+
+for (const theme of themes)
+  test(`the menu and offer sections in the ${theme.name} theme`, async ({
+    page,
+  }) => {
+    const problems = watch(page);
+    await page.goto(`/theme-tokens/${theme.name}/menu-sections`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Menu sections in",
+    );
+    await page.evaluate(() => document.fonts.ready);
+
+    const featured = page.locator("#featured");
+    await expect(featured.getByRole("listitem")).toHaveCount(4);
+    await expect(featured.getByText("Sold out")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Add to my order" }),
+    ).toHaveAttribute("href", "/menu?coupon=SAMPLE10");
+
+    // The strip moves until the guest pauses it.
+    const track = page.locator(".sf-strip-track");
+    await expect(track).toHaveCSS("animation-name", "sf-strip");
+    await expect(track).toHaveCSS("animation-play-state", "running");
+    await page.getByRole("button", { name: "Pause the moving text" }).click();
+    await expect(track).toHaveCSS("animation-play-state", "paused");
+    // Nothing pushes the page sideways.
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+
+    await checkPage(page, `menu-sections-${theme.name}`, true);
+    expect(problems).toEqual([]);
+  });
+
+test("the moving strip stays still for a guest who prefers less motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/theme-tokens/himal/menu-sections");
+  await expect(page.locator(".sf-strip-track")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await expect(
+    page.getByRole("button", { name: "Pause the moving text" }),
+  ).toBeHidden();
+});
