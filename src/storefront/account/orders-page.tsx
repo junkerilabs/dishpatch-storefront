@@ -1,0 +1,28 @@
+import { SiteShell } from "@/storefront/sections/render";
+import type { Site } from "@/storefront/sections/types";
+import type { Dish } from "@/storefront/site/dishes";
+import { AccountFrame } from "./account-frame";
+import { Orders } from "./orders";
+
+export function OrdersPage({ site, dishes }: { site: Site; dishes: Dish[] }) {
+  return (
+    <SiteShell site={site}>
+      <div className="sf-wrap pt-7 pb-16">
+        <AccountFrame title="Your orders" columns={false}>
+          <Orders
+            dishes={dishes}
+            locationId={site.location?.id}
+            timeZone={site.location?.timeZone}
+            locations={Object.fromEntries(
+              site.locations.flatMap((location) =>
+                location.id && location.name
+                  ? [[location.id, location.name]]
+                  : [],
+              ),
+            )}
+          />
+        </AccountFrame>
+      </div>
+    </SiteShell>
+  );
+}

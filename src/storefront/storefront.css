@@ -253,3 +253,14 @@
     background: var(--sf-band-bottom);
   }
 }
+
+/* A printed page, such as an order's receipt, is the page's own content:
+   no site header, footer or decoration. */
+@media print {
+  header,
+  footer,
+  .sf-band-top,
+  .sf-band-bottom {
+    display: none;
+  }
+}

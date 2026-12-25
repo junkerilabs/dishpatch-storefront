@@ -25,6 +25,7 @@ export const pages: {
   signIn: "/sign-in",
   forgotPassword: "/forgot-password",
   account: "/account",
+  orders: "/account/orders",
 };
 
 /** The id each home page section answers to, for the links that jump to it. */
