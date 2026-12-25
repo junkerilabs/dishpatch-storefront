@@ -1,0 +1,57 @@
+import { SiteShell } from "@/storefront/sections/render";
+import type { Site } from "@/storefront/sections/types";
+import type { DishCategory } from "@/storefront/site/dishes";
+import { addressLine, openLine } from "@/storefront/site/location-lines";
+import { MenuBrowser } from "./menu-browser";
+import { OrderSummary } from "./order-summary";
+
+/**
+ * The menu page: the location's own dishes and prices, in the page as it
+ * arrives. A closed location's menu stays readable and says when it opens.
+ */
+export function MenuPage({
+  site,
+  categories,
+}: {
+  site: Site;
+  categories: DishCategory[];
+}) {
+  const { location } = site;
+  const open = openLine(location, site.now);
+  const address = addressLine(location);
+  const place = [location?.name, address].filter(Boolean).join(" · ");
+  return (
+    <SiteShell site={site}>
+      <div className="sf-wrap flex items-start gap-[clamp(24px,3cqi,40px)] pt-7 pb-16">
+        <div className="min-w-0 flex-1">
+          <h1 className="sf-h m-0 text-(length:--sf-h2)">{site.name} menu</h1>
+          {(place || open) && (
+            <p className="mt-2.5 mb-0 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-quiet">
+              {place && <span>{place}</span>}
+              {open && (
+                <span
+                  className={`text-ink ${open.open ? "sf-open" : "sf-open sf-closed"}`}
+                >
+                  {open.text}
+                </span>
+              )}
+            </p>
+          )}
+          {open && !open.open && (
+            <p className="mt-4 mb-0 rounded-panel bg-band px-4 py-3 font-semibold">
+              We are closed right now. You can still read the menu.
+            </p>
+          )}
+          {categories.length === 0 ? (
+            <p className="mt-10 mb-0 text-quiet">
+              The menu is not online yet. Please check back soon.
+            </p>
+          ) : (
+            <MenuBrowser categories={categories} />
+          )}
+        </div>
+        <OrderSummary from={location?.name} />
+      </div>
+    </SiteShell>
+  );
+}

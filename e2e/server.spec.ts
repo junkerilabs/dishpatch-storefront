@@ -142,7 +142,11 @@ test("neither part loads the other's code", async ({ request }) => {
     );
     return (await Promise.all(bodies)).join();
   };
-  const [storefront, admin] = [await scripts("/menu"), await scripts("/admin")];
+  // The checkout form is still on the ordering proof page.
+  const [storefront, admin] = [
+    await scripts("/order-proof"),
+    await scripts("/admin"),
+  ];
   const [guestText, ownerText] = ["Enter your name", "Someone else changed"];
   expect(storefront).toContain(guestText);
   expect(storefront).not.toContain(ownerText);

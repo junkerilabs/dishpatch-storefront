@@ -77,6 +77,7 @@ const dish = (
   price,
   soldOut: false,
   hasChoices: false,
+  tags: [],
   ...rest,
 });
 

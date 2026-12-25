@@ -15,6 +15,14 @@ export type Dish = {
   soldOut: boolean;
   /** The guest has choices to make before it can go in the cart. */
   hasChoices: boolean;
+  /** The menu's labels for the dish, such as "Vegan". */
+  tags: string[];
+};
+export type DishCategory = {
+  id: string;
+  name: string;
+  description?: string;
+  dishes: Dish[];
 };
 export type Dishes = ReadonlyMap<string, Dish>;
 
@@ -26,12 +34,29 @@ export function readDishes(
   menu: PublicMenu | undefined,
   currency: string | undefined,
 ): Dishes {
-  const dishes = new Map<string, Dish>();
-  for (const category of menu?.categories ?? [])
+  return new Map(
+    readCategories(menu, currency).flatMap((category) =>
+      category.dishes.map((dish) => [dish.id, dish]),
+    ),
+  );
+}
+
+/**
+ * The live menu as the menu page shows it: its categories in order, each
+ * with its dishes. A category with no dishes is left out.
+ */
+export function readCategories(
+  menu: PublicMenu | undefined,
+  currency: string | undefined,
+): DishCategory[] {
+  const seen = new Set<string>();
+  return (menu?.categories ?? []).flatMap((category, index) => {
+    const dishes: Dish[] = [];
     for (const item of category.items ?? []) {
-      if (!item.id || !item.name) continue;
+      if (!item.id || !item.name || seen.has(item.id)) continue;
+      seen.add(item.id);
       const price = formatMoney({ amount: item.price, currency });
-      dishes.set(item.id, {
+      dishes.push({
         id: item.id,
         name: item.name,
         ...(item.description ? { description: item.description } : {}),
@@ -41,9 +66,19 @@ export function readDishes(
         ...(price ? { price } : {}),
         soldOut: item.available === false,
         hasChoices: (item.modifierGroupIds?.length ?? 0) > 0,
+        tags: (item.tags ?? []).filter(Boolean),
       });
     }
-  return dishes;
+    if (dishes.length === 0) return [];
+    return [
+      {
+        id: category.id ?? `category-${index}`,
+        name: category.name ?? "Menu",
+        ...(category.description ? { description: category.description } : {}),
+        dishes,
+      },
+    ];
+  });
 }
 
 /** One request for the menu, however many sections on the page ask. */
@@ -56,3 +91,12 @@ export const getDishes = cache(
       ? readDishes((await getLocationMenu(locationId)).data, currency)
       : new Map(),
 );
+
+export async function getCategories(
+  locationId: string | undefined,
+  currency: string | undefined,
+): Promise<DishCategory[]> {
+  return locationId
+    ? readCategories((await getLocationMenu(locationId)).data, currency)
+    : [];
+}
