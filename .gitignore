@@ -43,3 +43,6 @@ next-env.d.ts
 # tests
 /test-results/
 /playwright-report/
+
+# built from the font packages by scripts/theme-fonts.ts
+/public/theme-fonts

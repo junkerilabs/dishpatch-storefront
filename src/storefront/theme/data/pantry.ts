@@ -1,0 +1,57 @@
+import type { ThemeInput } from "../schema";
+
+export const pantry: ThemeInput = {
+  id: "pantry",
+  name: "Pantry",
+  mode: "light",
+  light: {
+    bg: "#F1F4EF",
+    alt: "#E4EBE3",
+    card: "#FFFFFF",
+    ink: "#14231C",
+    mut: "#55655C",
+    pri: "#1F7A4F",
+    on: "#FFFFFF",
+    acc: "#F6D55C",
+    onacc: "#14231C",
+    line: "#14231C1F",
+    slot: "#DCE5DC",
+  },
+  dark: {
+    bg: "#0F1A14",
+    alt: "#15231B",
+    card: "#1B2C22",
+    ink: "#ECF3EC",
+    mut: "#A5B5AA",
+    pri: "#4CC38A",
+    on: "#0F1A14",
+    acc: "#F6D55C",
+    onacc: "#14231C",
+    line: "#ECF3EC26",
+    slot: "#223529",
+  },
+  type: {
+    display: {
+      family: "Gabarito,sans-serif",
+      weight: "800",
+      tracking: "-.02em",
+      leading: "1",
+    },
+    body: "Onest, sans-serif",
+    h1: "clamp(44px,6.600cqi,92px)",
+    h2: "clamp(30px,4cqi,52px)",
+  },
+  radius: {
+    base: "24px",
+    button: "14px",
+    picture: "16px",
+    hero: "36px",
+    plus: "50%",
+  },
+  decor: {},
+  layout: {
+    hero: "split",
+    featured: "tile",
+    spotlight: "inset",
+  },
+};

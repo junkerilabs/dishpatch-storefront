@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test";
+import { checkPage, watch } from "./check-page";
+
+// What each theme must put on the page, read from the design source.
+const themes = [
+  {
+    name: "himal",
+    background: "rgb(255, 248, 236)",
+    main: "rgb(179, 38, 30)",
+    display: "Yatra One",
+    body: "Mukta",
+    buttonRadius: "12px",
+    fonts: ["yatra-one", "mukta"],
+  },
+  {
+    name: "corner",
+    background: "rgb(255, 251, 242)",
+    main: "rgb(200, 32, 28)",
+    display: "Alfa Slab One",
+    body: "Libre Franklin Variable",
+    buttonRadius: "8px",
+    fonts: ["alfa-slab-one", "libre-franklin"],
+  },
+  {
+    name: "table",
+    background: "rgb(27, 17, 20)",
+    main: "rgb(200, 164, 98)",
+    display: "Newsreader Variable",
+    body: "Albert Sans Variable",
+    buttonRadius: "0px",
+    fonts: ["newsreader", "albert-sans"],
+  },
+];
+
+for (const theme of themes)
+  test(`the ${theme.name} theme sets every token, and loads only its own fonts`, async ({
+    page,
+  }) => {
+    const problems = watch(page);
+    const fontFiles: string[] = [];
+    page.on("request", (request) => {
+      if (request.resourceType() === "font") fontFiles.push(request.url());
+    });
+
+    await page.goto(`/theme-tokens/${theme.name}`);
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toContainText("every value");
+    await page.evaluate(() => document.fonts.ready);
+
+    const frame = page.locator(".sf");
+    await expect(frame).toHaveCSS("background-color", theme.background);
+    await expect(frame).toHaveCSS(
+      "font-family",
+      new RegExp(`^"?${theme.body}`),
+    );
+    await expect(heading).toHaveCSS(
+      "font-family",
+      new RegExp(`^"?${theme.display}`),
+    );
+    const button = page.getByRole("button", { name: "Main button" });
+    await expect(button).toHaveCSS("background-color", theme.main);
+    await expect(button).toHaveCSS("border-radius", theme.buttonRadius);
+    // The shared form parts take the theme's colour too.
+    await expect(
+      page.getByRole("button", { name: "A shared button" }),
+    ).toHaveCSS("background-color", theme.main);
+
+    // Both fonts really arrived, and no other theme's did.
+    expect(
+      await page.evaluate(
+        ([display, body]) =>
+          document.fonts.check(`16px "${display}"`) &&
+          document.fonts.check(`16px "${body}"`),
+        [theme.display, theme.body],
+      ),
+    ).toBe(true);
+    expect(fontFiles.length).toBeGreaterThan(0);
+    for (const url of fontFiles)
+      expect(theme.fonts.some((font) => url.includes(font))).toBe(true);
+
+    await checkPage(page, `tokens-${theme.name}`);
+    expect(problems).toEqual([]);
+  });
+
+test("a theme this version does not have is not found", async ({ page }) => {
+  const response = await page.goto("/theme-tokens/nope");
+  expect(response?.status()).toBe(404);
+});

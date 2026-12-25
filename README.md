@@ -107,6 +107,10 @@ npm run board -- http://demo.localhost:3000/ ThemeHimal home
 ## What is where
 
 - `src/storefront`: the storefront's sections and themes.
+- `src/storefront/theme`: a theme is data. `data/` holds all 17 themes from the
+  design source; `index.ts` lists the ones this version can draw. `css.ts` turns
+  a theme into CSS variables (`--sf-*`), and `storefront.css` is the only place
+  that reads them. `contrast.ts` checks a restaurant's brand colour.
 - `src/admin`: the admin. It loads no theme code, and a guest's page loads no
   admin code.
 - `src/api`: the one API client both parts share. `src/api/generated` is written
@@ -116,6 +120,22 @@ npm run board -- http://demo.localhost:3000/ ThemeHimal home
 - `src/components/ui`: shadcn/ui components on Base UI.
 - `src/app`: routes only. `(storefront)` and `admin` each have their own layout.
 - `e2e`: browser tests, and `mock-api.ts`, a stand-in backend for them.
+
+## Themes
+
+To see every value a theme sets, start the site with `THEME_TOKENS_PAGE=1` and
+open `/theme-tokens/himal`, `/theme-tokens/corner` or `/theme-tokens/table`.
+Without that setting the page answers 404.
+
+Theme fonts come from the `@fontsource` packages. `scripts/theme-fonts.ts`
+writes one stylesheet per theme to `public/theme-fonts`, with the font files it
+names, so a guest downloads one theme's fonts and a build needs no network. It
+runs after every `npm ci`; run `npm run fonts` after changing
+`src/storefront/theme/fonts.ts`. The folder is not committed.
+
+To add a theme: add its font packages, list their stylesheets in `fonts.ts`,
+set the families in its file under `data/`, add it to `index.ts`, and fix any
+pair `theme.test.ts` lists as too faint.
 
 ## Things to know
 

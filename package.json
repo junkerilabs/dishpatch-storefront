@@ -9,6 +9,8 @@
     "npm": "11.21.3"
   },
   "scripts": {
+    "postinstall": "node scripts/theme-fonts.ts",
+    "fonts": "node scripts/theme-fonts.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -28,8 +30,14 @@
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",
+    "@fontsource-variable/albert-sans": "5.3.1",
+    "@fontsource-variable/libre-franklin": "5.3.1",
+    "@fontsource-variable/newsreader": "5.3.1",
     "@fontsource-variable/red-hat-display": "5.3.1",
     "@fontsource-variable/red-hat-text": "5.3.1",
+    "@fontsource/alfa-slab-one": "5.3.1",
+    "@fontsource/mukta": "5.3.1",
+    "@fontsource/yatra-one": "5.3.1",
     "@hookform/resolvers": "7.0.26",
     "@marsidev/react-turnstile": "1.7.0",
     "@stripe/react-stripe-js": "8.0.1",

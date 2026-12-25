@@ -7,6 +7,12 @@ import { backendHeaders } from "@/lib/tenant";
  * restaurant. A page that has begun streaming can no longer answer 404.
  */
 export async function proxy(request: NextRequest) {
+  // The builders' reference page belongs to no restaurant. Off unless asked for.
+  if (request.nextUrl.pathname.startsWith("/theme-tokens"))
+    return process.env.THEME_TOKENS_PAGE === "1"
+      ? NextResponse.next()
+      : systemPage(404, "Page not found", "There is nothing at this address.");
+
   const code = await refusal(request);
   if (code === "TENANT_SUSPENDED")
     return systemPage(
