@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode, Suspense } from "react";
+import { Announcements } from "@/storefront/announce/announcements";
 import { CartLocationProvider } from "@/storefront/site/cart-location";
 import { SessionStart } from "@/storefront/site/session-start";
 import { registry as builtIn } from "./registry";
@@ -78,6 +79,10 @@ export function SiteShell({
       >
         Skip to the page
       </a>
+      <Announcements
+        locationId={site.location?.id}
+        timeZone={site.location?.timeZone}
+      />
       <div className="sf-band-top" aria-hidden="true" />
       {header && <Header site={site} inner />}
       <main id="main" tabIndex={-1}>

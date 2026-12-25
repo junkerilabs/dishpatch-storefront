@@ -304,6 +304,8 @@ const dayInChicago = (offset: number) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(
     Date.now() + offset * 24 * 60 * 60 * 1000,
   );
+/** What the owner is announcing now. A test sets it; none by default. */
+let announcements: object[] = [];
 /** Messages sent from the contact page, with the location each went to. */
 const messages: object[] = [];
 const resetsAsked: string[] = [];
@@ -404,6 +406,7 @@ createServer(async (request, response) => {
     orders = seedOrders();
     registered.length = 0;
     messages.length = 0;
+    announcements = [];
     bookings.clear();
     bookingKeys.clear();
     takenTimes.clear();
@@ -446,6 +449,11 @@ createServer(async (request, response) => {
     return send(204);
   }
   // Not in the contract: lets a test see what the backend was sent.
+  // Not in the contract: the owner publishes announcements.
+  if (route === "POST /test/announcements") {
+    announcements = JSON.parse(body);
+    return send(204);
+  }
   if (route === "GET /test/orders-placed")
     return send(200, {
       count: placed.size,
@@ -576,6 +584,8 @@ createServer(async (request, response) => {
   if (request.method !== "GET" && header("x-xsrf-token") !== "csrf-1")
     return refuse(403, "ACCESS_DENIED");
 
+  if (/^GET \/locations\/[^/]+\/announcements$/.test(route))
+    return send(200, announcements);
   // Only Lotus takes table bookings.
   if (route === `GET /locations/${uuid(9)}/reservation-options`)
     return send(
