@@ -101,6 +101,27 @@ test("a guest places an order, and the owner signs in and sees it", async ({
   if (boardsDir())
     await besideBoard(browser, page, "AdminOrders", "admin-orders");
 
+  // The order's own page, read from the real backend.
+  await page
+    .locator("[data-order]")
+    .filter({ visible: true, hasText: guest })
+    .getByRole("link", { name: `#${orderNumber}` })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: `Order #${orderNumber}` }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Guest" })).toContainText(
+    guest,
+  );
+  await expect(page.getByRole("region", { name: "Printing" })).toContainText(
+    /Nothing was printed|Last print|could not be loaded/,
+  );
+  await checkPage(page, "admin-order");
+  if (boardsDir())
+    await besideBoard(browser, page, "AdminOrder", "admin-order");
+  await page.getByRole("link", { name: "← All orders" }).click();
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+
   // Signed in means signed in after a reload too, with the real cookie.
   await page.reload();
   await expect(

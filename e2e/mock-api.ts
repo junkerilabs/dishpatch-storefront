@@ -163,6 +163,8 @@ const seedOrders = (): MockOrder[] =>
     }),
   );
 let orders = seedOrders();
+const histories = new Map<string, object[]>();
+const printJobs = new Map<string, object[]>();
 const cardPayment = {
   paymentId: uuid(600),
   clientSecret: "pi_e2e_secret_e2e",
@@ -311,6 +313,8 @@ createServer(async (request, response) => {
   // Not in the contract: each browser test starts from the same orders.
   if (route === "POST /test/reset") {
     orders = seedOrders();
+    histories.clear();
+    printJobs.clear();
     placed.clear();
     card = newCard();
     tracked = undefined;
@@ -664,12 +668,68 @@ createServer(async (request, response) => {
     });
 
   const order = orders.find(({ id }) => pathname.includes(id));
-  if (!order) return refuse(404, "NOT_FOUND");
+  // Staff see only the orders of the location they work at: the rest read
+  // as not found, as the backend answers.
+  if (!order || (who.role === "STAFF" && order.locationId !== uuid(9)))
+    return refuse(404, "ORDER_NOT_FOUND");
+  if (pathname.endsWith("/print-jobs")) {
+    const jobs = printJobs.get(order.id) ?? [];
+    if (request.method === "GET")
+      return send(200, {
+        content: [...jobs].reverse(),
+        page: {
+          size: 10,
+          number: 0,
+          totalElements: jobs.length,
+          totalPages: 1,
+        },
+      });
+    const { document } = JSON.parse(body);
+    const job = {
+      id: `job-${jobs.length + 1}`,
+      document,
+      reason: "REPRINT",
+      printerName: "Kitchen printer",
+      createdAt: new Date().toISOString(),
+      // The receipt printer is switched off in this stand-in.
+      outcome: document === "CUSTOMER_RECEIPT" ? "TIMED_OUT" : "PRINTED",
+    };
+    printJobs.set(order.id, [...jobs, job]);
+    return send(201, job);
+  }
   const etag = `"${order.version}"`;
-  if (request.method === "GET") return send(200, order, { ETag: etag });
+  const detail = {
+    ...order,
+    guest: {
+      name: order.guestName,
+      phone: "+12175550123",
+      email: "guest@example.test",
+    },
+    totals: {
+      currency: order.currency,
+      subtotal: "11.50",
+      tax: "1.00",
+      total: order.total,
+    },
+    history: histories.get(order.id) ?? [],
+  };
+  if (request.method === "GET") return send(200, detail, { ETag: etag });
   if (!header("if-match")) return refuse(428, "PRECONDITION_REQUIRED");
   if (header("if-match") !== etag) return refuse(412, "PRECONDITION_FAILED");
-  order.status = JSON.parse(body).status;
+  if (["PICKED_UP", "DELIVERED", "CANCELLED"].includes(order.status))
+    return refuse(422, "ORDER_STATUS_NOT_ALLOWED");
+  const change = JSON.parse(body);
+  histories.set(order.id, [
+    ...(histories.get(order.id) ?? []),
+    {
+      from: order.status,
+      to: change.status,
+      reason: change.reason,
+      changedAt: new Date().toISOString(),
+      changedBy: `${slug}-${who.role}`,
+    },
+  ]);
+  order.status = change.status;
   order.version += 1;
-  return send(200, order, { ETag: `"${order.version}"` });
+  return send(200, detail, { ETag: `"${order.version}"` });
 }).listen(4010);

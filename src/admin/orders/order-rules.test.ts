@@ -152,3 +152,97 @@ describe("while a finger is on the list", () => {
     expect(held.waiting).toBe(1);
   });
 });
+
+import {
+  cancelMoneyWords,
+  cannotCancelWords,
+  historyWords,
+  isFinished,
+  printDocumentWords,
+  printOutcomeWords,
+  statusWords,
+} from "./order-rules";
+
+describe("one order's page", () => {
+  it("names every status, and an unknown one is Other", () => {
+    expect(
+      [
+        "PENDING",
+        "CONFIRMED",
+        "PREPARING",
+        "READY_FOR_PICKUP",
+        "READY",
+        "OUT_FOR_DELIVERY",
+        "PICKED_UP",
+        "DELIVERED",
+        "CANCELLED",
+        "A_STATUS_ADDED_LATER",
+        undefined,
+      ].map(statusWords),
+    ).toEqual([
+      "New",
+      "New",
+      "Preparing",
+      "Ready",
+      "Ready",
+      "Out for delivery",
+      "Picked up",
+      "Delivered",
+      "Cancelled",
+      "Other",
+      "Other",
+    ]);
+  });
+
+  it("a finished order cannot be cancelled, and says why", () => {
+    expect(["PICKED_UP", "DELIVERED", "CANCELLED"].every(isFinished)).toBe(
+      true,
+    );
+    expect(["PENDING", "PREPARING", "READY"].some(isFinished)).toBe(false);
+    expect(cannotCancelWords("CANCELLED")).toBe(
+      "This order is already cancelled.",
+    );
+    expect(cannotCancelWords("PICKED_UP")).toMatch(/use a refund/);
+  });
+
+  it("says what a cancel does to the money for each way of paying", () => {
+    expect(cancelMoneyWords({ payment: "PAID" }, "$12.50")).toMatch(
+      /What is left of \$12.50 goes back to their card/,
+    );
+    expect(
+      cancelMoneyWords({ payment: "AWAITING_CARD_PAYMENT" }, "$1"),
+    ).toMatch(/has not paid yet/);
+    expect(cancelMoneyWords({ payment: "CASH_DUE" }, "$1")).toMatch(
+      /nothing to refund/,
+    );
+    expect(cancelMoneyWords({ payment: "REFUNDED" }, "$1")).toMatch(
+      /already refunded/,
+    );
+  });
+
+  it("tells received from confirmed in the history", () => {
+    expect(["PENDING", "CONFIRMED", "PREPARING"].map(historyWords)).toEqual([
+      "Received",
+      "Confirmed",
+      "Preparing",
+    ]);
+  });
+
+  it("says how a print ended", () => {
+    expect(printOutcomeWords("PRINTED")).toEqual({
+      tone: "ok",
+      words: "Printed",
+    });
+    expect(printOutcomeWords(undefined).words).toBe("Waiting for the printer");
+    for (const outcome of [
+      "RECEIVED_NOT_PRINTED",
+      "TIMED_OUT",
+      "NOT_RECEIVED",
+      "EXPIRED",
+    ])
+      expect(printOutcomeWords(outcome).tone).toBe("bad");
+    expect(printOutcomeWords("AN_OUTCOME_ADDED_LATER").words).toBe("Other");
+    expect(printDocumentWords("KITCHEN_TICKET")).toBe("Kitchen ticket");
+    expect(printDocumentWords("CUSTOMER_RECEIPT")).toBe("Receipt");
+  });
+});
