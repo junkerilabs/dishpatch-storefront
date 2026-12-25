@@ -89,7 +89,7 @@ test("a guest places an order, and the owner signs in and sees it", async ({
   placed.push(id);
   await expect(page.getByRole("status")).toContainText(orderNumber);
 
-  await page.goto("/admin");
+  await page.goto("/admin/orders");
   await page.getByLabel("Email").fill(accounts.owner);
   await page.getByLabel("Password").fill(password);
   await pressSignIn(page);
@@ -111,7 +111,7 @@ test("a guest places an order, and the owner signs in and sees it", async ({
 
 test("a guest account is refused at the admin", async ({ page }) => {
   test.setTimeout(150_000);
-  await page.goto("/admin");
+  await page.goto("/admin/orders");
   await page.getByLabel("Email").fill(accounts.customer);
   await page.getByLabel("Password").fill(password);
   await pressSignIn(page);
@@ -131,7 +131,7 @@ for (const role of ["owner", "manager", "staff"] as const)
     test.skip(isMobile, "sign-ins are limited per minute");
     test.setTimeout(150_000);
     const problems = watch(page);
-    await page.goto("/admin");
+    await page.goto("/admin/orders");
     await expect(
       page.getByRole("heading", { name: /^Sign in to / }),
     ).toBeVisible();

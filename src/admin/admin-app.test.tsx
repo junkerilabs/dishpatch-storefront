@@ -4,25 +4,34 @@ import { HttpResponse, http } from "msw";
 import { expect, it, vi } from "vitest";
 import { server } from "@/api/mock-server";
 
+// The shell reads the address. In these tests it is the orders screen.
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin/orders",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+
 // Each test is a freshly loaded page with no session in memory.
 async function renderAdmin() {
   vi.stubGlobal("BroadcastChannel", undefined);
   vi.resetModules();
   const { Providers } = await import("@/lib/providers");
-  const { AdminApp } = await import("./admin-app");
+  const { DashboardProof, OrdersProof } = await import("./admin-app");
   const { AdminGate } = await import("./admin-gate");
   return render(
     <Providers>
       <AdminGate
         site={{ restaurant: "Example Kitchen", turnstileSiteKey: undefined }}
       >
-        <AdminApp />
+        <OrdersProof />
+        <DashboardProof />
       </AdminGate>
     </Providers>,
   );
 }
 
 const noSessionYet = [
+  http.get("*/api/v1/locations", () => HttpResponse.json({ content: [] })),
   http.get("*/api/v1/auth/csrf", () => new HttpResponse(null, { status: 204 })),
   http.post("*/api/v1/auth/refresh", () =>
     HttpResponse.json(

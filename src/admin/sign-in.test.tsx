@@ -16,6 +16,13 @@ vi.mock("@marsidev/react-turnstile", () => ({
   ),
 }));
 
+// The shell reads the address. In these tests it is the orders screen.
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin/orders",
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+}));
+
 afterEach(() => vi.useRealTimers());
 
 const site = { restaurant: "Example Kitchen", turnstileSiteKey: "site-key" };
@@ -36,6 +43,7 @@ async function show(over: Partial<typeof site> = {}) {
 }
 
 const noSessionYet = [
+  http.get("*/api/v1/locations", () => HttpResponse.json({ content: [] })),
   http.get("*/api/v1/auth/csrf", () => new HttpResponse(null, { status: 204 })),
   http.post("*/api/v1/auth/refresh", () =>
     HttpResponse.json({ code: "UNAUTHENTICATED" }, { status: 401 }),
@@ -191,6 +199,7 @@ describe("the admin's sign-in page", () => {
   it("says the session ended, when it ended while they were working", async () => {
     let signedIn = true;
     server.use(
+      http.get("*/api/v1/locations", () => HttpResponse.json({ content: [] })),
       http.get(
         "*/api/v1/auth/csrf",
         () => new HttpResponse(null, { status: 204 }),

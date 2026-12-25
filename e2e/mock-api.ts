@@ -277,7 +277,29 @@ createServer(async (request, response) => {
       ? send(200, draft, { "Cache-Control": "no-store" })
       : refuse(404, "SITE_PREVIEW_EXPIRED");
   if (route === "GET /locations")
-    return send(200, { content: [{ id: uuid(9), name: "Downtown" }] });
+    return send(200, {
+      content: [
+        {
+          id: uuid(9),
+          name: "Downtown",
+          timeZone: "America/Chicago",
+          openNow: true,
+          nextClosing: "2026-12-26T04:00:00.000Z",
+        },
+        // Only the demo restaurant has a second location.
+        ...(slug === "demo"
+          ? [
+              {
+                id: uuid(10),
+                name: "Riverside",
+                timeZone: "America/Chicago",
+                openNow: false,
+                nextOpening: "2026-12-26T17:00:00.000Z",
+              },
+            ]
+          : []),
+      ],
+    });
   if (route === `GET /locations/${uuid(9)}`)
     return send(200, {
       id: uuid(9),
@@ -450,8 +472,18 @@ createServer(async (request, response) => {
   if (who.slug !== slug) return refuse(403, "TENANT_MISMATCH");
   if (route === "GET /me")
     return send(200, {
+      id: `${slug}-${who.role}`,
+      name: `Demo ${who.role[0]}${who.role.slice(1).toLowerCase()}`,
       email: `${who.role.toLowerCase()}@${slug}.example`,
       roles: [who.role],
+      // The manager works at both locations, staff at one, as the backend
+      // would say. An owner's list is empty: an owner has them all.
+      managedLocationIds:
+        who.role === "MANAGER"
+          ? [uuid(9), uuid(10)]
+          : who.role === "STAFF"
+            ? [uuid(9)]
+            : [],
     });
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
   if (route === "GET /orders") return send(200, { orders });
