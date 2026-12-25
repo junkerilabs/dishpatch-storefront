@@ -1,4 +1,12 @@
-import { PlainFooter, PlainHeader, PlainSection, PlainTop } from "./plain";
+import {
+  CenteredHeader,
+  ClassicHeader,
+  FloatingHeader,
+  InfoStripHeader,
+  MinimalHeader,
+  OverPhotoHeader,
+} from "./headers";
+import { PlainFooter, PlainSection, PlainTop } from "./plain";
 import type { Registry } from "./types";
 
 /**
@@ -22,12 +30,12 @@ export const registry: Registry = {
     LOCATIONS: PlainSection,
   },
   headers: {
-    CLASSIC: PlainHeader,
-    CENTERED: PlainHeader,
-    INFO_STRIP: PlainHeader,
-    MINIMAL: PlainHeader,
-    FLOATING: PlainHeader,
-    OVER_PHOTO: PlainHeader,
+    CLASSIC: ClassicHeader,
+    CENTERED: CenteredHeader,
+    INFO_STRIP: InfoStripHeader,
+    MINIMAL: MinimalHeader,
+    FLOATING: FloatingHeader,
+    OVER_PHOTO: OverPhotoHeader,
   },
   tops: {
     STILL_PHOTO: PlainTop,

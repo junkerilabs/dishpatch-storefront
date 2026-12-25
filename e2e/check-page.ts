@@ -17,7 +17,13 @@ export function watch(page: Page) {
  * Scans the page for accessibility problems once its animations have ended,
  * and keeps a screenshot with the test's report.
  */
-export async function checkPage(page: Page, name: string, fullPage = true) {
+export async function checkPage(
+  page: Page,
+  name: string,
+  fullPage = true,
+  /** Rules that cannot apply, such as one header a page on a page of twelve. */
+  notApplicable: string[] = [],
+) {
   // Popups fade in over 100 ms. Check the page people see, not a faded frame.
   await page.evaluate(() =>
     Promise.all(
@@ -27,7 +33,9 @@ export async function checkPage(page: Page, name: string, fullPage = true) {
         .map((a) => a.finished.catch(() => {})),
     ),
   );
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .disableRules(notApplicable)
+    .analyze();
   expect(violations).toEqual([]);
   await test.info().attach(name, {
     body: await page.screenshot({ fullPage }),

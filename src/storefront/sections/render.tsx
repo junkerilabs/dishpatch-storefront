@@ -76,7 +76,7 @@ export function SiteShell({
         Skip to the page
       </a>
       <div className="sf-band-top" aria-hidden="true" />
-      {header && <Header site={site} />}
+      {header && <Header site={site} inner />}
       <main id="main" tabIndex={-1}>
         {children}
       </main>
@@ -98,7 +98,7 @@ export async function HomePage({
   const sections = await renderSections(site, { registry, report });
   return (
     <SiteShell site={site} header={false} registry={registry}>
-      <Top site={site} header={<Header site={site} overPhoto />} />
+      <Top site={site} Header={Header} />
       {sections.map((section, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the order is the identity
         <Fragment key={index}>{section}</Fragment>
