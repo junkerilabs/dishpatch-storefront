@@ -16,6 +16,8 @@ export type Site = {
   locations: LocationSummary[];
   /** The location this visit orders from. DS-28 adds the picker. */
   location: LocationSummary | undefined;
+  /** When the page was asked for. "Open now" is worked out from it. */
+  now: Date;
 };
 
 export type SectionProps = { section: SiteSection; site: Site };
@@ -31,8 +33,14 @@ export type HeaderProps = {
   site: Site;
   /** The header sits on top of the home page's photo. */
   overPhoto?: boolean;
+  /** Any page but the home page: a hairline closes the header off. */
+  inner?: boolean;
 };
-export type TopProps = { site: Site; header: ReactNode };
+export type TopProps = {
+  site: Site;
+  /** The top places the header itself, on its photo or above it. */
+  Header: ComponentType<HeaderProps>;
+};
 export type FooterProps = { site: Site };
 
 export type Registry = {

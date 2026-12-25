@@ -20,6 +20,8 @@ export async function siteFor(config: SiteConfig): Promise<Site> {
     name: restaurant.name ?? "",
     locations,
     location: locations[0],
+    // Read after the backend answered, so this is a real request's time.
+    now: new Date(),
   };
 }
 

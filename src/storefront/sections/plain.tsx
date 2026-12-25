@@ -16,11 +16,11 @@ export function PlainHeader({ site }: HeaderProps) {
   );
 }
 
-export function PlainTop({ site, header }: TopProps) {
+export function PlainTop({ site, Header }: TopProps) {
   const { top } = site.config.content;
   return (
     <>
-      {header}
+      <Header site={site} />
       <section className="sf-wrap sf-sec grid gap-4">
         <h1 className="sf-h m-0">{top.heading ?? site.name}</h1>
         {top.text && <p className="m-0 max-w-[34em] text-quiet">{top.text}</p>}

@@ -1,0 +1,51 @@
+import type { Site } from "@/storefront/sections/types";
+
+/**
+ * The guest pages that exist in this version, by what they are for. A header
+ * or footer shows a link only when its page is here, so nothing leads to a
+ * page that is not built. Each story adds its page when it ships.
+ */
+export const pages: {
+  home: string;
+  menu: string;
+  cart?: string;
+  signIn?: string;
+  account?: string;
+  contact?: string;
+  reserve?: string;
+} = {
+  home: "/",
+  menu: "/menu",
+};
+
+/** The id each home page section answers to, for the links that jump to it. */
+export const sectionAnchors = {
+  STORY: "story",
+  REWARDS: "rewards",
+  LOCATIONS: "locations",
+} as const;
+
+export type NavLink = { label: string; href: string };
+
+/**
+ * The main links. A section's link shows only while the owner has that
+ * section switched on. Catering, gift cards, careers and press have no page.
+ */
+export function navLinks(site: Site): NavLink[] {
+  const on = (type: keyof typeof sectionAnchors) =>
+    site.config.content.sections.some(
+      (section) => section.type === type && section.enabled,
+    );
+  const links: (NavLink | false | undefined)[] = [
+    { label: "Menu", href: pages.menu },
+    on("STORY") && { label: "Our story", href: `/#${sectionAnchors.STORY}` },
+    on("REWARDS") && { label: "Rewards", href: `/#${sectionAnchors.REWARDS}` },
+    on("LOCATIONS") && {
+      label: "Locations",
+      href: `/#${sectionAnchors.LOCATIONS}`,
+    },
+    pages.reserve ? { label: "Reserve", href: pages.reserve } : undefined,
+    pages.contact ? { label: "Contact", href: pages.contact } : undefined,
+  ];
+  return links.filter((link): link is NavLink => Boolean(link));
+}

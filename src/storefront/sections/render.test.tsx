@@ -26,6 +26,7 @@ const siteWith = (sections: SiteSection[]): Site => ({
   name: "Test Kitchen",
   locations: [],
   location: undefined,
+  now: new Date("2026-12-23T18:00:00Z"),
 });
 
 const Heading: SectionComponent = ({ section }) => <h2>{section.heading}</h2>;
