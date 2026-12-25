@@ -16,6 +16,7 @@ export const pages: {
 } = {
   home: "/",
   menu: "/menu",
+  cart: "/cart",
 };
 
 /** The id each home page section answers to, for the links that jump to it. */
@@ -60,3 +61,7 @@ export const dishHref = (dishId: string) =>
 /** The menu, carrying an offer's code on to the cart and checkout. */
 export const offerHref = (code: string | undefined) =>
   code ? `${pages.menu}?coupon=${encodeURIComponent(code)}` : pages.menu;
+
+/** The dish's sheet, opened on a cart line to change it. */
+export const lineHref = (dishId: string, lineKey: string) =>
+  `${dishHref(dishId)}&line=${encodeURIComponent(lineKey)}`;

@@ -1,28 +1,43 @@
 "use client";
 
+import Link from "next/link";
+import { CartView } from "@/storefront/ordering/cart-view";
+import type { Dish } from "@/storefront/site/dishes";
+import { pages } from "@/storefront/site/pages";
 import { useCartCount } from "@/storefront/site/use-cart-count";
 
-/**
- * "Your order", beside the menu on a desktop. The cart stories (DS-35 and
- * DS-36) fill it with the guest's dishes and the server's prices, and add the
- * "View order" bar on a phone. Until then the order is always empty.
- */
-export function OrderSummary({ from }: { from: string | undefined }) {
-  const count = useCartCount();
+type Props = {
+  dishes: Dish[];
+  locationId: string | undefined;
+  currency: string | undefined;
+  from: string | undefined;
+};
+
+/** "Your order", beside the menu on a desktop. */
+export function OrderSummary({ from, ...cart }: Props) {
   return (
     <aside
       aria-label="Your order"
-      className="sticky top-4 flex-[0_0_340px] rounded-panel border border-line bg-card p-[22px] phone:hidden"
+      className="sticky top-4 max-h-[calc(100dvh-2rem)] flex-[0_0_340px] overflow-y-auto rounded-panel border border-line bg-card p-[22px] phone:hidden"
     >
       <h2 className="sf-h m-0 text-[26px]">Your order</h2>
       {from && (
-        <p className="mt-1.5 mb-0 text-[15px] text-quiet">Pickup from {from}</p>
+        <p className="mt-1.5 mb-4 text-[15px] text-quiet">Pickup from {from}</p>
       )}
-      {count === 0 && (
-        <p className="mt-4 mb-0 border-line border-t pt-4 text-quiet">
-          Your order is empty. Add a dish from the menu to start.
-        </p>
-      )}
+      <CartView {...cart} compact />
     </aside>
+  );
+}
+
+/** On a phone, a bar at the foot of the menu that opens the order. */
+export function ViewOrderBar() {
+  const count = useCartCount();
+  if (count === 0 || !pages.cart) return null;
+  return (
+    <div className="desk:hidden sticky bottom-0 z-10 border-line border-t bg-page px-3.5 py-2.5">
+      <Link className="sf-btn sf-btn-p w-full justify-center" href={pages.cart}>
+        View order · {count} {count === 1 ? "item" : "items"}
+      </Link>
+    </div>
   );
 }

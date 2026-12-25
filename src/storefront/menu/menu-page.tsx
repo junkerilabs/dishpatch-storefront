@@ -5,7 +5,7 @@ import type { Site } from "@/storefront/sections/types";
 import type { DishCategory } from "@/storefront/site/dishes";
 import { addressLine, openLine } from "@/storefront/site/location-lines";
 import { MenuBrowser } from "./menu-browser";
-import { OrderSummary } from "./order-summary";
+import { OrderSummary, ViewOrderBar } from "./order-summary";
 
 /**
  * The menu page: the location's own dishes and prices, in the page as it
@@ -21,6 +21,7 @@ export function MenuPage({
   const { location } = site;
   const open = openLine(location, site.now);
   const address = addressLine(location);
+  const dishes = categories.flatMap((category) => category.dishes);
   const place = [location?.name, address].filter(Boolean).join(" · ");
   return (
     <SiteShell site={site}>
@@ -52,14 +53,17 @@ export function MenuPage({
             <MenuBrowser categories={categories} />
           )}
         </div>
-        <OrderSummary from={location?.name} />
+        <OrderSummary
+          dishes={dishes}
+          locationId={location?.id}
+          currency={site.details?.currency}
+          from={location?.name}
+        />
         <Suspense fallback={null}>
-          <DishSheetHost
-            dishes={categories.flatMap((category) => category.dishes)}
-            locationId={location?.id}
-          />
+          <DishSheetHost dishes={dishes} locationId={location?.id} />
         </Suspense>
       </div>
+      <ViewOrderBar />
     </SiteShell>
   );
 }
