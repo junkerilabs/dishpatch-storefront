@@ -69,9 +69,12 @@ test("a guest pays by card on the restaurant's own Stripe account", async ({
   await expect(page.getByRole("button", { name: /^Pay/ })).toHaveCount(0);
   expect(await cardTokens(page)).toEqual(["ctoken_ok"]);
 
-  // A reload asks the backend, which says the order is paid.
+  // Once paid, the order's link is no longer kept in the tab.
+  expect(
+    await page.evaluate(() => JSON.stringify({ ...sessionStorage })),
+  ).not.toContain("link-200");
   await page.reload();
-  await expect(page.getByText(/Payment received/)).toBeVisible();
+  await expect(page.getByText("Order A-200 received")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Pay/ })).toHaveCount(0);
 });
 

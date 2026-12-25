@@ -87,9 +87,12 @@ export function keepPlacedOrder(
     payment: order.payment,
     totals: order.totals,
     fulfillment: order.fulfillment,
-    // The order's own link: it lets this tab pay for the order and nothing
-    // else, and is kept for the tab only.
-    guestToken: order.guestToken,
+    // The order's own link opens the order and pays for it, so it is kept
+    // only while a card payment is still owed, and for this tab only. It is
+    // the same link the backend emails to the guest.
+    ...(order.payment === "AWAITING_CARD_PAYMENT"
+      ? { guestToken: order.guestToken }
+      : {}),
     quotedTotal,
     surchargeNote,
   };
@@ -98,4 +101,11 @@ export function keepPlacedOrder(
 }
 
 export const placedOrder = () => read<PlacedOrder>(placedKey);
+/** The payment arrived: the order's link is no longer needed here. */
+export function dropPlacedOrderLink() {
+  const placed = placedOrder();
+  if (!placed) return;
+  const { guestToken: _dropped, ...rest } = placed;
+  write(placedKey, { ...rest, payment: "PAID" });
+}
 export const forgetPlacedOrder = () => write(placedKey, undefined);

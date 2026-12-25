@@ -30,6 +30,7 @@ import { checkBody } from "./cart-check";
 import { cartProblem } from "./cart-problems";
 import { useCart } from "./cart-store";
 import {
+  dropPlacedOrderLink,
   forgetPlacedOrder,
   idempotencyKeyFor,
   keepPlacedOrder,
@@ -147,7 +148,10 @@ function Placed({
     placed.quotedTotal !== placed.totals.total;
   const [paid, setPaid] = useState(false);
   const toPay = placed.payment === "AWAITING_CARD_PAYMENT" && !paid;
-  const markPaid = useCallback(() => setPaid(true), []);
+  const markPaid = useCallback(() => {
+    setPaid(true);
+    dropPlacedOrderLink();
+  }, []);
   return (
     <div className="grid justify-items-start gap-4">
       <p role="status" className="m-0 font-bold text-[19px]">
