@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/api/session";
@@ -114,7 +114,10 @@ describe("the phone menu", () => {
     button.focus();
     await userEvent.keyboard("{Enter}");
     const menu = await screen.findByRole("dialog");
-    expect(menu.contains(document.activeElement)).toBe(true);
+    // The dialog moves focus into itself a moment after it opens.
+    await waitFor(() =>
+      expect(menu.contains(document.activeElement)).toBe(true),
+    );
     // Tab stays inside the menu.
     for (let press = 0; press < 8; press++) {
       await userEvent.tab();
