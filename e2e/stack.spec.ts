@@ -135,6 +135,88 @@ test("an owner signs in, sorts, and starts an order from a dialog", async ({
   expect(problems).toEqual([]);
 });
 
+test("an owner stays signed in across a reload, a lapsed token and until sign-out", async ({
+  page,
+  request,
+  context,
+}) => {
+  await page.goto("/admin");
+  await page.getByLabel("Email").fill("owner@demo.example");
+  await page.getByLabel("Password").fill("right");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+
+  // Nothing a script can read holds a token.
+  const readable = await page.evaluate(() =>
+    JSON.stringify([
+      { ...localStorage },
+      { ...sessionStorage },
+      document.cookie,
+    ]),
+  );
+  expect(readable).not.toMatch(/token-\d|refresh_token/);
+  const cookie = (await context.cookies()).find(
+    ({ name }) => name === "refresh_token",
+  );
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Strict" });
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Asha/ })).toBeVisible();
+
+  // The access token runs out. The next request renews it without a sign-in.
+  await request.post("http://localhost:4010/test/expire-tokens");
+  await page.getByRole("button", { name: "Start preparing" }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
+test("two tabs share one renewal", async ({ page, request, context }) => {
+  await page.goto("/admin");
+  await page.getByLabel("Email").fill("owner@demo.example");
+  await page.getByLabel("Password").fill("right");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+  const second = await context.newPage();
+  await second.goto("/admin");
+  await expect(second.getByRole("heading", { name: "Orders" })).toBeVisible();
+
+  const seen = async () =>
+    (await request.get("http://localhost:4010/test/seen")).json();
+  const before = (await seen()).refreshes;
+  await request.post("http://localhost:4010/test/expire-tokens");
+  // Both tabs need a new token at the same moment.
+  const open = (tab: typeof page) =>
+    tab.getByRole("button", { name: "Start preparing" }).first().click();
+  await Promise.all([open(page), open(second)]);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(second.getByRole("dialog")).toBeVisible();
+  expect((await seen()).refreshes - before).toBe(1);
+
+  // Signing out in one tab signs the other out too.
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(second.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
+test("a guest account cannot open the admin", async ({ page }) => {
+  await page.goto("/admin");
+  await page.getByLabel("Email").fill("customer@demo.example");
+  await page.getByLabel("Password").fill("right");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(
+    page.getByText("This page is for the restaurant's staff"),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Orders" })).toHaveCount(0);
+  await checkPage(page, "staff-only");
+});
+
 test("the Stripe and Turnstile scripts load", async ({ page }) => {
   await page.goto("/");
   for (const [url, global] of [

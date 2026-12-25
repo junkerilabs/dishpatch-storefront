@@ -45,6 +45,28 @@ function retryAfterSeconds(value: string | null) {
 const isServer = typeof window === "undefined";
 
 /**
+ * What `session.ts` does when the backend says the token is no good. `end` is
+ * for a token that was just renewed and is refused all the same.
+ */
+type SessionHooks = {
+  renew: () => Promise<boolean>;
+  end: () => void;
+  /** Changes on every sign-in and sign-out. */
+  epoch: () => number;
+};
+let session: SessionHooks | undefined;
+
+export function setSessionHooks(hooks: SessionHooks | undefined) {
+  session = hooks;
+}
+
+/**
+ * Signing in and renewing answer 401 for their own reasons. Everything else,
+ * signing out included, renews a lapsed token and is sent again.
+ */
+const signInPaths = /\/auth\/(login|refresh|csrf)(?:\?|$)/;
+
+/**
  * On the server there is no proxy in front of the call, so the request itself
  * says which restaurant it is for. `server.ts` sets this.
  */
@@ -61,10 +83,19 @@ function csrfToken() {
     : document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1];
 }
 
-/** Every generated endpoint calls this. */
-export async function apiFetch<T>(
+/**
+ * Every generated endpoint calls this. A 401 renews the session once and
+ * sends the request again. A second 401 ends the session.
+ */
+export function apiFetch<T>(url: string, options: RequestInit = {}) {
+  return send<T>(url, options, session?.epoch());
+}
+
+/** `sentAs` is the session the request was first sent in; none on a repeat. */
+async function send<T>(
   url: string,
-  options: RequestInit = {},
+  options: RequestInit,
+  sentAs: number | undefined,
 ): Promise<T> {
   const headers = new Headers(options.headers);
   if (isServer && serverHeaders)
@@ -83,6 +114,13 @@ export async function apiFetch<T>(
   const isJson = /\bjson\b/.test(response.headers.get("Content-Type") ?? "");
   const data = text && isJson ? JSON.parse(text) : text || undefined;
 
+  if (response.status === 401 && session && !signInPaths.test(url)) {
+    // `renew` ends the session itself when the backend refuses the cookie.
+    if (sentAs === undefined) session.end();
+    // Never repeat one person's request as whoever signed in meanwhile.
+    else if ((await session.renew()) && session.epoch() === sentAs)
+      return send(url, options, undefined);
+  }
   if (!response.ok) throw new ApiProblem(isJson ? data : {}, response);
   return { data, status: response.status, headers: response.headers } as T;
 }

@@ -31,8 +31,24 @@ const tenants: Record<string, { name: string; dish: string }> = {
   lotus: { name: "Lotus Thai", dish: "Pad see ew" },
 };
 const domains: Record<string, string> = { "order.lotus.test": "lotus" };
-const tokens: Record<string, string> = { demo: "token-1", lotus: "token-2" };
 let lastHeaders: object = {};
+
+// Who each access token belongs to. A refresh cookie holds "slug:ROLE".
+type Who = { slug: string; role: string };
+const seedTokens = () =>
+  new Map<string, Who>([
+    ["token-1", { slug: "demo", role: "OWNER" }],
+    ["token-2", { slug: "lotus", role: "OWNER" }],
+  ]);
+let valid = seedTokens();
+let issued = 100;
+let refreshes = 0;
+const roleOf = (email: string) =>
+  ({ manager: "MANAGER", staff: "STAFF", customer: "CUSTOMER" })[
+    email.split("@")[0]
+  ] ?? "OWNER";
+const refreshCookie = (value: string, maxAge: number) =>
+  `refresh_token=${value}; Path=/api/v1/auth; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
 const placed = new Map<string, { body: string; order: object }>();
 
 createServer(async (request, response) => {
@@ -57,10 +73,17 @@ createServer(async (request, response) => {
   if (route === "POST /test/reset") {
     orders = seedOrders();
     placed.clear();
+    valid = seedTokens();
+    return send(204);
+  }
+  // Not in the contract: every access token runs out at once.
+  if (route === "POST /test/expire-tokens") {
+    valid.clear();
     return send(204);
   }
   // Not in the contract: lets a test see what the backend was sent.
-  if (route === "GET /test/seen") return send(200, lastHeaders);
+  if (route === "GET /test/seen")
+    return send(200, { ...lastHeaders, refreshes });
   lastHeaders = request.headers;
 
   // As the backend does: the header first, then the site's own domain.
@@ -119,16 +142,46 @@ createServer(async (request, response) => {
     return send(201, order);
   }
 
+  const csrfOk = header("x-xsrf-token") === "csrf-1";
+  const cookie = /refresh_token=([^;]+)/.exec(header("cookie") ?? "")?.[1];
+  const issue = (who: Who) => {
+    const token = `token-${++issued}`;
+    valid.set(token, who);
+    return send(
+      200,
+      { accessToken: token, tokenType: "Bearer" },
+      { "Set-Cookie": refreshCookie(`${who.slug}:${who.role}`, 3600) },
+    );
+  };
   if (route === "POST /auth/login") {
-    if (header("x-xsrf-token") !== "csrf-1") return refuse(403, "FORBIDDEN");
-    return JSON.parse(body).password === "right"
-      ? send(200, { accessToken: tokens[slug], tokenType: "Bearer" })
-      : refuse(401, "INVALID_CREDENTIALS");
+    if (!csrfOk) return refuse(403, "FORBIDDEN");
+    const { email, password } = JSON.parse(body);
+    if (password !== "right") return refuse(401, "INVALID_CREDENTIALS");
+    return issue({ slug, role: roleOf(email) });
   }
-  const token = header("authorization")?.replace("Bearer ", "");
-  if (!token || !Object.values(tokens).includes(token))
-    return refuse(401, "UNAUTHENTICATED");
-  if (token !== tokens[slug]) return refuse(403, "TENANT_MISMATCH");
+  if (route === "POST /auth/refresh") {
+    if (!csrfOk) return refuse(403, "FORBIDDEN");
+    const [cookieSlug, role] = (cookie ?? "").split(":");
+    if (cookieSlug !== slug || !role) return refuse(401, "UNAUTHENTICATED");
+    refreshes += 1;
+    // Slow enough that a second tab asks while the first is still waiting.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    return issue({ slug, role });
+  }
+  if (route === "POST /auth/logout" || route === "POST /auth/logout-all") {
+    if (!csrfOk) return refuse(403, "FORBIDDEN");
+    return send(204, undefined, { "Set-Cookie": refreshCookie("", 0) });
+  }
+
+  const who = valid.get(header("authorization")?.replace("Bearer ", "") ?? "");
+  if (!who) return refuse(401, "UNAUTHENTICATED");
+  if (who.slug !== slug) return refuse(403, "TENANT_MISMATCH");
+  if (route === "GET /me")
+    return send(200, {
+      email: `${who.role.toLowerCase()}@${slug}.example`,
+      roles: [who.role],
+    });
+  if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
   if (route === "GET /orders") return send(200, { orders });
   if (route === "GET /orders/analytics")
     return send(200, {
