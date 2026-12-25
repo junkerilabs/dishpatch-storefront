@@ -5,19 +5,25 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { OrderItem } from './orderItem';
 import type { OrderSummaryResponseFulfillment } from './orderSummaryResponseFulfillment';
 import type { OrderSummaryResponsePayment } from './orderSummaryResponsePayment';
 import type { OrderSummaryResponseStatus } from './orderSummaryResponseStatus';
 
 export interface OrderSummaryResponse {
+  catering?: boolean;
   currency?: string;
   fulfillment?: OrderSummaryResponseFulfillment;
   guestName?: string;
   id?: string;
+  kitchenAt?: string;
+  lines?: OrderItem[];
   locationId?: string;
   orderNumber?: string;
   payment?: OrderSummaryResponsePayment;
   placedAt?: string;
+  requestedTime?: string;
+  specialInstructions?: string;
   status?: OrderSummaryResponseStatus;
   total?: string;
 }

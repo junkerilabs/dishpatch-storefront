@@ -140,6 +140,76 @@ export const SetMenuItemAvailabilityBody = zod.object({
 export const SetMenuItemAvailabilityResponse = zod.unknown()
 
 /**
+ * @summary Choose whether an item is for everyday orders, catering or both
+ */
+export const SetMenuItemCateringParams = zod.object({
+  "itemId": zod.uuid()
+})
+
+export const SetMenuItemCateringHeader = zod.object({
+  "If-Match": zod.string().optional()
+})
+
+export const setMenuItemCateringBodyMaxQuantityMin = 1;
+export const setMenuItemCateringBodyMaxQuantityMax = 500;
+
+export const setMenuItemCateringBodyMinQuantityMin = 1;
+export const setMenuItemCateringBodyMinQuantityMax = 500;
+
+
+
+export const SetMenuItemCateringBody = zod.object({
+  "maxQuantity": zod.int().min(setMenuItemCateringBodyMaxQuantityMin).max(setMenuItemCateringBodyMaxQuantityMax).optional(),
+  "minQuantity": zod.int().min(setMenuItemCateringBodyMinQuantityMin).max(setMenuItemCateringBodyMinQuantityMax).optional(),
+  "offeredFor": zod.enum(['EVERYDAY', 'CATERING', 'BOTH']).optional()
+})
+
+export const SetMenuItemCateringResponse = zod.unknown()
+
+/**
+ * @summary Show an uploaded picture on an item
+ */
+export const SetMenuItemImageParams = zod.object({
+  "itemId": zod.uuid()
+})
+
+export const SetMenuItemImageHeader = zod.object({
+  "If-Match": zod.string().optional()
+})
+
+export const setMenuItemImageBodyPublicIdMin = 0;
+export const setMenuItemImageBodyPublicIdMax = 500;
+
+
+
+export const SetMenuItemImageBody = zod.object({
+  "publicId": zod.string().min(setMenuItemImageBodyPublicIdMin).max(setMenuItemImageBodyPublicIdMax)
+})
+
+export const SetMenuItemImageResponse = zod.unknown()
+
+/**
+ * @summary Sign a picture upload for an item
+ */
+export const SignMenuItemImageUploadParams = zod.object({
+  "itemId": zod.uuid()
+})
+
+export const signMenuItemImageUploadBodyBytesExclusiveMin = 0;
+
+export const signMenuItemImageUploadBodyContentTypeMin = 0;
+export const signMenuItemImageUploadBodyContentTypeMax = 100;
+
+
+
+export const SignMenuItemImageUploadBody = zod.object({
+  "bytes": zod.int().gt(signMenuItemImageUploadBodyBytesExclusiveMin),
+  "contentType": zod.string().min(signMenuItemImageUploadBodyContentTypeMin).max(signMenuItemImageUploadBodyContentTypeMax)
+})
+
+export const SignMenuItemImageUploadResponse = zod.unknown()
+
+/**
  * @summary List the locations' own price and availability for a shared item
  */
 export const ListMenuItemLocationSettingsParams = zod.object({

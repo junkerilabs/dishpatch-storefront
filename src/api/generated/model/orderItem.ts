@@ -8,10 +8,13 @@
 import type { OrderItemChoice } from './orderItemChoice';
 
 export interface OrderItem {
+  itemId?: string;
   itemName?: string;
+  lineId?: string;
   lineTotal?: string;
   modifiers?: OrderItemChoice[];
   quantity?: number;
+  refundedQuantity?: number;
   specialInstructions?: string;
   unitPrice?: string;
 }

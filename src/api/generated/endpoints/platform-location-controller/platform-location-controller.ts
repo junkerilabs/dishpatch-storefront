@@ -32,8 +32,8 @@ import type {
   ListArchivedTenantLocationsParams,
   ListTenantLocationsParams,
   LocationCategoryResponse,
-  PagedModelAdminLocation,
   PagedModelArchivedLocation,
+  PagedModelTenantLocationResponse,
   Problem,
   UpdateLocationRequest,
   UpdateTenantLocationHeaders
@@ -89,7 +89,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 export type listTenantLocationsResponse200 = {
-  data: PagedModelAdminLocation
+  data: PagedModelTenantLocationResponse
   status: 200
 }
 

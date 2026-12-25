@@ -10,8 +10,11 @@ import type { OrderDayResponseFulfillment } from './orderDayResponseFulfillment'
 export interface OrderDayResponse {
   cancelledAmount?: string;
   cancelledOrders?: number;
+  cateringOrders?: number;
+  cateringSales?: string;
   currency?: string;
   date?: string;
+  foodSales?: string;
   fulfillment?: OrderDayResponseFulfillment;
   locationId?: string;
   orders?: number;

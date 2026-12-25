@@ -6,16 +6,20 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { ItemResponseAvailability } from './itemResponseAvailability';
+import type { ItemResponseOfferedFor } from './itemResponseOfferedFor';
 
 export interface ItemResponse {
   archived?: boolean;
   availability?: ItemResponseAvailability;
   categoryId?: string;
+  cateringMaxQuantity?: number;
+  cateringMinQuantity?: number;
   description?: string;
   id?: string;
   imageUrl?: string;
   locationId?: string;
   name?: string;
+  offeredFor?: ItemResponseOfferedFor;
   position?: number;
   price?: string;
   soldOutUntil?: string;

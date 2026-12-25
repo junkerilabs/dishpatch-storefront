@@ -10,6 +10,7 @@ import type { Coordinates } from './coordinates';
 import type { Money } from './money';
 import type { OpeningWindow } from './openingWindow';
 import type { PaymentMethods } from './paymentMethods';
+import type { ScheduledOrders } from './scheduledOrders';
 import type { SocialLinks } from './socialLinks';
 import type { SpecialHours } from './specialHours';
 import type { Tips } from './tips';
@@ -18,6 +19,7 @@ export interface Location {
   acceptsDelivery?: boolean;
   acceptsPickup?: boolean;
   address?: Address;
+  cateringInquiries?: boolean;
   coordinates?: Coordinates;
   currency?: string;
   deliveryFee?: Money;
@@ -38,6 +40,7 @@ export interface Location {
   pickupPreparationMinutes?: number;
   preparationMinutes?: number;
   restaurantFee?: Money;
+  scheduledOrders?: ScheduledOrders;
   slug?: string;
   socialLinks?: SocialLinks;
   specialHours?: SpecialHours[];

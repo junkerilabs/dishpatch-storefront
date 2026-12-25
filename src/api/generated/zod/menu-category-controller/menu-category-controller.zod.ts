@@ -93,6 +93,24 @@ export const ArchiveMenuCategoryHeader = zod.object({
 export const ArchiveMenuCategoryResponse = zod.unknown()
 
 /**
+ * An item that chose for itself keeps its own choice.
+ * @summary Choose whether a category's items are for everyday orders, catering or both
+ */
+export const SetMenuCategoryCateringParams = zod.object({
+  "categoryId": zod.uuid()
+})
+
+export const SetMenuCategoryCateringHeader = zod.object({
+  "If-Match": zod.string().optional()
+})
+
+export const SetMenuCategoryCateringBody = zod.object({
+  "offeredFor": zod.enum(['EVERYDAY', 'CATERING', 'BOTH'])
+})
+
+export const SetMenuCategoryCateringResponse = zod.unknown()
+
+/**
  * @summary Put an archived category back at the end of its menu
  */
 export const RestoreMenuCategoryParams = zod.object({

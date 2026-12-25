@@ -80,7 +80,7 @@ export const placeOrderBodyLinesItemChoiceIdsMin = 0;
 export const placeOrderBodyLinesItemChoiceIdsMax = 100;
 
 export const placeOrderBodyLinesItemQuantityMin = 1;
-export const placeOrderBodyLinesItemQuantityMax = 50;
+export const placeOrderBodyLinesItemQuantityMax = 500;
 
 export const placeOrderBodyLinesItemSpecialInstructionsMin = 0;
 export const placeOrderBodyLinesItemSpecialInstructionsMax = 500;
@@ -101,6 +101,7 @@ export const placeOrderBodySpecialInstructionsRegExp = new RegExp('[^\\x00-\\x08
 
 
 export const PlaceOrderBody = zod.object({
+  "catering": zod.boolean().optional(),
   "couponCode": zod.string().min(placeOrderBodyCouponCodeMin).max(placeOrderBodyCouponCodeMax).regex(placeOrderBodyCouponCodeRegExp).optional(),
   "delivery": zod.object({
   "address": zod.object({
@@ -129,6 +130,7 @@ export const PlaceOrderBody = zod.object({
 })).min(placeOrderBodyLinesMin).max(placeOrderBodyLinesMax),
   "paymentMethod": zod.enum(['ONLINE', 'CASH_ON_PICKUP', 'CASH_ON_DELIVERY']),
   "redeemPoints": zod.int().min(placeOrderBodyRedeemPointsMin).max(placeOrderBodyRedeemPointsMax).optional(),
+  "requestedTime": zod.iso.datetime({"offset":true}).optional(),
   "rewardId": zod.uuid().optional(),
   "specialInstructions": zod.string().min(placeOrderBodySpecialInstructionsMin).max(placeOrderBodySpecialInstructionsMax).regex(placeOrderBodySpecialInstructionsRegExp).optional(),
   "tip": zod.string().optional()

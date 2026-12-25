@@ -163,6 +163,9 @@ export const updateLocationBodyPreparationMinutesMax = 1440;
 export const updateLocationBodyPrivacyPolicyMin = 0;
 export const updateLocationBodyPrivacyPolicyMax = 100000;
 
+export const updateLocationBodyScheduledOrdersDaysAheadMin = 1;
+export const updateLocationBodyScheduledOrdersDaysAheadMax = 30;
+
 export const updateLocationBodySocialLinksFacebookMin = 0;
 export const updateLocationBodySocialLinksFacebookMax = 500;
 
@@ -209,6 +212,8 @@ export const UpdateLocationBody = zod.object({
   "postalCode": zod.string().min(updateLocationBodyAddressPostalCodeMin).max(updateLocationBodyAddressPostalCodeMax),
   "region": zod.string().min(updateLocationBodyAddressRegionMin).max(updateLocationBodyAddressRegionMax)
 }),
+  "autoAcceptOrders": zod.boolean().optional().describe('Accept new orders without staff, card orders once paid. Left out, the current choice stays.'),
+  "cateringInquiries": zod.boolean().optional().describe('Let customers send catering inquiries. Off to start with; left out, the current choice stays.'),
   "deliveryFee": zod.string(),
   "deliveryMinOrderAmount": zod.string().optional(),
   "deliveryPreparationMinutes": zod.int().min(updateLocationBodyDeliveryPreparationMinutesMin).max(updateLocationBodyDeliveryPreparationMinutesMax).optional(),
@@ -228,6 +233,10 @@ export const UpdateLocationBody = zod.object({
   "preparationMinutes": zod.int().min(updateLocationBodyPreparationMinutesMin).max(updateLocationBodyPreparationMinutesMax).optional(),
   "privacyPolicy": zod.string().min(updateLocationBodyPrivacyPolicyMin).max(updateLocationBodyPrivacyPolicyMax).optional(),
   "restaurantFee": zod.string(),
+  "scheduledOrders": zod.object({
+  "daysAhead": zod.int().min(updateLocationBodyScheduledOrdersDaysAheadMin).max(updateLocationBodyScheduledOrdersDaysAheadMax).optional(),
+  "enabled": zod.boolean().optional()
+}).optional(),
   "sendOrderEmails": zod.boolean().optional(),
   "socialLinks": zod.object({
   "facebook": zod.string().min(updateLocationBodySocialLinksFacebookMin).max(updateLocationBodySocialLinksFacebookMax).regex(updateLocationBodySocialLinksFacebookRegExp).optional(),

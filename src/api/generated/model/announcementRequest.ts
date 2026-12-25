@@ -5,6 +5,11 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { AnnouncementButtonRequest } from './announcementButtonRequest';
+import type { AnnouncementRequestDaysOfWeekItem } from './announcementRequestDaysOfWeekItem';
+import type { AnnouncementRequestFrequency } from './announcementRequestFrequency';
+import type { AnnouncementRequestPlacement } from './announcementRequestPlacement';
+import type { AnnouncementRequestType } from './announcementRequestType';
 
 export interface AnnouncementRequest {
   /**
@@ -12,18 +17,32 @@ export interface AnnouncementRequest {
      * @maxLength 1000
      */
   body?: string;
+  button?: AnnouncementButtonRequest;
+  /**
+     * @minItems 0
+     * @maxItems 7
+     */
+  daysOfWeek?: AnnouncementRequestDaysOfWeekItem[];
   endsAt?: string;
+  frequency?: AnnouncementRequestFrequency;
   /**
      * @minLength 0
      * @maxLength 2048
      * @pattern https://\S+
      */
   imageUrl?: string;
+  placement?: AnnouncementRequestPlacement;
   /**
      * @minimum 0
      * @maximum 1000
      */
   priority?: number;
+  /**
+     * @minLength 0
+     * @maxLength 50
+     * @pattern \S+
+     */
+  promoCode?: string;
   published?: boolean;
   startsAt?: string;
   /**
@@ -31,4 +50,5 @@ export interface AnnouncementRequest {
      * @maxLength 100
      */
   title?: string;
+  type?: AnnouncementRequestType;
 }

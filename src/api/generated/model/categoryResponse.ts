@@ -5,6 +5,7 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { CategoryResponseOfferedFor } from './categoryResponseOfferedFor';
 
 export interface CategoryResponse {
   archived?: boolean;
@@ -12,6 +13,7 @@ export interface CategoryResponse {
   id?: string;
   locationId?: string;
   name?: string;
+  offeredFor?: CategoryResponseOfferedFor;
   position?: number;
   version?: number;
 }

@@ -20,6 +20,7 @@ import type {
 } from 'msw';
 
 import type {
+  CategoryCateringRequest,
   CategoryChanges,
   CategoryResponse,
   CreateCategoryRequest,
@@ -27,15 +28,17 @@ import type {
 } from '../../model';
 
 
-export const getListMenuCategoriesResponseMock = (overrideResponse?: CategoryResponse[]): CategoryResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined])})))
+export const getListMenuCategoriesResponseMock = (overrideResponse?: CategoryResponse[]): CategoryResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), offeredFor: faker.helpers.arrayElement([faker.helpers.arrayElement(['EVERYDAY','CATERING','BOTH'] as const), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined])})))
 
-export const getCreateMenuCategoryResponseMock = (overrideResponse: Partial<Extract<CategoryResponse, object>> = {}): CategoryResponse => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined]), ...overrideResponse})
+export const getCreateMenuCategoryResponseMock = (overrideResponse: Partial<Extract<CategoryResponse, object>> = {}): CategoryResponse => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), offeredFor: faker.helpers.arrayElement([faker.helpers.arrayElement(['EVERYDAY','CATERING','BOTH'] as const), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined]), ...overrideResponse})
 
-export const getUpdateMenuCategoryResponseMock = (overrideResponse: Partial<Extract<CategoryResponse, object>> = {}): CategoryResponse => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined]), ...overrideResponse})
+export const getUpdateMenuCategoryResponseMock = (overrideResponse: Partial<Extract<CategoryResponse, object>> = {}): CategoryResponse => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), offeredFor: faker.helpers.arrayElement([faker.helpers.arrayElement(['EVERYDAY','CATERING','BOTH'] as const), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined]), ...overrideResponse})
 
-export const getArchiveMenuCategoryResponseMock = (overrideResponse: Partial<Extract<CategoryResponse, object>> = {}): CategoryResponse => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined]), ...overrideResponse})
+export const getArchiveMenuCategoryResponseMock = (overrideResponse: Partial<Extract<CategoryResponse, object>> = {}): CategoryResponse => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), offeredFor: faker.helpers.arrayElement([faker.helpers.arrayElement(['EVERYDAY','CATERING','BOTH'] as const), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined]), ...overrideResponse})
 
-export const getRestoreMenuCategoryResponseMock = (overrideResponse: Partial<Extract<CategoryResponse, object>> = {}): CategoryResponse => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined]), ...overrideResponse})
+export const getSetMenuCategoryCateringResponseMock = (overrideResponse: Partial<Extract<CategoryResponse, object>> = {}): CategoryResponse => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), offeredFor: faker.helpers.arrayElement([faker.helpers.arrayElement(['EVERYDAY','CATERING','BOTH'] as const), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined]), ...overrideResponse})
+
+export const getRestoreMenuCategoryResponseMock = (overrideResponse: Partial<Extract<CategoryResponse, object>> = {}): CategoryResponse => ({archived: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), offeredFor: faker.helpers.arrayElement([faker.helpers.arrayElement(['EVERYDAY','CATERING','BOTH'] as const), undefined]), position: faker.helpers.arrayElement([faker.number.int(), undefined]), version: faker.helpers.arrayElement([faker.number.int(), undefined]), ...overrideResponse})
 
 
 export const getListMenuCategoriesMockHandler = (overrideResponse?: CategoryResponse[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<CategoryResponse[]> | CategoryResponse[]), options?: RequestHandlerOptions) => {
@@ -96,6 +99,18 @@ export const getArchiveMenuCategoryMockHandler = (overrideResponse?: CategoryRes
   }, options)
 }
 
+export const getSetMenuCategoryCateringMockHandler = (overrideResponse?: CategoryResponse | ((info: Parameters<HttpResponseResolver<{ categoryId: string }, CategoryCateringRequest>>[0]) => Promise<CategoryResponse> | CategoryResponse), options?: RequestHandlerOptions) => {
+  return http.put<{ categoryId: string }, CategoryCateringRequest>('*/api/v1/menu/categories/:categoryId/catering', async (info: Parameters<HttpResponseResolver<{ categoryId: string }, CategoryCateringRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSetMenuCategoryCateringResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
 export const getRestoreMenuCategoryMockHandler = (overrideResponse?: CategoryResponse | ((info: Parameters<HttpResponseResolver<{ categoryId: string }>>[0]) => Promise<CategoryResponse> | CategoryResponse), options?: RequestHandlerOptions) => {
   return http.post<{ categoryId: string }>('*/api/v1/menu/categories/:categoryId/restore', async (info: Parameters<HttpResponseResolver<{ categoryId: string }>>[0]) => {
 
@@ -113,5 +128,6 @@ export const getMenuCategoryControllerMock = () => [
   getReorderMenuCategoriesMockHandler(),
   getUpdateMenuCategoryMockHandler(),
   getArchiveMenuCategoryMockHandler(),
+  getSetMenuCategoryCateringMockHandler(),
   getRestoreMenuCategoryMockHandler()
 ]

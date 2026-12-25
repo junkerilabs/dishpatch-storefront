@@ -7,10 +7,8 @@
  */
 
 export interface UploadTicket {
-  allowedFormats?: string;
-  apiKey?: string;
-  folder?: string;
-  signature?: string;
-  timestamp?: number;
+  contentType?: string;
+  expiresAt?: string;
+  publicId?: string;
   uploadUrl?: string;
 }

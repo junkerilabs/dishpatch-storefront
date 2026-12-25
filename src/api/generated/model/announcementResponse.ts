@@ -5,14 +5,25 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { AnnouncementButton } from './announcementButton';
+import type { AnnouncementResponseDaysOfWeekItem } from './announcementResponseDaysOfWeekItem';
+import type { AnnouncementResponseFrequency } from './announcementResponseFrequency';
+import type { AnnouncementResponsePlacement } from './announcementResponsePlacement';
+import type { AnnouncementResponseType } from './announcementResponseType';
 
 export interface AnnouncementResponse {
   body?: string;
+  button?: AnnouncementButton;
+  daysOfWeek?: AnnouncementResponseDaysOfWeekItem[];
   endsAt?: string;
+  frequency?: AnnouncementResponseFrequency;
   id?: string;
   imageUrl?: string;
+  placement?: AnnouncementResponsePlacement;
   priority?: number;
+  promoCode?: string;
   published?: boolean;
   startsAt?: string;
   title?: string;
+  type?: AnnouncementResponseType;
 }

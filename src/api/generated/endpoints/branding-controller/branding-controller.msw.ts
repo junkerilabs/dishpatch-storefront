@@ -21,13 +21,20 @@ import type {
 
 import type {
   BrandingRequest,
-  BrandingResponse
+  BrandingResponse,
+  ImageRequest,
+  ImageUploadRequest,
+  UploadTicket
 } from '../../model';
 
 
 export const getGetBrandingResponseMock = (overrideResponse: Partial<Extract<BrandingResponse, object>> = {}): BrandingResponse => ({brandColor: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), logoUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), privacyUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), termsUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
 
 export const getUpdateBrandingResponseMock = (overrideResponse: Partial<Extract<BrandingResponse, object>> = {}): BrandingResponse => ({brandColor: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), logoUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), privacyUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), termsUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
+
+export const getSetLogoResponseMock = (overrideResponse: Partial<Extract<BrandingResponse, object>> = {}): BrandingResponse => ({brandColor: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), logoUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), privacyUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), termsUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
+
+export const getSignLogoUploadResponseMock = (overrideResponse: Partial<Extract<UploadTicket, object>> = {}): UploadTicket => ({contentType: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expiresAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), publicId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), uploadUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
 
 
 export const getGetBrandingMockHandler = (overrideResponse?: BrandingResponse | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BrandingResponse> | BrandingResponse), options?: RequestHandlerOptions) => {
@@ -53,7 +60,33 @@ export const getUpdateBrandingMockHandler = (overrideResponse?: BrandingResponse
       })
   }, options)
 }
+
+export const getSetLogoMockHandler = (overrideResponse?: BrandingResponse | ((info: Parameters<HttpResponseResolver<PathParams, ImageRequest>>[0]) => Promise<BrandingResponse> | BrandingResponse), options?: RequestHandlerOptions) => {
+  return http.put<PathParams, ImageRequest>('*/api/v1/admin/branding/logo', async (info: Parameters<HttpResponseResolver<PathParams, ImageRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSetLogoResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getSignLogoUploadMockHandler = (overrideResponse?: UploadTicket | ((info: Parameters<HttpResponseResolver<PathParams, ImageUploadRequest>>[0]) => Promise<UploadTicket> | UploadTicket), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, ImageUploadRequest>('*/api/v1/admin/branding/logo-uploads', async (info: Parameters<HttpResponseResolver<PathParams, ImageUploadRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSignLogoUploadResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
 export const getBrandingControllerMock = () => [
   getGetBrandingMockHandler(),
-  getUpdateBrandingMockHandler()
+  getUpdateBrandingMockHandler(),
+  getSetLogoMockHandler(),
+  getSignLogoUploadMockHandler()
 ]

@@ -12,6 +12,7 @@ import type { PlaceOrderRequestFulfillment } from './placeOrderRequestFulfillmen
 import type { PlaceOrderRequestPaymentMethod } from './placeOrderRequestPaymentMethod';
 
 export interface PlaceOrderRequest {
+  catering?: boolean;
   /**
      * @minLength 0
      * @maxLength 50
@@ -32,6 +33,7 @@ export interface PlaceOrderRequest {
      * @maximum 10000000
      */
   redeemPoints?: number;
+  requestedTime?: string;
   rewardId?: string;
   /**
      * @minLength 0

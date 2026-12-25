@@ -12,6 +12,8 @@ export interface PublicItem {
   description?: string;
   id?: string;
   imageUrl?: string;
+  maxQuantity?: number;
+  minQuantity?: number;
   modifierGroupIds?: string[];
   name?: string;
   price?: string;

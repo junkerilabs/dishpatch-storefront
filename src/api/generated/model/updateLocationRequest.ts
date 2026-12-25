@@ -7,6 +7,7 @@
  */
 import type { AddressRequest } from './addressRequest';
 import type { PaymentMethods } from './paymentMethods';
+import type { ScheduledOrdersRequest } from './scheduledOrdersRequest';
 import type { SocialLinksRequest } from './socialLinksRequest';
 import type { TipsRequest } from './tipsRequest';
 
@@ -15,6 +16,10 @@ export interface UpdateLocationRequest {
   acceptsDelivery?: boolean;
   acceptsPickup?: boolean;
   address: AddressRequest;
+  /** Accept new orders without staff, card orders once paid. Left out, the current choice stays. */
+  autoAcceptOrders?: boolean;
+  /** Let customers send catering inquiries. Off to start with; left out, the current choice stays. */
+  cateringInquiries?: boolean;
   deliveryFee: string;
   deliveryMinOrderAmount?: string;
   /**
@@ -62,6 +67,7 @@ export interface UpdateLocationRequest {
      */
   privacyPolicy?: string;
   restaurantFee: string;
+  scheduledOrders?: ScheduledOrdersRequest;
   sendOrderEmails?: boolean;
   socialLinks: SocialLinksRequest;
   taxRate: string;

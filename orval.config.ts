@@ -1,35 +1,6 @@
 import { defineConfig } from "orval";
 
-type Header = { schema?: unknown; content?: unknown };
-type Spec = {
-  paths?: Record<
-    string,
-    Record<
-      string,
-      { responses?: Record<string, { headers?: Record<string, Header> }> }
-    >
-  >;
-};
-
-/**
- * The backend documents its ETag, Location and Idempotent-Replayed response
- * headers without a type, which OpenAPI does not allow, so Orval refuses the
- * file. Say they are strings. Remove this once the backend's file does.
- */
-function typeResponseHeaders<T>(spec: T): T {
-  for (const path of Object.values((spec as Spec).paths ?? {}))
-    for (const operation of Object.values(path))
-      for (const response of Object.values(operation.responses ?? {}))
-        for (const header of Object.values(response.headers ?? {}))
-          if (!header.schema && !header.content)
-            header.schema = { type: "string" };
-  return spec;
-}
-
-const input = {
-  target: "./openapi/dishpatch.json",
-  override: { transformer: typeResponseHeaders },
-};
+const input = { target: "./openapi/dishpatch.json" };
 
 export default defineConfig({
   api: {

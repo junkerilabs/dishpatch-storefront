@@ -27,8 +27,12 @@ import type {
 import type {
   BrandingRequest,
   BrandingResponse,
+  ImageRequest,
+  ImageUploadRequest,
   Problem,
-  UpdateBrandingHeaders
+  SetLogoHeaders,
+  UpdateBrandingHeaders,
+  UploadTicket
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -306,4 +310,226 @@ export const useUpdateBranding = <TError = Problem,
         TContext
       > => {
       return useMutation(getUpdateBrandingMutationOptions(options), queryClient);
+    }
+    export type setLogoResponse200 = {
+  data: BrandingResponse
+  status: 200
+}
+
+export type setLogoResponse412 = {
+  data: Problem
+  status: 412
+}
+
+export type setLogoResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type setLogoResponse428 = {
+  data: Problem
+  status: 428
+}
+
+export type setLogoResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type setLogoResponse502 = {
+  data: Problem
+  status: 502
+}
+
+export type setLogoResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type setLogoResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 412 | 422 | 428 | 500 | 502 | 503>
+}
+
+export type setLogoResponseSuccess = (setLogoResponse200) & {
+  headers: Headers;
+};
+export type setLogoResponseError = (setLogoResponse412 | setLogoResponse422 | setLogoResponse428 | setLogoResponse500 | setLogoResponse502 | setLogoResponse503 | setLogoResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSetLogoUrl = () => {
+
+
+
+
+  return `/api/v1/admin/branding/logo`
+}
+
+/**
+ * @summary Show an uploaded logo
+ */
+export const setLogo = async (imageRequest: ImageRequest,
+    headers?: SetLogoHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<setLogoResponseSuccess> => {
+
+  return apiFetch<setLogoResponseSuccess>(getSetLogoUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(imageRequest)
+  }
+);}
+
+
+
+
+
+export const getSetLogoMutationKey = () => ['setLogo'] as const;
+
+export const getSetLogoMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setLogo>>, TError,SetLogoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setLogo>>, TError,SetLogoMutationVariables, TContext> => {
+
+const mutationKey = getSetLogoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setLogo>>, SetLogoMutationVariables> = (props) => {
+          const {data,headers} = props ?? {};
+
+          return  setLogo(data,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetLogoMutationResult = NonNullable<Awaited<ReturnType<typeof setLogo>>>
+    export type SetLogoMutationBody = ImageRequest
+    export type SetLogoMutationError = Problem
+    export type SetLogoMutationVariables = {data: ImageRequest;headers?: SetLogoHeaders}
+
+    /** @summary Show an uploaded logo */
+export const useSetLogo = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setLogo>>, TError,SetLogoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setLogo>>,
+        TError,
+        SetLogoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetLogoMutationOptions(options), queryClient);
+    }
+    export type signLogoUploadResponse200 = {
+  data: UploadTicket
+  status: 200
+}
+
+export type signLogoUploadResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type signLogoUploadResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type signLogoUploadResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type signLogoUploadResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 422 | 500 | 503>
+}
+
+export type signLogoUploadResponseSuccess = (signLogoUploadResponse200) & {
+  headers: Headers;
+};
+export type signLogoUploadResponseError = (signLogoUploadResponse422 | signLogoUploadResponse500 | signLogoUploadResponse503 | signLogoUploadResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSignLogoUploadUrl = () => {
+
+
+
+
+  return `/api/v1/admin/branding/logo-uploads`
+}
+
+/**
+ * @summary Sign a logo upload
+ */
+export const signLogoUpload = async (imageUploadRequest: ImageUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<signLogoUploadResponseSuccess> => {
+
+  return apiFetch<signLogoUploadResponseSuccess>(getSignLogoUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(imageUploadRequest)
+  }
+);}
+
+
+
+
+
+export const getSignLogoUploadMutationKey = () => ['signLogoUpload'] as const;
+
+export const getSignLogoUploadMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signLogoUpload>>, TError,SignLogoUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof signLogoUpload>>, TError,SignLogoUploadMutationVariables, TContext> => {
+
+const mutationKey = getSignLogoUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signLogoUpload>>, SignLogoUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  signLogoUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SignLogoUploadMutationResult = NonNullable<Awaited<ReturnType<typeof signLogoUpload>>>
+    export type SignLogoUploadMutationBody = ImageUploadRequest
+    export type SignLogoUploadMutationError = Problem
+    export type SignLogoUploadMutationVariables = {data: ImageUploadRequest}
+
+    /** @summary Sign a logo upload */
+export const useSignLogoUpload = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signLogoUpload>>, TError,SignLogoUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof signLogoUpload>>,
+        TError,
+        SignLogoUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSignLogoUploadMutationOptions(options), queryClient);
     }

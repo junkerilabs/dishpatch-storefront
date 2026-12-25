@@ -15,6 +15,7 @@ import type { OrderResponseStatus } from './orderResponseStatus';
 import type { OrderTotals } from './orderTotals';
 
 export interface OrderResponse {
+  catering?: boolean;
   customerId?: string;
   deliveryAddress?: OrderAddress;
   fulfillment?: OrderResponseFulfillment;
@@ -28,6 +29,7 @@ export interface OrderResponse {
   orderNumber?: string;
   payment?: OrderResponsePayment;
   placedAt?: string;
+  requestedTime?: string;
   specialInstructions?: string;
   status?: OrderResponseStatus;
   totals?: OrderTotals;

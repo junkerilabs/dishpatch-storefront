@@ -18,6 +18,7 @@ import type {
 import type {
   AdminLocation,
   ImageRequest,
+  ImageUploadRequest,
   Problem,
   UploadTicket
 } from '../../model';
@@ -164,15 +165,25 @@ export type setLocationImageResponse500 = {
   status: 500
 }
 
+export type setLocationImageResponse502 = {
+  data: Problem
+  status: 502
+}
+
+export type setLocationImageResponse503 = {
+  data: Problem
+  status: 503
+}
+
 export type setLocationImageResponseDefault = {
   data: Problem
-  status: Exclude<HTTPStatusCodes, 200 | 422 | 500>
+  status: Exclude<HTTPStatusCodes, 200 | 422 | 500 | 502 | 503>
 }
 
 export type setLocationImageResponseSuccess = (setLocationImageResponse200) & {
   headers: Headers;
 };
-export type setLocationImageResponseError = (setLocationImageResponse422 | setLocationImageResponse500 | setLocationImageResponseDefault) & {
+export type setLocationImageResponseError = (setLocationImageResponse422 | setLocationImageResponse500 | setLocationImageResponse502 | setLocationImageResponse503 | setLocationImageResponseDefault) & {
   headers: Headers;
 };
 
@@ -253,6 +264,11 @@ export const useSetLocationImage = <TError = Problem,
   status: 200
 }
 
+export type signLocationImageUploadResponse422 = {
+  data: Problem
+  status: 422
+}
+
 export type signLocationImageUploadResponse500 = {
   data: Problem
   status: 500
@@ -265,13 +281,13 @@ export type signLocationImageUploadResponse503 = {
 
 export type signLocationImageUploadResponseDefault = {
   data: Problem
-  status: Exclude<HTTPStatusCodes, 200 | 500 | 503>
+  status: Exclude<HTTPStatusCodes, 200 | 422 | 500 | 503>
 }
 
 export type signLocationImageUploadResponseSuccess = (signLocationImageUploadResponse200) & {
   headers: Headers;
 };
-export type signLocationImageUploadResponseError = (signLocationImageUploadResponse500 | signLocationImageUploadResponse503 | signLocationImageUploadResponseDefault) & {
+export type signLocationImageUploadResponseError = (signLocationImageUploadResponse422 | signLocationImageUploadResponse500 | signLocationImageUploadResponse503 | signLocationImageUploadResponseDefault) & {
   headers: Headers;
 };
 
@@ -286,14 +302,15 @@ export const getSignLocationImageUploadUrl = (locationId: string,) => {
 /**
  * @summary Sign a location photo upload
  */
-export const signLocationImageUpload = async (locationId: string, options?: Parameters<typeof apiFetch>[1]): Promise<signLocationImageUploadResponseSuccess> => {
+export const signLocationImageUpload = async (locationId: string,
+    imageUploadRequest: ImageUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<signLocationImageUploadResponseSuccess> => {
 
   return apiFetch<signLocationImageUploadResponseSuccess>(getSignLocationImageUploadUrl(locationId),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(imageUploadRequest)
   }
 );}
 
@@ -318,9 +335,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof signLocationImageUpload>>, SignLocationImageUploadMutationVariables> = (props) => {
-          const {locationId} = props ?? {};
+          const {locationId,data} = props ?? {};
 
-          return  signLocationImageUpload(locationId,requestOptions)
+          return  signLocationImageUpload(locationId,data,requestOptions)
         }
 
 
@@ -331,9 +348,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SignLocationImageUploadMutationResult = NonNullable<Awaited<ReturnType<typeof signLocationImageUpload>>>
-
+    export type SignLocationImageUploadMutationBody = ImageUploadRequest
     export type SignLocationImageUploadMutationError = Problem
-    export type SignLocationImageUploadMutationVariables = {locationId: string}
+    export type SignLocationImageUploadMutationVariables = {locationId: string;data: ImageUploadRequest}
 
     /** @summary Sign a location photo upload */
 export const useSignLocationImageUpload = <TError = Problem,

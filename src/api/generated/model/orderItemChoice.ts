@@ -7,6 +7,7 @@
  */
 
 export interface OrderItemChoice {
+  choiceId?: string;
   choiceName?: string;
   groupName?: string;
   priceDelta?: string;

@@ -9,6 +9,15 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Read a location's catering menu
+ */
+export const GetCateringMenuParams = zod.object({
+  "locationId": zod.uuid()
+})
+
+export const GetCateringMenuResponse = zod.unknown()
+
+/**
  * @summary Read a location's menu
  */
 export const GetLocationMenuParams = zod.object({

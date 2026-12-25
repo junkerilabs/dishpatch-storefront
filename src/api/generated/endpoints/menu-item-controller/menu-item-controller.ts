@@ -28,6 +28,9 @@ import type {
   ArchiveMenuItemHeaders,
   AvailabilityRequest,
   CreateItemRequest,
+  ImageRequest,
+  ImageUploadRequest,
+  ItemCateringRequest,
   ItemPatch,
   ItemResponse,
   ListMenuItemsParams,
@@ -37,7 +40,10 @@ import type {
   ReorderItemsRequest,
   RestoreMenuItemHeaders,
   SetMenuItemAvailabilityHeaders,
-  UpdateMenuItemHeaders
+  SetMenuItemCateringHeaders,
+  SetMenuItemImageHeaders,
+  UpdateMenuItemHeaders,
+  UploadTicket
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -703,6 +709,325 @@ export const useSetMenuItemAvailability = <TError = Problem,
         TContext
       > => {
       return useMutation(getSetMenuItemAvailabilityMutationOptions(options), queryClient);
+    }
+    export type setMenuItemCateringResponse200 = {
+  data: ItemResponse
+  status: 200
+}
+
+export type setMenuItemCateringResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type setMenuItemCateringResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 500>
+}
+
+export type setMenuItemCateringResponseSuccess = (setMenuItemCateringResponse200) & {
+  headers: Headers;
+};
+export type setMenuItemCateringResponseError = (setMenuItemCateringResponse500 | setMenuItemCateringResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSetMenuItemCateringUrl = (itemId: string,) => {
+
+
+
+
+  return `/api/v1/menu/items/${itemId}/catering`
+}
+
+/**
+ * @summary Choose whether an item is for everyday orders, catering or both
+ */
+export const setMenuItemCatering = async (itemId: string,
+    itemCateringRequest: ItemCateringRequest,
+    headers?: SetMenuItemCateringHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<setMenuItemCateringResponseSuccess> => {
+
+  return apiFetch<setMenuItemCateringResponseSuccess>(getSetMenuItemCateringUrl(itemId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(itemCateringRequest)
+  }
+);}
+
+
+
+
+
+export const getSetMenuItemCateringMutationKey = () => ['setMenuItemCatering'] as const;
+
+export const getSetMenuItemCateringMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMenuItemCatering>>, TError,SetMenuItemCateringMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMenuItemCatering>>, TError,SetMenuItemCateringMutationVariables, TContext> => {
+
+const mutationKey = getSetMenuItemCateringMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMenuItemCatering>>, SetMenuItemCateringMutationVariables> = (props) => {
+          const {itemId,data,headers} = props ?? {};
+
+          return  setMenuItemCatering(itemId,data,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMenuItemCateringMutationResult = NonNullable<Awaited<ReturnType<typeof setMenuItemCatering>>>
+    export type SetMenuItemCateringMutationBody = ItemCateringRequest
+    export type SetMenuItemCateringMutationError = Problem
+    export type SetMenuItemCateringMutationVariables = {itemId: string;data: ItemCateringRequest;headers?: SetMenuItemCateringHeaders}
+
+    /** @summary Choose whether an item is for everyday orders, catering or both */
+export const useSetMenuItemCatering = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMenuItemCatering>>, TError,SetMenuItemCateringMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMenuItemCatering>>,
+        TError,
+        SetMenuItemCateringMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMenuItemCateringMutationOptions(options), queryClient);
+    }
+    export type setMenuItemImageResponse200 = {
+  data: ItemResponse
+  status: 200
+}
+
+export type setMenuItemImageResponse412 = {
+  data: Problem
+  status: 412
+}
+
+export type setMenuItemImageResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type setMenuItemImageResponse428 = {
+  data: Problem
+  status: 428
+}
+
+export type setMenuItemImageResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type setMenuItemImageResponse502 = {
+  data: Problem
+  status: 502
+}
+
+export type setMenuItemImageResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type setMenuItemImageResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 412 | 422 | 428 | 500 | 502 | 503>
+}
+
+export type setMenuItemImageResponseSuccess = (setMenuItemImageResponse200) & {
+  headers: Headers;
+};
+export type setMenuItemImageResponseError = (setMenuItemImageResponse412 | setMenuItemImageResponse422 | setMenuItemImageResponse428 | setMenuItemImageResponse500 | setMenuItemImageResponse502 | setMenuItemImageResponse503 | setMenuItemImageResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSetMenuItemImageUrl = (itemId: string,) => {
+
+
+
+
+  return `/api/v1/menu/items/${itemId}/image`
+}
+
+/**
+ * @summary Show an uploaded picture on an item
+ */
+export const setMenuItemImage = async (itemId: string,
+    imageRequest: ImageRequest,
+    headers?: SetMenuItemImageHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<setMenuItemImageResponseSuccess> => {
+
+  return apiFetch<setMenuItemImageResponseSuccess>(getSetMenuItemImageUrl(itemId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(imageRequest)
+  }
+);}
+
+
+
+
+
+export const getSetMenuItemImageMutationKey = () => ['setMenuItemImage'] as const;
+
+export const getSetMenuItemImageMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMenuItemImage>>, TError,SetMenuItemImageMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMenuItemImage>>, TError,SetMenuItemImageMutationVariables, TContext> => {
+
+const mutationKey = getSetMenuItemImageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMenuItemImage>>, SetMenuItemImageMutationVariables> = (props) => {
+          const {itemId,data,headers} = props ?? {};
+
+          return  setMenuItemImage(itemId,data,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMenuItemImageMutationResult = NonNullable<Awaited<ReturnType<typeof setMenuItemImage>>>
+    export type SetMenuItemImageMutationBody = ImageRequest
+    export type SetMenuItemImageMutationError = Problem
+    export type SetMenuItemImageMutationVariables = {itemId: string;data: ImageRequest;headers?: SetMenuItemImageHeaders}
+
+    /** @summary Show an uploaded picture on an item */
+export const useSetMenuItemImage = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMenuItemImage>>, TError,SetMenuItemImageMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMenuItemImage>>,
+        TError,
+        SetMenuItemImageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMenuItemImageMutationOptions(options), queryClient);
+    }
+    export type signMenuItemImageUploadResponse200 = {
+  data: UploadTicket
+  status: 200
+}
+
+export type signMenuItemImageUploadResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type signMenuItemImageUploadResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type signMenuItemImageUploadResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type signMenuItemImageUploadResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 422 | 500 | 503>
+}
+
+export type signMenuItemImageUploadResponseSuccess = (signMenuItemImageUploadResponse200) & {
+  headers: Headers;
+};
+export type signMenuItemImageUploadResponseError = (signMenuItemImageUploadResponse422 | signMenuItemImageUploadResponse500 | signMenuItemImageUploadResponse503 | signMenuItemImageUploadResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSignMenuItemImageUploadUrl = (itemId: string,) => {
+
+
+
+
+  return `/api/v1/menu/items/${itemId}/image-uploads`
+}
+
+/**
+ * @summary Sign a picture upload for an item
+ */
+export const signMenuItemImageUpload = async (itemId: string,
+    imageUploadRequest: ImageUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<signMenuItemImageUploadResponseSuccess> => {
+
+  return apiFetch<signMenuItemImageUploadResponseSuccess>(getSignMenuItemImageUploadUrl(itemId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(imageUploadRequest)
+  }
+);}
+
+
+
+
+
+export const getSignMenuItemImageUploadMutationKey = () => ['signMenuItemImageUpload'] as const;
+
+export const getSignMenuItemImageUploadMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signMenuItemImageUpload>>, TError,SignMenuItemImageUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof signMenuItemImageUpload>>, TError,SignMenuItemImageUploadMutationVariables, TContext> => {
+
+const mutationKey = getSignMenuItemImageUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signMenuItemImageUpload>>, SignMenuItemImageUploadMutationVariables> = (props) => {
+          const {itemId,data} = props ?? {};
+
+          return  signMenuItemImageUpload(itemId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SignMenuItemImageUploadMutationResult = NonNullable<Awaited<ReturnType<typeof signMenuItemImageUpload>>>
+    export type SignMenuItemImageUploadMutationBody = ImageUploadRequest
+    export type SignMenuItemImageUploadMutationError = Problem
+    export type SignMenuItemImageUploadMutationVariables = {itemId: string;data: ImageUploadRequest}
+
+    /** @summary Sign a picture upload for an item */
+export const useSignMenuItemImageUpload = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signMenuItemImageUpload>>, TError,SignMenuItemImageUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof signMenuItemImageUpload>>,
+        TError,
+        SignMenuItemImageUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSignMenuItemImageUploadMutationOptions(options), queryClient);
     }
     export type listMenuItemLocationSettingsResponse200 = {
   data: LocationSettingsResponse[]

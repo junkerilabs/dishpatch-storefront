@@ -26,6 +26,7 @@ import type {
 
 import type {
   ArchiveMenuCategoryHeaders,
+  CategoryCateringRequest,
   CategoryChanges,
   CategoryResponse,
   CreateCategoryRequest,
@@ -33,6 +34,7 @@ import type {
   Problem,
   ReorderRequest,
   RestoreMenuCategoryHeaders,
+  SetMenuCategoryCateringHeaders,
   UpdateMenuCategoryHeaders
 } from '../../model';
 
@@ -594,6 +596,105 @@ export const useArchiveMenuCategory = <TError = Problem,
         TContext
       > => {
       return useMutation(getArchiveMenuCategoryMutationOptions(options), queryClient);
+    }
+    export type setMenuCategoryCateringResponse200 = {
+  data: CategoryResponse
+  status: 200
+}
+
+export type setMenuCategoryCateringResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type setMenuCategoryCateringResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 500>
+}
+
+export type setMenuCategoryCateringResponseSuccess = (setMenuCategoryCateringResponse200) & {
+  headers: Headers;
+};
+export type setMenuCategoryCateringResponseError = (setMenuCategoryCateringResponse500 | setMenuCategoryCateringResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSetMenuCategoryCateringUrl = (categoryId: string,) => {
+
+
+
+
+  return `/api/v1/menu/categories/${categoryId}/catering`
+}
+
+/**
+ * An item that chose for itself keeps its own choice.
+ * @summary Choose whether a category's items are for everyday orders, catering or both
+ */
+export const setMenuCategoryCatering = async (categoryId: string,
+    categoryCateringRequest: CategoryCateringRequest,
+    headers?: SetMenuCategoryCateringHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<setMenuCategoryCateringResponseSuccess> => {
+
+  return apiFetch<setMenuCategoryCateringResponseSuccess>(getSetMenuCategoryCateringUrl(categoryId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(categoryCateringRequest)
+  }
+);}
+
+
+
+
+
+export const getSetMenuCategoryCateringMutationKey = () => ['setMenuCategoryCatering'] as const;
+
+export const getSetMenuCategoryCateringMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMenuCategoryCatering>>, TError,SetMenuCategoryCateringMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setMenuCategoryCatering>>, TError,SetMenuCategoryCateringMutationVariables, TContext> => {
+
+const mutationKey = getSetMenuCategoryCateringMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setMenuCategoryCatering>>, SetMenuCategoryCateringMutationVariables> = (props) => {
+          const {categoryId,data,headers} = props ?? {};
+
+          return  setMenuCategoryCatering(categoryId,data,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetMenuCategoryCateringMutationResult = NonNullable<Awaited<ReturnType<typeof setMenuCategoryCatering>>>
+    export type SetMenuCategoryCateringMutationBody = CategoryCateringRequest
+    export type SetMenuCategoryCateringMutationError = Problem
+    export type SetMenuCategoryCateringMutationVariables = {categoryId: string;data: CategoryCateringRequest;headers?: SetMenuCategoryCateringHeaders}
+
+    /**
+ * An item that chose for itself keeps its own choice.
+ * @summary Choose whether a category's items are for everyday orders, catering or both
+ */
+export const useSetMenuCategoryCatering = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setMenuCategoryCatering>>, TError,SetMenuCategoryCateringMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setMenuCategoryCatering>>,
+        TError,
+        SetMenuCategoryCateringMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetMenuCategoryCateringMutationOptions(options), queryClient);
     }
     export type restoreMenuCategoryResponse200 = {
   data: CategoryResponse

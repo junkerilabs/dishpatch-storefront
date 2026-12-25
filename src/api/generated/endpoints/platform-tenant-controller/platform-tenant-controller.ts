@@ -28,16 +28,23 @@ import type {
   ArchiveTenantHeaders,
   BrandingRequest,
   BrandingResponse,
+  ImageRequest,
+  ImageUploadRequest,
   ListTenantsParams,
+  ListWaitingTenantsParams,
   NewTenantRequest,
-  PagedModelTenantResponse,
+  PagedModelTenantSummaryResponse,
+  PagedModelWaitingTenantResponse,
   Problem,
   ReactivateTenantHeaders,
+  SetTenantLogoHeaders,
+  StatusReasonRequest,
   SuspendTenantHeaders,
   TenantResponse,
   TenantUpdateRequest,
   UpdateTenantBrandingHeaders,
-  UpdateTenantHeaders
+  UpdateTenantHeaders,
+  UploadTicket
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -90,7 +97,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 export type listTenantsResponse200 = {
-  data: PagedModelTenantResponse
+  data: PagedModelTenantSummaryResponse
   status: 200
 }
 
@@ -325,7 +332,145 @@ export const useCreateTenant = <TError = Problem,
       > => {
       return useMutation(getCreateTenantMutationOptions(options), queryClient);
     }
-    export type getTenantResponse200 = {
+    export type listWaitingTenantsResponse200 = {
+  data: PagedModelWaitingTenantResponse
+  status: 200
+}
+
+export type listWaitingTenantsResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type listWaitingTenantsResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 500>
+}
+
+export type listWaitingTenantsResponseSuccess = (listWaitingTenantsResponse200) & {
+  headers: Headers;
+};
+export type listWaitingTenantsResponseError = (listWaitingTenantsResponse500 | listWaitingTenantsResponseDefault) & {
+  headers: Headers;
+};
+
+export const getListWaitingTenantsUrl = (params?: ListWaitingTenantsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["sort"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/platform/tenants/waiting?${stringifiedParams}` : `/api/v1/platform/tenants/waiting`
+}
+
+/**
+ * @summary List the tenants that need an operator, the longest wait first
+ */
+export const listWaitingTenants = async (params?: ListWaitingTenantsParams, options?: Parameters<typeof apiFetch>[1]): Promise<listWaitingTenantsResponseSuccess> => {
+
+  return apiFetch<listWaitingTenantsResponseSuccess>(getListWaitingTenantsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListWaitingTenantsQueryKey = (params?: ListWaitingTenantsParams,) => {
+    const queryKey = [
+    `/api/v1/platform/tenants/waiting`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listWaitingTenants>>, Problem>;
+    }
+
+
+export const getListWaitingTenantsQueryOptions = <TData = Awaited<ReturnType<typeof listWaitingTenants>>, TError = Problem>(params?: ListWaitingTenantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWaitingTenants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWaitingTenantsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWaitingTenants>>> = ({ signal }) => listWaitingTenants(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWaitingTenants>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWaitingTenants>>, TError> }
+}
+
+export type ListWaitingTenantsQueryResult = NonNullable<Awaited<ReturnType<typeof listWaitingTenants>>>
+export type ListWaitingTenantsQueryError = Problem
+
+
+/** @summary List the tenants that need an operator, the longest wait first */
+export function useListWaitingTenants<TData = Awaited<ReturnType<typeof listWaitingTenants>>, TError = Problem>(
+ params: undefined |  ListWaitingTenantsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWaitingTenants>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWaitingTenants>>,
+          TError,
+          Awaited<ReturnType<typeof listWaitingTenants>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWaitingTenants>>, TError> }
+/** @summary List the tenants that need an operator, the longest wait first */
+export function useListWaitingTenants<TData = Awaited<ReturnType<typeof listWaitingTenants>>, TError = Problem>(
+ params?: ListWaitingTenantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWaitingTenants>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWaitingTenants>>,
+          TError,
+          Awaited<ReturnType<typeof listWaitingTenants>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWaitingTenants>>, TError> }
+/** @summary List the tenants that need an operator, the longest wait first */
+export function useListWaitingTenants<TData = Awaited<ReturnType<typeof listWaitingTenants>>, TError = Problem>(
+ params?: ListWaitingTenantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWaitingTenants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWaitingTenants>>, TError> }
+/** @summary List the tenants that need an operator, the longest wait first */
+export function useListWaitingTenants<TData = Awaited<ReturnType<typeof listWaitingTenants>>, TError = Problem>(
+ params?: ListWaitingTenantsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWaitingTenants>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWaitingTenants>>, TError> } {
+
+  const queryOptions = getListWaitingTenantsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listWaitingTenants>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getTenantResponse200 = {
   data: TenantResponse
   status: 200
 }
@@ -602,14 +747,15 @@ export const getArchiveTenantUrl = (tenantId: string,) => {
  * @summary Archive a tenant
  */
 export const archiveTenant = async (tenantId: string,
+    statusReasonRequest?: StatusReasonRequest,
     headers?: ArchiveTenantHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<archiveTenantResponseSuccess> => {
 
   return apiFetch<archiveTenantResponseSuccess>(getArchiveTenantUrl(tenantId),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders(headers, options?.headers)
-
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(statusReasonRequest)
   }
 );}
 
@@ -634,9 +780,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof archiveTenant>>, ArchiveTenantMutationVariables> = (props) => {
-          const {tenantId,headers} = props ?? {};
+          const {tenantId,data,headers} = props ?? {};
 
-          return  archiveTenant(tenantId,headers,requestOptions)
+          return  archiveTenant(tenantId,data,headers,requestOptions)
         }
 
 
@@ -647,9 +793,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type ArchiveTenantMutationResult = NonNullable<Awaited<ReturnType<typeof archiveTenant>>>
-
+    export type ArchiveTenantMutationBody = StatusReasonRequest | undefined
     export type ArchiveTenantMutationError = Problem
-    export type ArchiveTenantMutationVariables = {tenantId: string;headers?: ArchiveTenantHeaders}
+    export type ArchiveTenantMutationVariables = {tenantId: string;data?: StatusReasonRequest;headers?: ArchiveTenantHeaders}
 
     /** @summary Archive a tenant */
 export const useArchiveTenant = <TError = Problem,
@@ -890,6 +1036,230 @@ export const useUpdateTenantBranding = <TError = Problem,
       > => {
       return useMutation(getUpdateTenantBrandingMutationOptions(options), queryClient);
     }
+    export type setTenantLogoResponse200 = {
+  data: BrandingResponse
+  status: 200
+}
+
+export type setTenantLogoResponse412 = {
+  data: Problem
+  status: 412
+}
+
+export type setTenantLogoResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type setTenantLogoResponse428 = {
+  data: Problem
+  status: 428
+}
+
+export type setTenantLogoResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type setTenantLogoResponse502 = {
+  data: Problem
+  status: 502
+}
+
+export type setTenantLogoResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type setTenantLogoResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 412 | 422 | 428 | 500 | 502 | 503>
+}
+
+export type setTenantLogoResponseSuccess = (setTenantLogoResponse200) & {
+  headers: Headers;
+};
+export type setTenantLogoResponseError = (setTenantLogoResponse412 | setTenantLogoResponse422 | setTenantLogoResponse428 | setTenantLogoResponse500 | setTenantLogoResponse502 | setTenantLogoResponse503 | setTenantLogoResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSetTenantLogoUrl = (tenantId: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${tenantId}/branding/logo`
+}
+
+/**
+ * @summary Show an uploaded logo for a tenant
+ */
+export const setTenantLogo = async (tenantId: string,
+    imageRequest: ImageRequest,
+    headers?: SetTenantLogoHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<setTenantLogoResponseSuccess> => {
+
+  return apiFetch<setTenantLogoResponseSuccess>(getSetTenantLogoUrl(tenantId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(imageRequest)
+  }
+);}
+
+
+
+
+
+export const getSetTenantLogoMutationKey = () => ['setTenantLogo'] as const;
+
+export const getSetTenantLogoMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setTenantLogo>>, TError,SetTenantLogoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setTenantLogo>>, TError,SetTenantLogoMutationVariables, TContext> => {
+
+const mutationKey = getSetTenantLogoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setTenantLogo>>, SetTenantLogoMutationVariables> = (props) => {
+          const {tenantId,data,headers} = props ?? {};
+
+          return  setTenantLogo(tenantId,data,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetTenantLogoMutationResult = NonNullable<Awaited<ReturnType<typeof setTenantLogo>>>
+    export type SetTenantLogoMutationBody = ImageRequest
+    export type SetTenantLogoMutationError = Problem
+    export type SetTenantLogoMutationVariables = {tenantId: string;data: ImageRequest;headers?: SetTenantLogoHeaders}
+
+    /** @summary Show an uploaded logo for a tenant */
+export const useSetTenantLogo = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setTenantLogo>>, TError,SetTenantLogoMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setTenantLogo>>,
+        TError,
+        SetTenantLogoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetTenantLogoMutationOptions(options), queryClient);
+    }
+    export type signTenantLogoUploadResponse200 = {
+  data: UploadTicket
+  status: 200
+}
+
+export type signTenantLogoUploadResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type signTenantLogoUploadResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type signTenantLogoUploadResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type signTenantLogoUploadResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 422 | 500 | 503>
+}
+
+export type signTenantLogoUploadResponseSuccess = (signTenantLogoUploadResponse200) & {
+  headers: Headers;
+};
+export type signTenantLogoUploadResponseError = (signTenantLogoUploadResponse422 | signTenantLogoUploadResponse500 | signTenantLogoUploadResponse503 | signTenantLogoUploadResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSignTenantLogoUploadUrl = (tenantId: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${tenantId}/branding/logo-uploads`
+}
+
+/**
+ * @summary Sign a logo upload for a tenant
+ */
+export const signTenantLogoUpload = async (tenantId: string,
+    imageUploadRequest: ImageUploadRequest, options?: Parameters<typeof apiFetch>[1]): Promise<signTenantLogoUploadResponseSuccess> => {
+
+  return apiFetch<signTenantLogoUploadResponseSuccess>(getSignTenantLogoUploadUrl(tenantId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(imageUploadRequest)
+  }
+);}
+
+
+
+
+
+export const getSignTenantLogoUploadMutationKey = () => ['signTenantLogoUpload'] as const;
+
+export const getSignTenantLogoUploadMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signTenantLogoUpload>>, TError,SignTenantLogoUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof signTenantLogoUpload>>, TError,SignTenantLogoUploadMutationVariables, TContext> => {
+
+const mutationKey = getSignTenantLogoUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signTenantLogoUpload>>, SignTenantLogoUploadMutationVariables> = (props) => {
+          const {tenantId,data} = props ?? {};
+
+          return  signTenantLogoUpload(tenantId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SignTenantLogoUploadMutationResult = NonNullable<Awaited<ReturnType<typeof signTenantLogoUpload>>>
+    export type SignTenantLogoUploadMutationBody = ImageUploadRequest
+    export type SignTenantLogoUploadMutationError = Problem
+    export type SignTenantLogoUploadMutationVariables = {tenantId: string;data: ImageUploadRequest}
+
+    /** @summary Sign a logo upload for a tenant */
+export const useSignTenantLogoUpload = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signTenantLogoUpload>>, TError,SignTenantLogoUploadMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof signTenantLogoUpload>>,
+        TError,
+        SignTenantLogoUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSignTenantLogoUploadMutationOptions(options), queryClient);
+    }
     export type reactivateTenantResponse200 = {
   data: TenantResponse
   status: 200
@@ -1048,14 +1418,15 @@ export const getSuspendTenantUrl = (tenantId: string,) => {
  * @summary Suspend a tenant
  */
 export const suspendTenant = async (tenantId: string,
+    statusReasonRequest?: StatusReasonRequest,
     headers?: SuspendTenantHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<suspendTenantResponseSuccess> => {
 
   return apiFetch<suspendTenantResponseSuccess>(getSuspendTenantUrl(tenantId),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders(headers, options?.headers)
-
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(statusReasonRequest)
   }
 );}
 
@@ -1080,9 +1451,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof suspendTenant>>, SuspendTenantMutationVariables> = (props) => {
-          const {tenantId,headers} = props ?? {};
+          const {tenantId,data,headers} = props ?? {};
 
-          return  suspendTenant(tenantId,headers,requestOptions)
+          return  suspendTenant(tenantId,data,headers,requestOptions)
         }
 
 
@@ -1093,9 +1464,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SuspendTenantMutationResult = NonNullable<Awaited<ReturnType<typeof suspendTenant>>>
-
+    export type SuspendTenantMutationBody = StatusReasonRequest | undefined
     export type SuspendTenantMutationError = Problem
-    export type SuspendTenantMutationVariables = {tenantId: string;headers?: SuspendTenantHeaders}
+    export type SuspendTenantMutationVariables = {tenantId: string;data?: StatusReasonRequest;headers?: SuspendTenantHeaders}
 
     /** @summary Suspend a tenant */
 export const useSuspendTenant = <TError = Problem,
