@@ -137,7 +137,7 @@ describe("rewards", () => {
     // Joining starts on the sign-in page.
     expect(screen.getByRole("link", { name: "Join rewards" })).toHaveAttribute(
       "href",
-      "/sign-in",
+      "/sign-in?next=%2Faccount%2Frewards",
     );
   });
 

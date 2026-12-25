@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { OrdersPage } from "@/storefront/account/orders-page";
 import { getCategories } from "@/storefront/site/dishes";
 import { getSite } from "@/storefront/site/get-site";
+import { hasRewards } from "@/storefront/site/rewards";
 
 export const metadata: Metadata = {
   title: "Your orders",
@@ -26,6 +27,7 @@ async function LiveOrders() {
   return (
     <OrdersPage
       site={site}
+      rewards={await hasRewards(site)}
       dishes={categories.flatMap((category) => category.dishes)}
     />
   );

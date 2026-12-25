@@ -33,9 +33,12 @@ export const accountQuiet =
 export function AccountFrame({
   title,
   columns = true,
+  rewards = false,
   children,
 }: {
   title: string;
+  /** The restaurant runs a rewards program here. */
+  rewards?: boolean;
   /** Cards side by side where there is room, or one under the other. */
   columns?: boolean;
   children: ReactNode;
@@ -68,7 +71,7 @@ export function AccountFrame({
     ...(pages.account
       ? [{ href: pages.account, label: "Profile", Icon: UserRound }]
       : []),
-    ...(pages.rewards
+    ...(rewards && pages.rewards
       ? [{ href: pages.rewards, label: "Rewards", Icon: Star }]
       : []),
   ];

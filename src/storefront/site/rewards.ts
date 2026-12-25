@@ -2,6 +2,7 @@ import { cache } from "react";
 import { getLoyaltyProgram } from "@/api/generated/endpoints/loyalty-program-controller/loyalty-program-controller";
 import type { ProgramResponse } from "@/api/generated/model";
 import { formatMoney } from "@/lib/money";
+import type { Site } from "@/storefront/sections/types";
 
 const count = (value: string | number) =>
   new Intl.NumberFormat("en-US").format(value as Intl.StringNumericLiteral);
@@ -49,3 +50,9 @@ export const getRewardLines = cache(
   async (currency: string | undefined, locationId: string | undefined) =>
     rewardLines((await getLoyaltyProgram()).data, currency, locationId),
 );
+
+/** Whether the restaurant runs a rewards program at this site's location. */
+export const hasRewards = async (site: Site) =>
+  (await getRewardLines(site.details?.currency, site.location?.id).catch(
+    () => undefined,
+  )) !== undefined;

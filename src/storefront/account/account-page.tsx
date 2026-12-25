@@ -3,11 +3,17 @@ import type { Site } from "@/storefront/sections/types";
 import { Account } from "./account";
 import { AccountFrame } from "./account-frame";
 
-export function AccountPage({ site }: { site: Site }) {
+export function AccountPage({
+  site,
+  rewards,
+}: {
+  site: Site;
+  rewards: boolean;
+}) {
   return (
     <SiteShell site={site}>
       <div className="sf-wrap pt-7 pb-16">
-        <AccountFrame title="Your account">
+        <AccountFrame title="Your account" rewards={rewards}>
           <Account
             countryCode={site.locations[0]?.address?.countryCode ?? "US"}
           />
