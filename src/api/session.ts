@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { getProfile } from "./generated/endpoints/profile-controller/profile-controller";
 import {
+  changePassword,
   login,
   logout,
   logoutEverywhere,
@@ -184,8 +185,10 @@ setSessionHooks({
 });
 
 /** On page load: is there still a session behind the refresh cookie? */
-export async function restoreSession() {
+export async function restoreSession(ask = true) {
   if (state.status !== "loading") return;
+  // The caller knows there is no session to ask the backend about.
+  if (!ask) return drop(false);
   if ((await renewOnce()) !== "renewed") return drop(false);
   await loadProfile().catch(() => drop(false));
 }
@@ -238,4 +241,28 @@ export async function signOut(everywhere = false) {
   }
   drop(false);
   channel?.postMessage({ type: "signedOut" });
+}
+
+/** The account page changed the profile: show the new one everywhere. */
+export function profileChanged(profile: ProfileResponse) {
+  if (state.status === "signedIn") set({ status: "signedIn", profile });
+}
+
+/**
+ * Changes the password. The backend ends every other session and gives this
+ * browser a new one, so the new access token replaces the old one here and in
+ * the other tabs. Throws the backend's `ApiProblem` when it is refused.
+ */
+export async function changeOwnPassword(request: {
+  currentPassword: string;
+  newPassword: string;
+}) {
+  const { data } = await changePassword(request);
+  if (!data.accessToken) return;
+  accept(data.accessToken);
+  channel?.postMessage({
+    type: "token",
+    token: data.accessToken,
+    signIn: false,
+  });
 }

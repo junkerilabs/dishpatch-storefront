@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/api/session", () => ({
   useSession: () => ({ status: "signedOut", ended: false }),
+  restoreSession: async () => {},
 }));
 
 const dish = (id: string, name: string, rest: Partial<Dish> = {}): Dish => ({

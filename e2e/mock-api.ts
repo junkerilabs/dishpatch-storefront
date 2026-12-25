@@ -293,6 +293,17 @@ const placed = new Map<string, { body: string; order: object }>();
 const registered: string[] = [];
 const resetsAsked: string[] = [];
 
+type MockAddress = Record<string, unknown> & { id: string; version: number };
+const newAccount = () => ({
+  name: undefined as string | undefined,
+  version: 1,
+  orderUpdates: true,
+  addresses: [] as MockAddress[],
+  made: 0,
+});
+/** What the signed-in customer has changed on the account page. */
+let account = newAccount();
+
 createServer(async (request, response) => {
   let body = "";
   for await (const chunk of request) body += chunk;
@@ -320,6 +331,7 @@ createServer(async (request, response) => {
     placed.clear();
     card = newCard();
     tracked = undefined;
+    account = newAccount();
     valid = seedTokens();
     return send(204);
   }
@@ -645,21 +657,94 @@ createServer(async (request, response) => {
   const who = valid.get(header("authorization")?.replace("Bearer ", "") ?? "");
   if (!who) return refuse(401, "UNAUTHENTICATED");
   if (who.slug !== slug) return refuse(403, "TENANT_MISMATCH");
+  const me = () => ({
+    id: `${slug}-${who.role}`,
+    name:
+      account.name ?? `Demo ${who.role[0]}${who.role.slice(1).toLowerCase()}`,
+    email: `${who.role.toLowerCase()}@${slug}.example`,
+    emailVerified: true,
+    roles: [who.role],
+  });
+  if (route === "PATCH /me") {
+    if (header("if-match") !== `"${account.version}"`)
+      return refuse(412, "PRECONDITION_FAILED");
+    account.name = JSON.parse(body).name;
+    account.version += 1;
+    return send(200, me(), { ETag: `"${account.version}"` });
+  }
+  if (route === "POST /me/email")
+    return JSON.parse(body).currentPassword === "right"
+      ? send(202)
+      : refuse(422, "CURRENT_PASSWORD_INCORRECT");
+  if (route === "POST /auth/password/change") {
+    const sent = JSON.parse(body);
+    if (sent.currentPassword !== "right")
+      return refuse(422, "CURRENT_PASSWORD_INCORRECT");
+    if (String(sent.newPassword).length < 8)
+      return refuse(400, "PASSWORD_TOO_SHORT");
+    return issue(who);
+  }
+  if (route === "GET /me/email-preferences")
+    return send(200, { orderUpdates: account.orderUpdates });
+  if (route === "PUT /me/email-preferences") {
+    account.orderUpdates = JSON.parse(body).orderUpdates;
+    return send(200, { orderUpdates: account.orderUpdates });
+  }
+  if (pathname.startsWith("/api/v1/me/addresses")) {
+    const id = pathname.split("/")[5];
+    const found = account.addresses.find((address) => address.id === id);
+    const shown = ({ version: _, ...address }: MockAddress) => address;
+    const tag = (address: MockAddress) => ({ ETag: `"${address.version}"` });
+    const keep = (address: MockAddress) => {
+      if (address.isDefault)
+        for (const other of account.addresses)
+          if (other !== address) other.isDefault = false;
+      return address;
+    };
+    if (request.method === "GET" && !id)
+      return send(200, {
+        content: account.addresses.map(shown),
+        page: { totalElements: account.addresses.length },
+      });
+    if (request.method === "POST") {
+      const made = keep({
+        ...JSON.parse(body),
+        id: uuid(700 + ++account.made),
+        version: 1,
+      });
+      account.addresses.push(made);
+      return send(201, shown(made), tag(made));
+    }
+    if (!found) return refuse(404, "NOT_FOUND");
+    if (request.method === "GET") return send(200, shown(found), tag(found));
+    if (request.method === "PUT") {
+      if (header("if-match") !== `"${found.version}"`)
+        return refuse(412, "PRECONDITION_FAILED");
+      Object.assign(found, JSON.parse(body), { version: found.version + 1 });
+      keep(found);
+      return send(200, shown(found), tag(found));
+    }
+    if (request.method === "DELETE") {
+      account.addresses = account.addresses.filter((one) => one !== found);
+      return send(204);
+    }
+  }
   if (route === "GET /me")
-    return send(200, {
-      id: `${slug}-${who.role}`,
-      name: `Demo ${who.role[0]}${who.role.slice(1).toLowerCase()}`,
-      email: `${who.role.toLowerCase()}@${slug}.example`,
-      roles: [who.role],
-      // The manager works at both locations, staff at one, as the backend
-      // would say. An owner's list is empty: an owner has them all.
-      managedLocationIds:
-        who.role === "MANAGER"
-          ? [uuid(9), uuid(10)]
-          : who.role === "STAFF"
-            ? [uuid(9)]
-            : [],
-    });
+    return send(
+      200,
+      {
+        ...me(),
+        // The manager works at both locations, staff at one, as the backend
+        // would say. An owner's list is empty: an owner has them all.
+        managedLocationIds:
+          who.role === "MANAGER"
+            ? [uuid(9), uuid(10)]
+            : who.role === "STAFF"
+              ? [uuid(9)]
+              : [],
+      },
+      { ETag: `"${account.version}"` },
+    );
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
   if (route === "GET /orders") {
     const asked = new URL(request.url ?? "", "http://mock").searchParams;
