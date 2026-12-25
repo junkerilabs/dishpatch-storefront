@@ -23,6 +23,7 @@ import { checkBody } from "./cart-check";
 import { cartProblem } from "./cart-problems";
 import { useCart } from "./cart-store";
 import {
+  forgetAttempt,
   forgetPlacedOrder,
   idempotencyKeyFor,
   keepPlacedOrder,
@@ -207,6 +208,10 @@ export function Checkout({
         setValue(field, profile[field] ?? "");
   }, [profile, getValues, setValue]);
 
+  // Leaving checkout ends the attempt, so nothing of it stays in the tab.
+  // A reload does not run this, so a reload keeps the key.
+  useEffect(() => forgetAttempt, []);
+
   const [placed, setPlaced] = useState<PlacedOrder>();
   // An order placed before a reload is still waiting here.
   useEffect(() => setPlaced(placedOrder()), []);
@@ -244,7 +249,7 @@ export function Checkout({
       : undefined;
 
   const place = usePlaceOrder<ApiProblem>();
-  const submit = form.handleSubmit((values) => {
+  const submit = form.handleSubmit(async (values) => {
     if (!locationId || !order) return;
     const data: PlaceOrderRequest = {
       ...order,
@@ -257,12 +262,13 @@ export function Checkout({
         ? { specialInstructions: values.note.trim() }
         : {}),
     };
+    const key = await idempotencyKeyFor(data);
     place.mutate(
       {
         locationId,
         data,
         headers: {
-          "Idempotency-Key": idempotencyKeyFor(data),
+          "Idempotency-Key": key,
           ...(botToken && { "X-Turnstile-Token": botToken }),
         },
       },

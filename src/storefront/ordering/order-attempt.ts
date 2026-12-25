@@ -5,7 +5,8 @@ import type { OrderResponse } from "@/api/generated/model";
 // What must survive a reload in the middle of checkout: the key of the
 // order being placed, so a second press or a retry cannot make a second
 // order, and the placed order waiting for its payment. Kept for the tab
-// only. The placed order is kept without the guest's details.
+// only, and never with the guest's details: the attempt is kept as a digest
+// of the order, and the placed order without its guest.
 
 const attemptKey = "dishpatch.checkout.attempt";
 const placedKey = "dishpatch.checkout.placed";
@@ -27,16 +28,32 @@ const write = (key: string, value: unknown) => {
   }
 };
 
-let memory: { body: string; key: string } | undefined;
+type Attempt = { digest: string; key: string };
+let memory: Attempt | undefined;
 
-/** The same order body gets the same key, also after a reload. */
-export function idempotencyKeyFor(order: unknown): string {
-  const body = JSON.stringify(order);
-  const kept = read<{ body: string; key: string }>(attemptKey) ?? memory;
-  if (kept?.body === body && typeof kept.key === "string") return kept.key;
-  memory = { body, key: crypto.randomUUID() };
+/** A SHA-256 of the order, so the order itself is never written down. */
+async function digestOf(order: unknown) {
+  const bytes = new TextEncoder().encode(JSON.stringify(order));
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+/** The same order gets the same key, also after a reload. */
+export async function idempotencyKeyFor(order: unknown): Promise<string> {
+  const digest = await digestOf(order);
+  const kept = read<Attempt>(attemptKey) ?? memory;
+  if (kept?.digest === digest && typeof kept.key === "string") return kept.key;
+  memory = { digest, key: crypto.randomUUID() };
   write(attemptKey, memory);
   return memory.key;
+}
+
+/** Checkout was left, or the guest signed out: the attempt is over. */
+export function forgetAttempt() {
+  memory = undefined;
+  write(attemptKey, undefined);
 }
 
 export type PlacedOrder = Pick<
@@ -49,8 +66,7 @@ export type PlacedOrder = Pick<
 
 /** Called when the order exists: the attempt is over and the order is kept. */
 export function keepPlacedOrder(order: OrderResponse, quotedTotal?: string) {
-  memory = undefined;
-  write(attemptKey, undefined);
+  forgetAttempt();
   const placed: PlacedOrder = {
     id: order.id,
     orderNumber: order.orderNumber,

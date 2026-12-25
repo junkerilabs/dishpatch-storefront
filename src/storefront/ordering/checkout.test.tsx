@@ -357,6 +357,10 @@ describe("checkout", () => {
     await fill(user);
     await user.click(pay());
     await waitFor(() => expect(orders).toHaveLength(1));
+    // A failed order leaves no guest details in the tab's storage.
+    expect(sessionStorage.getItem("dishpatch.checkout.attempt")).not.toMatch(
+      /Asha|example\.test|555/,
+    );
     await waitFor(() => expect(pay()).toBeEnabled());
     await user.click(pay());
     expect(await screen.findByText("Order A-8 received")).toBeVisible();
@@ -365,15 +369,26 @@ describe("checkout", () => {
 });
 
 describe("the key of an order attempt", () => {
-  it("is the same for the same order, also after a reload, and new for a changed one", () => {
-    const first = idempotencyKeyFor({ lines: [1] });
-    expect(idempotencyKeyFor({ lines: [1] })).toBe(first);
+  const kept = () => sessionStorage.getItem("dishpatch.checkout.attempt") ?? "";
+
+  it("is the same for the same order, also after a reload, and new for a changed one", async () => {
+    const first = await idempotencyKeyFor({ lines: [1] });
+    expect(await idempotencyKeyFor({ lines: [1] })).toBe(first);
     // A reload loses the page's memory and keeps the tab's storage.
-    expect(
-      JSON.parse(sessionStorage.getItem("dishpatch.checkout.attempt") ?? "{}")
-        .key,
-    ).toBe(first);
-    expect(idempotencyKeyFor({ lines: [2] })).not.toBe(first);
+    expect(JSON.parse(kept()).key).toBe(first);
+    expect(await idempotencyKeyFor({ lines: [2] })).not.toBe(first);
+  });
+
+  it("is kept as a digest, never with the guest's details", async () => {
+    await idempotencyKeyFor({
+      guest: {
+        name: "Asha Rai",
+        email: "asha@example.test",
+        phone: "+12175550123",
+      },
+    });
+    expect(Object.keys(JSON.parse(kept())).sort()).toEqual(["digest", "key"]);
+    expect(kept()).not.toMatch(/Asha|example\.test|555/);
   });
 });
 
