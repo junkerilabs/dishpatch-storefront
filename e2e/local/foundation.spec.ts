@@ -1,12 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { besideBoard, boardsDir } from "../boards";
 import { checkPage, watch } from "../check-page";
-import { accounts, cancelOrder, password, setCashOnPickup } from "./backend";
+import {
+  accounts,
+  cancelOrder,
+  openAllDay,
+  password,
+  setCashOnPickup,
+} from "./backend";
 
 // What the test placed and changed, to undo afterwards.
 const placed: string[] = [];
 let cashWas: { locationId: string; on: boolean } | undefined;
+let closeAgain: (() => Promise<void>) | undefined;
 test.afterEach(async ({ request }) => {
+  await closeAgain?.();
+  closeAgain = undefined;
   for (const id of placed.splice(0)) await cancelOrder(request, id);
   if (cashWas) await setCashOnPickup(request, cashWas.locationId, cashWas.on);
   cashWas = undefined;
@@ -57,6 +66,8 @@ test("a guest places an order, and the owner signs in and sees it", async ({
     locationId: location.id,
     on: await setCashOnPickup(request, location.id, true),
   };
+  // So the test passes at any hour, not only while the restaurant is open.
+  closeAgain = await openAllDay(request, location.id);
 
   await page.goto("/");
   await page.getByRole("button", { name: /^Add / }).first().click();

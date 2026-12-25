@@ -9,18 +9,25 @@ export const accounts = {
 };
 export const password = process.env.E2E_SEED_PASSWORD ?? "";
 
+// The backend allows only a few sign-ins a minute, so one is shared by every
+// call a test file makes while its access token is fresh.
+let ownerToken: { value: string; at: number } | undefined;
+
 /** Calls the API as the owner, through the storefront like a browser does. */
 export async function asOwner(request: APIRequestContext) {
   await request.get("/api/v1/auth/csrf");
   const cookies = await request.storageState();
   const csrf = cookies.cookies.find(({ name }) => name === "XSRF-TOKEN")?.value;
   const headers: Record<string, string> = { "X-XSRF-TOKEN": csrf ?? "" };
-  const login = await request.post("/api/v1/auth/login", {
-    headers,
-    data: { email: accounts.owner, password },
-  });
-  expect(login.status(), await login.text()).toBe(200);
-  headers.Authorization = `Bearer ${(await login.json()).accessToken}`;
+  if (!ownerToken || Date.now() - ownerToken.at > 4 * 60_000) {
+    const login = await request.post("/api/v1/auth/login", {
+      headers,
+      data: { email: accounts.owner, password },
+    });
+    expect(login.status(), await login.text()).toBe(200);
+    ownerToken = { value: (await login.json()).accessToken, at: Date.now() };
+  }
+  headers.Authorization = `Bearer ${ownerToken.value}`;
   return headers;
 }
 
@@ -97,4 +104,39 @@ export async function setCashOnPickup(
   });
   expect(change.status(), await change.text()).toBe(200);
   return was;
+}
+
+/**
+ * The demo restaurant opens at 9 am Chicago time and refuses a cart outside
+ * its hours. Opens the location for the whole of today with a special day,
+ * and returns the function that takes the special day away again.
+ */
+export async function openAllDay(
+  request: APIRequestContext,
+  locationId: string,
+) {
+  const headers = await asOwner(request);
+  const read = await request.get(`/api/v1/admin/locations/${locationId}`, {
+    headers,
+  });
+  expect(read.status(), await read.text()).toBe(200);
+  const { timeZone, specialHours = [] } = await read.json();
+  // en-CA writes a date as 2026-12-25.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone }).format(
+    new Date(),
+  );
+  const url = `/api/v1/admin/locations/${locationId}/special-hours/${today}`;
+  const was = specialHours.find((day: { date: string }) => day.date === today);
+  const opened = await request.put(url, {
+    headers,
+    data: { opensAt: "00:00:00", closesAt: "23:59:00", note: "E2E test" },
+  });
+  expect(opened.status(), await opened.text()).toBeLessThan(300);
+  return async () => {
+    const again = await asOwner(request);
+    const undone = was
+      ? await request.put(url, { headers: again, data: was })
+      : await request.delete(url, { headers: again });
+    expect(undone.status(), await undone.text()).toBeLessThan(300);
+  };
 }

@@ -1,0 +1,96 @@
+import { expect, test } from "@playwright/test";
+import { checkPage, watch } from "./check-page";
+
+test("a restaurant's site opens in its published theme and brand colour", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  const response = await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Namche Kitchen",
+  );
+  const frame = page.locator(".sf");
+  await expect(frame).toHaveAttribute("data-theme", "HIMAL");
+  await expect(frame).toHaveCSS("background-color", "rgb(255, 248, 236)");
+  await expect(frame).toHaveCSS("font-family", /^"?Mukta/);
+  // The restaurant's own colour, #c2380f, in the main-colour role.
+  expect(
+    await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--sf-pri"),
+    ),
+  ).toBe("#C2380F");
+  // The theme is in the first bytes of the page, not added by a script.
+  expect(await response?.text()).toContain("--sf-bg:#FFF8EC");
+  await checkPage(page, "home-himal");
+  expect(problems).toEqual([]);
+});
+
+test("a design from a newer backend still opens, on safe defaults", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  // Lotus has a header and a section this version does not know.
+  await page.goto("http://lotus.localhost:3100/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Lotus Thai",
+  );
+  const frame = page.locator(".sf");
+  await expect(frame).toHaveAttribute("data-theme", "TABLE");
+  await expect(frame).toHaveCSS("background-color", "rgb(27, 17, 20)");
+  await checkPage(page, "home-table");
+  expect(problems).toEqual([]);
+});
+
+test("a preview link shows the draft, privately", async ({ page }) => {
+  const problems = watch(page);
+  const response = await page.goto("/preview/preview-token-that-still-works");
+  await expect(page.getByRole("status")).toHaveText(
+    "Preview. Guests do not see this until it is published.",
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "A new heading, not live yet",
+  );
+  await expect(
+    page.getByRole("heading", { name: "A story still being written" }),
+  ).toBeVisible();
+  // The draft's look, which is not the live one.
+  await expect(page.locator(".sf")).toHaveAttribute("data-theme", "CORNER");
+
+  const headers = response?.headers() ?? {};
+  expect(headers["cache-control"]).toContain("no-store");
+  expect(headers["cache-control"]).not.toContain("public");
+  expect(headers["x-robots-tag"]).toContain("noindex");
+  expect(headers["referrer-policy"]).toBe("no-referrer");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  await checkPage(page, "preview");
+  expect(problems).toEqual([]);
+
+  // The live site still shows the published design.
+  await page.goto("/");
+  await expect(page.locator(".sf")).toHaveAttribute("data-theme", "HIMAL");
+});
+
+test("a preview link that has run out says so", async ({ page }) => {
+  for (const token of ["a-preview-token-that-ran-out", "x"]) {
+    const response = await page.goto(`/preview/${token}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "This preview has ended",
+    );
+    expect(response?.headers()["cache-control"]).toContain("no-store");
+  }
+  await checkPage(page, "preview-ended");
+});
+
+test("one restaurant's preview link does not open on another's site", async ({
+  page,
+}) => {
+  await page.goto(
+    "http://lotus.localhost:3100/preview/preview-token-that-still-works",
+  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "This preview has ended",
+  );
+});

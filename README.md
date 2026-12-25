@@ -121,6 +121,18 @@ npm run board -- http://demo.localhost:3000/ ThemeHimal home
 - `src/app`: routes only. `(storefront)` and `admin` each have their own layout.
 - `e2e`: browser tests, and `mock-api.ts`, a stand-in backend for them.
 
+## A restaurant's design
+
+`src/storefront/site/get-site-config.ts` is the only place that knows where a
+design comes from: the backend's published copy (`GET /site-design`), asked on
+every request, so a published change needs no deploy. `config.ts` holds the
+checked shape. The look (theme, header, top, footer) is the operator's; the
+content (top and sections) is the owner's. Anything this version does not know
+falls back to a safe default and is logged as `Site design (...)`.
+
+`/preview/<token>` shows a draft from a preview link for an hour. It is never
+cached or indexed.
+
 ## Themes
 
 To see every value a theme sets, start the site with `THEME_TOKENS_PAGE=1` and

@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getClientConfig } from "@/api/generated/endpoints/client-config-controller/client-config-controller";
 import { listLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import { getLocationMenu } from "@/api/generated/endpoints/public-menu-controller/public-menu-controller";
 import { Skeleton } from "@/components/ui/skeleton";
 import { OrderPage } from "@/storefront/order-page";
+import { getRestaurant } from "@/storefront/site/restaurant";
 
 export default function HomePage() {
   return (
@@ -17,14 +17,12 @@ export default function HomePage() {
 /** Which restaurant this is comes from the Host header, on each request. */
 async function Restaurant() {
   const [config, locations] = await Promise.all([
-    getClientConfig(),
+    getRestaurant(),
     listLocations(),
   ]);
   const location = locations.data.content?.[0];
   if (!location?.id) notFound();
   const menu = await getLocationMenu(location.id);
 
-  return (
-    <OrderPage config={config.data} location={location} menu={menu.data} />
-  );
+  return <OrderPage config={config} location={location} menu={menu.data} />;
 }
