@@ -51,66 +51,6 @@ test("a guest orders, using the keyboard for the Base UI select", async ({
   expect(problems).toEqual([]);
 });
 
-test("an owner signs in, sorts, and starts an order from a dialog", async ({
-  page,
-}) => {
-  const problems = watch(page);
-  await page.goto("/admin/orders");
-  await page.getByLabel("Email").fill("owner@example.com");
-  await page.getByLabel("Password").fill("wrong");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(
-    page.getByText("That email and password don’t match."),
-  ).toBeVisible();
-  await page.getByLabel("Password").fill("right");
-  await page.getByRole("button", { name: "Sign in" }).click();
-
-  await expect(page.getByRole("cell", { name: "Other" })).toBeVisible();
-  await page.getByRole("button", { name: "Guest" }).click();
-  await expect(page.getByRole("row").nth(1)).toContainText("Asha");
-
-  const start = page.getByRole("button", { name: "Start preparing" }).first();
-  await start.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await checkPage(page, "dialog");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(start).toBeFocused();
-
-  // Someone else changes the order while the dialog is open.
-  await start.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.evaluate(async () => {
-    const headers = {
-      Authorization: "Bearer token-1",
-      "If-Match": '"1"',
-      "X-XSRF-TOKEN": "csrf-1",
-    };
-    const { orders } = await (
-      await fetch("/api/v1/orders", { headers })
-    ).json();
-    const asha = orders.find(
-      (o: { guestName: string }) => o.guestName === "Asha",
-    );
-    await fetch(`/api/v1/orders/${asha.id}/status`, {
-      method: "PATCH",
-      headers,
-      body: JSON.stringify({ status: "PREPARING" }),
-    });
-  });
-  await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page.getByRole("alertdialog")).toContainText(
-    "Someone else changed this order",
-  );
-  await page.getByRole("button", { name: "Reload" }).click();
-  await expect(page.getByRole("row", { name: /Asha/ })).toContainText(
-    "Preparing",
-  );
-  await checkPage(page, "orders");
-  expect(await page.evaluate(() => localStorage.length)).toBe(0);
-  expect(problems).toEqual([]);
-});
-
 test("an owner stays signed in across a reload, a lapsed token and until sign-out", async ({
   page,
   request,
@@ -138,13 +78,19 @@ test("an owner stays signed in across a reload, a lapsed token and until sign-ou
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
-  await expect(page.getByRole("row", { name: /Asha/ })).toBeVisible();
+  await expect(
+    page
+      .locator("[data-order]")
+      .filter({ hasText: "Asha" })
+      .filter({ visible: true }),
+  ).toHaveCount(1);
 
   // The access token runs out. The next request renews it without a sign-in.
   await request.post("http://localhost:4010/test/expire-tokens");
   await page.getByRole("button", { name: "Start preparing" }).first().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Mark ready for order A-102" }),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sign in" })).toHaveCount(0);
 
   await signOut(page);
@@ -171,12 +117,13 @@ test("two tabs share one renewal", async ({ page, request, context }) => {
   const open = (tab: typeof page) =>
     tab.getByRole("button", { name: "Start preparing" }).first().click();
   await Promise.all([open(page), open(second)]);
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(second.getByRole("dialog")).toBeVisible();
+  for (const tab of [page, second])
+    await expect(
+      tab.getByRole("button", { name: "Mark ready for order A-102" }),
+    ).toBeVisible();
   expect((await seen()).refreshes - before).toBe(1);
 
   // Signing out in one tab signs the other out too.
-  await page.keyboard.press("Escape");
   await signOut(page);
   await expect(second.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });

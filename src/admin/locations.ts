@@ -3,11 +3,12 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useListLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import type { LocationSummary, ProfileResponse } from "@/api/generated/model";
+import { useSession } from "@/api/session";
 import { formatDate } from "@/lib/format";
 import { locationsFor, sectionAt } from "./permissions";
 
 /** The restaurant's locations this person may pick, by name. */
-export function useMyLocations(profile: ProfileResponse) {
+export function useMyLocations(profile: ProfileResponse | undefined) {
   const query = useListLocations({ size: 50 });
   const all = query.data?.data.content ?? [];
   return {
@@ -89,4 +90,23 @@ export function openLineForAll(locations: readonly LocationSummary[]): string {
       ? "Both locations closed"
       : "All locations closed";
   return `${open} of ${locations.length} locations open`;
+}
+
+/**
+ * The location a screen should ask the backend about: the one in the
+ * address, or the person's only one. `locationId` is undefined when the
+ * screen shows all of them. Until `ready`, ask for nothing: the answer could
+ * be another location's.
+ */
+export function useScreenLocation() {
+  const session = useSession();
+  const profile = session.status === "signedIn" ? session.profile : undefined;
+  const { locations, loading } = useMyLocations(profile);
+  const chosen = useChosenLocation(locations);
+  return {
+    locationId: chosen.location?.id,
+    location: chosen.location,
+    all: chosen.all,
+    ready: !loading,
+  };
 }
