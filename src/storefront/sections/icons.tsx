@@ -79,6 +79,12 @@ const paths = {
   heart: (
     <path d="M12 20s-7-5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5-7 10-7 10Z" />
   ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6" />
+      <path d="m20 20-4.5-4.5" />
+    </>
+  ),
   pause: <path d="M9 6v12m6-12v12" />,
   play: <path d="m8 5 11 7-11 7V5Z" />,
   prev: <path d="m14 6-6 6 6 6" />,
