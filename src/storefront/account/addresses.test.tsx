@@ -111,3 +111,19 @@ test("an address changed somewhere else is shown again, not overwritten", async 
   expect(await screen.findByRole("status")).toHaveTextContent("Address saved.");
   expect(sentWith).toEqual(['"1"', '"2"']);
 });
+
+test("a customer whose email is not confirmed is told why there is no form", async () => {
+  server.use(
+    http.get("*/api/v1/me/addresses", () =>
+      HttpResponse.json(
+        { code: "EMAIL_NOT_VERIFIED", status: 403 },
+        { status: 403 },
+      ),
+    ),
+  );
+  render(<Addresses countryCode="US" />);
+  expect(
+    await screen.findByText(/Confirm your email address to save addresses/),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Add an address/ })).toBeNull();
+});

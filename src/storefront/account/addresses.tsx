@@ -183,7 +183,7 @@ function AddressForm({
 /** The customer's saved delivery addresses: add, edit, remove, default. */
 export function Addresses({ countryCode }: { countryCode: string }) {
   const [addresses, setAddresses] = useState<SavedAddress[]>();
-  const [unread, setUnread] = useState(false);
+  const [unread, setUnread] = useState<"failed" | "unconfirmed">();
   const [editing, setEditing] = useState<Editing>();
   const [said, setSaid] = useState<{ ok: boolean; text: string }>();
   const [busyId, setBusyId] = useState<string>();
@@ -193,9 +193,14 @@ export function Addresses({ countryCode }: { countryCode: string }) {
     try {
       const { data } = await listAddresses({ size: 50 });
       setAddresses(data.content ?? []);
-      setUnread(false);
-    } catch {
-      setUnread(true);
+      setUnread(undefined);
+    } catch (error) {
+      // The backend keeps addresses for confirmed email addresses only.
+      setUnread(
+        error instanceof ApiProblem && error.code === "EMAIL_NOT_VERIFIED"
+          ? "unconfirmed"
+          : "failed",
+      );
     }
   }, []);
   useEffect(() => {
@@ -239,8 +244,14 @@ export function Addresses({ countryCode }: { countryCode: string }) {
       <h2 id={`${id}-h`} className={accountHeading}>
         Saved addresses
       </h2>
-      {unread && (
+      {unread === "failed" && (
         <Said text="We could not read your addresses. Reload the page to try again." />
+      )}
+      {unread === "unconfirmed" && (
+        <p className="m-0 text-quiet">
+          Confirm your email address to save addresses here: use the link in the
+          email we sent you.
+        </p>
       )}
       {addresses?.length === 0 && !editing && (
         <p className="m-0 text-quiet">
@@ -329,7 +340,7 @@ export function Addresses({ countryCode }: { countryCode: string }) {
             void read();
           }}
         />
-      ) : (
+      ) : unread === "unconfirmed" ? null : (
         <button
           type="button"
           className={`${accountLink} justify-self-start`}
