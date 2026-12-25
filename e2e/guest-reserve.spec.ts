@@ -116,6 +116,12 @@ test("a guest books a table, opens the link and cancels", async ({
   await expect(booking).toContainText("4 guests");
   await expect(booking).toContainText("at 6:30 pm");
   await checkPage(page, "guest-booking");
+  // Not on a board: kept as a picture for review.
+  if (boardsDir())
+    await page.screenshot({
+      path: `test-results/boards/booking-${isMobile ? "phone" : "desktop"}.png`,
+      fullPage: true,
+    });
   await booking.getByRole("button", { name: "Cancel booking" }).click();
   await booking.getByRole("button", { name: "Keep my booking" }).click();
   await booking.getByRole("button", { name: "Cancel booking" }).click();
