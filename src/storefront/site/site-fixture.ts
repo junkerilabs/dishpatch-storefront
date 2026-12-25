@@ -2,6 +2,7 @@ import type { Location, LocationSummary } from "@/api/generated/model";
 import type { Site } from "@/storefront/sections/types";
 import { loadTheme, type ThemeName } from "@/storefront/theme";
 import type { SiteConfig } from "./config";
+import type { Dish, Dishes } from "./dishes";
 import { siteConfigFixture } from "./fixture";
 
 /** Two sample locations. Test data, not a real restaurant's. */
@@ -60,6 +61,32 @@ export const detailsFixture: Location = {
     day("SUNDAY", "12:00:00", "21:00:00"),
   ],
 };
+
+const dish = (
+  n: number,
+  name: string,
+  price: string,
+  rest: Partial<Dish> = {},
+): Dish => ({
+  id: `00000000-0000-4000-8000-00000000010${n}`,
+  name,
+  description: "A sample dish with a short description.",
+  imageUrl: `/reference/photo-${n}.svg`,
+  price,
+  soldOut: false,
+  hasChoices: false,
+  ...rest,
+});
+
+/** Four dishes: one with choices, one sold out, and one with no photo. */
+export const dishesFixture: Dishes = new Map(
+  [
+    dish(1, "Sample dumplings", "$12.50", { hasChoices: true }),
+    dish(2, "Sample noodles", "$14.00"),
+    dish(3, "Sample curry", "$16.00", { soldOut: true }),
+    dish(4, "Sample salad", "$9.50", { imageUrl: undefined }),
+  ].map((entry) => [entry.id, entry]),
+);
 
 /** A whole site for component tests and the builders' reference pages. */
 export async function siteFixture(

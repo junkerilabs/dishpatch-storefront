@@ -30,6 +30,59 @@ test("the demo restaurant's published design reaches the site", async ({
   expect(problems).toEqual([]);
 });
 
+test("the home page shows dishes from the backend's live menu", async ({
+  page,
+  request,
+}) => {
+  const locations = await (await request.get("/api/v1/locations")).json();
+  const location = await (
+    await request.get(`/api/v1/locations/${locations.content[0].id}`)
+  ).json();
+  const menu = await (
+    await request.get(`/api/v1/locations/${location.id}/menu`)
+  ).json();
+  const [first, second] = menu.categories.flatMap(
+    (category: { items?: { id: string; name: string; price: string }[] }) =>
+      category.items ?? [],
+  );
+  await publishDesign(request, {
+    ...demoContent,
+    sections: [
+      {
+        type: "FEATURED_DISHES",
+        enabled: true,
+        heading: "Most ordered",
+        items: [{ menuItemId: second.id }, { menuItemId: first.id }],
+      },
+      {
+        type: "OFFER",
+        enabled: true,
+        heading: "An offer for the test",
+        couponCode: "TESTCODE",
+      },
+      ...demoContent.sections,
+    ],
+  });
+
+  const problems = watch(page);
+  await page.goto("/");
+  const dishes = page.locator("#featured").getByRole("listitem");
+  await expect(dishes).toHaveCount(2);
+  await expect(dishes.nth(0)).toContainText(second.name);
+  await expect(dishes.nth(1)).toContainText(first.name);
+  // The price is the menu's own figure, shown as money.
+  const price = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: location.currency,
+  }).format(first.price);
+  await expect(dishes.nth(1)).toContainText(price);
+  await expect(
+    page.getByRole("link", { name: "Add to my order" }),
+  ).toHaveAttribute("href", "/menu?coupon=TESTCODE");
+  await checkPage(page, "home-dishes");
+  expect(problems).toEqual([]);
+});
+
 test("a draft shows through its preview link, and guests see it only once published", async ({
   page,
   request,

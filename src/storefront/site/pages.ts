@@ -49,3 +49,14 @@ export function navLinks(site: Site): NavLink[] {
   ];
   return links.filter((link): link is NavLink => Boolean(link));
 }
+
+/**
+ * Where "add this dish" leads. Until the dish sheet and the cart are built
+ * (DS-32, DS-35) that is the menu, told which dish the guest picked.
+ */
+export const dishHref = (dishId: string) =>
+  `${pages.menu}?item=${encodeURIComponent(dishId)}`;
+
+/** The menu, carrying an offer's code on to the cart and checkout. */
+export const offerHref = (code: string | undefined) =>
+  code ? `${pages.menu}?coupon=${encodeURIComponent(code)}` : pages.menu;
