@@ -1,4 +1,4 @@
-import { type APIRequestContext, expect } from "@playwright/test";
+import { type APIRequestContext, expect, type Page } from "@playwright/test";
 
 /** The seeded accounts of the backend's demo restaurant. */
 export const accounts = {
@@ -139,4 +139,30 @@ export async function openAllDay(
       : await request.delete(url, { headers: again });
     expect(undone.status(), await undone.text()).toBeLessThan(300);
   };
+}
+
+/**
+ * Presses "Sign in" and sees it through, as a person would. The backend
+ * allows only a few sign-ins a minute from one address, and asks for its bot
+ * check after wrong passwords from that address. When the page says to wait,
+ * or shows the check, this waits until the page gives the button back and
+ * presses again.
+ */
+export async function pressSignIn(page: Page) {
+  const button = page.getByRole("button", { name: "Sign in" });
+  const wait = page.getByRole("alert").filter({ hasText: "Too many tries" });
+  const botCheck = page.getByText("confirm you are a person");
+  const settled = page
+    .getByRole("heading", { name: /Orders|restaurant staff/ })
+    .or(page.getByText("don’t match"));
+  for (let press = 0; press < 4; press++) {
+    await expect(button).toBeEnabled({ timeout: 90_000 });
+    await button.click();
+    // The answer: in, refused, or one of the two reasons to press again.
+    await expect(wait.or(botCheck).or(settled).first()).toBeVisible({
+      timeout: 20_000,
+    });
+    if (await settled.first().isVisible()) return;
+  }
+  throw new Error("Sign-in did not finish after four presses");
 }

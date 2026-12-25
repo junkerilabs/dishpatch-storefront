@@ -58,7 +58,9 @@ test("an owner signs in, sorts, and starts an order from a dialog", async ({
   await page.getByLabel("Email").fill("owner@example.com");
   await page.getByLabel("Password").fill("wrong");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("INVALID_CREDENTIALS")).toBeVisible();
+  await expect(
+    page.getByText("That email and password don’t match."),
+  ).toBeVisible();
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
 
@@ -177,18 +179,6 @@ test("two tabs share one renewal", async ({ page, request, context }) => {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(second.getByRole("heading", { name: "Sign in" })).toBeVisible();
-});
-
-test("a guest account cannot open the admin", async ({ page }) => {
-  await page.goto("/admin");
-  await page.getByLabel("Email").fill("customer@demo.example");
-  await page.getByLabel("Password").fill("right");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(
-    page.getByText("This page is for the restaurant's staff"),
-  ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Orders" })).toHaveCount(0);
-  await checkPage(page, "staff-only");
 });
 
 test("the Stripe and Turnstile scripts load", async ({ page }) => {

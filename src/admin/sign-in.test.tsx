@@ -1,0 +1,428 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiProblem } from "@/api/http";
+import { server } from "@/api/mock-server";
+import { signInProblem, waitMessage } from "./sign-in-problems";
+
+// The real widget loads Cloudflare's script. Here it is a button that hands
+// over a token, which is all the form needs from it.
+vi.mock("@marsidev/react-turnstile", () => ({
+  Turnstile: ({ onSuccess }: { onSuccess: (token: string) => void }) => (
+    <button type="button" onClick={() => onSuccess("bot-token")}>
+      I am a person
+    </button>
+  ),
+}));
+
+afterEach(() => vi.useRealTimers());
+
+const site = { restaurant: "Example Kitchen", turnstileSiteKey: "site-key" };
+
+// Each test is a freshly loaded page with no session in memory.
+async function show(over: Partial<typeof site> = {}) {
+  vi.stubGlobal("BroadcastChannel", undefined);
+  vi.resetModules();
+  const { Providers } = await import("@/lib/providers");
+  const { AdminGate } = await import("./admin-gate");
+  return render(
+    <Providers>
+      <AdminGate site={{ ...site, ...over }}>
+        <h1>Dashboard</h1>
+      </AdminGate>
+    </Providers>,
+  );
+}
+
+const noSessionYet = [
+  http.get("*/api/v1/auth/csrf", () => new HttpResponse(null, { status: 204 })),
+  http.post("*/api/v1/auth/refresh", () =>
+    HttpResponse.json({ code: "UNAUTHENTICATED" }, { status: 401 }),
+  ),
+];
+const refuse = (status: number, code: string, headers?: HeadersInit) =>
+  HttpResponse.json({ code, requestId: "req-1" }, { status, headers });
+
+async function fill(user: ReturnType<typeof userEvent.setup>, password = "pw") {
+  await user.type(await screen.findByLabelText("Email"), "a@example.test");
+  await user.type(screen.getByLabelText("Password"), password);
+  await user.click(screen.getByRole("button", { name: "Sign in" }));
+}
+
+describe("the admin's sign-in page", () => {
+  it("names the restaurant it belongs to and links back to its site", async () => {
+    server.use(...noSessionYet);
+    await show();
+    expect(
+      await screen.findByRole("heading", {
+        name: "Sign in to Example Kitchen",
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Go to Example Kitchen’s site" }),
+    ).toHaveAttribute("href", "/");
+    expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
+  });
+
+  it("gives a wrong email and a wrong password the same message", async () => {
+    const messages: string[] = [];
+    for (const code of ["INVALID_CREDENTIALS", "UNAUTHENTICATED"]) {
+      server.use(
+        ...noSessionYet,
+        http.post("*/api/v1/auth/login", () => refuse(401, code)),
+      );
+      const user = userEvent.setup();
+      const { unmount } = await show();
+      await fill(user);
+      const password = screen.getByLabelText("Password");
+      await waitFor(() => expect(password).toBeInvalid());
+      messages.push(
+        document.getElementById(
+          (password.getAttribute("aria-describedby") ?? "").trim(),
+        )?.textContent ?? "",
+      );
+      // The server's own words never reach the page.
+      expect(screen.queryByText(code)).toBeNull();
+      unmount();
+    }
+    expect(messages[0]).toBe(
+      "That email and password don’t match. Check both and try again.",
+    );
+    expect(messages[1]).toBe(messages[0]);
+  });
+
+  it("says when to try again after too many tries, and holds the button until then", async () => {
+    let tries = 0;
+    server.use(
+      ...noSessionYet,
+      http.post("*/api/v1/auth/login", () => {
+        tries += 1;
+        return refuse(429, "RATE_LIMITED", { "Retry-After": "120" });
+      }),
+    );
+    const user = userEvent.setup();
+    await show();
+    await fill(user);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many tries. You can try again in 2 minutes.",
+    );
+    const button = screen.getByRole("button", { name: "Sign in" });
+    expect(button).toBeDisabled();
+    await user.click(button);
+    await user.type(screen.getByLabelText("Password"), "{Enter}");
+    expect(tries).toBe(1);
+  });
+
+  it("gives the button back when the wait is over", async () => {
+    server.use(
+      ...noSessionYet,
+      http.post("*/api/v1/auth/login", () =>
+        refuse(429, "RATE_LIMITED", { "Retry-After": "2" }),
+      ),
+    );
+    const user = userEvent.setup();
+    await show();
+    await fill(user);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /try again in [12] seconds?/,
+    );
+    await waitFor(
+      () =>
+        expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled(),
+      { timeout: 4000 },
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "You can try again now.",
+    );
+  });
+
+  it("shows the bot check only when the backend asks, and sends its token", async () => {
+    const tokens: (string | null)[] = [];
+    server.use(
+      ...noSessionYet,
+      http.post("*/api/v1/auth/login", ({ request }) => {
+        const token = request.headers.get("X-Turnstile-Token");
+        tokens.push(token);
+        return token
+          ? HttpResponse.json({ accessToken: "t" })
+          : refuse(400, "TURNSTILE_REQUIRED");
+      }),
+      http.get("*/api/v1/me", () =>
+        HttpResponse.json({ email: "a@example.test", roles: ["STAFF"] }),
+      ),
+    );
+    const user = userEvent.setup();
+    await show();
+    await screen.findByLabelText("Email");
+    expect(screen.queryByRole("button", { name: "I am a person" })).toBeNull();
+    await fill(user);
+    const check = await screen.findByRole("button", { name: "I am a person" });
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
+    await user.click(check);
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
+    expect(tokens).toEqual([null, "bot-token"]);
+  });
+
+  it("lets staff, a manager and an owner in, on the page they asked for", async () => {
+    for (const role of ["STAFF", "MANAGER", "OWNER"]) {
+      server.use(
+        ...noSessionYet,
+        http.post("*/api/v1/auth/login", () =>
+          HttpResponse.json({ accessToken: "t" }),
+        ),
+        http.get("*/api/v1/me", () =>
+          HttpResponse.json({ email: "a@example.test", roles: [role] }),
+        ),
+      );
+      const user = userEvent.setup();
+      const { unmount } = await show();
+      await fill(user);
+      expect(
+        await screen.findByRole("heading", { name: "Dashboard" }),
+      ).toBeVisible();
+      unmount();
+    }
+  });
+
+  it("says the session ended, when it ended while they were working", async () => {
+    let signedIn = true;
+    server.use(
+      http.get(
+        "*/api/v1/auth/csrf",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+      http.post("*/api/v1/auth/refresh", () =>
+        signedIn
+          ? HttpResponse.json({ accessToken: "t" })
+          : refuse(401, "INVALID_REFRESH_TOKEN"),
+      ),
+      http.get("*/api/v1/me", () =>
+        signedIn
+          ? HttpResponse.json({ email: "a@example.test", roles: ["OWNER"] })
+          : refuse(401, "ACCESS_TOKEN_OUTDATED"),
+      ),
+    );
+    await show();
+    await screen.findByRole("heading", { name: "Dashboard" });
+    signedIn = false;
+    const { getProfile } = await import(
+      "@/api/generated/endpoints/profile-controller/profile-controller"
+    );
+    await act(async () => {
+      await getProfile().catch(() => {});
+    });
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Your session has ended. Sign in again to carry on where you were.",
+    );
+    expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
+  });
+
+  it("sends a reset link and answers the same whether or not the email is known", async () => {
+    const asked: unknown[] = [];
+    server.use(
+      ...noSessionYet,
+      http.post("*/api/v1/auth/password/forgot", async ({ request }) => {
+        asked.push(await request.json());
+        return new HttpResponse(null, { status: 202 });
+      }),
+    );
+    const user = userEvent.setup();
+    await show();
+    await user.type(await screen.findByLabelText("Email"), "a@example.test");
+    await user.click(
+      screen.getByRole("button", { name: "Forgot your password?" }),
+    );
+    // The email typed on the sign-in form is carried over.
+    expect(screen.getByLabelText("Email")).toHaveValue("a@example.test");
+    await user.click(screen.getByRole("button", { name: "Send the link" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "If a@example.test has a staff account at Example Kitchen, we have sent it a link to choose a new password. The link works once.",
+    );
+    expect(asked).toEqual([{ email: "a@example.test" }]);
+    await user.click(screen.getByRole("button", { name: "Back to sign in" }));
+    expect(
+      screen.getByRole("heading", { name: "Sign in to Example Kitchen" }),
+    ).toBeVisible();
+  });
+
+  it("asks for an email before sending a reset link", async () => {
+    let asked = false;
+    server.use(
+      ...noSessionYet,
+      http.post("*/api/v1/auth/password/forgot", () => {
+        asked = true;
+        return new HttpResponse(null, { status: 202 });
+      }),
+    );
+    const user = userEvent.setup();
+    await show();
+    await user.click(
+      await screen.findByRole("button", { name: "Forgot your password?" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Send the link" }));
+    expect(screen.getByLabelText("Email")).toBeInvalid();
+    expect(asked).toBe(false);
+  });
+});
+
+describe("choosing a new password", () => {
+  async function showReset(token: string | undefined) {
+    const { ResetPassword } = await import("./reset-password");
+    return render(<ResetPassword token={token} />);
+  }
+  const csrf = http.get(
+    "*/api/v1/auth/csrf",
+    () => new HttpResponse(null, { status: 204 }),
+  );
+
+  it("saves the password with the link's token and points to sign-in", async () => {
+    const sent: unknown[] = [];
+    server.use(
+      csrf,
+      http.post("*/api/v1/auth/password/reset", async ({ request }) => {
+        sent.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    await showReset("tok-1");
+    await user.type(screen.getByLabelText("New password"), "a long new one");
+    await user.type(
+      screen.getByLabelText("New password again"),
+      "a long new one",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Save the new password" }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Password changed" }),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/admin",
+    );
+    expect(sent).toEqual([{ token: "tok-1", password: "a long new one" }]);
+  });
+
+  it("does not send two passwords that differ", async () => {
+    let asked = false;
+    server.use(
+      csrf,
+      http.post("*/api/v1/auth/password/reset", () => {
+        asked = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    await showReset("tok-1");
+    await user.type(screen.getByLabelText("New password"), "a long new one");
+    await user.type(screen.getByLabelText("New password again"), "another");
+    await user.click(
+      screen.getByRole("button", { name: "Save the new password" }),
+    );
+    expect(screen.getByLabelText("New password")).toHaveAccessibleDescription(
+      /The two passwords are not the same\./,
+    );
+    expect(asked).toBe(false);
+  });
+
+  it("explains an unsafe password and a used link", async () => {
+    let code = "PASSWORD_COMPROMISED";
+    server.use(
+      csrf,
+      http.post("*/api/v1/auth/password/reset", () => refuse(422, code)),
+    );
+    const user = userEvent.setup();
+    await showReset("tok-1");
+    const save = async () => {
+      await user.clear(screen.getByLabelText("New password"));
+      await user.clear(screen.getByLabelText("New password again"));
+      await user.type(screen.getByLabelText("New password"), "password123");
+      await user.type(
+        screen.getByLabelText("New password again"),
+        "password123",
+      );
+      await user.click(
+        screen.getByRole("button", { name: "Save the new password" }),
+      );
+    };
+    await save();
+    await waitFor(() =>
+      expect(screen.getByLabelText("New password")).toHaveAccessibleDescription(
+        /known leak/,
+      ),
+    );
+    code = "INVALID_RESET_TOKEN";
+    await save();
+    expect(
+      await screen.findByRole("heading", {
+        name: "This link no longer works",
+      }),
+    ).toBeVisible();
+  });
+
+  it("says so when the address has no token", async () => {
+    await showReset(undefined);
+    expect(
+      screen.getByRole("heading", { name: "This link no longer works" }),
+    ).toBeVisible();
+  });
+});
+
+describe("what a refused sign-in means", () => {
+  const problem = (status: number, code?: string, headers?: HeadersInit) =>
+    new ApiProblem({ code }, new Response(null, { status, headers }));
+
+  it("is chosen by status and code", () => {
+    expect(signInProblem(new TypeError("offline")).kind).toBe("other");
+    expect(signInProblem(problem(401, "INVALID_CREDENTIALS")).kind).toBe(
+      "credentials",
+    );
+    expect(
+      signInProblem(
+        problem(429, "RATE_LIMITED", { "Retry-After": "30" }),
+        1000,
+      ),
+    ).toEqual({ kind: "wait", until: 31_000, at: 1000 });
+    expect(signInProblem(problem(429), 5)).toEqual({
+      kind: "wait",
+      until: undefined,
+      at: 5,
+    });
+    expect(signInProblem(problem(400, "TURNSTILE_REQUIRED"))).toEqual({
+      kind: "botCheck",
+      text: undefined,
+    });
+    expect(signInProblem(problem(400, "TURNSTILE_FAILED"))).toMatchObject({
+      kind: "botCheck",
+      text: expect.stringContaining("did not pass"),
+    });
+    expect(
+      signInProblem(problem(409, "STAFF_EMAIL_NOT_VERIFIED")),
+    ).toMatchObject({
+      kind: "other",
+      text: expect.stringContaining("Confirm your email"),
+    });
+    expect(signInProblem(problem(503))).toMatchObject({
+      kind: "other",
+      text: expect.stringContaining("server had a problem"),
+    });
+  });
+
+  it("counts a wait down in plain words", () => {
+    expect(waitMessage(undefined)).toBe(
+      "Too many tries. Wait a little and try again.",
+    );
+    expect(waitMessage(120_000, 0)).toBe(
+      "Too many tries. You can try again in 2 minutes.",
+    );
+    expect(waitMessage(45_000, 0)).toBe(
+      "Too many tries. You can try again in 45 seconds.",
+    );
+    expect(waitMessage(1000, 1000)).toBe("You can try again now.");
+  });
+});

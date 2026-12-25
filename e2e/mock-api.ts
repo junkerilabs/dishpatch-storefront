@@ -216,6 +216,7 @@ const roleOf = (email: string) =>
 const refreshCookie = (value: string, maxAge: number) =>
   `refresh_token=${value}; Path=/api/v1/auth; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
 const placed = new Map<string, { body: string; order: object }>();
+const resetsAsked: string[] = [];
 
 createServer(async (request, response) => {
   let body = "";
@@ -410,8 +411,25 @@ createServer(async (request, response) => {
   if (route === "POST /auth/login") {
     if (!csrfOk) return refuse(403, "FORBIDDEN");
     const { email, password } = JSON.parse(body);
+    if (password === "too-many")
+      return send(
+        429,
+        { code: "RATE_LIMITED", title: "Too many requests" },
+        { "Retry-After": "120" },
+      );
     if (password !== "right") return refuse(401, "INVALID_CREDENTIALS");
     return issue({ slug, role: roleOf(email) });
+  }
+  if (route === "POST /auth/password/forgot") {
+    if (!csrfOk) return refuse(403, "FORBIDDEN");
+    resetsAsked.push(`${slug}:${JSON.parse(body).email}`);
+    return send(202, undefined);
+  }
+  if (route === "POST /auth/password/reset") {
+    if (!csrfOk) return refuse(403, "FORBIDDEN");
+    return JSON.parse(body).token === "good-token"
+      ? send(204, undefined)
+      : refuse(422, "INVALID_RESET_TOKEN");
   }
   if (route === "POST /auth/refresh") {
     if (!csrfOk) return refuse(403, "FORBIDDEN");

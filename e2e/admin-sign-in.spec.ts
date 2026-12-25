@@ -1,0 +1,160 @@
+import { expect, type Page, test } from "@playwright/test";
+import { checkPage, watch } from "./check-page";
+
+const signIn = async (page: Page, email: string, password = "right") => {
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+};
+
+test("the sign-in page names its restaurant, in the Dishpatch look", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto("/admin");
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Namche Kitchen" }),
+  ).toBeVisible();
+  await expect(page.getByText("Restaurant admin")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Go to Namche Kitchen’s site" }),
+  ).toHaveAttribute("href", "/");
+  // The restaurant's theme plays no part here.
+  expect(
+    await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+  ).toBe("rgb(246, 242, 233)");
+  const button = page.getByRole("button", { name: "Sign in" });
+  expect(
+    await button.evaluate((b) => getComputedStyle(b).backgroundColor),
+  ).toBe("rgb(255, 106, 61)");
+  await checkPage(page, "admin-sign-in");
+  expect(problems).toEqual([]);
+});
+
+for (const role of ["owner", "manager", "staff"])
+  test(`the ${role} signs in and reaches the admin`, async ({ page }) => {
+    await page.goto("/admin");
+    await signIn(page, `${role}@demo.example`);
+    await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin$/);
+    // Nothing of the session is kept where a script could read it later.
+    expect(await page.evaluate(() => localStorage.length)).toBe(0);
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+  });
+
+test("a customer account is told the page is for staff, and gets no further", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/v1/orders")) asked.push(request.url());
+  });
+  await page.goto("/admin");
+  await signIn(page, "customer@demo.example");
+  await expect(
+    page.getByRole("heading", { name: "This page is for restaurant staff" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "customer@demo.example is a guest account. It can order from Namche Kitchen, but it cannot open the admin.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Orders" })).toHaveCount(0);
+  expect(asked).toEqual([]);
+  await checkPage(page, "admin-staff-only");
+
+  // A reload does not let it in either.
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "This page is for restaurant staff" }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Sign in with a staff account" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Namche Kitchen" }),
+  ).toBeVisible();
+});
+
+test("a wrong email and a wrong password get the same message", async ({
+  page,
+}) => {
+  await page.goto("/admin");
+  await signIn(page, "owner@demo.example", "wrong");
+  const message = page.getByText(
+    "That email and password don’t match. Check both and try again.",
+  );
+  await expect(message).toBeVisible();
+  await expect(page.getByLabel("Password")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await checkPage(page, "admin-sign-in-wrong");
+  await signIn(page, "nobody@demo.example", "wrong");
+  await expect(message).toBeVisible();
+  await expect(page.getByText("INVALID_CREDENTIALS")).toHaveCount(0);
+});
+
+test("too many tries shows when to try again", async ({ page }) => {
+  await page.goto("/admin");
+  await signIn(page, "owner@demo.example", "too-many");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Too many tries" }),
+  ).toHaveText("Too many tries. You can try again in 2 minutes.");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeDisabled();
+  await checkPage(page, "admin-sign-in-wait");
+});
+
+test("a forgotten password: ask for the link, then choose a new one", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto("/admin");
+  await page.getByLabel("Email").fill("owner@demo.example");
+  await page.getByRole("button", { name: "Forgot your password?" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Reset your password" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue("owner@demo.example");
+  await checkPage(page, "admin-forgot");
+  await page.getByRole("button", { name: "Send the link" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Check your email" }),
+  ).toBeVisible();
+
+  await page.goto("/admin/reset-password?token=good-token");
+  await expect(
+    page.getByRole("heading", { name: "Choose a new password" }),
+  ).toBeVisible();
+  await checkPage(page, "admin-new-password");
+  await page.getByLabel("New password", { exact: true }).fill("a new long one");
+  await page.getByLabel("New password again").fill("a new long one");
+  await page.getByRole("button", { name: "Save the new password" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Password changed" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Sign in to Namche Kitchen" }),
+  ).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("a used reset link says so", async ({ page }) => {
+  await page.goto("/admin/reset-password?token=used");
+  await page.getByLabel("New password", { exact: true }).fill("a new long one");
+  await page.getByLabel("New password again").fill("a new long one");
+  await page.getByRole("button", { name: "Save the new password" }).click();
+  await expect(
+    page.getByRole("heading", { name: "This link no longer works" }),
+  ).toBeVisible();
+  // The token is not passed on to any other site.
+  expect(
+    await page.evaluate(
+      () =>
+        document.querySelector<HTMLMetaElement>('meta[name="referrer"]')
+          ?.content,
+    ),
+  ).toBe("no-referrer");
+});

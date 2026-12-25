@@ -6,6 +6,7 @@ import {
   cancelOrder,
   openAllDay,
   password,
+  pressSignIn,
   setCashOnPickup,
 } from "./backend";
 
@@ -59,6 +60,7 @@ test("a guest places an order, and the owner signs in and sees it", async ({
   request,
   browser,
 }) => {
+  test.setTimeout(180_000);
   const guest = `E2E ${test.info().project.name} ${Date.now()}`;
   const [location] = (await (await request.get("/api/v1/locations")).json())
     .content;
@@ -90,7 +92,7 @@ test("a guest places an order, and the owner signs in and sees it", async ({
   await page.goto("/admin");
   await page.getByLabel("Email").fill(accounts.owner);
   await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await pressSignIn(page);
   await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
   await expect(
     page.getByRole("row", { name: new RegExp(guest) }),
@@ -108,14 +110,42 @@ test("a guest places an order, and the owner signs in and sees it", async ({
 });
 
 test("a guest account is refused at the admin", async ({ page }) => {
+  test.setTimeout(150_000);
   await page.goto("/admin");
   await page.getByLabel("Email").fill(accounts.customer);
   await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await pressSignIn(page);
   await expect(
-    page.getByText("This page is for the restaurant's staff"),
+    page.getByRole("heading", { name: "This page is for restaurant staff" }),
   ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Orders" })).toHaveCount(0);
 });
+
+// The backend allows only a few sign-ins a minute from one address, so the
+// sign-in tests below run at desktop size only.
+for (const role of ["owner", "manager", "staff"] as const)
+  test(`the seeded ${role} signs in to the admin`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "sign-ins are limited per minute");
+    test.setTimeout(150_000);
+    const problems = watch(page);
+    await page.goto("/admin");
+    await expect(
+      page.getByRole("heading", { name: /^Sign in to / }),
+    ).toBeVisible();
+    await page.getByLabel("Email").fill(accounts[role]);
+    await page.getByLabel("Password").fill(password);
+    await pressSignIn(page);
+    await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+// A wrong password is not tried here. After three from one address the
+// backend asks every sign-in from that address for its bot check, for 15
+// minutes, which would fail the tests after this one. The mock backend's
+// tests cover the message.
 
 test("an address that is no restaurant answers 404", async ({ page }) => {
   const response = await page.goto("http://nobody.localhost:3200/");

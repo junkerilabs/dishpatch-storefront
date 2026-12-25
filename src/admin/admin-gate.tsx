@@ -1,0 +1,102 @@
+"use client";
+
+import { type ReactNode, useEffect, useState } from "react";
+import { restoreSession, signOut, useSession } from "@/api/session";
+import { Button, buttonClass } from "@/components/admin/button";
+import { Notice } from "@/components/admin/notice";
+import { canOpenAdmin } from "./access";
+import type { AdminSite } from "./get-restaurant";
+import { SignIn } from "./sign-in";
+import { CardTitle, Eyebrow, SignInFrame } from "./sign-in-frame";
+
+/**
+ * Everything behind sign-in. Nothing of a screen renders, and none of its
+ * requests are sent, until the person is known to be the restaurant's staff.
+ * Sign-in happens in place, so afterwards they are on the page they asked for.
+ */
+export function AdminGate({
+  site,
+  children,
+}: {
+  site: AdminSite;
+  children: ReactNode;
+}) {
+  const session = useSession();
+  useEffect(() => {
+    void restoreSession();
+  }, []);
+
+  if (session.status === "loading")
+    return (
+      <main id="main" className="p-[clamp(16px,2.4vw,28px)]">
+        <p role="status" className="text-mut">
+          Checking your session…
+        </p>
+      </main>
+    );
+  if (session.status === "signedOut")
+    return (
+      <SignInFrame restaurant={site.restaurant}>
+        <SignIn
+          restaurant={site.restaurant}
+          turnstileSiteKey={site.turnstileSiteKey}
+          ended={session.ended}
+        />
+      </SignInFrame>
+    );
+  if (!canOpenAdmin(session.profile))
+    return (
+      <SignInFrame restaurant={site.restaurant}>
+        <StaffOnly
+          restaurant={site.restaurant}
+          email={session.profile.email ?? "This account"}
+        />
+      </SignInFrame>
+    );
+  return children;
+}
+
+/** A guest's account signed in. It gets no further than this card. */
+function StaffOnly({
+  restaurant,
+  email,
+}: {
+  restaurant: string;
+  email: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function leave() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await signOut();
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Eyebrow>Restaurant admin</Eyebrow>
+      <CardTitle>This page is for restaurant staff</CardTitle>
+      <p>
+        {email} is a guest account. It can order from {restaurant}, but it
+        cannot open the admin.
+      </p>
+      {failed ? (
+        <Notice>
+          <p className="font-semibold">
+            Could not sign out. You are still signed in. Try again.
+          </p>
+        </Notice>
+      ) : null}
+      <a href="/" className={buttonClass("dark")}>
+        Go to {restaurant}’s site
+      </a>
+      <Button busy={busy} onClick={() => void leave()}>
+        Sign in with a staff account
+      </Button>
+    </>
+  );
+}
