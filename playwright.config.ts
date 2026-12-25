@@ -14,6 +14,7 @@ const browserTests = [
   "guest-rewards.spec.ts",
   "guest-contact.spec.ts",
   "guest-reserve.spec.ts",
+  "guest-announcements.spec.ts",
   "card-payment.spec.ts",
   "track.spec.ts",
   "admin-kit.spec.ts",
