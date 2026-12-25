@@ -78,6 +78,9 @@ const dish = (
   soldOut: false,
   hasChoices: false,
   tags: [],
+  groups: [],
+  minQuantity: 1,
+  maxQuantity: 99,
   ...rest,
 });
 

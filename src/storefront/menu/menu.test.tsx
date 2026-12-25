@@ -7,6 +7,11 @@ import { MenuBrowser } from "./menu-browser";
 import { MenuPage } from "./menu-page";
 import { searchMenu } from "./search";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: () => {} }),
+  usePathname: () => "/menu",
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("@/api/session", () => ({
   useSession: () => ({ status: "signedOut", ended: false }),
 }));
@@ -18,6 +23,9 @@ const dish = (id: string, name: string, rest: Partial<Dish> = {}): Dish => ({
   soldOut: false,
   hasChoices: false,
   tags: [],
+  groups: [],
+  minQuantity: 1,
+  maxQuantity: 99,
   ...rest,
 });
 const categories: DishCategory[] = [

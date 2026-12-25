@@ -9,6 +9,55 @@ const items = [
   { id: uuid(1), name: "Chicken momo", price: "12.50", available: true },
   { id: uuid(2), name: "Thukpa", price: "14.00", available: false },
 ];
+// A dish with one choice the guest must make and extras they may add.
+const thali = {
+  id: uuid(3),
+  name: "Thali plate",
+  description: "Rice, dal and a curry of your choice.",
+  price: "15.00",
+  available: true,
+  tags: ["Vegetarian"],
+  modifierGroupIds: [uuid(30), uuid(31)],
+};
+const modifierGroups = [
+  {
+    id: uuid(30),
+    name: "Curry",
+    minChoices: 1,
+    maxChoices: 1,
+    choices: [
+      { id: uuid(301), name: "Paneer", priceDelta: "0.00", available: true },
+      { id: uuid(302), name: "Mushroom", priceDelta: "0.00", available: true },
+      {
+        id: uuid(303),
+        name: "Jackfruit",
+        priceDelta: "0.00",
+        available: false,
+      },
+    ],
+  },
+  {
+    id: uuid(31),
+    name: "Extras",
+    minChoices: 0,
+    maxChoices: 2,
+    choices: [
+      {
+        id: uuid(311),
+        name: "Extra roti",
+        priceDelta: "2.00",
+        available: true,
+      },
+      { id: uuid(312), name: "Pickle", priceDelta: "0.00", available: true },
+      { id: uuid(313), name: "Raita", priceDelta: "1.50", available: true },
+    ],
+  },
+];
+// What the thali costs, by whether it has the extra roti and by quantity.
+const thaliTotals: Record<string, string[]> = {
+  plain: ["15.00", "30.00", "45.00"],
+  roti: ["17.00", "34.00", "51.00"],
+};
 const seedOrders = () =>
   [
     ["A-101", "Zoe", "PENDING"],
@@ -234,7 +283,9 @@ createServer(async (request, response) => {
           name: "Mains",
           items: [{ ...items[0], name: tenant.dish }, items[1]],
         },
+        { id: uuid(7), name: "Sets", items: [thali] },
       ],
+      modifierGroups,
     });
   if (route === "GET /auth/csrf")
     return send(204, undefined, { "Set-Cookie": "XSRF-TOKEN=csrf-1; Path=/" });
@@ -244,7 +295,26 @@ createServer(async (request, response) => {
     return refuse(403, "ACCESS_DENIED");
 
   if (route === `POST /locations/${uuid(9)}/cart-check`) {
-    const [{ quantity }] = JSON.parse(body).lines;
+    const [first] = JSON.parse(body).lines;
+    const { quantity = 1 } = first;
+    if (first.itemId === thali.id) {
+      const choices: string[] = first.choiceIds ?? [];
+      if (!choices.some((id) => [uuid(301), uuid(302)].includes(id)))
+        return refuse(422, "MODIFIER_REQUIRED");
+      const kind = choices.includes(uuid(311)) ? "roti" : "plain";
+      const total = usd(thaliTotals[kind][quantity - 1] ?? "0.00");
+      return send(200, {
+        lines: [
+          {
+            itemId: thali.id,
+            itemName: thali.name,
+            quantity,
+            lineTotal: total,
+          },
+        ],
+        subtotal: total,
+      });
+    }
     const total = usd(["12.50", "25.00"][quantity - 1] ?? "0.00");
     const [{ id: itemId, name: itemName }] = items;
     return send(200, {

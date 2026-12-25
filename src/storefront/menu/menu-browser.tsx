@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/storefront/sections/icons";
 import type { Dish, DishCategory } from "@/storefront/site/dishes";
@@ -21,15 +22,18 @@ function DishCard({ dish }: { dish: Dish }) {
       Sold out
     </button>
   ) : (
-    <a
+    // A link, so the dish's sheet has its own address and Back closes it.
+    <Link
       href={dishHref(dish.id)}
+      scroll={false}
+      data-dish={dish.id}
       aria-label={
         dish.hasChoices ? `Choose options for ${dish.name}` : `Add ${dish.name}`
       }
       className="sf-plus inline-flex flex-none items-center justify-center no-underline"
     >
       +
-    </a>
+    </Link>
   );
   return (
     <li className="flex min-h-[136px] gap-3.5 rounded-panel border border-line bg-card p-4">

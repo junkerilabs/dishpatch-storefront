@@ -17,6 +17,26 @@ export type Dish = {
   hasChoices: boolean;
   /** The menu's labels for the dish, such as "Vegan". */
   tags: string[];
+  /** The choices to make, in the menu's order. */
+  groups: OptionGroup[];
+  /** The fewest and most of this dish one order can hold. */
+  minQuantity: number;
+  maxQuantity: number;
+};
+export type OptionChoice = {
+  id: string;
+  name: string;
+  /** What it adds or takes off, such as "+$1.50". Absent when it is free. */
+  price?: string;
+  soldOut: boolean;
+};
+export type OptionGroup = {
+  id: string;
+  name: string;
+  /** The fewest and most choices the guest may pick. */
+  min: number;
+  max: number;
+  choices: OptionChoice[];
 };
 export type DishCategory = {
   id: string;
@@ -50,6 +70,36 @@ export function readCategories(
   currency: string | undefined,
 ): DishCategory[] {
   const seen = new Set<string>();
+  const groups = new Map<string, OptionGroup>();
+  for (const group of menu?.modifierGroups ?? []) {
+    if (!group.id) continue;
+    const choices = (group.choices ?? []).flatMap((choice): OptionChoice[] => {
+      if (!choice.id || !choice.name) return [];
+      // "0.00" is free. Anything else is shown with its sign.
+      const free = /^-?0*(\.0*)?$/.test(choice.priceDelta ?? "");
+      const amount = free
+        ? ""
+        : formatMoney({ amount: choice.priceDelta, currency });
+      return [
+        {
+          id: choice.id,
+          name: choice.name,
+          ...(amount
+            ? { price: amount.startsWith("-") ? amount : `+${amount}` }
+            : {}),
+          soldOut: choice.available === false,
+        },
+      ];
+    });
+    const most = group.maxChoices ?? choices.length;
+    groups.set(group.id, {
+      id: group.id,
+      name: group.name ?? "Options",
+      min: Math.max(0, group.minChoices ?? 0),
+      max: Math.max(1, Math.min(most, choices.length)),
+      choices,
+    });
+  }
   return (menu?.categories ?? []).flatMap((category, index) => {
     const dishes: Dish[] = [];
     for (const item of category.items ?? []) {
@@ -67,6 +117,11 @@ export function readCategories(
         soldOut: item.available === false,
         hasChoices: (item.modifierGroupIds?.length ?? 0) > 0,
         tags: (item.tags ?? []).filter(Boolean),
+        groups: (item.modifierGroupIds ?? []).flatMap(
+          (id) => groups.get(id) ?? [],
+        ),
+        minQuantity: Math.max(1, item.minQuantity ?? 1),
+        maxQuantity: Math.max(1, item.maxQuantity ?? 99),
       });
     }
     if (dishes.length === 0) return [];
