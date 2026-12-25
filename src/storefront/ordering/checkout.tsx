@@ -41,12 +41,7 @@ import {
   placedOrder,
 } from "./order-attempt";
 import { couponMessage, quoteOf, useOrderQuote } from "./order-quote";
-
-const methods = [
-  { value: "ONLINE", label: "Card", setting: "online" },
-  { value: "CASH_ON_PICKUP", label: "Pay at pickup", setting: "cashOnPickup" },
-] as const;
-type Method = (typeof methods)[number]["value"];
+import { paymentChoices } from "./payment-rules";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Enter your name").max(120),
@@ -62,7 +57,7 @@ const schema = z.object({
     .trim()
     .regex(/^(\d{1,4}(\.\d{1,2})?)?$/, "Enter an amount, such as 5 or 5.50"),
   note: z.string().max(500),
-  paymentMethod: z.enum(["ONLINE", "CASH_ON_PICKUP"]),
+  paymentMethod: z.enum(["ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY"]),
 });
 type Values = z.infer<typeof schema>;
 
@@ -139,9 +134,11 @@ function Totals({
 /** After the order exists: pay for it, or see that it was received. */
 function Placed({
   placed,
+  helpPhone,
   onAnother,
 }: {
   placed: PlacedOrder;
+  helpPhone: string | undefined;
   onAnother: () => void;
 }) {
   const total = money(placed.totals?.total, placed.totals?.currency);
@@ -187,6 +184,7 @@ function Placed({
         <CardPayment
           orderId={placed.id}
           guestToken={placed.guestToken}
+          helpPhone={helpPhone}
           onPaid={markPaid}
         />
       )}
@@ -219,9 +217,8 @@ export function Checkout({
   const cart = useCart(locationId);
   const session = useSession();
   const profile = session.status === "signedIn" ? session.profile : undefined;
-  const offered = methods.filter(
-    (method) => location?.paymentMethods?.[method.setting],
-  );
+  // Delivery is not offered at checkout yet, so every order is a pickup.
+  const offered = paymentChoices(location?.paymentMethods, "PICKUP");
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -230,7 +227,7 @@ export function Checkout({
       phone: "",
       tip: "",
       note: "",
-      paymentMethod: (offered[0]?.value ?? "ONLINE") as Method,
+      paymentMethod: offered[0]?.value ?? "ONLINE",
     },
   });
   const { register, formState, control, setValue, getValues } = form;
@@ -375,6 +372,7 @@ export function Checkout({
     return (
       <Placed
         placed={placed}
+        helpPhone={location?.phone}
         onAnother={() => {
           forgetPlacedOrder();
           setPlaced(undefined);
