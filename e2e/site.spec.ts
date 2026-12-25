@@ -7,7 +7,7 @@ test("a restaurant's site opens in its published theme and brand colour", async 
   const problems = watch(page);
   const response = await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Namche Kitchen",
+    "Folded by hand, every morning",
   );
   const frame = page.locator(".sf");
   await expect(frame).toHaveAttribute("data-theme", "HIMAL");
@@ -32,7 +32,7 @@ test("a design from a newer backend still opens, on safe defaults", async ({
   // Lotus has a header and a section this version does not know.
   await page.goto("http://lotus.localhost:3100/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Lotus Thai",
+    "Thai cooking, made to order",
   );
   const frame = page.locator(".sf");
   await expect(frame).toHaveAttribute("data-theme", "TABLE");

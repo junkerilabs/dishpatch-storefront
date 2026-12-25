@@ -1,7 +1,7 @@
 import { Suspense } from "react";
+import { HomePage } from "@/storefront/sections/render";
+import { siteFor } from "@/storefront/site/get-site";
 import { getSitePreview } from "@/storefront/site/get-site-config";
-import { HomeOutline } from "@/storefront/site/home-outline";
-import { getRestaurant } from "@/storefront/site/restaurant";
 import { SiteFrame } from "@/storefront/site/site-frame";
 
 /**
@@ -33,7 +33,6 @@ async function Preview({ params }: { params: Promise<{ token: string }> }) {
       </main>
     );
 
-  const restaurant = await getRestaurant();
   return (
     <SiteFrame config={config}>
       <p
@@ -42,9 +41,7 @@ async function Preview({ params }: { params: Promise<{ token: string }> }) {
       >
         Preview. Guests do not see this until it is published.
       </p>
-      <main>
-        <HomeOutline config={config} name={restaurant.name ?? ""} />
-      </main>
+      <HomePage site={await siteFor(config)} />
     </SiteFrame>
   );
 }

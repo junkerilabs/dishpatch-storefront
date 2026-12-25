@@ -39,7 +39,7 @@ test("the storefront lists the demo restaurant's real menu", async ({
   );
   expect(items.length).toBeGreaterThan(0);
 
-  await page.goto("/");
+  await page.goto("/menu");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(config.name);
   for (const category of menu.categories)
     await expect(
@@ -69,7 +69,7 @@ test("a guest places an order, and the owner signs in and sees it", async ({
   // So the test passes at any hour, not only while the restaurant is open.
   closeAgain = await openAllDay(request, location.id);
 
-  await page.goto("/");
+  await page.goto("/menu");
   await page.getByRole("button", { name: /^Add / }).first().click();
   await expect(page.locator("output")).toContainText("$");
   await page.getByLabel("Name").fill(guest);

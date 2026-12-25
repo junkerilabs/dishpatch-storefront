@@ -7,7 +7,7 @@ const order = "/api/v1/orders/00000000-0000-4000-8000-000000000100";
 const auth = { Authorization: "Bearer token-1" };
 
 test("renders the restaurant named by the Host header", async ({ request }) => {
-  const html = await (await request.get("/")).text();
+  const html = await (await request.get("/menu")).text();
   expect(html).toContain("Namche Kitchen");
   expect(html).toContain("Chicken momo");
 });
@@ -46,8 +46,10 @@ test("two restaurants never see each other's name, menu or session", async ({
 }) => {
   // In turn, twice: a page cached for one must not be served to the other.
   for (let round = 0; round < 2; round++) {
-    const demoPage = await (await request.get("/")).text();
-    const lotusPage = await (await request.get("/", { headers: lotus })).text();
+    const demoPage = await (await request.get("/menu")).text();
+    const lotusPage = await (
+      await request.get("/menu", { headers: lotus })
+    ).text();
     expect(demoPage).toContain("Namche Kitchen");
     expect(demoPage).toContain("Chicken momo");
     expect(demoPage).not.toContain("Lotus Thai");
@@ -140,7 +142,7 @@ test("neither part loads the other's code", async ({ request }) => {
     );
     return (await Promise.all(bodies)).join();
   };
-  const [storefront, admin] = [await scripts("/"), await scripts("/admin")];
+  const [storefront, admin] = [await scripts("/menu"), await scripts("/admin")];
   const [guestText, ownerText] = ["Enter your name", "Someone else changed"];
   expect(storefront).toContain(guestText);
   expect(storefront).not.toContain(ownerText);

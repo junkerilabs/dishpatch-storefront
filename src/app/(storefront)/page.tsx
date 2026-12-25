@@ -1,28 +1,15 @@
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { listLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
-import { getLocationMenu } from "@/api/generated/endpoints/public-menu-controller/public-menu-controller";
-import { Skeleton } from "@/components/ui/skeleton";
-import { OrderPage } from "@/storefront/order-page";
-import { getRestaurant } from "@/storefront/site/restaurant";
+import { HomePage } from "@/storefront/sections/render";
+import { getSite } from "@/storefront/site/get-site";
 
-export default function HomePage() {
+export default function Home() {
   return (
-    <Suspense fallback={<Skeleton className="m-6 h-40" />}>
-      <Restaurant />
+    <Suspense fallback={null}>
+      <PublishedHome />
     </Suspense>
   );
 }
 
-/** Which restaurant this is comes from the Host header, on each request. */
-async function Restaurant() {
-  const [config, locations] = await Promise.all([
-    getRestaurant(),
-    listLocations(),
-  ]);
-  const location = locations.data.content?.[0];
-  if (!location?.id) notFound();
-  const menu = await getLocationMenu(location.id);
-
-  return <OrderPage config={config} location={location} menu={menu.data} />;
+async function PublishedHome() {
+  return <HomePage site={await getSite()} />;
 }

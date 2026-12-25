@@ -95,6 +95,33 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/storefront/sections/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/storefront/ordering/**",
+                      "**/ordering/**",
+                      "@/storefront/checkout-form",
+                      "@/storefront/card-payment",
+                      "@/storefront/order-page",
+                      "@stripe/*"
+                    ],
+                    "message": "A section only shows what it is given. Ordering, cart and payment code stays in src/storefront/ordering."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }
