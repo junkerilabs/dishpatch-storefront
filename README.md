@@ -133,6 +133,20 @@ falls back to a safe default and is logged as `Site design (...)`.
 `/preview/<token>` shows a draft from a preview link for an hour. It is never
 cached or indexed.
 
+## How a page is put together
+
+`src/storefront/sections/registry.ts` maps each header, top, footer and section
+name to its component. `render.tsx` builds the home page from the design
+(`HomePage`) and gives every other page the same frame (`SiteShell`). A section
+that is switched off, empty, unknown or failing is left out and the rest of
+the page still shows. A section gets `{ section, site }` and nothing else: a
+lint rule refuses ordering, cart and payment imports under
+`src/storefront/sections`. Catering has no entry in the registry, so it stays
+off until its screens are decided.
+
+`/menu` still holds the stack proof's ordering page. The menu, cart and
+checkout stories replace it.
+
 ## Themes
 
 To see every value a theme sets, start the site with `THEME_TOKENS_PAGE=1` and

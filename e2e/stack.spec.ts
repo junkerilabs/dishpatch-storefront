@@ -11,7 +11,7 @@ test("a guest orders, using the keyboard for the Base UI select", async ({
   page,
 }) => {
   const problems = watch(page);
-  await page.goto("/");
+  await page.goto("/menu");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Namche Kitchen",
   );
@@ -205,7 +205,7 @@ test("the Stripe and Turnstile scripts load", async ({ page }) => {
 test("each address shows its own restaurant, or says there is none", async ({
   page,
 }) => {
-  await page.goto("http://lotus.localhost:3100/");
+  await page.goto("http://lotus.localhost:3100/menu");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Lotus Thai",
   );
