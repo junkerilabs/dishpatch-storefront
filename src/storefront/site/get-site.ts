@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { getReservationOptions } from "@/api/generated/endpoints/guest-reservation-controller/guest-reservation-controller";
 import {
   getLocation,
   listLocations,
@@ -17,15 +18,25 @@ export async function siteFor(config: SiteConfig): Promise<Site> {
     loadTheme(config.look.theme),
   ]);
   const location = locations[0];
-  // A footer without hours is better than no page.
-  const details = location?.id
-    ? await getLocation(location.id).then(
-        (response) => response.data,
-        () => undefined,
-      )
-    : undefined;
+  const [details, reservations] = await Promise.all([
+    // A footer without hours is better than no page.
+    location?.id
+      ? getLocation(location.id).then(
+          (response) => response.data,
+          () => undefined,
+        )
+      : undefined,
+    // Without an answer the booking page and its links stay hidden.
+    location?.id
+      ? getReservationOptions(location.id).then(
+          (response) => response.data.enabled === true,
+          () => false,
+        )
+      : false,
+  ]);
   return {
     config,
+    reservations,
     theme,
     restaurant,
     name: restaurant.name ?? "",
