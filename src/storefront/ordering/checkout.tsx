@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -25,12 +26,14 @@ import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import type { Dish } from "@/storefront/site/dishes";
 import { pages } from "@/storefront/site/pages";
+import { trackHref } from "@/storefront/tracking/track-rules";
 import { CardPayment } from "./card-payment";
 import { checkBody } from "./cart-check";
 import { cartProblem } from "./cart-problems";
 import { useCart } from "./cart-store";
 import {
   dropPlacedOrderLink,
+  forgetAttempt,
   forgetPlacedOrder,
   idempotencyKeyFor,
   keepPlacedOrder,
@@ -148,10 +151,15 @@ function Placed({
     placed.quotedTotal !== placed.totals.total;
   const [paid, setPaid] = useState(false);
   const toPay = placed.payment === "AWAITING_CARD_PAYMENT" && !paid;
+  const router = useRouter();
   const markPaid = useCallback(() => {
     setPaid(true);
+    // The payment arrived: on to the order's own page, and the link is no
+    // longer kept in this tab.
+    const href = trackHref(placed);
     dropPlacedOrderLink();
-  }, []);
+    router.replace(href);
+  }, [placed, router]);
   return (
     <div className="grid justify-items-start gap-4">
       <p role="status" className="m-0 font-bold text-[19px]">
@@ -181,6 +189,11 @@ function Placed({
           guestToken={placed.guestToken}
           onPaid={markPaid}
         />
+      )}
+      {!toPay && (placed.guestToken || placed.id) && (
+        <Link className="sf-btn sf-btn-p" href={trackHref(placed)}>
+          See your order
+        </Link>
       )}
       {!toPay && (
         <Link className="sf-btn sf-btn-o" href={pages.menu} onClick={onAnother}>
@@ -232,6 +245,8 @@ export function Checkout({
         setValue(field, profile[field] ?? "");
   }, [profile, getValues, setValue]);
 
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
   const [placed, setPlaced] = useState<PlacedOrder>();
   // An order placed before a reload is still waiting here.
   useEffect(() => setPlaced(placedOrder()), []);
@@ -279,8 +294,29 @@ export function Checkout({
   const place = usePlaceOrder<ApiProblem>({
     mutation: {
       onSuccess: (response) => {
-        setPlaced(keepPlacedOrder(response.data, quotedTotal, surchargeNote));
+        const order = response.data;
         cart.clear();
+        if (order.payment === "AWAITING_CARD_PAYMENT") {
+          setPlaced(keepPlacedOrder(order, quotedTotal, surchargeNote));
+          return;
+        }
+        if (
+          quotedTotal !== undefined &&
+          order.totals?.total !== undefined &&
+          order.totals.total !== quotedTotal
+        ) {
+          // The price moved: say so here before the guest goes on. The
+          // order's link stays in memory only.
+          setPlaced({
+            ...keepPlacedOrder(order, quotedTotal),
+            guestToken: order.guestToken,
+          });
+          return;
+        }
+        // Nothing to pay here: straight to the order's own page.
+        forgetAttempt();
+        setLeaving(true);
+        router.replace(trackHref(order));
       },
       // A refusal keeps the attempt's key too. The backend leaves nothing
       // behind for a refused request, so the same order sent again runs
@@ -344,6 +380,12 @@ export function Checkout({
           setPlaced(undefined);
         }}
       />
+    );
+  if (leaving)
+    return (
+      <p role="status" className="m-0 font-bold text-[19px]">
+        Order received. Opening your order…
+      </p>
     );
   if (lines.length === 0)
     return (

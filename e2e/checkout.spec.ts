@@ -62,15 +62,22 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   await page.getByLabel("Phone").fill("+12175550123");
   // A double tap makes one order.
   await page.getByRole("button", { name: /Place order/ }).dblclick();
+  // A cash order has nothing to pay: straight to the order's own page.
+  await expect(page).toHaveURL(/\/orders\/lookup\?token=link-200$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Your order is confirmed",
+  );
   await expect(
-    page.getByRole("status").filter({ hasText: "A-200" }),
-  ).toHaveText("Order A-200 received");
+    page.getByText("Order #A-200", { exact: false }).first(),
+  ).toBeVisible();
   await expect(page.getByText("$14.15")).toBeVisible();
   expect(await placedCount(page)).toBe(1);
 
   // A reload shows the same order, and the cart is empty.
   await page.reload();
-  await expect(page.getByText("Order A-200 received")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Your order is confirmed",
+  );
   expect(await placedCount(page)).toBe(1);
   await page.goto("/cart");
   await expect(page.getByText(/Your order is empty/)).toBeVisible();

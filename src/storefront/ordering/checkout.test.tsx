@@ -14,6 +14,8 @@ import { couponMessage } from "./order-quote";
 
 let session: Session = { status: "signedOut", ended: false };
 vi.mock("@/api/session", () => ({ useSession: () => session }));
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("./card-payment", () => ({
   CardPayment: ({ orderId }: { orderId: string }) => (
     <p>Card form for {orderId}</p>
@@ -23,6 +25,7 @@ vi.mock("./card-payment", () => ({
 afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  replace.mockClear();
   session = { status: "signedOut", ended: false };
 });
 
@@ -347,7 +350,12 @@ describe("checkout", () => {
           return HttpResponse.json({ title: "Busy" }, { status: 503 });
         }
         return HttpResponse.json(
-          { id: "o", orderNumber: "A-8", payment: "CASH_DUE" },
+          {
+            id: "o",
+            orderNumber: "A-8",
+            payment: "CASH_DUE",
+            guestToken: "link-8",
+          },
           { status: 201 },
         );
       },
@@ -363,8 +371,14 @@ describe("checkout", () => {
     );
     await waitFor(() => expect(pay()).toBeEnabled());
     await user.click(pay());
-    expect(await screen.findByText("Order A-8 received")).toBeVisible();
+    // A cash order has nothing to pay: straight to the order's own page.
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/orders/lookup?token=link-8"),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Order received");
     expect(orders[1].key).toBe(orders[0].key);
+    // The order's link is not kept in the tab.
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain("link-8");
   });
 });
 
