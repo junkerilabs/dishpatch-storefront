@@ -70,7 +70,7 @@ describe.each(footers)("the %s footer", (option) => {
     expect(screen.queryByText("Hours")).toBeNull();
     expect(screen.queryByText("Visit")).toBeNull();
     // Every link left goes to a page this site has.
-    for (const href of hrefs()) expect(href).toMatch(/^\/(menu|#|$)/);
+    for (const href of hrefs()) expect(href).toMatch(/^\/(menu|contact|#|$)/);
   });
 
   it("never links to a terms page that is not HTTPS", async () => {

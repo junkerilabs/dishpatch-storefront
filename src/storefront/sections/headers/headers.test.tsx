@@ -163,6 +163,7 @@ describe("the links", () => {
       { label: "Menu", href: pages.menu },
       { label: "Our story", href: "/#story" },
       { label: "Locations", href: "/#locations" },
+      { label: "Contact", href: "/contact" },
     ]);
   });
 
