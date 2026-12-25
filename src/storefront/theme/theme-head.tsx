@@ -21,8 +21,15 @@ export async function ThemeHead({
     );
   return (
     <>
-      <link rel="stylesheet" href={themeFontsHref(name)} />
-      <style>{themeCss(variables)}</style>
+      {/* React moves both to the head and holds the page back until the
+          fonts' stylesheet is in, so the theme never arrives late. */}
+      <link rel="stylesheet" href={themeFontsHref(name)} precedence="theme" />
+      <style
+        href={`theme-${theme.id}-${variables["--sf-pri"]}`}
+        precedence="theme"
+      >
+        {themeCss(variables)}
+      </style>
     </>
   );
 }

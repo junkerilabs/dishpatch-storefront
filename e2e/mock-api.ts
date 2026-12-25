@@ -30,6 +30,56 @@ const tenants: Record<string, { name: string; dish: string }> = {
   demo: { name: "Namche Kitchen", dish: "Chicken momo" },
   lotus: { name: "Lotus Thai", dish: "Pad see ew" },
 };
+
+// Each restaurant's published design. Lotus holds things this version of the
+// site does not know, as a newer backend could send.
+const section = (type: string, heading: string, enabled = true) => ({
+  type,
+  enabled,
+  heading,
+});
+const designs: Record<string, object> = {
+  demo: {
+    look: {
+      theme: "HIMAL",
+      header: "FLOATING",
+      top: "STILL_PHOTO",
+      footer: "COLUMNS",
+    },
+    content: {
+      top: { heading: "Folded by hand, every morning", imageUrls: [] },
+      sections: [
+        section("STORY", "How the kitchen started"),
+        section("REWARDS", "Rewards are switched off", false),
+      ],
+    },
+    publishedAt: "2026-12-24T15:00:00Z",
+  },
+  lotus: {
+    look: {
+      theme: "TABLE",
+      header: "A_HEADER_ADDED_LATER",
+      top: "STILL_PHOTO",
+      footer: "SIMPLE",
+    },
+    content: {
+      top: { heading: "Thai cooking, made to order", imageUrls: [] },
+      sections: [
+        section("A_SECTION_ADDED_LATER", "From a newer backend"),
+        section("STORY", "Three generations"),
+      ],
+    },
+  },
+};
+// The draft behind the one preview link that still works.
+const previewToken = "preview-token-that-still-works";
+const draft = {
+  look: { ...(designs.demo as { look: object }).look, theme: "CORNER" },
+  content: {
+    top: { heading: "A new heading, not live yet", imageUrls: [] },
+    sections: [section("STORY", "A story still being written")],
+  },
+};
 const domains: Record<string, string> = { "order.lotus.test": "lotus" };
 let lastHeaders: object = {};
 
@@ -101,6 +151,12 @@ createServer(async (request, response) => {
       branding: { brandColor: "#c2380f" },
       features: { botProtection: false },
     });
+  if (route === "GET /site-design")
+    return send(200, designs[slug], { "Cache-Control": "max-age=60, public" });
+  if (route.startsWith("GET /site-design/previews/"))
+    return slug === "demo" && route.endsWith(`/${previewToken}`)
+      ? send(200, draft, { "Cache-Control": "no-store" })
+      : refuse(404, "SITE_PREVIEW_EXPIRED");
   if (route === "GET /locations")
     return send(200, { content: [{ id: uuid(9), name: "Downtown" }] });
   if (route === `GET /locations/${uuid(9)}/menu`)

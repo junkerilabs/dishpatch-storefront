@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const browserTests = ["stack.spec.ts", "theme.spec.ts"];
+const browserTests = ["stack.spec.ts", "theme.spec.ts", "site.spec.ts"];
 
 export default defineConfig({
   testDir: "./e2e",
