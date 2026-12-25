@@ -145,3 +145,28 @@ test("the Stripe and Turnstile scripts load", async ({ page }) => {
     expect(await page.evaluate((name) => name in window, global)).toBe(true);
   }
 });
+
+test("each address shows its own restaurant, or says there is none", async ({
+  page,
+}) => {
+  await page.goto("http://lotus.localhost:3100/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Lotus Thai",
+  );
+  await expect(page.getByText("Pad see ew")).toBeVisible();
+  await expect(page.getByText("Chicken momo")).toHaveCount(0);
+
+  const unknown = await page.goto("http://nobody.localhost:3100/");
+  expect(unknown?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "There is no restaurant at this address",
+  );
+  await checkPage(page, "restaurant-unknown");
+
+  const suspended = await page.goto("http://closed.localhost:3100/admin");
+  expect(suspended?.status()).toBe(403);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Online ordering is paused for this restaurant",
+  );
+  await checkPage(page, "restaurant-suspended");
+});

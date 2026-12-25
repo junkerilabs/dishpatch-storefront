@@ -16,9 +16,41 @@ npm ci
 API_ORIGIN=http://localhost:8080 npm run dev
 ```
 
-`API_ORIGIN` is the backend's address. Open `http://demo.localhost:3000` for the
+`API_ORIGIN` is the backend's address. `npm start` also needs
+`TRUSTED_PROXY_HOPS` (see below). Open `http://demo.localhost:3000` for the
 storefront and `http://demo.localhost:3000/admin` for the admin. The part of the
 address before `.localhost` names the restaurant.
+
+## How a request finds its restaurant
+
+One deploy serves every restaurant. Nothing about a restaurant is set at build
+time.
+
+- `src/proxy.ts` runs before every page. It asks the backend for the
+  restaurant at the request's `Host`. An unknown address answers 404 and a
+  suspended restaurant answers 403, each with its own short page.
+- The browser calls `/api/v1/...` on the restaurant's own domain, and
+  `src/app/api/v1/[...path]/route.ts` passes the call to the backend. The
+  refresh cookie then belongs to the restaurant's site.
+- `name.localhost` names the restaurant by its slug (`X-Tenant`). Any other
+  address is sent as `X-Forwarded-Host`, and the backend looks it up in its
+  verified domains.
+
+**The backend must trust this server.** It reads `X-Forwarded-Host` and
+`X-Forwarded-For` only from addresses in its `TRUSTED_PROXIES` setting
+(default: this computer only). Where the two run on different machines, add
+this server's address there. Without it every restaurant on its own domain
+answers 404, and the backend counts all guests as one address for its rate
+limits.
+
+**This server must be told what stands in front of it.** A caller can write
+anything in `X-Forwarded-For`. `TRUSTED_PROXY_HOPS` is the number of our own
+proxies in front of this server that each add the caller's address to that
+header: 1 for a single load balancer, 2 for a CDN and a load balancer, 0 for
+none. Only the entry that many places from the end is passed to the backend.
+With 0, no address is passed on. Without `API_ORIGIN` and
+`TRUSTED_PROXY_HOPS`, a production server answers 500 to every request and
+logs which one is missing.
 
 ## Check it
 

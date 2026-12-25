@@ -24,6 +24,15 @@ const seedOrders = () =>
     version: 1,
   }));
 let orders = seedOrders();
+
+// Two restaurants, one of them also on its own domain, and a suspended one.
+const tenants: Record<string, { name: string; dish: string }> = {
+  demo: { name: "Namche Kitchen", dish: "Chicken momo" },
+  lotus: { name: "Lotus Thai", dish: "Pad see ew" },
+};
+const domains: Record<string, string> = { "order.lotus.test": "lotus" };
+const tokens: Record<string, string> = { demo: "token-1", lotus: "token-2" };
+let lastHeaders: object = {};
 const placed = new Map<string, { body: string; order: object }>();
 
 createServer(async (request, response) => {
@@ -50,19 +59,37 @@ createServer(async (request, response) => {
     placed.clear();
     return send(204);
   }
-  if (!header("x-tenant")) return refuse(400, "TENANT_REQUIRED");
-  if (header("x-tenant") !== "demo") return refuse(404, "TENANT_NOT_FOUND");
+  // Not in the contract: lets a test see what the backend was sent.
+  if (route === "GET /test/seen") return send(200, lastHeaders);
+  lastHeaders = request.headers;
+
+  // As the backend does: the header first, then the site's own domain.
+  const slug =
+    header("x-tenant") ??
+    domains[(header("x-forwarded-host") ?? "").replace(/:\d+$/, "")];
+  if (!slug) return refuse(400, "TENANT_REQUIRED");
+  if (slug === "closed") return refuse(403, "TENANT_SUSPENDED");
+  const tenant = tenants[slug];
+  if (!tenant) return refuse(404, "TENANT_NOT_FOUND");
 
   if (route === "GET /client-config")
     return send(200, {
-      name: "Namche Kitchen",
+      name: tenant.name,
       branding: { brandColor: "#c2380f" },
       features: { botProtection: false },
     });
   if (route === "GET /locations")
     return send(200, { content: [{ id: uuid(9), name: "Downtown" }] });
   if (route === `GET /locations/${uuid(9)}/menu`)
-    return send(200, { categories: [{ id: uuid(8), name: "Momo", items }] });
+    return send(200, {
+      categories: [
+        {
+          id: uuid(8),
+          name: "Mains",
+          items: [{ ...items[0], name: tenant.dish }, items[1]],
+        },
+      ],
+    });
   if (route === "GET /auth/csrf")
     return send(204, undefined, { "Set-Cookie": "XSRF-TOKEN=csrf-1; Path=/" });
 
@@ -95,11 +122,13 @@ createServer(async (request, response) => {
   if (route === "POST /auth/login") {
     if (header("x-xsrf-token") !== "csrf-1") return refuse(403, "FORBIDDEN");
     return JSON.parse(body).password === "right"
-      ? send(200, { accessToken: "token-1", tokenType: "Bearer" })
+      ? send(200, { accessToken: tokens[slug], tokenType: "Bearer" })
       : refuse(401, "INVALID_CREDENTIALS");
   }
-  if (header("authorization") !== "Bearer token-1")
+  const token = header("authorization")?.replace("Bearer ", "");
+  if (!token || !Object.values(tokens).includes(token))
     return refuse(401, "UNAUTHENTICATED");
+  if (token !== tokens[slug]) return refuse(403, "TENANT_MISMATCH");
   if (route === "GET /orders") return send(200, { orders });
   if (route === "GET /orders/analytics")
     return send(200, {
