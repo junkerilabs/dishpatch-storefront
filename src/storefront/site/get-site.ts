@@ -1,9 +1,14 @@
+import { cookies } from "next/headers";
 import { cache } from "react";
 import { getReservationOptions } from "@/api/generated/endpoints/guest-reservation-controller/guest-reservation-controller";
 import {
   getLocation,
   listLocations,
 } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
+import {
+  chosenLocation,
+  locationCookie,
+} from "@/storefront/locate/locate-rules";
 import type { Site } from "@/storefront/sections/types";
 import { loadTheme } from "@/storefront/theme";
 import type { SiteConfig } from "./config";
@@ -11,13 +16,17 @@ import { getSiteConfig } from "./get-site-config";
 import { getRestaurant } from "./restaurant";
 
 /** Everything a guest page is drawn from, for a design that may be a draft. */
-export async function siteFor(config: SiteConfig): Promise<Site> {
+export async function siteFor(
+  config: SiteConfig,
+  /** The location the guest chose to order from, if any. */
+  chosenId?: string,
+): Promise<Site> {
   const [restaurant, locations, theme] = await Promise.all([
     getRestaurant(),
     listLocations().then((response) => response.data.content ?? []),
     loadTheme(config.look.theme),
   ]);
-  const location = locations[0];
+  const location = chosenLocation(locations, chosenId);
   const [details, reservations] = await Promise.all([
     // A footer without hours is better than no page.
     location?.id
@@ -49,4 +58,7 @@ export async function siteFor(config: SiteConfig): Promise<Site> {
 }
 
 /** The same, for the published design. Loaded once a request. */
-export const getSite = cache(async () => siteFor(await getSiteConfig()));
+export const getSite = cache(async () => {
+  const [config, kept] = await Promise.all([getSiteConfig(), cookies()]);
+  return siteFor(config, kept.get(locationCookie)?.value);
+});

@@ -493,6 +493,7 @@ createServer(async (request, response) => {
         {
           id: uuid(9),
           name: "Downtown",
+          coordinates: { latitude: "39.8017", longitude: "-89.6436" },
           timeZone: "America/Chicago",
           openNow: true,
           nextClosing: "2026-12-26T04:00:00.000Z",
@@ -503,6 +504,7 @@ createServer(async (request, response) => {
               {
                 id: uuid(10),
                 name: "Riverside",
+                coordinates: { latitude: "39.8500", longitude: "-89.6000" },
                 phone: "+12175550142",
                 address: {
                   line1: "40 River Road",
@@ -519,6 +521,40 @@ createServer(async (request, response) => {
           : []),
       ],
     });
+  // The demo restaurant's second location: its own short menu.
+  if (route === `GET /locations/${uuid(10)}`)
+    return send(200, {
+      id: uuid(10),
+      name: "Riverside",
+      currency: "USD",
+      preparationMinutes: 25,
+      paymentMethods: { online: false, cashOnPickup: true },
+      timeZone: "America/Chicago",
+      weeklyHours: [],
+    });
+  if (route === `GET /locations/${uuid(10)}/menu`)
+    return send(200, {
+      categories: [
+        {
+          id: uuid(41),
+          name: "Riverside plates",
+          items: [
+            {
+              id: uuid(40),
+              name: "Riverside dal bhat",
+              price: "11.00",
+              available: true,
+            },
+          ],
+        },
+      ],
+      modifierGroups: [],
+    });
+  if (
+    route === `GET /locations/${uuid(10)}/reviews` ||
+    route === `GET /locations/${uuid(10)}/reservation-options`
+  )
+    return send(200, route.endsWith("reviews") ? { content: [] } : {});
   if (route === `GET /locations/${uuid(9)}`)
     return send(200, {
       id: uuid(9),
