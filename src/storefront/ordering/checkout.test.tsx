@@ -14,7 +14,7 @@ import { couponMessage } from "./order-quote";
 
 let session: Session = { status: "signedOut", ended: false };
 vi.mock("@/api/session", () => ({ useSession: () => session }));
-vi.mock("@/storefront/card-payment", () => ({
+vi.mock("./card-payment", () => ({
   CardPayment: ({ orderId }: { orderId: string }) => (
     <p>Card form for {orderId}</p>
   ),

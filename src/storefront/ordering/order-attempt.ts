@@ -66,14 +66,20 @@ export function forgetAttempt() {
 
 export type PlacedOrder = Pick<
   OrderResponse,
-  "id" | "orderNumber" | "payment" | "totals" | "fulfillment"
+  "id" | "orderNumber" | "payment" | "totals" | "fulfillment" | "guestToken"
 > & {
   /** What the guest was shown as the total before the order was placed. */
   quotedTotal?: string;
+  /** The backend's wording about a credit card surcharge, when there is one. */
+  surchargeNote?: string;
 };
 
 /** Called when the order exists: the attempt is over and the order is kept. */
-export function keepPlacedOrder(order: OrderResponse, quotedTotal?: string) {
+export function keepPlacedOrder(
+  order: OrderResponse,
+  quotedTotal?: string,
+  surchargeNote?: string,
+) {
   forgetAttempt();
   const placed: PlacedOrder = {
     id: order.id,
@@ -81,7 +87,11 @@ export function keepPlacedOrder(order: OrderResponse, quotedTotal?: string) {
     payment: order.payment,
     totals: order.totals,
     fulfillment: order.fulfillment,
+    // The order's own link: it lets this tab pay for the order and nothing
+    // else, and is kept for the tab only.
+    guestToken: order.guestToken,
     quotedTotal,
+    surchargeNote,
   };
   write(placedKey, placed);
   return placed;

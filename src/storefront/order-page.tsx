@@ -11,8 +11,8 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
-import { CardPayment } from "@/storefront/card-payment";
 import { CheckoutForm } from "@/storefront/checkout-form";
+import { CardPayment } from "@/storefront/ordering/card-payment";
 
 type Props = {
   config: ClientConfigResponse;
@@ -87,7 +87,7 @@ export function OrderPage({ config, location, menu }: Props) {
             <>
               <p role="status">Order {order.orderNumber} received</p>
               {order.payment === "AWAITING_CARD_PAYMENT" && (
-                <CardPayment orderId={order.id ?? ""} />
+                <CardPayment orderId={order.id} guestToken={order.guestToken} />
               )}
             </>
           ) : (
