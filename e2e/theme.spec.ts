@@ -132,6 +132,9 @@ for (const theme of themes)
     await page.keyboard.press("Enter");
     const menu = page.getByRole("dialog", { name: "Sample Kitchen" });
     await expect(menu.getByRole("link", { name: "Our story" })).toBeVisible();
+    // The sheet fades in. Scan it once it is fully there.
+    await expect(menu).toHaveCSS("opacity", "1");
+    await expect(menu).not.toHaveAttribute("data-starting-style");
     await checkPage(page, `phone-menu-${theme.name}`, false, manyHeaders);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
