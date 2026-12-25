@@ -1,0 +1,35 @@
+# The storefront beside the backend on one server. See README, "Staging".
+name: dishpatch-storefront-${DEPLOY_ENVIRONMENT:-staging}
+
+services:
+  storefront:
+    image: ${STOREFRONT_IMAGE:?Run deploy.sh, which sets STOREFRONT_IMAGE in .env}
+    # The server's own network, listening on loopback only. The storefront
+    # then reaches the backend through the backend's loopback port, as the web
+    # server does, so the backend already trusts it and believes the guest's
+    # address the web server put in X-Forwarded-For.
+    network_mode: host
+    environment:
+      SITE_ENVIRONMENT: ${SITE_ENVIRONMENT:?Set SITE_ENVIRONMENT in .env}
+      STOREFRONT_PORT: ${STOREFRONT_PORT:-3100}
+      API_ORIGIN: ${API_ORIGIN:?Set API_ORIGIN in .env}
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:?Set TRUSTED_PROXY_HOPS in .env}
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /storefront/.next/cache
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - node -e "fetch('http://127.0.0.1:'+(process.env.STOREFRONT_PORT||3100)+'/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "5" }
