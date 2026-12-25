@@ -28,7 +28,10 @@ const write = (key: string, value: unknown) => {
   }
 };
 
-type Attempt = { digest: string; key: string };
+type Attempt = { digest: string; key: string; at: number };
+
+/** An attempt older than this is over: a new press is a new order. */
+export const attemptKeptForMs = 30 * 60 * 1000;
 let memory: Attempt | undefined;
 
 /** A SHA-256 of the order, so the order itself is never written down. */
@@ -44,13 +47,18 @@ async function digestOf(order: unknown) {
 export async function idempotencyKeyFor(order: unknown): Promise<string> {
   const digest = await digestOf(order);
   const kept = read<Attempt>(attemptKey) ?? memory;
-  if (kept?.digest === digest && typeof kept.key === "string") return kept.key;
-  memory = { digest, key: crypto.randomUUID() };
+  if (
+    kept?.digest === digest &&
+    typeof kept.key === "string" &&
+    Date.now() - kept.at < attemptKeptForMs
+  )
+    return kept.key;
+  memory = { digest, key: crypto.randomUUID(), at: Date.now() };
   write(attemptKey, memory);
   return memory.key;
 }
 
-/** Checkout was left, or the guest signed out: the attempt is over. */
+/** The order was refused outright, or it exists: the attempt is over. */
 export function forgetAttempt() {
   memory = undefined;
   write(attemptKey, undefined);

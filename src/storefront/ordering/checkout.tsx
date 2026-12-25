@@ -13,7 +13,7 @@ import type {
   OrderQuoteResponse,
   PlaceOrderRequest,
 } from "@/api/generated/model";
-import type { ApiProblem } from "@/api/http";
+import { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import { CardPayment } from "@/storefront/card-payment";
@@ -208,10 +208,6 @@ export function Checkout({
         setValue(field, profile[field] ?? "");
   }, [profile, getValues, setValue]);
 
-  // Leaving checkout ends the attempt, so nothing of it stays in the tab.
-  // A reload does not run this, so a reload keeps the key.
-  useEffect(() => forgetAttempt, []);
-
   const [placed, setPlaced] = useState<PlacedOrder>();
   // An order placed before a reload is still waiting here.
   useEffect(() => setPlaced(placedOrder()), []);
@@ -248,7 +244,29 @@ export function Checkout({
         )
       : undefined;
 
-  const place = usePlaceOrder<ApiProblem>();
+  // Set here, not where the order is sent, so the order is kept and the cart
+  // emptied even if the guest has left the page when the answer arrives.
+  const quotedTotal = shown?.total;
+  const place = usePlaceOrder<ApiProblem>({
+    mutation: {
+      onSuccess: (response) => {
+        setPlaced(keepPlacedOrder(response.data, quotedTotal));
+        cart.clear();
+      },
+      onError: (error) => {
+        // A plain refusal means no order was made, so the attempt is over.
+        // A lost connection, a timeout or a busy server leaves it open: the
+        // order may exist, and the same key finds it again.
+        if (
+          error instanceof ApiProblem &&
+          error.status >= 400 &&
+          error.status < 500 &&
+          ![408, 409, 425, 429].includes(error.status)
+        )
+          forgetAttempt();
+      },
+    },
+  });
   const submit = form.handleSubmit(async (values) => {
     if (!locationId || !order) return;
     const data: PlaceOrderRequest = {
@@ -273,10 +291,6 @@ export function Checkout({
         },
       },
       {
-        onSuccess: (response) => {
-          setPlaced(keepPlacedOrder(response.data, shown?.total));
-          cart.clear();
-        },
         onError: (error) => {
           // The backend names fields as the request does: "guest.phone".
           applyFieldErrors(

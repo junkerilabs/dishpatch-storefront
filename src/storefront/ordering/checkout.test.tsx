@@ -9,7 +9,7 @@ import { Providers } from "@/lib/providers";
 import type { Dish } from "@/storefront/site/dishes";
 import { cartKey } from "./cart-store";
 import { Checkout } from "./checkout";
-import { idempotencyKeyFor } from "./order-attempt";
+import { attemptKeptForMs, idempotencyKeyFor } from "./order-attempt";
 import { couponMessage } from "./order-quote";
 
 let session: Session = { status: "signedOut", ended: false };
@@ -387,8 +387,49 @@ describe("the key of an order attempt", () => {
         phone: "+12175550123",
       },
     });
-    expect(Object.keys(JSON.parse(kept())).sort()).toEqual(["digest", "key"]);
+    expect(Object.keys(JSON.parse(kept())).sort()).toEqual([
+      "at",
+      "digest",
+      "key",
+    ]);
     expect(kept()).not.toMatch(/Asha|example\.test|555/);
+  });
+});
+
+describe("when an order attempt ends", () => {
+  const kept = () => sessionStorage.getItem("dishpatch.checkout.attempt");
+
+  it("stays open when the guest leaves checkout, so a retry finds the same order", async () => {
+    const first = await idempotencyKeyFor({ lines: [1] });
+    const { unmount } = render(
+      <Providers>
+        <Checkout dishes={dishes} location={location} />
+      </Providers>,
+    );
+    unmount();
+    expect(await idempotencyKeyFor({ lines: [1] })).toBe(first);
+  });
+
+  it("is over after a while", async () => {
+    const first = await idempotencyKeyFor({ lines: [1] });
+    const record = JSON.parse(kept() ?? "{}");
+    sessionStorage.setItem(
+      "dishpatch.checkout.attempt",
+      JSON.stringify({ ...record, at: Date.now() - attemptKeptForMs - 1 }),
+    );
+    expect(await idempotencyKeyFor({ lines: [1] })).not.toBe(first);
+  });
+
+  it("is over when the server refuses the order outright", async () => {
+    backend({
+      order: () =>
+        HttpResponse.json({ code: "ITEM_SOLD_OUT" }, { status: 422 }),
+    });
+    const user = show();
+    await screen.findByTestId("total");
+    await fill(user);
+    await user.click(pay());
+    await waitFor(() => expect(kept()).toBeNull());
   });
 });
 
