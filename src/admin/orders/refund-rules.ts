@@ -89,9 +89,19 @@ export type RefundInDoubt = {
   key: string;
   /** The quoted amount, formatted, to name the refund by. */
   sum: string;
-  /** When it was first sent. */
+  /** When the last try ended without an answer, or began. */
   at: number;
+  /** Who sent it. Nobody else may send it again. */
+  by: string;
 };
+
+/** A refund in doubt is forgotten after this long: its key no longer counts. */
+export const doubtKeptMs = 24 * 3600_000;
+/**
+ * How long after the last try a refund in doubt must be left alone before
+ * it can be put aside: the backend may still be working on it.
+ */
+export const doubtSettleMs = 60_000;
 
 const doubtKey = (orderId: string) => `dp-refund-in-doubt:${orderId}`;
 
@@ -100,6 +110,8 @@ export function readDoubt(orderId: string): RefundInDoubt | undefined {
   try {
     const saved = JSON.parse(sessionStorage.getItem(doubtKey(orderId)) ?? "");
     return saved &&
+      typeof saved.by === "string" &&
+      Date.now() - saved.at < doubtKeptMs &&
       typeof saved.key === "string" &&
       typeof saved.sum === "string" &&
       typeof saved.at === "number" &&
@@ -120,9 +132,17 @@ export function saveDoubt(orderId: string, doubt: RefundInDoubt | undefined) {
   }
 }
 
-/** Whether the backend gave an answer, so the request is not in doubt. */
-export const answered = (error: unknown) =>
-  error instanceof ApiProblem && error.status < 500;
+/**
+ * Whether a refusal proves that no refund was made: the backend's own
+ * refund rules said no. Anything else (no answer, a server fault, a session
+ * that ended, too many requests, a conflict) leaves the refund in doubt.
+ */
+export const provesNotMade = (error: unknown) =>
+  error instanceof ApiProblem &&
+  error.status >= 400 &&
+  error.status < 500 &&
+  (error.code?.startsWith("REFUND_") === true ||
+    (error.status === 400 && error.code === "VALIDATION_FAILED"));
 
 /** Why a refund or its quote was refused, by the backend's code. */
 export function refundProblem(error: unknown): string {

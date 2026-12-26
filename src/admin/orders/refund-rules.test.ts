@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ApiProblem } from "@/api/http";
 import {
-  answered,
+  provesNotMade,
   readDoubt,
   reasonText,
   refundable,
@@ -80,7 +80,8 @@ describe("a refund in doubt", () => {
     request: { kind: "AMOUNT", amount: "5.00", reason: "Other" } as const,
     key: "3f0c1a52-7b0e-4c1e-9a55-0d2f6f1b2c33",
     sum: "$5.00",
-    at: 1_700_000_000_000,
+    at: Date.now() - 5000,
+    by: "me",
   };
   beforeEach(() => sessionStorage.clear());
 
@@ -103,11 +104,33 @@ describe("a refund in doubt", () => {
     expect(readDoubt("o1")).toBeUndefined();
   });
 
-  it("counts only a real answer as an answer", () => {
-    expect(answered(problem(422, "REFUND_EXCEEDS_REMAINING"))).toBe(true);
-    expect(answered(problem(403, "REFUND_NEEDS_OWNER"))).toBe(true);
-    expect(answered(problem(502, "PAYMENT_PROVIDER_FAILED"))).toBe(false);
-    expect(answered(new TypeError("Failed to fetch"))).toBe(false);
+  it("is forgotten after a day, and is nobody's without a name on it", () => {
+    saveDoubt("o1", { ...doubt, at: Date.now() - 25 * 3600_000 });
+    expect(readDoubt("o1")).toBeUndefined();
+    sessionStorage.setItem(
+      "dp-refund-in-doubt:o1",
+      JSON.stringify({ ...doubt, by: undefined }),
+    );
+    expect(readDoubt("o1")).toBeUndefined();
+  });
+
+  it("ends only when the backend's refund rules say no", () => {
+    expect(provesNotMade(problem(422, "REFUND_EXCEEDS_REMAINING"))).toBe(true);
+    expect(provesNotMade(problem(403, "REFUND_NEEDS_OWNER"))).toBe(true);
+    expect(provesNotMade(problem(400, "VALIDATION_FAILED"))).toBe(true);
+    // None of these says whether the first try made the refund.
+    for (const [status, code] of [
+      [401, "UNAUTHENTICATED"],
+      [403, "FORBIDDEN"],
+      [408, undefined],
+      [409, "CONFLICT"],
+      [425, undefined],
+      [429, "RATE_LIMITED"],
+      [502, "PAYMENT_PROVIDER_FAILED"],
+      [500, "REFUND_SOMETHING"],
+    ] as const)
+      expect(provesNotMade(problem(status, code))).toBe(false);
+    expect(provesNotMade(new TypeError("Failed to fetch"))).toBe(false);
   });
 });
 

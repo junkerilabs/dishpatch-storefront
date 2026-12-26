@@ -14,6 +14,7 @@ import type {
   RefundBody,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
+import { useSession } from "@/api/session";
 import { Button } from "@/components/admin/button";
 import { Card, CardHead } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
@@ -22,7 +23,8 @@ import { Notice } from "@/components/admin/notice";
 import { Segmented } from "@/components/admin/segmented";
 import { formatMoney } from "@/lib/money";
 import {
-  answered,
+  doubtSettleMs,
+  provesNotMade,
   type RefundInDoubt,
   type RefundKind,
   readDoubt,
@@ -132,6 +134,34 @@ export function RefundPanel({
   // can be made here: it can only be sent again as it was.
   const [doubt, setDoubt] = useState<RefundInDoubt>();
   useEffect(() => setDoubt(readDoubt(orderId)), [orderId]);
+  const session = useSession();
+  const me = session.status === "signedIn" ? session.profile.id : undefined;
+  // Someone else's refund in doubt is not this person's to send again.
+  const mine = doubt !== undefined && doubt.by === me;
+  const others = doubt !== undefined && !mine;
+  // The try that the list of refunds was last read again after, from the
+  // start, and whether the backend has had time to finish with it.
+  const [checkedFor, setCheckedFor] = useState<number>();
+  const [settled, setSettled] = useState(false);
+  const doubtAt = doubt?.at;
+  const { refetch } = list;
+  useEffect(() => {
+    setSettled(false);
+    if (doubtAt === undefined) return;
+    let live = true;
+    const wait = Math.max(0, doubtAt + doubtSettleMs - Date.now());
+    const timer = setTimeout(async () => {
+      // A read already on its way may have begun before the try ended.
+      const fresh = await refetch({ cancelRefetch: true });
+      if (!live || !fresh.isSuccess) return;
+      setCheckedFor(doubtAt);
+      setSettled(true);
+    }, wait);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [doubtAt, refetch]);
 
   const body = open ? refundBody({ kind, units, amount }) : undefined;
   const quote = useRefundQuote(orderId, body);
@@ -154,17 +184,23 @@ export function RefundPanel({
   async function send() {
     // A second tap while the first is on its way does nothing.
     if (sending.current) return;
+    if (!me) return;
+    // Another person's refund in doubt is never sent again from here.
     const attempt: RefundInDoubt | undefined =
-      doubt ??
-      (body && quoted
-        ? {
-            request: { ...body, reason: reasonText(reason, note) },
-            key: crypto.randomUUID(),
-            sum: money(quoted.amount),
-            at: Date.now(),
-          }
-        : undefined);
+      mine && doubt
+        ? { ...doubt, at: Date.now() }
+        : body && quoted
+          ? {
+              request: { ...body, reason: reasonText(reason, note) },
+              key: crypto.randomUUID(),
+              sum: money(quoted.amount),
+              at: Date.now(),
+              by: me,
+            }
+          : undefined;
     if (!attempt) return;
+    // Written down before it is sent, so a page closed mid-way still has it.
+    saveDoubt(orderId, attempt);
     sending.current = true;
     setBusy(true);
     setFailure(undefined);
@@ -191,12 +227,13 @@ export function RefundPanel({
       );
       close();
     } catch (error) {
-      // An answer ends the request. With none, the refund is in doubt and
-      // is held exactly as sent.
-      if (answered(error)) settle();
+      // Only the backend's own refund rules saying no ends the request.
+      // Anything else leaves the refund in doubt, held exactly as sent.
+      if (provesNotMade(error)) settle();
       else {
-        saveDoubt(orderId, attempt);
-        setDoubt(attempt);
+        const held = { ...attempt, at: Date.now() };
+        saveDoubt(orderId, held);
+        setDoubt(held);
         close();
       }
       setFailure(error);
@@ -210,9 +247,8 @@ export function RefundPanel({
     }
   }
 
-  /** The list was read again after the refund was sent, so it shows it or not. */
-  const listIsNewer =
-    doubt !== undefined && list.isSuccess && list.dataUpdatedAt > doubt.at;
+  /** The list was read afresh after the last try, and time has passed. */
+  const listIsNewer = settled && checkedFor === doubt?.at;
   function discardDoubt() {
     saveDoubt(orderId, undefined);
     setDoubt(undefined);
@@ -338,7 +374,16 @@ export function RefundPanel({
               <p className="text-mut">No refunds on this order.</p>
             ) : null}
 
-            {doubt ? (
+            {others ? (
+              <Notice tone="warn" title="Check the refunds above first">
+                <p>
+                  Someone else sent a refund of {doubt?.sum} here and got no
+                  answer, so it may or may not have been made. Look at the list
+                  above before refunding anything more.
+                </p>
+              </Notice>
+            ) : null}
+            {mine && doubt ? (
               <Notice tone="warn" title="A refund may not have gone through">
                 <p>
                   The refund of {doubt.sum} was sent, but no answer came back,
@@ -350,8 +395,13 @@ export function RefundPanel({
                   settled.
                   {listIsNewer
                     ? " If the list above already shows it, or you no longer want it, you can put it aside."
-                    : ""}
+                    : " In a minute you can also put it aside."}
                 </p>
+                {failure && !provesNotMade(failure) ? (
+                  <p className="mt-1 font-semibold">
+                    The last try: {refundProblem(failure)}
+                  </p>
+                ) : null}
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button small variant="dark" busy={busy} onClick={send}>
                     Send the same refund again
@@ -589,7 +639,7 @@ export function RefundPanel({
                     </p>
                   </Notice>
                 ) : null}
-                {failure && answered(failure) ? (
+                {failure && provesNotMade(failure) ? (
                   <Notice
                     title="The refund was not made"
                     requestId={
