@@ -74,7 +74,8 @@ export function MenuPicks({
                 )}
               </span>
             </div>
-            <h3 className="mt-3 mb-0 font-bold text-[16px]">{dish.name}</h3>
+            {/* Not a heading: the menu below has each dish's own. */}
+            <p className="mt-3 mb-0 font-bold text-[16px]">{dish.name}</p>
             {dish.price && (
               <p className="mt-0.5 mb-0 text-[15px] text-quiet">{dish.price}</p>
             )}

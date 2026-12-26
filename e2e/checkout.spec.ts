@@ -254,3 +254,52 @@ test("the cart shows the full price, and a code applied there comes to checkout"
   await expect(total(page)).toHaveText("$12.15");
   expect(problems).toEqual([]);
 });
+
+test("on the menu a guest plans the order and takes the running offer", async ({
+  page,
+  request,
+}) => {
+  await request.post(`${mock}/test/announcements`, {
+    data: [
+      {
+        id: "00000000-0000-4000-8000-000000000701",
+        type: "OFFER",
+        placement: "MENU_PAGE",
+        frequency: "ONCE",
+        title: "Momo Monday",
+        body: "Ten percent off every plate.",
+        promoCode: "MOMO10",
+      },
+    ],
+  });
+  const problems = watch(page);
+  await page.goto("/menu");
+  // The same offer also opens as a pop-up, once.
+  const popup = page.getByRole("dialog", { name: "Momo Monday" });
+  await popup.getByRole("button", { name: "Close" }).click();
+  await expect(popup).toBeHidden();
+
+  const offer = page.getByRole("region", { name: "Offer" });
+  await expect(offer).toContainText("Momo Monday");
+  await offer.getByRole("button", { name: "Apply MOMO10" }).click();
+  await expect(offer).toContainText("MOMO10 is on your order");
+
+  // Pickup or delivery, and a time the location offers.
+  await expect(page.getByRole("radio", { name: "Pickup" })).toBeChecked();
+  const time = page.getByRole("combobox", { name: "Pickup time" });
+  await expect(time.locator("option")).toHaveCount(7);
+  await time.selectOption({ index: 1 });
+  await checkPage(page, "menu-planned");
+
+  await page.getByRole("link", { name: "Add Chicken momo" }).click();
+  const sheet = page.getByRole("dialog", { name: "Chicken momo" });
+  await sheet.getByRole("button", { name: /Add to order/ }).click();
+  await expect(sheet).toBeHidden();
+  await page.goto("/cart");
+  await expect(page.getByText("MOMO10 applied")).toBeVisible();
+  await expect(page.getByText(/^Today, \d:30 pm$/)).toBeVisible();
+  await expect(total(page)).toHaveText("$12.15");
+  expect(problems).toEqual([]);
+  // The next test file starts without this offer.
+  await request.post(`${mock}/test/announcements`, { data: [] });
+});
