@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { listLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
@@ -5,6 +6,9 @@ import { getLocationMenu } from "@/api/generated/endpoints/public-menu-controlle
 import { Skeleton } from "@/components/ui/skeleton";
 import { OrderPage } from "@/storefront/order-page";
 import { getRestaurant } from "@/storefront/site/restaurant";
+
+// A builders' page that nothing links to.
+export const metadata: Metadata = { robots: { index: false } };
 
 export default function OrderProofPage() {
   return (
