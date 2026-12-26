@@ -216,6 +216,7 @@ test("with no top photo yet, the over-photo header is a readable bar", async ({
   await expect(header).toHaveCSS("color", "rgb(239, 231, 218)");
   await expect(header).toHaveCSS("background-image", "none");
   await checkPage(page, "home-table-no-photo");
+});
 
 test("each restaurant's site tells search engines about itself alone", async ({
   page,
