@@ -1,11 +1,19 @@
 "use client";
 
+import { MapPin } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import type { LocationSummary } from "@/api/generated/model";
 import { cartCount, useCart } from "@/storefront/ordering/cart-store";
+import { planKey, readPlan } from "@/storefront/ordering/order-plan";
 import { addressLine, openLine } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
-import { choiceCookie, milesLabel, nearestFirst } from "./locate-rules";
+import {
+  choiceCookie,
+  milesLabel,
+  nearestFirst,
+  offering,
+  searchLocations,
+} from "./locate-rules";
 
 type Position =
   | { state: "idle" | "asking" }
@@ -38,8 +46,12 @@ export function LocationPicker({
   const inCart = cartCount(cart.cart);
   const current = locations.find((location) => location.id === currentId);
   const chosen = locations.find((location) => location.id === picked);
+  const [way, setWay] = useState<"PICKUP" | "DELIVERY">("PICKUP");
+  const [typed, setTyped] = useState("");
+  const anyDelivers = offering(locations, "DELIVERY").length > 0;
+  const offered = offering(locations, way);
   const rows = nearestFirst(
-    locations,
+    searchLocations(offered, typed),
     position.state === "known" ? position : undefined,
   );
 
@@ -72,6 +84,20 @@ export function LocationPicker({
     if (!cookie) return;
     // biome-ignore lint/suspicious/noDocumentCookie: the server reads this cookie to draw the chosen location's pages; the Cookie Store API is not in every browser
     document.cookie = cookie;
+    try {
+      // Pickup or delivery goes with the order's plan at that location.
+      const key = planKey(picked);
+      sessionStorage.setItem(
+        key,
+        JSON.stringify({
+          ...readPlan(sessionStorage.getItem(key)),
+          fulfillment: way,
+          requestedTime: undefined,
+        }),
+      );
+    } catch {
+      // Storage is switched off: the menu asks again.
+    }
     // A full load, so every page is drawn again for the chosen location.
     window.location.assign(pages.menu);
   }
@@ -82,27 +108,68 @@ export function LocationPicker({
       aria-labelledby={`${id}-h`}
       className="mx-auto grid w-full max-w-[560px] gap-5 rounded-panel border border-line bg-card p-[clamp(20px,3cqi,30px)]"
     >
+      <h1 id={`${id}-h`} className="sf-h m-0 text-[32px]">
+        Choose a location
+      </h1>
+      {anyDelivers && (
+        <fieldset className="m-0 grid grid-cols-2 gap-1 rounded-button border-0 bg-band p-1">
+          <legend className="sr-only">Pickup or delivery</legend>
+          {(["PICKUP", "DELIVERY"] as const).map((one) => (
+            <label
+              key={one}
+              className="grid min-h-[46px] cursor-pointer place-items-center rounded-button font-bold has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:outline-offset-2"
+            >
+              <input
+                type="radio"
+                name={`${id}-way`}
+                className="sr-only"
+                checked={way === one}
+                onChange={() => {
+                  setWay(one);
+                  // A location that does not offer it cannot stay picked.
+                  const still = offering(locations, one);
+                  if (!still.some((location) => location.id === picked))
+                    setPicked(still[0]?.id ?? "");
+                }}
+              />
+              {one === "PICKUP" ? "Pickup" : "Delivery"}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <div className="grid gap-1.5">
-        <h1 id={`${id}-h`} className="sf-h m-0 text-[32px]">
-          Choose a location
-        </h1>
-        <p className="m-0 text-quiet">
-          {locations.length} {restaurant} locations
-          {position.state === "known" ? ", nearest first" : ""}
-        </p>
-      </div>
-      <div className="grid justify-items-start gap-1.5">
-        <button
-          type="button"
-          className="sf-btn sf-btn-o cursor-pointer"
-          disabled={position.state === "asking"}
-          onClick={locate}
-        >
-          {position.state === "asking"
-            ? "Finding you…"
-            : "Find the nearest to me"}
-        </button>
-        <p role="status" className="m-0 text-[14px] text-quiet">
+        <label htmlFor={`${id}-find`} className="font-bold text-[14px]">
+          Find the nearest {restaurant}
+        </label>
+        <div className="flex gap-2">
+          <input
+            id={`${id}-find`}
+            type="search"
+            autoComplete="off"
+            placeholder="City, ZIP code or address"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            onKeyDown={(event) => {
+              // Enter searches; it does not choose a location.
+              if (event.key === "Enter") event.preventDefault();
+            }}
+            className="min-h-[50px] min-w-0 flex-1 rounded-button border border-line bg-page px-3.5 text-[16px] text-ink"
+          />
+          <button
+            type="button"
+            aria-label={
+              position.state === "asking"
+                ? "Finding you…"
+                : "Find the nearest to me"
+            }
+            className="grid size-[50px] shrink-0 cursor-pointer place-items-center rounded-button border border-line bg-card text-brand disabled:opacity-60"
+            disabled={position.state === "asking"}
+            onClick={locate}
+          >
+            <MapPin size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <p role="status" className="m-0 text-[14px] text-quiet empty:hidden">
           {position.state === "refused"
             ? position.text
             : position.state === "known"
@@ -110,6 +177,13 @@ export function LocationPicker({
               : ""}
         </p>
       </div>
+      <p role="status" className="m-0 font-bold">
+        {rows.length === 0
+          ? typed.trim()
+            ? "No location matches that. Try a city or a ZIP code."
+            : "No location offers that right now."
+          : `${rows.length} ${restaurant} ${rows.length === 1 ? "location" : "locations"}${position.state === "known" ? ", nearest first" : ""}`}
+      </p>
       <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
         <legend className="sr-only">Locations</legend>
         {rows.map(({ location, miles }) => {

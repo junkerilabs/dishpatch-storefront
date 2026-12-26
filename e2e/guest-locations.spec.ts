@@ -40,6 +40,18 @@ test("a guest with a full cart changes location and it is remembered", async ({
   await expect(picker.getByRole("radio", { name: /Downtown/ })).toBeChecked();
   await expect(picker.getByText(/ mi$/)).toHaveCount(0);
 
+  // Typing narrows the list to what matches.
+  const find = picker.getByRole("searchbox", {
+    name: "Find the nearest Namche Kitchen",
+  });
+  await find.fill("river");
+  await expect(rows).toHaveText([/Riverside/]);
+  await expect(picker).toContainText("1 Namche Kitchen location");
+  await find.fill("nowhere at all");
+  await expect(picker).toContainText("No location matches that.");
+  await find.fill("");
+  await expect(rows).toHaveCount(2);
+
   // Only on the button: the position, and the nearest first.
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 39.86, longitude: -89.6 });

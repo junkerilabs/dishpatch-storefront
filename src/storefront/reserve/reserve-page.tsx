@@ -1,5 +1,7 @@
+import { MapPin, ShoppingBag, Users } from "lucide-react";
 import { Suspense } from "react";
 import type { ReservationOptionsResponse } from "@/api/generated/model";
+import { Fact } from "@/storefront/ordering/checkout-frame";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
 import {
@@ -26,6 +28,10 @@ export function ReservePage({
   const address = addressLine(location);
   const map = mapHref(location);
   const largest = options.maxPartySize ?? 0;
+  // The location's own photo, when the owner gave it one.
+  const photo = /^https:\/\/[^\s/?#]/.test(location?.imageUrl ?? "")
+    ? location?.imageUrl
+    : undefined;
   return (
     <SiteShell site={site}>
       <div className="sf-wrap pt-7 pb-16">
@@ -61,47 +67,68 @@ export function ReservePage({
               <p className="m-0">There are no days to book right now.</p>
             )}
           </div>
-          <aside className="grid min-w-0 flex-[2_1_280px] gap-4">
-            {location?.phone && (
-              <section className={card}>
-                <h2 className="m-0 font-bold text-[18px]">
-                  {largest + 1} or more?
-                </h2>
-                <p className="m-0">
-                  Call{" "}
-                  <a href={`tel:${location.phone}`} className="font-bold">
-                    {phoneLabel(location.phone)}
-                  </a>
-                  . Large tables need a little planning.
-                </p>
-              </section>
+          <aside className="grid min-w-0 flex-[2_1_280px] content-start gap-6">
+            {photo && (
+              <div className="sf-slot aspect-[4/3] w-full rounded-panel">
+                {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
+                <img
+                  src={photo}
+                  alt=""
+                  className="absolute inset-0 size-full object-cover"
+                />
+              </div>
             )}
-            <section className={card}>
-              <h2 className="m-0 font-bold text-[18px]">
-                {location?.name ?? site.name}
-              </h2>
-              {address && <p className="m-0">{address}</p>}
-              {map && (
-                <a
-                  href={map}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex min-h-[44px] items-center justify-self-start font-bold"
-                >
-                  Get directions
-                  <span className="sr-only"> (opens a map)</span>
-                </a>
-              )}
-            </section>
-            <section className={card}>
-              <h2 className="m-0 font-bold text-[18px]">Rather eat at home?</h2>
-              <p className="m-0">
-                <a href={pages.menu} className="font-bold">
-                  Order from the menu
-                </a>{" "}
-                instead.
-              </p>
-            </section>
+            {location?.phone && (
+              <Fact
+                icon={<Users size={18} />}
+                title={`${largest + 1} or more?`}
+                detail={
+                  <>
+                    Call{" "}
+                    <a
+                      href={`tel:${location.phone}`}
+                      className="font-bold text-ink"
+                    >
+                      {phoneLabel(location.phone)}
+                    </a>
+                    . Large tables need a little planning.
+                  </>
+                }
+              />
+            )}
+            <Fact
+              icon={<MapPin size={18} />}
+              title={location?.name ?? site.name}
+              detail={
+                <>
+                  {address}
+                  {address && map && " · "}
+                  {map && (
+                    <a
+                      href={map}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-ink"
+                    >
+                      Get directions
+                      <span className="sr-only"> (opens a map)</span>
+                    </a>
+                  )}
+                </>
+              }
+            />
+            <Fact
+              icon={<ShoppingBag size={18} />}
+              title="Rather eat at home?"
+              detail={
+                <>
+                  <a href={pages.menu} className="font-bold text-ink">
+                    Order from the menu
+                  </a>{" "}
+                  instead.
+                </>
+              }
+            />
           </aside>
         </div>
       </div>
