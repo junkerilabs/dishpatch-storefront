@@ -1,4 +1,5 @@
 import { ApiProblem } from "@/api/http";
+import { fieldWords } from "@/storefront/phone";
 
 /** What a refused change on the account page means for the customer. */
 export function accountProblem(error: unknown): string {
@@ -18,8 +19,8 @@ export function accountProblem(error: unknown): string {
       return "This password has appeared in a data leak elsewhere. Please choose another.";
     case "VALIDATION_FAILED":
       return (
-        error.errors.find((one) => one.message)?.message ??
-        "Please check what you entered."
+        // The server's message is a rule for programmers: say it plainly.
+        fieldWords(error.errors.find((one) => one.field)?.field)
       );
     default:
       break;
