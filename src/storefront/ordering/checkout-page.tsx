@@ -91,6 +91,7 @@ export function CheckoutPage({ site, dishes }: { site: Site; dishes: Dish[] }) {
           termsUrl: https(restaurant.legal?.termsUrl),
           privacyUrl: https(restaurant.legal?.privacyUrl),
         }}
+        mapsKey={restaurant.publicKeys?.mapsBrowserKey}
         turnstileSiteKey={botCheckKey(restaurant)}
       />
     </SiteShell>
