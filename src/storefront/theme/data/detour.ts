@@ -34,10 +34,12 @@ export const detour: ThemeInput = {
     display: {
       family: "Bungee,sans-serif",
       weight: "400",
+      // Bungee's capitals are wide: the big name in the footer allows for it.
+      letterWidth: 0.78,
       tracking: "0",
       leading: "1",
     },
-    body: "'DM Sans', sans-serif",
+    body: "'DM Sans Variable', sans-serif",
     h1: "clamp(36px,5.600cqi,78px)",
     h2: "clamp(26px,3.600cqi,46px)",
     logo: "28px",

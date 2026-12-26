@@ -21,6 +21,8 @@ const themes = {
   PANTRY: () => import("./data/pantry").then((m) => m.pantry),
   BAKEHOUSE: () => import("./data/bakehouse").then((m) => m.bakehouse),
   SPROUT: () => import("./data/sprout").then((m) => m.sprout),
+  DETOUR: () => import("./data/detour").then((m) => m.detour),
+  OLEA: () => import("./data/olea").then((m) => m.olea),
 } satisfies Partial<Record<SiteTheme, unknown>>;
 
 export type ThemeName = keyof typeof themes;

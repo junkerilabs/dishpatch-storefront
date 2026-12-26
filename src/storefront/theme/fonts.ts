@@ -90,6 +90,14 @@ export const themeFonts = {
     "@fontsource-variable/bricolage-grotesque/wght.css",
     "@fontsource-variable/hanken-grotesk/wght.css",
   ],
+  DETOUR: [
+    "@fontsource/bungee/400.css",
+    "@fontsource-variable/dm-sans/wght.css",
+  ],
+  OLEA: [
+    "@fontsource/gloock/400.css",
+    "@fontsource-variable/hanken-grotesk/wght.css",
+  ],
 } as const;
 
 /**

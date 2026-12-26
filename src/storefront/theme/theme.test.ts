@@ -174,6 +174,7 @@ describe("the contrast rule", () => {
     }
     expect(shortfalls).toEqual({
       CORNER: ["main colour as text on a card"],
+      DETOUR: ["badge text"],
       MARQUEE: ["main colour as text on a card"],
       STACK: [
         "main colour as text on the page",
@@ -293,28 +294,24 @@ describe("the contrast rule", () => {
   });
 });
 
-describe("the themes still waiting for their own story", () => {
+describe("the themes on file", () => {
   const files = import.meta.glob<Record<string, ThemeInput>>("./data/*.ts", {
     eager: true,
   });
   const all = Object.values(files).flatMap((file) => Object.values(file));
 
-  it("are all 17 on file, in the checked shape", () => {
+  it("are all 17, in the checked shape", () => {
     expect(all).toHaveLength(17);
     for (const input of all)
       expect(themeSchema.safeParse(input).error?.issues).toBeUndefined();
   });
 
-  it("list where their source palettes fall short of readable", () => {
-    const shortfalls: Record<string, string[]> = {};
-    for (const input of all) {
-      const theme = themeSchema.parse(input);
-      if (isThemeName(theme.id.toUpperCase())) continue;
-      const failed = contrastFailures(theme[theme.mode]).map((f) => f.name);
-      if (failed.length > 0) shortfalls[theme.id] = failed;
-    }
-    // As the design source has them. Each theme's own story settles its
-    // list before the theme is switched on, and this test then shrinks.
-    expect(shortfalls).toEqual({});
+  it("are all switched on, so each is held to the contrast rule above", () => {
+    expect(
+      all
+        .map((input) => input.id.toUpperCase())
+        .filter((id) => !isThemeName(id)),
+    ).toEqual([]);
+    expect(themeNames).toHaveLength(17);
   });
 });

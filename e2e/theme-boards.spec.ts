@@ -20,6 +20,8 @@ const themes = [
   "pantry",
   "bakehouse",
   "sprout",
+  "detour",
+  "olea",
 ];
 /** The first dish, which some test restaurants name with accented letters. */
 const dishes: Record<string, string> = {
