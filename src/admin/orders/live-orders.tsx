@@ -39,6 +39,7 @@ import {
   stages,
   stageTones,
 } from "./order-rules";
+import { OrdersBar } from "./orders-bar";
 
 /** How often the list asks the backend again. Live updates come later. */
 export const refreshEveryMs = 5000;
@@ -301,6 +302,11 @@ export function LiveOrders() {
         </Notice>
       ) : null}
 
+      <OrdersBar
+        key={locationId ?? "all"}
+        orders={latest}
+        loaded={orders.isSuccess && !orders.isPlaceholderData}
+      />
       <Card
         aria-label="Open orders"
         onPointerDown={touch}

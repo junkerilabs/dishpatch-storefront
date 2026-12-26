@@ -429,6 +429,10 @@ const dayInChicago = (offset: number) =>
   );
 /** What the owner is announcing now. A test sets it; none by default. */
 let announcements: object[] = [];
+// Online orders paused at a restaurant's first location, until when.
+const pauses = new Map<string, string>();
+// Not in the contract's examples: what the kitchen printer reports.
+let printerProblems: string[] = [];
 /** Messages sent from the contact page, with the location each went to. */
 const messages: object[] = [];
 const resetsAsked: string[] = [];
@@ -530,6 +534,8 @@ createServer(async (request, response) => {
     registered.length = 0;
     messages.length = 0;
     announcements = [];
+    pauses.clear();
+    printerProblems = [];
     bookings.clear();
     bookingKeys.clear();
     takenTimes.clear();
@@ -551,7 +557,14 @@ createServer(async (request, response) => {
       guestName: "Priya",
       placedAt: new Date().toISOString(),
       specialInstructions: undefined,
+      // At the first location when the test says so.
+      ...(body && JSON.parse(body).downtown ? { locationId: uuid(9) } : {}),
     });
+    return send(204);
+  }
+  // Not in the contract: the kitchen printer runs out of paper, or is fixed.
+  if (route === "POST /test/printer") {
+    printerProblems = JSON.parse(body).problems ?? [];
     return send(204);
   }
   // Not in the contract: the kitchen moves the guest's order on.
@@ -637,8 +650,10 @@ createServer(async (request, response) => {
             countryCode: "US",
           },
           timeZone: "America/Chicago",
-          openNow: true,
-          nextClosing: "2026-12-26T04:00:00.000Z",
+          // A paused location is closed until the pause ends.
+          ...(pauses.has(slug)
+            ? { openNow: false, nextOpening: pauses.get(slug) }
+            : { openNow: true, nextClosing: "2026-12-26T04:00:00.000Z" }),
         },
         // Only the demo restaurant has a second location.
         ...(slug === "demo"
@@ -1323,6 +1338,45 @@ createServer(async (request, response) => {
       });
   }
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
+  if (route === `GET /locations/${uuid(9)}/printers`)
+    return send(200, {
+      content: [
+        {
+          id: uuid(700),
+          name: "Kitchen printer",
+          role: "KITCHEN",
+          online: true,
+          claimed: true,
+          problems: printerProblems,
+        },
+        { id: uuid(701), name: "Counter", role: "RECEIPT", online: false },
+      ],
+    });
+  if (route === `GET /locations/${uuid(9)}/printer-settings`)
+    return send(200, { autoPrint: "ON_PLACED" });
+  if (
+    route === `GET /admin/locations/${uuid(9)}` ||
+    route.endsWith(` /admin/locations/${uuid(9)}/closure`)
+  ) {
+    // Staff neither read a location's settings nor pause it.
+    if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
+    if (request.method === "POST") {
+      const until = Date.parse(JSON.parse(body).until);
+      if (!(until > Date.now()) || until > Date.now() + 7 * 86_400_000)
+        return refuse(422, "CLOSURE_TOO_LONG");
+      pauses.set(who.slug, new Date(until).toISOString());
+    }
+    if (request.method === "DELETE") pauses.delete(who.slug);
+    const closedUntil = pauses.get(who.slug);
+    return send(200, {
+      id: uuid(9),
+      name: "Downtown",
+      timeZone: "America/Chicago",
+      acceptingOrders: true,
+      autoAcceptOrders: true,
+      ...(closedUntil ? { closedUntil } : {}),
+    });
+  }
   if (route === "GET /orders") {
     const asked = new URL(request.url ?? "", "http://mock").searchParams;
     const statuses = asked.getAll("statuses");
