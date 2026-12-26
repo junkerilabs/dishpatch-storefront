@@ -36,14 +36,18 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   const problems = watch(page);
   await toCheckout(page);
   await expect(total(page)).toHaveText("$13.50");
-  await expect(page.getByText("Tax", { exact: true })).toBeVisible();
+  await expect(
+    checkoutForm(page).getByText("Tax", { exact: true }),
+  ).toBeVisible();
   await checkPage(page, "checkout");
 
   // A wrong code is explained before any order exists.
   const code = page.getByRole("textbox", { name: "Promo code" });
   await code.fill("NOPE");
   await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page.getByText("We do not know that code.")).toBeVisible();
+  await expect(
+    checkoutForm(page).getByText("We do not know that code."),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Place pickup order/ }),
   ).toBeDisabled();
@@ -53,7 +57,7 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   await code.fill("MOMO10");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(total(page)).toHaveText("$12.15");
-  await expect(page.getByText("MOMO10 applied")).toBeVisible();
+  await expect(checkoutForm(page).getByText("MOMO10 applied")).toBeVisible();
   await page.getByLabel(/Add a tip/).fill("2.00");
   await expect(total(page)).toHaveText("$14.15");
 
@@ -174,8 +178,8 @@ test("a guest orders for a later time the location offers", async ({
   const time = page.getByRole("combobox", { name: "Time" });
   await expect(time.locator("option")).toHaveCount(3);
   await time.selectOption({ index: 1 });
-  await expect(page.getByText(/^Today, \d:30 pm$/)).toBeVisible();
-  await expect(page.getByText("Scheduled pickup")).toBeVisible();
+  await expect(checkoutForm(page).getByText(/^Today, \d:30 pm$/)).toBeVisible();
+  await expect(checkoutForm(page).getByText("Scheduled pickup")).toBeVisible();
   await expect(total(page)).toHaveText("$13.50");
   await fill(page);
   await page.getByRole("button", { name: /Place pickup order/ }).click();
