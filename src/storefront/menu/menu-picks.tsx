@@ -47,17 +47,20 @@ export function MenuPicks({
       <ul className="mt-4 mb-0 grid list-none grid-cols-2 gap-x-4 gap-y-6 p-0 @min-[900px]:grid-cols-4">
         {dishes.map((dish) => (
           <li key={dish.id}>
-            <div className="sf-slot relative aspect-square w-full rounded-picture">
-              {dish.imageUrl && (
-                // biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize
-                <img
-                  src={dish.imageUrl}
-                  alt=""
-                  loading="lazy"
-                  className="absolute inset-0 size-full object-cover"
-                />
-              )}
-              <span className="absolute right-2.5 bottom-2.5">
+            {/* The button sits outside the photo's frame, which may be round. */}
+            <div className="relative">
+              <div className="sf-slot aspect-square w-full rounded-picture">
+                {dish.imageUrl && (
+                  // biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize
+                  <img
+                    src={dish.imageUrl}
+                    alt=""
+                    loading="lazy"
+                    className="absolute inset-0 size-full object-cover"
+                  />
+                )}
+              </div>
+              <span className="absolute right-1.5 bottom-1.5">
                 {dish.soldOut ? (
                   <span className="inline-flex min-h-11 items-center whitespace-nowrap rounded-button border border-line bg-card px-3 font-semibold text-[14px] text-quiet">
                     Sold out
