@@ -1,4 +1,5 @@
 import type {
+  Location,
   PaymentMethods,
   PaymentResponseStatus,
 } from "@/api/generated/model";
@@ -131,25 +132,20 @@ export type CardSetup = {
 };
 
 /**
- * The location's `cardPayment`, when the backend sends it (KAN-338). It is
- * left out when the location takes no online payment, and by a backend that
- * does not have the field yet: then the card is asked for after the order is
- * placed, as before.
+ * The location's `cardPayment` (KAN-338). The backend leaves it out when the
+ * location takes no online payment, and an older backend does not have it:
+ * then the card is asked for after the order is placed, as before.
  */
-export function cardSetupOf(location: unknown): CardSetup | undefined {
-  const setup = (location as { cardPayment?: Partial<CardSetup> } | undefined)
-    ?.cardPayment;
-  if (!setup || typeof setup.publishableKey !== "string") return undefined;
-  if (!setup.publishableKey) return undefined;
+export function cardSetupOf(
+  location: Pick<Location, "cardPayment"> | undefined,
+): CardSetup | undefined {
+  const setup = location?.cardPayment;
+  if (!setup?.publishableKey) return undefined;
   const types = setup.allowedPaymentMethodTypes;
   return {
     publishableKey: setup.publishableKey,
-    ...(typeof setup.stripeAccount === "string" && setup.stripeAccount
-      ? { stripeAccount: setup.stripeAccount }
-      : {}),
-    ...(Array.isArray(types) && types.length > 0
-      ? { allowedPaymentMethodTypes: types.map(String) }
-      : {}),
+    ...(setup.stripeAccount ? { stripeAccount: setup.stripeAccount } : {}),
+    ...(types && types.length > 0 ? { allowedPaymentMethodTypes: types } : {}),
   };
 }
 

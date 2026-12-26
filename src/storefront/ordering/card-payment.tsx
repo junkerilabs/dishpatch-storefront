@@ -346,7 +346,7 @@ export function CardPayment({
               mode: "payment",
               amount: card.amount,
               currency: card.currency,
-              ...(types ? { paymentMethodTypes: types } : {}),
+              ...(types ? { allowedPaymentMethodTypes: types } : {}),
               appearance: appearanceFrom(frame.current),
             }}
           >

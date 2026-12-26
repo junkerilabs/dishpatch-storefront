@@ -366,6 +366,11 @@ export function Checkout({
   const cardFrame = useRef<HTMLDivElement>(null);
   const cardTools = useRef<CardTools>({ stripe: null, elements: null });
   const sentOk = useRef(false);
+  // The total the guest saw when they pressed, or when a wallet's sheet
+  // opened. The placed order is compared with this one, not with a price
+  // that arrived while the order was on its way.
+  const seenTotal = useRef<string | undefined>(undefined);
+  const walletTotal = useRef<string | undefined>(undefined);
   useEffect(() => {
     // Nothing to pay, or no price yet: no card form.
     if (!cardSetup || !cardUnits || !cardCurrency) return;
@@ -390,7 +395,10 @@ export function Checkout({
             mode: "payment" as const,
             ...cardAmount,
             ...(cardSetup?.allowedPaymentMethodTypes
-              ? { paymentMethodTypes: cardSetup.allowedPaymentMethodTypes }
+              ? {
+                  allowedPaymentMethodTypes:
+                    cardSetup.allowedPaymentMethodTypes,
+                }
               : {}),
             appearance: cardLook,
           }
@@ -408,6 +416,7 @@ export function Checkout({
       onSuccess: (response) => {
         const order = response.data;
         cart.clear();
+        const quotedTotal = seenTotal.current;
         if (order.payment === "AWAITING_CARD_PAYMENT") {
           sentOk.current = true;
           setPlaced(keepPlacedOrder(order, quotedTotal, surchargeNote));
@@ -439,6 +448,8 @@ export function Checkout({
   });
   const submit = form.handleSubmit(async (values) => {
     if (!locationId || !order) return;
+    seenTotal.current = walletTotal.current ?? quotedTotal;
+    walletTotal.current = undefined;
     // A number typed the usual way is sent in its full form, + and country.
     const phone = signedIn ? undefined : readPhone(values.phone, country);
     if (phone && !phone.ok) {
@@ -807,8 +818,14 @@ export function Checkout({
                 {cardHere && offered.some((one) => one.value === "ONLINE") && (
                   <Wallets
                     onClick={async (event) => {
-                      // A wallet pays online, and only for a finished form.
-                      setValue("paymentMethod", "ONLINE");
+                      // A wallet pays online. Its sheet shows the total, so
+                      // it opens only on a price for paying online: with
+                      // another way picked, the choice moves and the guest
+                      // presses again once that price is in.
+                      if (getValues("paymentMethod") !== "ONLINE") {
+                        setValue("paymentMethod", "ONLINE");
+                        return;
+                      }
                       const filled = await form.trigger();
                       const phone = signedIn
                         ? undefined
@@ -818,12 +835,15 @@ export function Checkout({
                           type: "validate",
                           message: phone.message,
                         });
-                      if (filled && passes && (!phone || phone.ok))
+                      if (filled && passes && (!phone || phone.ok)) {
+                        walletTotal.current = quotedTotal;
                         event.resolve();
+                      }
                     }}
                     onConfirm={async (event) => {
                       sentOk.current = false;
                       await submit();
+                      walletTotal.current = undefined;
                       if (!sentOk.current)
                         event.paymentFailed({ reason: "fail" });
                     }}

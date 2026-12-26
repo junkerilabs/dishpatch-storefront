@@ -65,7 +65,7 @@ test("a refused card is marked as declined, other refusals are not", () => {
 
 test("the card setup is read only when the backend sends it whole", () => {
   expect(cardSetupOf(undefined)).toBeUndefined();
-  expect(cardSetupOf({ id: "loc" })).toBeUndefined();
+  expect(cardSetupOf({})).toBeUndefined();
   expect(cardSetupOf({ cardPayment: {} })).toBeUndefined();
   expect(cardSetupOf({ cardPayment: { publishableKey: "" } })).toBeUndefined();
   expect(

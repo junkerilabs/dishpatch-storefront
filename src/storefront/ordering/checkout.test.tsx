@@ -953,13 +953,13 @@ describe("promo code refusals", () => {
 // A backend with KAN-338: the location says how to start Stripe, so the
 // card is entered on checkout, before the order exists.
 describe("checkout with the card form on the page", () => {
-  const withCards = {
+  const withCards: Location = {
     ...location,
     cardPayment: {
       publishableKey: "pk_test_location",
       stripeAccount: "acct_location",
     },
-  } as Location;
+  };
   const awaitingCard =
     (total = "13.53") =>
     () =>
@@ -1011,11 +1011,11 @@ describe("checkout with the card form on the page", () => {
           stripeAccount: "acct_location",
           allowedPaymentMethodTypes: ["card"],
         },
-      } as Location,
+      },
     });
     await screen.findByText("Card fields");
     expect(elementsOptions.at(-1)).toMatchObject({
-      paymentMethodTypes: ["card"],
+      allowedPaymentMethodTypes: ["card"],
     });
   });
 

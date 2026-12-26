@@ -144,7 +144,7 @@ test("where cards alone are taken, the token is sent again after the bank's chec
       mode: "payment",
       amount: 1350,
       currency: "usd",
-      paymentMethodTypes: ["card"],
+      allowedPaymentMethodTypes: ["card"],
     },
   ]);
   await page.getByLabel("Card number").fill("bankagain");
