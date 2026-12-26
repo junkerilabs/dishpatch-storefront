@@ -1,4 +1,5 @@
 import type { ItemResponse } from "@/api/generated/model";
+import { needWords, ruleWords } from "./group-rules";
 import { typedPrice } from "./menu-rules";
 
 /** What the item form holds. The price is text, as typed. */
@@ -90,11 +91,7 @@ export function tagSuggestions(
 }
 
 /** "Required · choose 1", "Optional · up to 3" */
-export function groupRule(group: { minChoices?: number; maxChoices?: number }) {
-  const min = group.minChoices ?? 0;
-  const max = group.maxChoices ?? 0;
-  const need = min > 0 ? "Required" : "Optional";
-  if (min > 0 && min === max) return `${need} · choose ${min}`;
-  if (min > 0) return `${need} · choose ${min} to ${max}`;
-  return `${need} · up to ${max}`;
-}
+export const groupRule = (group: {
+  minChoices?: number;
+  maxChoices?: number | null;
+}) => `${needWords(group)} · ${ruleWords(group).toLowerCase()}`;

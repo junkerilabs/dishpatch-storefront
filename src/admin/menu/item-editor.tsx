@@ -680,7 +680,13 @@ export function ItemEditor({
             <h2 className="text-[17px] font-bold">Options guests choose</h2>
             <p className="text-mut mb-2 text-sm">
               Tick the option groups this item offers. A group changes
-              everywhere it is used.
+              everywhere it is used.{" "}
+              <Link
+                href={`${back}${locationId ? "&" : "?"}view=groups`}
+                className="font-semibold underline underline-offset-[3px]"
+              >
+                Manage option groups
+              </Link>
             </p>
             {offered === undefined && !publicMenu.isPending ? (
               <Notice quiet tone="info">
