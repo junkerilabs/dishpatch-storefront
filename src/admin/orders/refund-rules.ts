@@ -79,30 +79,44 @@ export function reasonText(reason: string, note: string) {
 }
 
 /**
- * One key for each refund asked for. The same request sent again, after a
- * double tap or an answer that never came, carries the same key, and the
- * backend answers with the first refund instead of making a second.
+ * A refund that was sent and got no answer: it may or may not have been
+ * made. It is kept exactly as sent, with its key, so that sending it again
+ * is the same request and the backend answers with the first refund instead
+ * of making a second. Nothing about it can be changed until it is settled.
  */
-export class RefundKeys {
-  private readonly keys = new Map<string, string>();
-  private sign(body: RefundBody & { reason?: string }) {
-    return JSON.stringify([body.kind, body.amount, body.items, body.reason]);
+export type RefundInDoubt = {
+  request: RefundBody;
+  key: string;
+  /** The quoted amount, formatted, to name the refund by. */
+  sum: string;
+  /** When it was first sent. */
+  at: number;
+};
+
+const doubtKey = (orderId: string) => `dp-refund-in-doubt:${orderId}`;
+
+/** The refund in doubt for an order, kept across a reload of the page. */
+export function readDoubt(orderId: string): RefundInDoubt | undefined {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(doubtKey(orderId)) ?? "");
+    return saved &&
+      typeof saved.key === "string" &&
+      typeof saved.sum === "string" &&
+      typeof saved.at === "number" &&
+      typeof saved.request?.kind === "string"
+      ? saved
+      : undefined;
+  } catch {
+    return undefined;
   }
-  keyFor(body: RefundBody) {
-    const signature = this.sign(body);
-    let key = this.keys.get(signature);
-    if (!key) {
-      key = crypto.randomUUID();
-      this.keys.set(signature, key);
-    }
-    return key;
-  }
-  /**
-   * The backend answered: the request is over, and the same refund asked
-   * for later is a new one. Without an answer the key is kept.
-   */
-  settle(body: RefundBody) {
-    this.keys.delete(this.sign(body));
+}
+
+export function saveDoubt(orderId: string, doubt: RefundInDoubt | undefined) {
+  try {
+    if (doubt) sessionStorage.setItem(doubtKey(orderId), JSON.stringify(doubt));
+    else sessionStorage.removeItem(doubtKey(orderId));
+  } catch {
+    // No storage: it is kept while the page stays open.
   }
 }
 

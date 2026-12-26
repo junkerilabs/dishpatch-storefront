@@ -23,8 +23,9 @@ import { Segmented } from "@/components/admin/segmented";
 import { formatMoney } from "@/lib/money";
 import {
   answered,
-  RefundKeys,
+  type RefundInDoubt,
   type RefundKind,
+  readDoubt,
   reasonText,
   refundable,
   refundBody,
@@ -32,6 +33,7 @@ import {
   refundProblem,
   refundReasons,
   refundStatus,
+  saveDoubt,
   unitsLeft,
 } from "./refund-rules";
 
@@ -126,7 +128,10 @@ export function RefundPanel({
   const [failure, setFailure] = useState<unknown>();
   const [done, setDone] = useState<string>();
   const sending = useRef(false);
-  const keys = useRef(new RefundKeys());
+  // A refund sent with no answer back. While there is one, no other refund
+  // can be made here: it can only be sent again as it was.
+  const [doubt, setDoubt] = useState<RefundInDoubt>();
+  useEffect(() => setDoubt(readDoubt(orderId)), [orderId]);
 
   const body = open ? refundBody({ kind, units, amount }) : undefined;
   const quote = useRefundQuote(orderId, body);
@@ -148,17 +153,31 @@ export function RefundPanel({
 
   async function send() {
     // A second tap while the first is on its way does nothing.
-    if (!body || !quoted || sending.current) return;
+    if (sending.current) return;
+    const attempt: RefundInDoubt | undefined =
+      doubt ??
+      (body && quoted
+        ? {
+            request: { ...body, reason: reasonText(reason, note) },
+            key: crypto.randomUUID(),
+            sum: money(quoted.amount),
+            at: Date.now(),
+          }
+        : undefined);
+    if (!attempt) return;
     sending.current = true;
     setBusy(true);
     setFailure(undefined);
     setDone(undefined);
-    const request = { ...body, reason: reasonText(reason, note) };
+    const settle = () => {
+      saveDoubt(orderId, undefined);
+      setDoubt(undefined);
+    };
     try {
-      const answer = await requestOrderRefund(orderId, request, {
-        "Idempotency-Key": keys.current.keyFor(request),
+      const answer = await requestOrderRefund(orderId, attempt.request, {
+        "Idempotency-Key": attempt.key,
       });
-      keys.current.settle(request);
+      settle();
       const sum = formatMoney({
         amount: answer.data.amount,
         currency: answer.data.currency ?? currency,
@@ -172,9 +191,14 @@ export function RefundPanel({
       );
       close();
     } catch (error) {
-      // An answer ends the request. With none, the same press again is
-      // the same refund, not a second one.
-      if (answered(error)) keys.current.settle(request);
+      // An answer ends the request. With none, the refund is in doubt and
+      // is held exactly as sent.
+      if (answered(error)) settle();
+      else {
+        saveDoubt(orderId, attempt);
+        setDoubt(attempt);
+        close();
+      }
       setFailure(error);
     } finally {
       sending.current = false;
@@ -184,6 +208,16 @@ export function RefundPanel({
       });
       onRefunded();
     }
+  }
+
+  /** The list was read again after the refund was sent, so it shows it or not. */
+  const listIsNewer =
+    doubt !== undefined && list.isSuccess && list.dataUpdatedAt > doubt.at;
+  function discardDoubt() {
+    saveDoubt(orderId, undefined);
+    setDoubt(undefined);
+    setFailure(undefined);
+    close();
   }
 
   if (can === "unpaid" || can === "unknown") return null;
@@ -304,7 +338,32 @@ export function RefundPanel({
               <p className="text-mut">No refunds on this order.</p>
             ) : null}
 
-            {nothingLeft ? (
+            {doubt ? (
+              <Notice tone="warn" title="A refund may not have gone through">
+                <p>
+                  The refund of {doubt.sum} was sent, but no answer came back,
+                  so it is not known whether it was made. Send it again: the
+                  same refund is never made twice.
+                </p>
+                <p className="mt-1">
+                  Nothing else can be refunded on this order until this is
+                  settled.
+                  {listIsNewer
+                    ? " If the list above already shows it, or you no longer want it, you can put it aside."
+                    : ""}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button small variant="dark" busy={busy} onClick={send}>
+                    Send the same refund again
+                  </Button>
+                  {listIsNewer ? (
+                    <Button small disabled={busy} onClick={discardDoubt}>
+                      Put it aside
+                    </Button>
+                  ) : null}
+                </div>
+              </Notice>
+            ) : nothingLeft ? (
               <p className="text-mut">
                 This order is refunded in full. Nothing is left to give back.
               </p>
@@ -530,7 +589,7 @@ export function RefundPanel({
                     </p>
                   </Notice>
                 ) : null}
-                {failure ? (
+                {failure && answered(failure) ? (
                   <Notice
                     title="The refund was not made"
                     requestId={
@@ -539,11 +598,7 @@ export function RefundPanel({
                         : undefined
                     }
                   >
-                    <p>
-                      {answered(failure)
-                        ? refundProblem(failure)
-                        : "No answer came back, so it is not known whether the refund was made. Press the button again: it will not refund twice."}
-                    </p>
+                    <p>{refundProblem(failure)}</p>
                   </Notice>
                 ) : null}
 

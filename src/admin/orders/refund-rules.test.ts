@@ -1,13 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { ApiProblem } from "@/api/http";
 import {
   answered,
-  RefundKeys,
+  readDoubt,
   reasonText,
   refundable,
   refundBody,
   refundProblem,
   refundStatus,
+  saveDoubt,
   typedAmount,
   unitsLeft,
 } from "./refund-rules";
@@ -74,41 +75,32 @@ describe("the refund request", () => {
   });
 });
 
-describe("one refund per press", () => {
-  const body = { kind: "AMOUNT", amount: "5.00", reason: "Other" } as const;
+describe("a refund in doubt", () => {
+  const doubt = {
+    request: { kind: "AMOUNT", amount: "5.00", reason: "Other" } as const,
+    key: "3f0c1a52-7b0e-4c1e-9a55-0d2f6f1b2c33",
+    sum: "$5.00",
+    at: 1_700_000_000_000,
+  };
+  beforeEach(() => sessionStorage.clear());
 
-  it("sends the same key when the same refund is asked for again", () => {
-    const keys = new RefundKeys();
-    const first = keys.keyFor(body);
-    expect(keys.keyFor({ ...body })).toBe(first);
-    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+  it("is kept exactly as sent, with its key, for each order apart", () => {
+    saveDoubt("o1", doubt);
+    expect(readDoubt("o1")).toEqual(doubt);
+    expect(readDoubt("o2")).toBeUndefined();
   });
 
-  it("uses another key for another refund", () => {
-    const keys = new RefundKeys();
-    const first = keys.keyFor(body);
-    expect(keys.keyFor({ ...body, amount: "6.00" })).not.toBe(first);
-    expect(keys.keyFor({ kind: "FULL", reason: "Other" })).not.toBe(first);
-    expect(
-      keys.keyFor({
-        kind: "ITEMS",
-        items: [{ lineId: "a", units: 1 }],
-        reason: "Other",
-      }),
-    ).not.toBe(
-      keys.keyFor({
-        kind: "ITEMS",
-        items: [{ lineId: "a", units: 2 }],
-        reason: "Other",
-      }),
-    );
+  it("is gone once it is settled", () => {
+    saveDoubt("o1", doubt);
+    saveDoubt("o1", undefined);
+    expect(readDoubt("o1")).toBeUndefined();
   });
 
-  it("starts a new refund once the backend has answered", () => {
-    const keys = new RefundKeys();
-    const first = keys.keyFor(body);
-    keys.settle(body);
-    expect(keys.keyFor(body)).not.toBe(first);
+  it("is not made up from something unreadable", () => {
+    sessionStorage.setItem("dp-refund-in-doubt:o1", "{not json");
+    expect(readDoubt("o1")).toBeUndefined();
+    sessionStorage.setItem("dp-refund-in-doubt:o1", '{"key":"k"}');
+    expect(readDoubt("o1")).toBeUndefined();
   });
 
   it("counts only a real answer as an answer", () => {
