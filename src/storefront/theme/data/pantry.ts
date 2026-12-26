@@ -32,12 +32,12 @@ export const pantry: ThemeInput = {
   },
   type: {
     display: {
-      family: "Gabarito,sans-serif",
+      family: "'Gabarito Variable',sans-serif",
       weight: "800",
       tracking: "-.02em",
       leading: "1",
     },
-    body: "Onest, sans-serif",
+    body: "'Onest Variable', sans-serif",
     h1: "clamp(44px,6.600cqi,92px)",
     h2: "clamp(30px,4cqi,52px)",
   },

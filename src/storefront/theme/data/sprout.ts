@@ -32,12 +32,12 @@ export const sprout: ThemeInput = {
   },
   type: {
     display: {
-      family: "'Bricolage Grotesque',sans-serif",
+      family: "'Bricolage Grotesque Variable',sans-serif",
       weight: "700",
       tracking: "-.03em",
       leading: ".98",
     },
-    body: "'Hanken Grotesk', sans-serif",
+    body: "'Hanken Grotesk Variable', sans-serif",
     h1: "clamp(46px,7.200cqi,104px)",
     h2: "clamp(32px,4.400cqi,58px)",
     logo: "32px",

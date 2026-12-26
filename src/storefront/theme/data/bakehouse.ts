@@ -9,7 +9,9 @@ export const bakehouse: ThemeInput = {
     alt: "#F6E3D2",
     card: "#FFFDF8",
     ink: "#3A2216",
-    mut: "#7A5D4E",
+    // A shade darker than the design source (#7A5D4E), which falls just
+    // short of readable where a photo is missing.
+    mut: "#775A4B",
     pri: "#A8481F",
     on: "#FFF8EC",
     acc: "#F6D776",
@@ -37,7 +39,7 @@ export const bakehouse: ThemeInput = {
       tracking: "-.015em",
       leading: "1.040",
     },
-    body: "'Instrument Sans', sans-serif",
+    body: "'Instrument Sans Variable', sans-serif",
     h1: "clamp(42px,6.600cqi,96px)",
     h2: "clamp(30px,4cqi,52px)",
     logo: "24px",

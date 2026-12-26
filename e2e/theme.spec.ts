@@ -111,6 +111,33 @@ const themes = [
     buttonRadius: "8px",
     fonts: ["dm-serif-display", "figtree"],
   },
+  {
+    name: "pantry",
+    background: "rgb(241, 244, 239)",
+    main: "rgb(31, 122, 79)",
+    display: "Gabarito Variable",
+    body: "Onest Variable",
+    buttonRadius: "14px",
+    fonts: ["gabarito", "onest"],
+  },
+  {
+    name: "bakehouse",
+    background: "rgb(251, 243, 231)",
+    main: "rgb(168, 72, 31)",
+    display: "Young Serif",
+    body: "Instrument Sans Variable",
+    buttonRadius: "999px",
+    fonts: ["young-serif", "instrument-sans"],
+  },
+  {
+    name: "sprout",
+    background: "rgb(243, 247, 236)",
+    main: "rgb(19, 75, 51)",
+    display: "Bricolage Grotesque Variable",
+    body: "Hanken Grotesk Variable",
+    buttonRadius: "999px",
+    fonts: ["bricolage-grotesque", "hanken-grotesk"],
+  },
 ];
 
 for (const theme of themes)

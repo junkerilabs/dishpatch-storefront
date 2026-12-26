@@ -78,6 +78,18 @@ export const themeFonts = {
     "@fontsource/dm-serif-display/400.css",
     "@fontsource-variable/figtree/wght.css",
   ],
+  PANTRY: [
+    "@fontsource-variable/gabarito/wght.css",
+    "@fontsource-variable/onest/wght.css",
+  ],
+  BAKEHOUSE: [
+    "@fontsource/young-serif/400.css",
+    "@fontsource-variable/instrument-sans/wght.css",
+  ],
+  SPROUT: [
+    "@fontsource-variable/bricolage-grotesque/wght.css",
+    "@fontsource-variable/hanken-grotesk/wght.css",
+  ],
 } as const;
 
 /**

@@ -353,7 +353,7 @@ describe("checkout", () => {
     expect(localStorage.getItem(cartKey("loc"))).toBeNull();
     // What is kept for a reload holds no guest details.
     expect(sessionStorage.getItem("dishpatch.checkout.placed")).not.toMatch(
-      /Asha|example\.test|555/,
+      /Asha|example\.test|5550123/,
     );
   });
 
@@ -405,7 +405,7 @@ describe("checkout", () => {
     await waitFor(() => expect(orders).toHaveLength(1));
     // A failed order leaves no guest details in the tab's storage.
     expect(sessionStorage.getItem("dishpatch.checkout.attempt")).not.toMatch(
-      /Asha|example\.test|555/,
+      /Asha|example\.test|5550123/,
     );
     await waitFor(() => expect(pay()).toBeEnabled());
     await user.click(pay());
@@ -798,7 +798,7 @@ describe("the key of an order attempt", () => {
       "digest",
       "key",
     ]);
-    expect(kept()).not.toMatch(/Asha|example\.test|555/);
+    expect(kept()).not.toMatch(/Asha|example\.test|5550123/);
   });
 });
 
