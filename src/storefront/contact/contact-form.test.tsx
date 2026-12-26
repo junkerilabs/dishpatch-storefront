@@ -6,8 +6,8 @@ import { server } from "@/api/mock-server";
 import { ContactForm } from "./contact-form";
 
 const two = [
-  { id: "loc-1", name: "Maple Avenue" },
-  { id: "loc-2", name: "Eastgate" },
+  { id: "loc-1", name: "Maple Avenue", countryCode: "US" },
+  { id: "loc-2", name: "Eastgate", countryCode: "US" },
 ];
 const show = (locations = two) =>
   render(<ContactForm restaurant="Namche Kitchen" locations={locations} />);
@@ -127,7 +127,7 @@ test("a refused field says what is wrong beside it", async () => {
         {
           code: "VALIDATION_FAILED",
           status: 400,
-          errors: [{ field: "email", message: "Enter a full email address." }],
+          errors: [{ field: "email", message: "must be a well-formed email" }],
         },
         { status: 400 },
       ),
@@ -138,7 +138,7 @@ test("a refused field says what is wrong beside it", async () => {
   await send();
   const email = screen.getByLabelText(/^Email/);
   await expect.poll(() => email.getAttribute("aria-invalid")).toBe("true");
-  expect(email).toHaveAccessibleDescription("Enter a full email address.");
+  expect(email).toHaveAccessibleDescription("Enter a valid email address.");
   expect(screen.getByLabelText("Your message")).toHaveValue(
     "My order was missing a dish.",
   );
@@ -156,4 +156,45 @@ test("a failure on our side keeps the message and asks to send it again", async 
   expect(await screen.findByRole("alert")).toHaveTextContent(
     /Your message is still here/,
   );
+});
+
+test("a phone number typed the usual way is sent in its full form", async () => {
+  let sent: { phone?: string } | undefined;
+  server.use(
+    http.post(
+      "*/api/v1/locations/:id/contact-messages",
+      async ({ request }) => {
+        sent = (await request.json()) as { phone?: string };
+        return HttpResponse.json({ id: "m1" }, { status: 202 });
+      },
+    ),
+  );
+  show();
+  await fill("Maple Avenue");
+  await userEvent.type(
+    screen.getByLabelText(/^Phone number/),
+    "(217) 555-0123",
+  );
+  await send();
+  await expect.poll(() => sent?.phone).toBe("+12175550123");
+});
+
+test("a phone number that is too short is caught before the message is sent", async () => {
+  let calls = 0;
+  server.use(
+    http.post("*/api/v1/locations/:id/contact-messages", () => {
+      calls += 1;
+      return HttpResponse.json({ id: "m1" }, { status: 202 });
+    }),
+  );
+  show();
+  await fill("Maple Avenue");
+  const phone = screen.getByLabelText(/^Phone number/);
+  await userEvent.type(phone, "484753294");
+  await send();
+  expect(phone).toHaveAccessibleDescription(
+    "That number is too short. Enter the full number with its area code, such as (201) 555-0123.",
+  );
+  expect(phone).toHaveFocus();
+  expect(calls).toBe(0);
 });

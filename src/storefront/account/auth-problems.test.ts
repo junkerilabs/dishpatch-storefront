@@ -79,11 +79,11 @@ it("puts a field error on its field", () => {
   expect(
     authProblem(
       refused(400, "VALIDATION_FAILED", {}, [
-        { field: "email", message: "Not an email address" },
+        { field: "email", message: "must be a well-formed email address" },
       ]),
       "register",
     ),
-  ).toEqual({ text: "Not an email address", field: "email" });
+  ).toEqual({ text: "Enter a valid email address.", field: "email" });
 });
 
 it("has words for a failure, with the reference", () => {

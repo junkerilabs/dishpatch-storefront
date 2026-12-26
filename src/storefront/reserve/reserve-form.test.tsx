@@ -12,6 +12,7 @@ const show = () =>
       locationName="Maple Avenue"
       phone="+12175550100"
       phoneLabel="(217) 555-0100"
+      countryCode="US"
       minPartySize={1}
       maxPartySize={6}
       firstDate="2026-03-14"
@@ -157,7 +158,7 @@ test("one press makes one booking, with the same key when it is sent again", asy
   expect(keys[1]).toBe(keys[0]);
   expect(sent).toEqual({
     name: "Asha Rai",
-    phone: "2175550123",
+    phone: "+12175550123",
     email: "asha@example.test",
     note: "A high chair, please.",
     partySize: 4,

@@ -143,3 +143,18 @@ export function socialLinks(
     return href && /^https:\/\/[^\s/?#]/.test(href) ? [{ label, href }] : [];
   });
 }
+
+/**
+ * The country a location is in, to read a phone number typed without a
+ * country code. A location with no address on file borrows the country of the
+ * restaurant's other locations.
+ */
+export function countryOf(
+  site: { locations: { address?: { countryCode?: string } }[] },
+  location: { address?: { countryCode?: string } } | undefined,
+): string | undefined {
+  return (
+    location?.address?.countryCode ??
+    site.locations.find((one) => one.address?.countryCode)?.address?.countryCode
+  );
+}

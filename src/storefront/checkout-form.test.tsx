@@ -65,7 +65,7 @@ it("retries under one key, shows a server error on its field, then places the or
   await user.click(submit);
   expect(await screen.findByRole("alert")).toHaveTextContent("req-9");
   await user.click(submit);
-  expect(await screen.findByText("Not a phone")).toBeVisible();
+  expect(await screen.findByText("Enter a valid phone number.")).toBeVisible();
   await user.clear(screen.getByLabelText("Phone"));
   await user.type(screen.getByLabelText("Phone"), "+12125550123");
   await user.click(submit);

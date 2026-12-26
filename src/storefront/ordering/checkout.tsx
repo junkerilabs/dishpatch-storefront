@@ -6,6 +6,7 @@ import { ChevronDown, MapPin, ShoppingBag, Tag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  type FocusEvent,
   useCallback,
   useEffect,
   useId,
@@ -24,6 +25,7 @@ import { formatMoney } from "@/lib/money";
 import type { Dish } from "@/storefront/site/dishes";
 import { pages } from "@/storefront/site/pages";
 import { trackHref } from "@/storefront/tracking/track-rules";
+import { fieldWords, readPhone } from "../phone";
 import { CardPayment } from "./card-payment";
 import { checkBody, useCartCheck } from "./cart-check";
 import { cartProblem } from "./cart-problems";
@@ -66,11 +68,8 @@ import { paymentChoices } from "./payment-rules";
 const schema = z.object({
   name: z.string().trim().min(1, "Enter your name").max(120),
   email: z.email("Enter an email address"),
-  phone: z
-    .string()
-    .trim()
-    .min(1, "Enter a phone number")
-    .regex(/^[+()\d\s.-]{7,20}$/, "Enter a phone number, digits only"),
+  // Read with the restaurant's country when the form is sent: see readPhone.
+  phone: z.string().trim().min(1, "Enter a phone number."),
   // An amount the guest types. It is sent as typed: the page does no sums.
   tip: z
     .string()
@@ -192,6 +191,7 @@ export function Checkout({
   now: asked,
 }: CheckoutProps) {
   const locationId = location?.id;
+  const country = location?.address?.countryCode;
   const cart = useCart(locationId);
   const session = useSession();
   const profile = session.status === "signedIn" ? session.profile : undefined;
@@ -354,6 +354,13 @@ export function Checkout({
   });
   const submit = form.handleSubmit(async (values) => {
     if (!locationId || !order) return;
+    // A number typed the usual way is sent in its full form, + and country.
+    const phone = signedIn ? undefined : readPhone(values.phone, country);
+    if (phone && !phone.ok) {
+      form.setError("phone", { type: "validate", message: phone.message });
+      form.setFocus("phone");
+      return;
+    }
     const dropOff = values.dropOff.trim();
     const data: PlaceOrderRequest = {
       ...order,
@@ -367,7 +374,7 @@ export function Checkout({
             guest: {
               name: values.name,
               email: values.email,
-              phone: values.phone,
+              phone: phone?.ok ? phone.number : values.phone,
             },
           }),
       ...(values.note.trim()
@@ -395,12 +402,14 @@ export function Checkout({
           setBotToken(undefined);
           botCheck.current?.reset();
           // The backend names fields as the request does: "guest.phone".
+          // Its message is a rule for programmers, so plain words are shown.
           applyFieldErrors(
             {
               ...error,
               errors: error.errors.map((one) => ({
                 ...one,
                 field: one.field?.replace(/^guest\./, ""),
+                message: fieldWords(one.field),
               })),
             } as ApiProblem,
             form.setError,
@@ -457,7 +466,24 @@ export function Checkout({
       ? `${ids}-${name}-error`
       : undefined,
     className: coInput,
-    ...register(name),
+    ...register(
+      name,
+      name === "phone"
+        ? {
+            // Say what is wrong with the number as the guest leaves it.
+            onBlur: (event: FocusEvent<HTMLInputElement>) => {
+              const typed = event.target.value;
+              const read = typed.trim() ? readPhone(typed, country) : undefined;
+              if (read && !read.ok)
+                form.setError("phone", {
+                  type: "validate",
+                  message: read.message,
+                });
+              else form.clearErrors("phone");
+            },
+          }
+        : undefined,
+    ),
   });
   const fieldError = (name: "name" | "email" | "phone" | "tip") =>
     formState.errors[name] && (

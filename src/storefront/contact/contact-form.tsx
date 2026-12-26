@@ -4,6 +4,7 @@ import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { sendContactMessage } from "@/api/generated/endpoints/contact-message-controller/contact-message-controller";
 import type { SendContactMessageRequestSubject } from "@/api/generated/model";
+import { readPhone } from "@/storefront/phone";
 import { type ContactProblem, contactProblem } from "./contact-problems";
 
 const input =
@@ -21,7 +22,8 @@ export const subjects: [SendContactMessageRequestSubject, string][] = [
 
 export type ContactFormProps = {
   restaurant: string;
-  locations: { id: string; name: string }[];
+  /** `countryCode` reads a phone number typed without a country code. */
+  locations: { id: string; name: string; countryCode?: string }[];
   turnstileSiteKey?: string;
 };
 
@@ -49,6 +51,18 @@ export function ContactForm({
     const text = (name: string) => String(form.get(name) ?? "").trim();
     const locationId = text("location") || locations[0]?.id;
     if (!locationId) return;
+    const typed = text("phone");
+    const phone = typed
+      ? readPhone(
+          typed,
+          locations.find((one) => one.id === locationId)?.countryCode,
+        )
+      : undefined;
+    if (phone && !phone.ok) {
+      setProblem({ text: phone.message, field: "phone" });
+      event.currentTarget.querySelector<HTMLElement>('[name="phone"]')?.focus();
+      return;
+    }
     setBusy(true);
     setProblem(undefined);
     try {
@@ -57,7 +71,7 @@ export function ContactForm({
         {
           name: text("name"),
           email: text("email"),
-          phone: text("phone") || undefined,
+          phone: phone?.ok ? phone.number : undefined,
           subject: text("subject") as SendContactMessageRequestSubject,
           message: text("message"),
         },

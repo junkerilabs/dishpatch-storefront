@@ -1,4 +1,5 @@
 import { ApiProblem } from "@/api/http";
+import { fieldWords } from "@/storefront/phone";
 
 /**
  * A path on this site to go back to after signing in, or the home page. The
@@ -87,7 +88,8 @@ export function authProblem(
     );
     return {
       text:
-        first?.message ??
+        // The server's message is a rule for programmers: say it plainly.
+        (first?.field && field ? fieldWords(first.field) : undefined) ??
         (doing === "signIn"
           ? "Enter your email address and your password."
           : "Check your name, email address and password."),
