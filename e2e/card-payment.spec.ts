@@ -18,10 +18,12 @@ async function toPayment(page: Page) {
   await sheet.getByRole("button", { name: /Add to order/ }).click();
   await expect(sheet).toBeHidden();
   await page.goto(`${site}/checkout`);
-  await page.getByLabel("Name").fill("Asha Rai");
+  await page.getByLabel("Full name").fill("Asha Rai");
   await page.getByLabel("Email").fill("asha@example.test");
-  await page.getByLabel("Phone").fill("+12175550123");
-  await expect(page.getByLabel("Card", { exact: true })).toBeChecked();
+  await page.getByLabel("Mobile number").fill("+12175550123");
+  await expect(
+    page.getByRole("radio", { name: "Credit or debit card" }),
+  ).toBeChecked();
   // The surcharge is disclosed before the order is placed, in the backend's
   // own words.
   await expect(

@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import { ChevronDown, MapPin, ShoppingBag, Tag } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -28,9 +29,25 @@ import type { Dish } from "@/storefront/site/dishes";
 import { pages } from "@/storefront/site/pages";
 import { trackHref } from "@/storefront/tracking/track-rules";
 import { CardPayment } from "./card-payment";
-import { checkBody } from "./cart-check";
+import { checkBody, useCartCheck } from "./cart-check";
 import { cartProblem } from "./cart-problems";
-import { useCart } from "./cart-store";
+import { cartCount, useCart } from "./cart-store";
+import { DeliveryAddress, type DeliveryPlace } from "./checkout-delivery";
+import {
+  coArea,
+  coCard,
+  coChoice,
+  coError,
+  coInput,
+  coLabel,
+  coLink,
+  coRadio,
+  coStrip,
+  Fact,
+  Step,
+} from "./checkout-frame";
+import { CheckoutLoyalty, type LoyaltyChoice } from "./checkout-loyalty";
+import { OrderTime } from "./checkout-time";
 import {
   dropPlacedOrderLink,
   forgetAttempt,
@@ -40,7 +57,13 @@ import {
   type PlacedOrder,
   placedOrder,
 } from "./order-attempt";
-import { couponMessage, quoteOf, useOrderQuote } from "./order-quote";
+import { fittingPlan, useOrderPlan } from "./order-plan";
+import {
+  couponMessage,
+  loyaltyMessage,
+  quoteOf,
+  useOrderQuote,
+} from "./order-quote";
 import { paymentChoices } from "./payment-rules";
 
 const schema = z.object({
@@ -57,22 +80,33 @@ const schema = z.object({
     .trim()
     .regex(/^(\d{1,4}(\.\d{1,2})?)?$/, "Enter an amount, such as 5 or 5.50"),
   note: z.string().max(500),
+  dropOff: z.string().max(500),
   paymentMethod: z.enum(["ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY"]),
+});
+// A signed-in customer orders under their account: no guest details are sent.
+const signedInSchema = schema.extend({
+  name: z.string(),
+  email: z.string(),
+  phone: z.string(),
 });
 type Values = z.infer<typeof schema>;
 
 export type CheckoutProps = {
   dishes: Dish[];
   location: Location | undefined;
+  /** The restaurant's name, for the line under the title. */
+  restaurant?: string;
+  /** The guest can order from another location, so "Change" leads there. */
+  manyLocations?: boolean;
   /** The restaurant's own terms and privacy pages, when it has them. */
   legal?: { termsUrl?: string; privacyUrl?: string };
   turnstileSiteKey?: string;
+  /** When the page was asked for: "today" is worked out from it. */
+  now?: Date;
 };
 
-const input =
-  "min-h-[50px] w-full rounded-button border border-line bg-page px-3.5 text-[16px] text-ink aria-[invalid=true]:border-destructive";
-const label = "grid gap-1.5 font-bold text-[14px]";
-const errorText = "m-0 font-semibold text-[14px] text-destructive";
+const frame = "sf-wrap pt-[clamp(22px,3cqi,40px)] pb-16";
+const title = "sf-h m-0 text-(length:--sf-h2)";
 
 const money = (amount: string | undefined, currency: string | undefined) =>
   formatMoney({ amount, currency });
@@ -100,22 +134,27 @@ function Totals({
   ];
   return (
     <div className={busy ? "opacity-60" : ""} aria-busy={busy}>
-      <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
+      <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
         {rows.map(
           ([name, amount, show]) =>
             show &&
             amount !== undefined && (
               <div key={name} className="contents">
                 <dt className="text-quiet">{name}</dt>
-                <dd className="m-0">
+                <dd className="m-0 text-right">
                   {name === "Discount" && !amount.startsWith("-") ? "−" : ""}
                   {money(amount, currency)}
                 </dd>
               </div>
             ),
         )}
-        <dt className="font-bold text-[19px]">Total</dt>
-        <dd className="m-0 font-bold text-[19px]" data-testid="total">
+        <dt className="mt-2 border-line border-t pt-3.5 font-bold text-[19px]">
+          Total
+        </dt>
+        <dd
+          className="m-0 mt-2 border-line border-t pt-3.5 text-right font-bold text-[19px]"
+          data-testid="total"
+        >
           {money(quote.total, currency)}
         </dd>
       </dl>
@@ -172,7 +211,7 @@ function Placed({
       )}
       <p className="m-0">
         {toPay ? "Total to pay" : "Total"}: <b>{total}</b>
-        {placed.payment === "CASH_DUE" && " · pay when you collect it"}
+        {placed.payment === "CASH_DUE" && " · pay when you get your order"}
       </p>
       {toPay && placed.surchargeNote && (
         // Before the guest pays, in the backend's own words.
@@ -203,44 +242,60 @@ function Placed({
 }
 
 /**
- * Checkout on one page: who the order is for, a tip, a promo code, a note and
- * the way to pay, beside the full price from the server. Pressing the button
- * places the order once, then takes the payment here.
+ * Checkout on one page, as numbered steps: how the order is handed over and
+ * when, who it is for, and the way to pay, beside the order and its full
+ * price from the server. Pressing the button places the order once, then
+ * takes a card payment here.
  */
 export function Checkout({
   dishes,
   location,
+  restaurant,
+  manyLocations,
   legal,
   turnstileSiteKey,
+  now: asked,
 }: CheckoutProps) {
   const locationId = location?.id;
   const cart = useCart(locationId);
   const session = useSession();
   const profile = session.status === "signedIn" ? session.profile : undefined;
-  // Delivery is not offered at checkout yet, so every order is a pickup.
-  const offered = paymentChoices(location?.paymentMethods, "PICKUP");
+  const signedIn = profile !== undefined;
+  const [now] = useState(() => asked ?? new Date());
+
+  const offersPickup = location?.acceptsPickup !== false;
+  const offersDelivery = location?.acceptsDelivery === true;
+  const stored = useOrderPlan(locationId);
+  const plan = fittingPlan(stored.plan, {
+    pickup: offersPickup,
+    delivery: offersDelivery,
+  });
+  const { fulfillment, requestedTime } = plan;
+  const delivery = fulfillment === "DELIVERY";
+  const offered = paymentChoices(location?.paymentMethods, fulfillment);
+  const offeredKey = offered.map((one) => one.value).join();
+
   const form = useForm<Values>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(signedIn ? signedInSchema : schema),
     defaultValues: {
       name: "",
       email: "",
       phone: "",
       tip: "",
       note: "",
+      dropOff: "",
       paymentMethod: offered[0]?.value ?? "ONLINE",
     },
   });
   const { register, formState, control, setValue, getValues } = form;
   const ids = useId();
 
-  // A signed-in customer finds their details filled in, unless they typed.
+  // A way to pay that does not go with pickup, or with delivery, is let go.
   useEffect(() => {
-    if (!profile) return;
-    // The profile holds a name and an email, and no phone number.
-    for (const field of ["name", "email"] as const)
-      if (!getValues(field) && profile[field])
-        setValue(field, profile[field] ?? "");
-  }, [profile, getValues, setValue]);
+    const ways = offeredKey.split(",") as Values["paymentMethod"][];
+    if (ways[0] && !ways.includes(getValues("paymentMethod")))
+      setValue("paymentMethod", ways[0]);
+  }, [offeredKey, getValues, setValue]);
 
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
@@ -248,6 +303,9 @@ export function Checkout({
   // An order placed before a reload is still waiting here.
   useEffect(() => setPlaced(placedOrder()), []);
 
+  const [place, setPlace] = useState<DeliveryPlace>();
+  const [loyalty, setLoyalty] = useState<LoyaltyChoice>({});
+  const [noteOpen, setNoteOpen] = useState(false);
   const [codeTyped, setCodeTyped] = useState("");
   const [code, setCode] = useState<string>();
   const [botToken, setBotToken] = useState<string>();
@@ -255,31 +313,66 @@ export function Checkout({
   const tip = useWatch({ control, name: "tip" });
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
   const tipOk = schema.shape.tip.safeParse(tip).success;
+  // Points and rewards belong to an account: signing out lets them go.
+  useEffect(() => {
+    if (!signedIn) setLoyalty({});
+  }, [signedIn]);
 
   const byId = useMemo(
     () => new Map(dishes.map((dish) => [dish.id, dish])),
     [dishes],
   );
   const lines = cart.cart.lines;
+  const address = delivery ? place?.address : undefined;
   const order = useMemo((): Omit<PlaceOrderRequest, "guest"> | undefined => {
     if (lines.length === 0) return undefined;
+    // A delivery has no price until the location has agreed to the address.
+    if (delivery && !address) return undefined;
     return {
-      ...checkBody(lines),
+      ...checkBody(lines, fulfillment),
       paymentMethod,
+      ...(address ? { delivery: { address } } : {}),
+      ...(requestedTime ? { requestedTime } : {}),
       ...(tipOk && tip.trim() ? { tip: tip.trim() } : {}),
       ...(code ? { couponCode: code } : {}),
+      ...(loyalty.rewardId ? { rewardId: loyalty.rewardId } : {}),
+      ...(loyalty.redeemPoints ? { redeemPoints: loyalty.redeemPoints } : {}),
     };
-  }, [lines, paymentMethod, tip, tipOk, code]);
+  }, [
+    lines,
+    delivery,
+    address,
+    fulfillment,
+    requestedTime,
+    paymentMethod,
+    tip,
+    tipOk,
+    code,
+    loyalty,
+  ]);
   const quote = useOrderQuote(placed ? undefined : locationId, order);
-  const shown = quoteOf(quote);
+  const shown = order ? quoteOf(quote) : undefined;
   const refusal = quote.status === "refused" ? quote.problem : undefined;
   const codeProblem = code ? couponMessage(refusal?.code) : undefined;
+  const loyaltyProblem =
+    loyalty.rewardId || loyalty.redeemPoints
+      ? loyaltyMessage(refusal?.code)
+      : undefined;
   const cartRefusal =
-    refusal && !codeProblem
+    refusal && !codeProblem && !loyaltyProblem
       ? cartProblem(refusal, lines, byId, (amount) =>
           money(amount, location?.currency),
         )
       : undefined;
+  // Each line's name, choices and price, as the server has them.
+  const check = useCartCheck(placed ? undefined : locationId, lines);
+  const pricedLines =
+    check.status === "priced"
+      ? check.priced.lines
+      : check.status === "asking"
+        ? check.last?.lines
+        : undefined;
+  const priced = pricedLines?.length === lines.length ? pricedLines : undefined;
 
   // Set here, not where the order is sent, so the order is kept and the cart
   // emptied even if the guest has left the page when the answer arrives.
@@ -288,7 +381,7 @@ export function Checkout({
   const surchargeNote = surcharge?.disclosure
     ? `${surcharge.disclosure}${charged(surcharge.amount) ? ` (${money(surcharge.amount, shown?.currency)})` : ""}`
     : undefined;
-  const place = usePlaceOrder<ApiProblem>({
+  const place_ = usePlaceOrder<ApiProblem>({
     mutation: {
       onSuccess: (response) => {
         const order = response.data;
@@ -323,19 +416,28 @@ export function Checkout({
   });
   const submit = form.handleSubmit(async (values) => {
     if (!locationId || !order) return;
+    const dropOff = values.dropOff.trim();
     const data: PlaceOrderRequest = {
       ...order,
-      guest: {
-        name: values.name,
-        email: values.email,
-        phone: values.phone,
-      },
+      ...(order.delivery && dropOff
+        ? { delivery: { ...order.delivery, instructions: dropOff } }
+        : {}),
+      // A signed-in customer's order is refused if it carries guest details.
+      ...(signedIn
+        ? {}
+        : {
+            guest: {
+              name: values.name,
+              email: values.email,
+              phone: values.phone,
+            },
+          }),
       ...(values.note.trim()
         ? { specialInstructions: values.note.trim() }
         : {}),
     };
     const key = await idempotencyKeyFor(data);
-    place.mutate(
+    place_.mutate(
       {
         locationId,
         data,
@@ -370,24 +472,31 @@ export function Checkout({
 
   if (placed)
     return (
-      <Placed
-        placed={placed}
-        helpPhone={location?.phone}
-        onAnother={() => {
-          forgetPlacedOrder();
-          setPlaced(undefined);
-        }}
-      />
+      <div className={`${frame} grid gap-6`}>
+        <h1 className={title}>Checkout</h1>
+        <Placed
+          placed={placed}
+          helpPhone={location?.phone}
+          onAnother={() => {
+            forgetPlacedOrder();
+            setPlaced(undefined);
+          }}
+        />
+      </div>
     );
   if (leaving)
     return (
-      <p role="status" className="m-0 font-bold text-[19px]">
-        Order received. Opening your order…
-      </p>
+      <div className={`${frame} grid gap-6`}>
+        <h1 className={title}>Checkout</h1>
+        <p role="status" className="m-0 font-bold text-[19px]">
+          Order received. Opening your order…
+        </p>
+      </div>
     );
   if (lines.length === 0)
     return (
-      <div className="grid justify-items-start gap-3">
+      <div className={`${frame} grid justify-items-start gap-4`}>
+        <h1 className={title}>Checkout</h1>
         <p className="m-0 text-quiet">
           Your order is empty, so there is nothing to check out yet.
         </p>
@@ -397,262 +506,507 @@ export function Checkout({
       </div>
     );
 
-  const passes = quote.status === "quoted";
+  const passes = quote.status === "quoted" && order !== undefined;
   const field = (name: "name" | "email" | "phone") => ({
     id: `${ids}-${name}`,
     "aria-invalid": formState.errors[name] ? true : undefined,
     "aria-describedby": formState.errors[name]
       ? `${ids}-${name}-error`
       : undefined,
-    className: input,
+    className: coInput,
     ...register(name),
   });
   const fieldError = (name: "name" | "email" | "phone" | "tip") =>
     formState.errors[name] && (
-      <p id={`${ids}-${name}-error`} className={errorText}>
+      <p id={`${ids}-${name}-error`} className={coError}>
         {formState.errors[name]?.message}
       </p>
     );
   const failure =
-    place.error && place.error.errors.length === 0 ? place.error : undefined;
+    place_.error && place_.error.errors.length === 0 ? place_.error : undefined;
+  const from =
+    manyLocations && restaurant && location?.name
+      ? `${restaurant} · ${location.name}`
+      : (restaurant ?? location?.name ?? "the restaurant");
+  const who = signedIn
+    ? `signed in as ${profile?.name?.trim().split(/\s+/)[0] || profile?.email || "a customer"}`
+    : "checking out as a guest";
+  const count = cartCount(cart.cart);
+  const total = passes && shown ? money(shown.total, shown.currency) : "";
+  const applied =
+    code && quote.status === "quoted" && !codeProblem ? code : undefined;
+  const switchTo = (next: "PICKUP" | "DELIVERY") => {
+    // A time offered for pickup may not be offered for delivery.
+    if (next !== fulfillment) stored.set({ fulfillment: next });
+  };
+  const initials = (profile?.name || profile?.email || "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 
   return (
-    <form
-      onSubmit={submit}
-      noValidate
-      aria-label="Checkout"
-      className="flex flex-wrap items-start gap-[clamp(24px,3cqi,40px)]"
-    >
-      <div className="grid min-w-0 flex-[1_1_340px] gap-7">
-        <section aria-labelledby={`${ids}-how`} className="grid gap-2">
-          <h2 id={`${ids}-how`} className="sf-h m-0 text-[24px]">
-            Pickup
-          </h2>
-          <p className="m-0 text-quiet">
-            Collect it from {location?.name ?? "the restaurant"}
-            {location?.address?.line1 ? `, ${location.address.line1}` : ""}.
-          </p>
-        </section>
-
-        <section aria-labelledby={`${ids}-you`} className="grid gap-3.5">
-          <h2 id={`${ids}-you`} className="sf-h m-0 text-[24px]">
-            Your details
-          </h2>
-          <div className={label}>
-            <label htmlFor={`${ids}-name`}>Name</label>
-            <input {...field("name")} autoComplete="name" />
-            {fieldError("name")}
-          </div>
-          <div className={label}>
-            <label htmlFor={`${ids}-email`}>Email</label>
-            <input
-              {...field("email")}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-            {fieldError("email")}
-          </div>
-          <div className={label}>
-            <label htmlFor={`${ids}-phone`}>Phone</label>
-            <input
-              {...field("phone")}
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-            />
-            {fieldError("phone")}
-          </div>
-        </section>
-
-        {location?.tips?.enabled && (
-          <section aria-labelledby={`${ids}-tip`} className="grid gap-2">
-            <h2 id={`${ids}-tip`} className="sf-h m-0 text-[24px]">
-              Tip
-            </h2>
-            <div className={label}>
-              <label htmlFor={`${ids}-tip-amount`}>
-                Add a tip ({location.currency ?? "amount"}), if you like
-              </label>
-              <input
-                id={`${ids}-tip-amount`}
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="0.00"
-                aria-invalid={formState.errors.tip ? true : undefined}
-                aria-describedby={
-                  formState.errors.tip ? `${ids}-tip-error` : undefined
-                }
-                className={`${input} max-w-[180px]`}
-                {...register("tip", { onBlur: () => form.trigger("tip") })}
-              />
-              {fieldError("tip")}
-            </div>
-          </section>
-        )}
-
-        <section aria-labelledby={`${ids}-code`} className="grid gap-2">
-          <h2 id={`${ids}-code`} className="sf-h m-0 text-[24px]">
-            Promo code
-          </h2>
-          <div className="flex gap-2">
-            <input
-              aria-labelledby={`${ids}-code`}
-              aria-invalid={codeProblem ? true : undefined}
-              aria-describedby={`${ids}-code-says`}
-              value={codeTyped}
-              onChange={(event) => setCodeTyped(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter") return;
-                event.preventDefault();
-                setCode(codeTyped.trim() || undefined);
-              }}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={50}
-              className={`${input} min-w-0 flex-1`}
-            />
-            <button
-              type="button"
-              className="sf-btn sf-btn-o cursor-pointer bg-transparent"
-              onClick={() => setCode(codeTyped.trim() || undefined)}
-            >
-              Apply
-            </button>
-          </div>
-          <p id={`${ids}-code-says`} role="status" className="m-0 text-[14px]">
-            {codeProblem ? (
-              <span className="font-semibold text-destructive">
-                {codeProblem}
-              </span>
-            ) : code && quote.status === "quoted" ? (
-              charged(quote.quote.discount) ? (
-                `${code} is applied.`
-              ) : (
-                `${code} is accepted, and takes nothing off this order.`
-              )
-            ) : (
-              ""
-            )}
-          </p>
-        </section>
-
-        <label className={`${label} text-[16px]`}>
-          Note for the kitchen
-          <textarea
-            rows={2}
-            maxLength={500}
-            placeholder="Allergies, or anything to leave out"
-            className="resize-y rounded-[calc(var(--sf-r)*0.5)] border border-line bg-page px-3.5 py-3 font-normal text-[16px] text-ink"
-            {...register("note")}
-          />
-        </label>
-
-        {offered.length > 0 && (
-          <fieldset className="m-0 grid gap-2 border-0 p-0">
-            <legend className="sf-h pb-2 text-[24px]">How to pay</legend>
-            {offered.map((method) => (
-              <label
-                key={method.value}
-                className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-[calc(var(--sf-r)*0.5)] border border-line px-3.5 font-semibold has-checked:border-brand"
-              >
-                <input
-                  type="radio"
-                  value={method.value}
-                  className="size-5 accent-(--sf-pri)"
-                  {...register("paymentMethod")}
-                />
-                {method.label}
-              </label>
-            ))}
-          </fieldset>
-        )}
-      </div>
-
-      <aside
-        aria-label="Order summary"
-        className="grid flex-[1_1_300px] gap-4 rounded-panel border border-line bg-card p-[22px]"
+    <>
+      <a
+        href={`#${ids}-order`}
+        className="flex items-center gap-2.5 border-line border-b bg-band px-[clamp(20px,4.4cqi,56px)] py-3.5 font-bold text-[15px] text-ink no-underline @min-[900px]:hidden"
       >
-        <h2 className="sf-h m-0 text-[24px]">Your order</h2>
-        <ul className="m-0 grid list-none gap-2 border-line border-y p-0 py-3">
-          {lines.map((line) => (
-            <li key={line.key} className="flex gap-2.5">
-              <span className="font-bold">{line.quantity} ×</span>
-              <span>{byId.get(line.itemId)?.name ?? "A dish"}</span>
-            </li>
-          ))}
-        </ul>
-        <Totals quote={shown} busy={quote.status === "asking"} />
-        {cartRefusal && (
-          <p role="alert" className="m-0 font-semibold text-destructive">
-            {cartRefusal.message}{" "}
-            <Link href={pages.cart ?? pages.menu}>Change your order</Link>
-          </p>
-        )}
-        {quote.status === "failed" && (
-          <p role="alert" className="m-0 font-semibold">
-            We could not price your order just now. Please try again in a
-            moment.
-          </p>
-        )}
-        {offered.length === 0 && (
-          <p role="alert" className="m-0 font-semibold">
-            This location is not taking online orders right now.
-          </p>
-        )}
-        {turnstileSiteKey && (
-          <Turnstile
-            ref={botCheck}
-            siteKey={turnstileSiteKey}
-            onSuccess={setBotToken}
-          />
-        )}
-        {failure && (
-          <p role="alert" className="m-0 font-semibold text-destructive">
-            {couponMessage(failure.code) ??
-              cartProblem(failure, lines, byId, (amount) =>
-                money(amount, location?.currency),
-              ).message}
-            {failure.requestId && (
-              <span className="block font-normal text-[13px] text-quiet">
-                Reference {failure.requestId}
-              </span>
+        <ShoppingBag size={18} aria-hidden="true" />
+        <span className="flex-1">
+          Show order · {count} {count === 1 ? "item" : "items"}
+        </span>
+        {total && <span>{total}</span>}
+        <ChevronDown size={18} aria-hidden="true" />
+      </a>
+      <div className={frame}>
+        <h1 className={title}>Checkout</h1>
+        <p className="mt-2.5 mb-[clamp(20px,3cqi,36px)] text-quiet">
+          {delivery ? "Delivery" : "Pickup"} from {from} · {who}
+        </p>
+        <form
+          onSubmit={submit}
+          noValidate
+          aria-label="Checkout"
+          className="grid items-start gap-[clamp(16px,2.6cqi,36px)] @min-[900px]:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)]"
+        >
+          <div className="grid min-w-0 gap-[clamp(14px,1.4cqi,18px)]">
+            <Step
+              number={1}
+              id={`${ids}-how`}
+              title={delivery ? "Delivery details" : "Pickup details"}
+            >
+              {offersPickup && offersDelivery && (
+                <fieldset className="m-0 grid grid-cols-2 gap-1 rounded-button border-0 bg-band p-1">
+                  <legend className="sr-only">Pickup or delivery</legend>
+                  {(["PICKUP", "DELIVERY"] as const).map((way) => (
+                    <label
+                      key={way}
+                      className="grid min-h-[46px] cursor-pointer place-items-center rounded-button font-bold has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:outline-offset-2"
+                    >
+                      <input
+                        type="radio"
+                        name={`${ids}-way`}
+                        className="sr-only"
+                        checked={fulfillment === way}
+                        onChange={() => switchTo(way)}
+                      />
+                      {way === "PICKUP" ? "Pickup" : "Delivery"}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {delivery ? (
+                <>
+                  <DeliveryAddress
+                    locationId={locationId}
+                    countryCode={location?.address?.countryCode}
+                    signedIn={signedIn}
+                    place={place}
+                    onPlace={setPlace}
+                    onInstructions={(text) => setValue("dropOff", text)}
+                    onPickup={
+                      offersPickup ? () => switchTo("PICKUP") : undefined
+                    }
+                  />
+                  <label className={coLabel}>
+                    Drop-off instructions (optional)
+                    <textarea
+                      rows={2}
+                      maxLength={500}
+                      className={coArea}
+                      {...register("dropOff")}
+                    />
+                  </label>
+                </>
+              ) : (
+                <Fact
+                  icon={<MapPin size={18} />}
+                  title={
+                    manyLocations && restaurant && location?.name
+                      ? `${restaurant} · ${location.name}`
+                      : (location?.name ?? restaurant ?? "The restaurant")
+                  }
+                  detail={location?.address?.line1}
+                  action={
+                    manyLocations &&
+                    pages.locate && (
+                      <Link href={pages.locate} className={coLink}>
+                        Change <span className="sr-only">the location</span>
+                      </Link>
+                    )
+                  }
+                />
+              )}
+              <OrderTime
+                location={location}
+                plan={plan}
+                onPlan={stored.set}
+                now={now}
+              />
+            </Step>
+
+            <Step number={2} id={`${ids}-you`} title="Your details">
+              {signedIn ? (
+                <div className="flex items-center gap-3.5">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-11 shrink-0 place-items-center rounded-full bg-brand font-bold text-[14px] text-on-brand"
+                  >
+                    {initials}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="m-0 font-bold">{profile?.name}</p>
+                    <p className="m-0 break-words text-[14px] text-quiet">
+                      {profile?.email}
+                    </p>
+                  </div>
+                  {pages.account && (
+                    <Link href={pages.account} className={coLink}>
+                      Edit <span className="sr-only">your details</span>
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {pages.signIn && pages.checkout && (
+                    <p className={`m-0 ${coStrip}`}>
+                      Have an account?{" "}
+                      <Link
+                        href={`${pages.signIn}?next=${encodeURIComponent(pages.checkout)}`}
+                        className="font-bold text-ink underline underline-offset-2"
+                      >
+                        Sign in
+                      </Link>{" "}
+                      to use your saved details.
+                    </p>
+                  )}
+                  <div className="grid gap-3.5 @min-[560px]:grid-cols-2">
+                    <div className={coLabel}>
+                      <label htmlFor={`${ids}-name`}>Full name</label>
+                      <input {...field("name")} autoComplete="name" />
+                      {fieldError("name")}
+                    </div>
+                    <div className={coLabel}>
+                      <label htmlFor={`${ids}-phone`}>Mobile number</label>
+                      <input
+                        {...field("phone")}
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                      />
+                      {fieldError("phone")}
+                    </div>
+                    <div className={`${coLabel} @min-[560px]:col-span-2`}>
+                      <label htmlFor={`${ids}-email`}>Email</label>
+                      <input
+                        {...field("email")}
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                      />
+                      {fieldError("email")}
+                    </div>
+                  </div>
+                  <p className="m-0 text-[13px] text-quiet">
+                    The restaurant uses these to reach you about this order. No
+                    account needed.
+                  </p>
+                </>
+              )}
+            </Step>
+
+            <Step number={3} id={`${ids}-pay`} title="Payment">
+              {offered.length > 0 ? (
+                <div
+                  role="radiogroup"
+                  aria-labelledby={`${ids}-pay`}
+                  className="grid gap-2.5"
+                >
+                  {offered.map((method) => (
+                    <label key={method.value} className={coChoice}>
+                      <input
+                        type="radio"
+                        value={method.value}
+                        className={coRadio}
+                        aria-labelledby={`${ids}-${method.value}`}
+                        aria-describedby={`${ids}-${method.value}-how`}
+                        {...register("paymentMethod")}
+                      />
+                      <span className="grid gap-0.5">
+                        <b id={`${ids}-${method.value}`}>{method.label}</b>
+                        <span
+                          id={`${ids}-${method.value}-how`}
+                          className="text-[14px] text-quiet"
+                        >
+                          {method.detail}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p role="alert" className="m-0 font-semibold">
+                  This location is not taking online orders right now.
+                </p>
+              )}
+            </Step>
+          </div>
+
+          <aside
+            id={`${ids}-order`}
+            aria-label="Order summary"
+            className={`${coCard} scroll-mt-4 @min-[900px]:sticky @min-[900px]:top-4`}
+          >
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="m-0 font-bold text-[19px]">Your order</h2>
+              <Link href={pages.cart ?? pages.menu} className={coLink}>
+                Edit order
+              </Link>
+            </div>
+            <ul className="m-0 grid list-none border-line border-t p-0">
+              {lines.map((line, index) => {
+                const dish = byId.get(line.itemId);
+                const server = priced?.[index];
+                const choices = (server?.choices ?? [])
+                  .map((choice) => choice.choiceName)
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <li
+                    key={line.key}
+                    className="flex gap-3.5 border-line border-b py-3.5"
+                  >
+                    {dish?.imageUrl && (
+                      <div className="sf-slot size-14 flex-none rounded-picture">
+                        {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
+                        <img
+                          src={dish.imageUrl}
+                          alt=""
+                          className="absolute inset-0 size-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex justify-between gap-3 font-bold">
+                        <span>
+                          {line.quantity} ×{" "}
+                          {server?.itemName ?? dish?.name ?? "A dish"}
+                        </span>
+                        {server?.lineTotal && (
+                          <span>{formatMoney(server.lineTotal)}</span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 mb-0 text-[14px] text-quiet">
+                        {choices || (server ? "No changes" : "")}
+                      </p>
+                      {line.note && (
+                        <p className="mt-0.5 mb-0 text-[14px] text-quiet">
+                          “{line.note}”
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {noteOpen ? (
+              <label className={coLabel}>
+                Note for the kitchen
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  placeholder="Allergies, or anything to leave out"
+                  className={coArea}
+                  {...register("note")}
+                />
+              </label>
+            ) : (
+              <button
+                type="button"
+                className="cursor-pointer justify-self-start border-0 bg-transparent p-0 font-bold text-[14px] text-ink"
+                onClick={() => {
+                  setNoteOpen(true);
+                  // Shown on the next paint: then the guest can type at once.
+                  setTimeout(() => form.setFocus("note"));
+                }}
+              >
+                + Add a note for the kitchen
+              </button>
             )}
-          </p>
-        )}
-        {(legal?.termsUrl || legal?.privacyUrl) && (
-          <p className="m-0 text-[14px] text-quiet">
-            By ordering you agree to our{" "}
-            {legal.termsUrl && <a href={legal.termsUrl}>terms</a>}
-            {legal.termsUrl && legal.privacyUrl && " and "}
-            {legal.privacyUrl && <a href={legal.privacyUrl}>privacy policy</a>}.
-          </p>
-        )}
-        <button
-          type="submit"
-          // Checkout stays closed while the order does not pass.
-          disabled={!passes || place.isPending || offered.length === 0}
-          className="sf-btn w-full cursor-pointer justify-between border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <span>
-            {place.isPending
-              ? "Placing your order…"
-              : paymentMethod === "ONLINE"
-                ? "Continue to payment"
-                : "Place order"}
-          </span>
-          {passes && shown && <span>{money(shown.total, shown.currency)}</span>}
-        </button>
-        <Link
-          href={pages.cart ?? pages.menu}
-          className="justify-self-center font-semibold text-[15px]"
-        >
-          Change your order
-        </Link>
-      </aside>
-    </form>
+
+            {applied ? (
+              <div className={`flex items-center gap-3 ${coStrip}`}>
+                <Tag
+                  size={18}
+                  aria-hidden="true"
+                  className="shrink-0 text-brand"
+                />
+                <p role="status" className="m-0 flex-1">
+                  <b>{applied}</b>{" "}
+                  {charged(shown?.discount)
+                    ? "applied"
+                    : "is accepted, and takes nothing off this order"}
+                </p>
+                <button
+                  type="button"
+                  className={coLink}
+                  onClick={() => {
+                    setCode(undefined);
+                    setCodeTyped("");
+                  }}
+                >
+                  Remove <span className="sr-only">the promo code</span>
+                </button>
+              </div>
+            ) : (
+              <div className="grid gap-1.5">
+                <label
+                  htmlFor={`${ids}-code`}
+                  className="font-bold text-[14px]"
+                >
+                  Promo code
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id={`${ids}-code`}
+                    aria-invalid={codeProblem ? true : undefined}
+                    aria-describedby={`${ids}-code-says`}
+                    value={codeTyped}
+                    onChange={(event) => setCodeTyped(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Enter") return;
+                      event.preventDefault();
+                      setCode(codeTyped.trim() || undefined);
+                    }}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={50}
+                    className={`${coInput} min-w-0 flex-1`}
+                  />
+                  <button
+                    type="button"
+                    className="sf-btn sf-btn-o cursor-pointer bg-transparent"
+                    onClick={() => setCode(codeTyped.trim() || undefined)}
+                  >
+                    Apply
+                  </button>
+                </div>
+                <p
+                  id={`${ids}-code-says`}
+                  role="status"
+                  className={`${coError} empty:hidden`}
+                >
+                  {codeProblem}
+                </p>
+              </div>
+            )}
+
+            {signedIn && (
+              <CheckoutLoyalty
+                locationId={locationId}
+                currency={location?.currency}
+                choice={loyalty}
+                onChoice={setLoyalty}
+                problem={loyaltyProblem}
+              />
+            )}
+
+            {location?.tips?.enabled && (
+              <div className={coLabel}>
+                <label htmlFor={`${ids}-tip-amount`}>
+                  Add a tip ({location.currency ?? "amount"})
+                </label>
+                <input
+                  id={`${ids}-tip-amount`}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="0.00"
+                  aria-invalid={formState.errors.tip ? true : undefined}
+                  aria-describedby={
+                    formState.errors.tip ? `${ids}-tip-error` : undefined
+                  }
+                  className={`${coInput} max-w-[180px]`}
+                  {...register("tip", { onBlur: () => form.trigger("tip") })}
+                />
+                {fieldError("tip")}
+              </div>
+            )}
+
+            <Totals quote={shown} busy={quote.status === "asking"} />
+            {delivery && !address && (
+              <p role="status" className="m-0 text-[14px] text-quiet">
+                Check your delivery address to see the full price.
+              </p>
+            )}
+            {cartRefusal && (
+              <p role="alert" className="m-0 font-semibold text-destructive">
+                {cartRefusal.message}{" "}
+                <Link href={pages.cart ?? pages.menu}>Change your order</Link>
+              </p>
+            )}
+            {quote.status === "failed" && (
+              <p role="alert" className="m-0 font-semibold">
+                We could not price your order just now. Please try again in a
+                moment.
+              </p>
+            )}
+            {turnstileSiteKey && (
+              <Turnstile
+                ref={botCheck}
+                siteKey={turnstileSiteKey}
+                onSuccess={setBotToken}
+              />
+            )}
+            {failure && (
+              <p role="alert" className="m-0 font-semibold text-destructive">
+                {couponMessage(failure.code) ??
+                  loyaltyMessage(failure.code) ??
+                  cartProblem(failure, lines, byId, (amount) =>
+                    money(amount, location?.currency),
+                  ).message}
+                {failure.requestId && (
+                  <span className="block font-normal text-[13px] text-quiet">
+                    Reference {failure.requestId}
+                  </span>
+                )}
+              </p>
+            )}
+            <button
+              type="submit"
+              // Checkout stays closed while the order does not pass.
+              disabled={!passes || place_.isPending || offered.length === 0}
+              className="sf-btn w-full cursor-pointer justify-between border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span>
+                {place_.isPending
+                  ? "Placing your order…"
+                  : paymentMethod === "ONLINE"
+                    ? "Continue to payment"
+                    : delivery
+                      ? "Place delivery order"
+                      : "Place pickup order"}
+              </span>
+              {total && <span>{total}</span>}
+            </button>
+            {(legal?.termsUrl || legal?.privacyUrl) && (
+              <p className="m-0 text-center text-[13px] text-quiet">
+                By placing this order you agree to our{" "}
+                {legal.termsUrl && <a href={legal.termsUrl}>Terms</a>}
+                {legal.termsUrl && legal.privacyUrl && " and "}
+                {legal.privacyUrl && (
+                  <a href={legal.privacyUrl}>Privacy Policy</a>
+                )}
+                .
+              </p>
+            )}
+          </aside>
+        </form>
+      </div>
+    </>
   );
 }

@@ -1,0 +1,95 @@
+"use client";
+
+import { useCallback, useSyncExternalStore } from "react";
+import { z } from "zod";
+
+// How the guest wants this order: collected or brought, now or at a time.
+// Kept for the visit only, per location, so the menu, the cart and checkout
+// agree. It holds no address and nothing about the guest.
+const planSchema = z.object({
+  fulfillment: z.enum(["PICKUP", "DELIVERY"]),
+  /** An instant the backend offered, or nothing for as soon as possible. */
+  requestedTime: z.iso.datetime({ offset: true }).optional(),
+});
+export type OrderPlan = z.infer<typeof planSchema>;
+export type Fulfillment = OrderPlan["fulfillment"];
+
+const pickup: OrderPlan = { fulfillment: "PICKUP" };
+export const planKey = (locationId: string) => `dishpatch.plan.${locationId}`;
+
+export function readPlan(text: string | null): OrderPlan {
+  if (!text) return pickup;
+  try {
+    const plan = planSchema.safeParse(JSON.parse(text));
+    return plan.success ? plan.data : pickup;
+  } catch {
+    return pickup;
+  }
+}
+
+/**
+ * The plan that fits what the location offers: a location that only
+ * delivers gets a delivery, and one that only hands over gets a pickup.
+ */
+export function fittingPlan(
+  plan: OrderPlan,
+  offers: { pickup: boolean; delivery: boolean },
+): OrderPlan {
+  if (plan.fulfillment === "DELIVERY" && !offers.delivery)
+    return offers.pickup ? pickup : plan;
+  if (plan.fulfillment === "PICKUP" && !offers.pickup && offers.delivery)
+    return { fulfillment: "DELIVERY" };
+  return plan;
+}
+
+const listeners = new Set<() => void>();
+let lastKey: string | undefined;
+let lastText: string | null = null;
+let lastPlan: OrderPlan = pickup;
+function snapshot(key: string | undefined): OrderPlan {
+  if (!key) return pickup;
+  let text: string | null = null;
+  try {
+    text = sessionStorage.getItem(key);
+  } catch {
+    // Storage is switched off: the plan lasts as long as the page.
+    return key === lastKey ? lastPlan : pickup;
+  }
+  if (key !== lastKey || text !== lastText) {
+    lastKey = key;
+    lastText = text;
+    lastPlan = readPlan(text);
+  }
+  return lastPlan;
+}
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  return () => {
+    listeners.delete(onChange);
+  };
+}
+
+export function useOrderPlan(locationId: string | undefined) {
+  const key = locationId ? planKey(locationId) : undefined;
+  const plan = useSyncExternalStore(
+    subscribe,
+    () => snapshot(key),
+    () => pickup,
+  );
+  const set = useCallback(
+    (next: OrderPlan) => {
+      if (!key) return;
+      const text = JSON.stringify(next);
+      try {
+        sessionStorage.setItem(key, text);
+      } catch {
+        lastKey = key;
+        lastText = null;
+        lastPlan = next;
+      }
+      for (const listener of listeners) listener();
+    },
+    [key],
+  );
+  return { plan, set };
+}

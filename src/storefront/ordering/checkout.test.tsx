@@ -80,6 +80,29 @@ function backend({
   const quotes: Record<string, unknown>[] = [];
   const orders: Sent[] = [];
   server.use(
+    http.get("*/api/v1/loyalty/me", () =>
+      HttpResponse.json({ programEnabled: true, status: "NOT_JOINED" }),
+    ),
+    http.get("*/api/v1/loyalty/me/rewards", () =>
+      HttpResponse.json({ rewards: [] }),
+    ),
+    http.get("*/api/v1/loyalty/program", () =>
+      HttpResponse.json({ enabled: true }),
+    ),
+    http.post("*/api/v1/locations/loc/cart-check", async ({ request }) => {
+      const body = (await request.json()) as {
+        lines: { itemId: string; quantity: number }[];
+      };
+      return HttpResponse.json({
+        lines: body.lines.map((line) => ({
+          itemId: line.itemId,
+          itemName: "Steamed chicken momo",
+          quantity: line.quantity,
+          lineTotal: { amount: "12.50", currency: "USD" },
+          choices: [{ choiceName: "Steamed" }, { choiceName: "Extra achar" }],
+        })),
+      });
+    }),
     http.post("*/api/v1/locations/loc/order-quotes", async ({ request }) => {
       const body = (await request.json()) as Record<string, unknown>;
       quotes.push(body);
@@ -113,9 +136,9 @@ function show(props: Partial<Parameters<typeof Checkout>[0]> = {}) {
   return userEvent.setup();
 }
 const fill = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.type(screen.getByLabelText("Name"), "Asha Rai");
+  await user.type(screen.getByLabelText("Full name"), "Asha Rai");
   await user.type(screen.getByLabelText("Email"), "asha@example.test");
-  await user.type(screen.getByLabelText("Phone"), "+12175550123");
+  await user.type(screen.getByLabelText("Mobile number"), "+12175550123");
 };
 const pay = () => screen.getByRole("button", { name: /Continue to payment/ });
 
@@ -153,7 +176,7 @@ describe("checkout", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(1);
     expect(screen.getByRole("radio", { name: "Pay at pickup" })).toBeChecked();
     expect(
-      await screen.findByRole("button", { name: /Place order/ }),
+      await screen.findByRole("button", { name: /Place pickup order/ }),
     ).toBeVisible();
   });
 
@@ -193,24 +216,31 @@ describe("checkout", () => {
     expect(orders).toEqual([]);
   });
 
-  it("fills in a signed-in customer's name and email", async () => {
-    backend();
+  it("sends a signed-in customer's order without guest details", async () => {
+    const { orders } = backend();
     session = {
       status: "signedIn",
       profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
     };
-    show();
-    await waitFor(() =>
-      expect(screen.getByLabelText("Name")).toHaveValue("Asha Rai"),
+    const user = show({
+      location: { ...location, paymentMethods: { cashOnPickup: true } },
+    });
+    expect(screen.getByText("Asha Rai")).toBeVisible();
+    expect(screen.getByText("asha@example.test")).toBeVisible();
+    expect(screen.getByText(/signed in as Asha/)).toBeVisible();
+    expect(screen.queryByLabelText("Full name")).toBeNull();
+    await screen.findByTestId("total");
+    await user.click(
+      screen.getByRole("button", { name: /Place pickup order/ }),
     );
-    expect(screen.getByLabelText("Email")).toHaveValue("asha@example.test");
-    expect(screen.getByLabelText("Phone")).toHaveValue("");
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).not.toHaveProperty("guest");
   });
 
   it("lets the browser fill the details in, with the right keyboards", () => {
     backend();
     show();
-    expect(screen.getByLabelText("Name")).toHaveAttribute(
+    expect(screen.getByLabelText("Full name")).toHaveAttribute(
       "autocomplete",
       "name",
     );
@@ -219,7 +249,10 @@ describe("checkout", () => {
       "autocomplete",
       "email",
     );
-    expect(screen.getByLabelText("Phone")).toHaveAttribute("type", "tel");
+    expect(screen.getByLabelText("Mobile number")).toHaveAttribute(
+      "type",
+      "tel",
+    );
     expect(screen.getByLabelText(/Add a tip/)).toHaveAttribute(
       "inputmode",
       "decimal",
@@ -234,11 +267,11 @@ describe("checkout", () => {
         privacyUrl: "https://example.test/privacy",
       },
     });
-    expect(screen.getByRole("link", { name: "terms" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute(
       "href",
       "https://example.test/terms",
     );
-    expect(screen.getByRole("link", { name: "privacy policy" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Privacy Policy" })).toBeVisible();
   });
 
   it("says what is missing before anything is sent", async () => {
@@ -248,7 +281,7 @@ describe("checkout", () => {
     await user.click(pay());
     expect(await screen.findByText("Enter your name")).toBeVisible();
     expect(screen.getByText("Enter an email address")).toBeVisible();
-    expect(screen.getByLabelText("Name")).toHaveAttribute(
+    expect(screen.getByLabelText("Full name")).toHaveAttribute(
       "aria-invalid",
       "true",
     );
@@ -271,7 +304,9 @@ describe("checkout", () => {
     await fill(user);
     await user.click(pay());
     expect(await screen.findByText("Not a phone number")).toBeVisible();
-    await waitFor(() => expect(screen.getByLabelText("Phone")).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByLabelText("Mobile number")).toHaveFocus(),
+    );
   });
 
   it("places the order once, with the guest's details, and takes the card payment here", async () => {
@@ -290,6 +325,9 @@ describe("checkout", () => {
     const user = show();
     await screen.findByTestId("total");
     await fill(user);
+    await user.click(
+      screen.getByRole("button", { name: "+ Add a note for the kitchen" }),
+    );
     await user.type(
       screen.getByLabelText("Note for the kitchen"),
       "Ring the bell",
@@ -379,6 +417,355 @@ describe("checkout", () => {
     expect(orders[1].key).toBe(orders[0].key);
     // The order's link is not kept in the tab.
     expect(JSON.stringify({ ...sessionStorage })).not.toContain("link-8");
+  });
+  it("shows each line as the server has it: name, choices and price", async () => {
+    backend();
+    show();
+    expect(await screen.findByText("1 × Steamed chicken momo")).toBeVisible();
+    expect(screen.getByText("Steamed · Extra achar")).toBeVisible();
+    expect(screen.getByText("$12.50")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Edit order" })).toHaveAttribute(
+      "href",
+      "/cart",
+    );
+    expect(
+      screen.getByText(/Pickup from Downtown · checking out as a guest/),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: /Show order · 1 item/ }),
+    ).toBeVisible();
+  });
+
+  it("shows an applied code with a way to remove it", async () => {
+    const { quotes } = backend({
+      quote: (body) =>
+        HttpResponse.json(
+          body.couponCode
+            ? { ...quoteBase, discount: "1.25", total: "12.28" }
+            : quoteBase,
+        ),
+    });
+    const user = show();
+    await screen.findByTestId("total");
+    await user.type(
+      screen.getByRole("textbox", { name: "Promo code" }),
+      "MOMO10",
+    );
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText("MOMO10")).toBeVisible();
+    expect(screen.getByText("Discount")).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Remove the promo code" }),
+    );
+    await waitFor(() => expect(quotes.at(-1)).not.toHaveProperty("couponCode"));
+    expect(screen.getByRole("textbox", { name: "Promo code" })).toHaveValue("");
+  });
+
+  it("offers pickup only where the location does not deliver", () => {
+    backend();
+    show();
+    expect(screen.queryByRole("radio", { name: "Delivery" })).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Pickup details" }),
+    ).toBeVisible();
+  });
+
+  const delivers: Location = {
+    ...location,
+    acceptsDelivery: true,
+    address: { line1: "1 Main Street", countryCode: "US" },
+    paymentMethods: { cashOnPickup: true, cashOnDelivery: true },
+  };
+  const typeAddress = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(screen.getByLabelText("Street address"), "18 Linden Court");
+    await user.type(screen.getByLabelText("City"), "Springfield");
+    await user.type(screen.getByLabelText("State or region"), "IL");
+    await user.type(screen.getByLabelText("ZIP or postal code"), "62704");
+    await user.click(
+      screen.getByRole("button", { name: "Check this address" }),
+    );
+  };
+
+  it("checks a delivery address, then prices and places the delivery", async () => {
+    const { quotes, orders } = backend({
+      quote: (body) =>
+        HttpResponse.json(
+          body.fulfillment === "DELIVERY"
+            ? { ...quoteBase, deliveryFee: "3.99", total: "17.52" }
+            : quoteBase,
+        ),
+    });
+    const checks: unknown[] = [];
+    server.use(
+      http.post(
+        "*/api/v1/locations/loc/delivery-check",
+        async ({ request }) => {
+          checks.push(await request.json());
+          return HttpResponse.json({
+            deliverable: true,
+            deliveryFee: { amount: "3.99", currency: "USD" },
+            minOrderAmount: { amount: "10.00", currency: "USD" },
+          });
+        },
+      ),
+    );
+    const user = show({ location: delivers });
+    await user.click(screen.getByRole("radio", { name: "Delivery" }));
+    expect(
+      screen.getByRole("heading", { name: "Delivery details" }),
+    ).toBeVisible();
+    // No price, and no order, until the location has agreed to the address.
+    expect(
+      screen.getByText("Check your delivery address to see the full price."),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /Place delivery order/ }),
+    ).toBeDisabled();
+    await typeAddress(user);
+    expect(
+      await screen.findByText(
+        /Delivery fee \$3\.99\. Smallest order \$10\.00\./,
+      ),
+    ).toBeVisible();
+    const address = {
+      line1: "18 Linden Court",
+      city: "Springfield",
+      region: "IL",
+      postalCode: "62704",
+      countryCode: "US",
+    };
+    expect(checks).toEqual([{ address }]);
+    await waitFor(() =>
+      expect(screen.getByTestId("total")).toHaveTextContent("$17.52"),
+    );
+    expect(quotes.at(-1)).toMatchObject({
+      fulfillment: "DELIVERY",
+      paymentMethod: "CASH_ON_DELIVERY",
+      delivery: { address },
+    });
+    expect(screen.getByText("Delivery fee")).toBeVisible();
+    await user.type(
+      screen.getByLabelText("Drop-off instructions (optional)"),
+      "Buzzer 4",
+    );
+    await fill(user);
+    await user.click(
+      screen.getByRole("button", { name: /Place delivery order/ }),
+    );
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).toMatchObject({
+      fulfillment: "DELIVERY",
+      delivery: { address, instructions: "Buzzer 4" },
+    });
+  });
+
+  it("says when an address is outside the delivery area and offers pickup", async () => {
+    backend();
+    server.use(
+      http.post("*/api/v1/locations/loc/delivery-check", () =>
+        HttpResponse.json({
+          deliverable: false,
+          reason: "OUTSIDE_DELIVERY_ZONES",
+        }),
+      ),
+    );
+    const user = show({ location: delivers });
+    await user.click(screen.getByRole("radio", { name: "Delivery" }));
+    await typeAddress(user);
+    expect(
+      await screen.findByText(
+        "That address is outside the area we deliver to.",
+      ),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "switch to pickup" }));
+    expect(screen.getByRole("radio", { name: "Pickup" })).toBeChecked();
+    expect(await screen.findByTestId("total")).toHaveTextContent("$13.53");
+  });
+
+  it("offers a signed-in customer their saved addresses", async () => {
+    backend();
+    session = {
+      status: "signedIn",
+      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+    };
+    const checks: unknown[] = [];
+    server.use(
+      http.get("*/api/v1/me/addresses", () =>
+        HttpResponse.json({
+          content: [
+            {
+              id: "home",
+              label: "Home",
+              line1: "18 Linden Court",
+              line2: "Apartment 4",
+              city: "Springfield",
+              region: "IL",
+              postalCode: "62704",
+              countryCode: "US",
+              instructions: "Leave at the door",
+              isDefault: true,
+            },
+          ],
+        }),
+      ),
+      http.post(
+        "*/api/v1/locations/loc/delivery-check",
+        async ({ request }) => {
+          checks.push(await request.json());
+          return HttpResponse.json({ deliverable: true });
+        },
+      ),
+    );
+    const user = show({ location: delivers });
+    await user.click(screen.getByRole("radio", { name: "Delivery" }));
+    expect(await screen.findByRole("radio", { name: /Home/ })).toBeChecked();
+    expect(await screen.findByText("We deliver here.")).toBeVisible();
+    expect(checks).toHaveLength(1);
+    expect(
+      screen.getByLabelText("Drop-off instructions (optional)"),
+    ).toHaveValue("Leave at the door");
+  });
+
+  it("orders for a later time the location offers", async () => {
+    const { quotes } = backend();
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/v1/locations/loc/order-times", ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return HttpResponse.json({
+          date: "2026-03-14",
+          lastDate: "2026-03-16",
+          timeZone: "America/Chicago",
+          times: ["2026-03-14T23:30:00Z", "2026-03-15T00:00:00Z"],
+        });
+      }),
+    );
+    const user = show({
+      now: new Date("2026-03-14T18:00:00Z"),
+      location: {
+        ...location,
+        timeZone: "America/Chicago",
+        pickupPreparationMinutes: 20,
+        scheduledOrders: { enabled: true, daysAhead: 2 },
+      },
+    });
+    expect(screen.getByText("As soon as possible")).toBeVisible();
+    expect(screen.getByText("Ready in about 20 minutes")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Change the time" }));
+    expect(
+      await screen.findByRole("option", { name: "6:30 pm" }),
+    ).toBeInTheDocument();
+    expect(asked[0]).toBe("?fulfillment=PICKUP&date=2026-03-14");
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual(
+      expect.arrayContaining(["Today", "Tomorrow", "Monday", "7:00 pm"]),
+    );
+    await user.selectOptions(screen.getByLabelText("Time"), "6:30 pm");
+    expect(screen.getByText("Today, 6:30 pm")).toBeVisible();
+    await waitFor(() =>
+      expect(quotes.at(-1)).toMatchObject({
+        requestedTime: "2026-03-14T23:30:00Z",
+      }),
+    );
+  });
+
+  it("has no way to pick a later time where the location takes none", () => {
+    backend();
+    show();
+    expect(
+      screen.queryByRole("button", { name: "Change the time" }),
+    ).toBeNull();
+  });
+
+  it("lets a member use a reward that fits, and explains a refusal", async () => {
+    const { quotes } = backend({
+      quote: (body) =>
+        body.rewardId
+          ? HttpResponse.json(
+              { code: "LOYALTY_REWARD_UNAVAILABLE" },
+              { status: 422 },
+            )
+          : HttpResponse.json(quoteBase),
+    });
+    session = {
+      status: "signedIn",
+      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+    };
+    server.use(
+      http.get("*/api/v1/loyalty/me", () =>
+        HttpResponse.json({
+          programEnabled: true,
+          status: "JOINED",
+          balance: 175,
+          balanceValue: "5.00",
+        }),
+      ),
+      http.get("*/api/v1/loyalty/me/rewards", () =>
+        HttpResponse.json({
+          rewards: [
+            {
+              id: "r1",
+              name: "Free chiya",
+              type: "FREE_ITEM",
+              pointsCost: 100,
+              unlocked: true,
+            },
+            {
+              id: "r2",
+              name: "$10 off",
+              type: "AMOUNT_OFF",
+              amountOff: "10.00",
+              pointsCost: 200,
+              unlocked: false,
+              reason: "NOT_ENOUGH_POINTS",
+              pointsNeeded: 25,
+            },
+          ],
+        }),
+      ),
+      http.get("*/api/v1/loyalty/program", () =>
+        HttpResponse.json({
+          enabled: true,
+          pointsDiscountEnabled: true,
+          redeemPoints: 50,
+          redeemValue: "2.50",
+          minRedeemPoints: 100,
+        }),
+      ),
+    );
+    const user = show();
+    expect(await screen.findByText("175 points")).toBeVisible();
+    expect(screen.getByText(/worth \$5\.00/)).toBeVisible();
+    expect(screen.getByRole("radio", { name: /\$10 off/ })).toBeDisabled();
+    expect(screen.getByText(/25 points to go/)).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: /Free chiya/ }));
+    expect(
+      await screen.findByText("That reward cannot be used on this order."),
+    ).toBeVisible();
+    expect(quotes.at(-1)).toMatchObject({ rewardId: "r1" });
+    expect(pay()).toBeDisabled();
+    // Points go in whole steps, and never together with a reward.
+    await user.type(screen.getByLabelText("Or use points"), "120");
+    expect(screen.getByRole("button", { name: "Use points" })).toBeDisabled();
+    await user.clear(screen.getByLabelText("Or use points"));
+    await user.type(screen.getByLabelText("Or use points"), "150");
+    await user.click(screen.getByRole("button", { name: "Use points" }));
+    await waitFor(() =>
+      expect(quotes.at(-1)).toMatchObject({ redeemPoints: 150 }),
+    );
+    expect(quotes.at(-1)).not.toHaveProperty("rewardId");
+  });
+
+  it("shows nothing about rewards to a customer who has not joined", async () => {
+    backend();
+    session = {
+      status: "signedIn",
+      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+    };
+    show();
+    await screen.findByTestId("total");
+    expect(screen.queryByText(/points/)).toBeNull();
   });
 });
 

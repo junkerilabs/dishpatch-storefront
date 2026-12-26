@@ -16,9 +16,15 @@ export type CartCheck =
   | { status: "refused"; problem: ApiProblem }
   | { status: "failed" };
 
-export const checkBody = (lines: CartLine[]) => ({
-  // Pickup until the guest can choose delivery (DS-29).
-  fulfillment: "PICKUP" as const,
+/**
+ * The lines as the backend takes them. A cart is priced as a pickup: a line's
+ * price is the same either way, and delivery's fee comes with the quote.
+ */
+export const checkBody = (
+  lines: CartLine[],
+  fulfillment: "PICKUP" | "DELIVERY" = "PICKUP",
+) => ({
+  fulfillment,
   lines: lines.map((line) => ({
     itemId: line.itemId,
     choiceIds: line.choiceIds,

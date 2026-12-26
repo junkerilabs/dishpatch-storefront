@@ -17,9 +17,9 @@ async function toCheckout(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Checkout");
 }
 const fill = async (page: Page, phone = "+12175550123") => {
-  await page.getByLabel("Name").fill("Asha Rai");
+  await page.getByLabel("Full name").fill("Asha Rai");
   await page.getByLabel("Email").fill("asha@example.test");
-  await page.getByLabel("Phone").fill(phone);
+  await page.getByLabel("Mobile number").fill(phone);
 };
 const total = (page: Page) => page.getByTestId("total");
 const placedCount = async (page: Page) =>
@@ -40,7 +40,7 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByText("We do not know that code.")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Place order/ }),
+    page.getByRole("button", { name: /Place pickup order/ }),
   ).toBeDisabled();
   expect(await placedCount(page)).toBe(0);
 
@@ -48,20 +48,20 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   await code.fill("MOMO10");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(total(page)).toHaveText("$12.15");
-  await expect(page.getByText("MOMO10 is applied.")).toBeVisible();
+  await expect(page.getByText("MOMO10 applied")).toBeVisible();
   await page.getByLabel(/Add a tip/).fill("2.00");
   await expect(total(page)).toHaveText("$14.15");
 
   // The phone number the server refuses lands on its field.
   await fill(page, "5550123");
-  await page.getByRole("button", { name: /Place order/ }).click();
+  await page.getByRole("button", { name: /Place pickup order/ }).click();
   await expect(page.getByText("Not a phone number")).toBeVisible();
-  await expect(page.getByLabel("Phone")).toBeFocused();
+  await expect(page.getByLabel("Mobile number")).toBeFocused();
   expect(await placedCount(page)).toBe(0);
 
-  await page.getByLabel("Phone").fill("+12175550123");
+  await page.getByLabel("Mobile number").fill("+12175550123");
   // A double tap makes one order.
-  await page.getByRole("button", { name: /Place order/ }).dblclick();
+  await page.getByRole("button", { name: /Place pickup order/ }).dblclick();
   // A cash order has nothing to pay: straight to the order's own page.
   await expect(page).toHaveURL(/\/orders\/lookup\?token=link-200$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -90,4 +90,123 @@ test("checkout with nothing in the order sends the guest to the menu", async ({
   await page.goto("/checkout");
   await expect(page.getByText(/nothing to check out yet/)).toBeVisible();
   await expect(page.getByRole("link", { name: "See the menu" })).toBeVisible();
+});
+
+const lastOrder = async (page: Page) =>
+  JSON.parse(
+    (await (await page.request.get(`${mock}/test/orders-placed`)).json()).last,
+  );
+
+test("a guest has the order delivered: the address is checked, then priced", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await toCheckout(page);
+  await expect(total(page)).toHaveText("$13.50");
+  await page.getByText("Delivery", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Delivery details" }),
+  ).toBeVisible();
+  // No price until the location has agreed to the address.
+  await expect(total(page)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Place delivery order/ }),
+  ).toBeDisabled();
+
+  await page.getByLabel("Street address").fill("18 Linden Court");
+  await page.getByLabel("City").fill("Springfield");
+  await page.getByLabel("State or region").fill("IL");
+  await page.getByLabel("ZIP or postal code").fill("99999");
+  await page.getByRole("button", { name: "Check this address" }).click();
+  await expect(
+    page.getByText("That address is outside the area we deliver to."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "switch to pickup" }),
+  ).toBeVisible();
+
+  await page.getByLabel("ZIP or postal code").fill("62704");
+  await page.getByRole("button", { name: "Check this address" }).click();
+  await expect(
+    page.getByText("Delivery fee $3.99. Smallest order $10.00."),
+  ).toBeVisible();
+  await expect(total(page)).toHaveText("$17.49");
+  await expect(page.getByText("Delivery fee", { exact: true })).toBeVisible();
+  await checkPage(page, "checkout-delivery");
+
+  await page.getByLabel("Drop-off instructions (optional)").fill("Buzzer 4");
+  await fill(page);
+  await page.getByRole("button", { name: /Place delivery order/ }).click();
+  await expect(page).toHaveURL(/\/orders\/lookup\?token=link-200$/);
+  expect(await lastOrder(page)).toMatchObject({
+    fulfillment: "DELIVERY",
+    paymentMethod: "CASH_ON_DELIVERY",
+    delivery: {
+      address: {
+        line1: "18 Linden Court",
+        city: "Springfield",
+        region: "IL",
+        postalCode: "62704",
+        countryCode: "US",
+      },
+      instructions: "Buzzer 4",
+    },
+  });
+  expect(problems).toEqual([]);
+});
+
+test("a guest orders for a later time the location offers", async ({
+  page,
+}) => {
+  await toCheckout(page);
+  await expect(page.getByText("As soon as possible")).toBeVisible();
+  await expect(page.getByText("Ready in about 20 minutes")).toBeVisible();
+  await page.getByRole("button", { name: "Change the time" }).click();
+  const time = page.getByRole("combobox", { name: "Time" });
+  await expect(time.locator("option")).toHaveCount(3);
+  await time.selectOption({ index: 1 });
+  await expect(page.getByText(/^Today, \d:30 pm$/)).toBeVisible();
+  await expect(page.getByText("Scheduled pickup")).toBeVisible();
+  await expect(total(page)).toHaveText("$13.50");
+  await fill(page);
+  await page.getByRole("button", { name: /Place pickup order/ }).click();
+  await expect(page).toHaveURL(/\/orders\/lookup\?token=link-200$/);
+  expect((await lastOrder(page)).requestedTime).toMatch(/T23:30:00Z$/);
+});
+
+test("a member uses a reward at checkout, and orders under their account", async ({
+  page,
+}) => {
+  const lotus = "http://lotus.localhost:3100";
+  await page.goto(`${lotus}/sign-in?next=/account/rewards`);
+  const form = page.getByRole("form", { name: "Sign in" });
+  await form.getByLabel("Email").fill("customer@demo.example");
+  await form.getByLabel("Password", { exact: true }).fill("right");
+  await form.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Join rewards" }).click();
+  await expect(page.getByText("175 points").first()).toBeVisible();
+
+  await page.goto(`${lotus}/menu`);
+  await page.getByRole("link", { name: "Add Pad see ew" }).click();
+  const sheet = page.getByRole("dialog", { name: "Pad see ew" });
+  await sheet.getByRole("button", { name: /Add to order/ }).click();
+  await expect(sheet).toBeHidden();
+  await page.goto(`${lotus}/checkout`);
+  await expect(page.getByText("Demo Customer")).toBeVisible();
+  await expect(page.getByLabel("Full name")).toHaveCount(0);
+  await page.getByRole("radio", { name: "Pay at pickup" }).check();
+
+  // What the member has, and only the reward that fits can be picked.
+  await expect(page.getByText("175 points")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /\$10 off/ })).toBeDisabled();
+  await page.getByRole("radio", { name: /Free masala chiya/ }).check();
+  await expect(total(page)).toHaveText("$10.26");
+  await expect(page.getByText("Discount", { exact: true })).toBeVisible();
+  await checkPage(page, "checkout-member");
+
+  await page.getByRole("button", { name: /Place pickup order/ }).click();
+  await expect(page).toHaveURL(/\/orders\//);
+  const sent = await lastOrder(page);
+  expect(sent.rewardId).toBeTruthy();
+  expect(sent).not.toHaveProperty("guest");
 });

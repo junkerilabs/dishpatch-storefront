@@ -9,7 +9,6 @@ test.beforeEach(async ({ request }) => {
 
 test("a guest with a full cart registers, signs in and is back at checkout", async ({
   page,
-  isMobile,
   browser,
 }) => {
   const problems = watch(page);
@@ -76,14 +75,12 @@ test("a guest with a full cart registers, signs in and is back at checkout", asy
   await signIn.getByLabel("Password", { exact: true }).fill("right");
   await signIn.getByRole("button", { name: "Sign in" }).click();
 
-  // Back where they came from, with the cart kept and their name filled in.
+  // Back where they came from, with the cart kept and the order under their account.
   await expect(page).toHaveURL(/\/checkout$/);
   await expect(page.getByText("1 ×")).toBeVisible();
-  await expect(page.getByLabel("Name")).toHaveValue("Demo Customer");
-  if (!isMobile)
-    await expect(
-      page.locator("[data-signed-in]").filter({ visible: true }),
-    ).toContainText("Demo");
+  await expect(page.getByText("Demo Customer")).toBeVisible();
+  await expect(page.getByLabel("Full name")).toBeHidden();
+  await expect(page.getByText("signed in as Demo")).toBeVisible();
   expect(problems).toEqual([]);
 });
 

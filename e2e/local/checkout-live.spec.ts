@@ -52,15 +52,15 @@ test("a guest orders from the menu to a placed order, and the total is the one q
   await checkPage(page, "checkout-live");
 
   const guest = `E2E ${test.info().project.name} ${Date.now()}`;
-  await page.getByLabel("Name").fill(guest);
+  await page.getByLabel("Full name").fill(guest);
   await page.getByLabel("Email").fill("e2e-guest@example.test");
-  await page.getByLabel("Phone").fill("+12175550142");
+  await page.getByLabel("Mobile number").fill("+12175550142");
   const placing = page.waitForResponse(
     (response) =>
       response.url().endsWith("/orders") &&
       response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: /Place order/ }).click();
+  await page.getByRole("button", { name: /Place pickup order/ }).click();
   const response = await placing;
   expect(response.status(), await response.text()).toBe(201);
   const order = await response.json();
@@ -82,4 +82,39 @@ test("a guest orders from the menu to a placed order, and the total is the one q
   await expect(page.getByText(/total changed/)).toHaveCount(0);
   await expect(page.getByText(money(order.totals.total)).first()).toBeVisible();
   expect(problems).toEqual([]);
+});
+
+test("the backend answers the two questions checkout asks before pricing", async ({
+  request,
+}) => {
+  const [location] = (await (await request.get("/api/v1/locations")).json())
+    .content;
+  // The times a later order can be for. Reading them changes nothing.
+  const times = await request.get(
+    `/api/v1/locations/${location.id}/order-times?fulfillment=PICKUP`,
+  );
+  expect(times.status(), await times.text()).toBe(200);
+  expect(Array.isArray((await times.json()).times)).toBe(true);
+  // Whether an address can be delivered to. It saves nothing either.
+  await request.get("/api/v1/auth/csrf");
+  const csrf = (await request.storageState()).cookies.find(
+    ({ name }) => name === "XSRF-TOKEN",
+  )?.value;
+  const check = await request.post(
+    `/api/v1/locations/${location.id}/delivery-check`,
+    {
+      headers: { "X-XSRF-TOKEN": csrf ?? "" },
+      data: {
+        address: {
+          line1: "1 Main Street",
+          city: "Springfield",
+          region: "IL",
+          postalCode: "62701",
+          countryCode: "US",
+        },
+      },
+    },
+  );
+  expect(check.status(), await check.text()).toBe(200);
+  expect(typeof (await check.json()).deliverable).toBe("boolean");
 });

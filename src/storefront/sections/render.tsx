@@ -58,12 +58,18 @@ export async function renderSections(
 export function SiteShell({
   site,
   header = true,
+  own,
   registry = builtIn,
   children,
 }: {
   site: Site;
   /** The home page draws the header itself, inside its top. */
   header?: boolean;
+  /**
+   * A page with a header and footer of its own, in place of the site's:
+   * checkout keeps the guest on the order, with no menu of links to leave by.
+   */
+  own?: { header: ReactNode; footer: ReactNode };
   registry?: Registry;
   children: ReactNode;
 }) {
@@ -84,12 +90,12 @@ export function SiteShell({
         timeZone={site.location?.timeZone}
       />
       <div className="sf-band-top" aria-hidden="true" />
-      {header && <Header site={site} inner />}
+      {own ? own.header : header && <Header site={site} inner />}
       <main id="main" tabIndex={-1}>
         {children}
       </main>
-      <div className="sf-band-bottom" aria-hidden="true" />
-      <Footer site={site} />
+      {!own && <div className="sf-band-bottom" aria-hidden="true" />}
+      {own ? own.footer : <Footer site={site} />}
     </CartLocationProvider>
   );
 }

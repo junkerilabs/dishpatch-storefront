@@ -1,0 +1,309 @@
+"use client";
+
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { listAddresses } from "@/api/generated/endpoints/address-controller/address-controller";
+import { checkDelivery } from "@/api/generated/endpoints/delivery-check-controller/delivery-check-controller";
+import type {
+  Money,
+  OrderAddressRequest,
+  SavedAddress,
+} from "@/api/generated/model";
+import { formatMoney } from "@/lib/money";
+import { addressLines } from "@/storefront/account/addresses";
+import {
+  coChoice,
+  coError,
+  coInput,
+  coLabel,
+  coLink,
+  coRadio,
+  coStrip,
+} from "./checkout-frame";
+
+/** An address the location said it delivers to, with what that costs. */
+export type DeliveryPlace = {
+  address: OrderAddressRequest;
+  fee?: Money;
+  minimum?: Money;
+};
+type Checked =
+  | { status: "none" }
+  | { status: "asking" }
+  | { status: "outside" }
+  | { status: "failed" };
+
+const fields = [
+  ["line1", "Street address", "address-line1", true],
+  ["line2", "Apartment, suite or floor (optional)", "address-line2", false],
+  ["city", "City", "address-level2", true],
+  ["region", "State or region", "address-level1", true],
+  ["postalCode", "ZIP or postal code", "postal-code", true],
+] as const;
+type Typed = Record<(typeof fields)[number][0], string>;
+const empty: Typed = {
+  line1: "",
+  line2: "",
+  city: "",
+  region: "",
+  postalCode: "",
+};
+
+const complete = (address: SavedAddress): OrderAddressRequest | undefined =>
+  address.line1 && address.city && address.region && address.postalCode
+    ? {
+        line1: address.line1,
+        ...(address.line2 ? { line2: address.line2 } : {}),
+        city: address.city,
+        region: address.region,
+        postalCode: address.postalCode,
+        countryCode: address.countryCode ?? "",
+      }
+    : undefined;
+
+/**
+ * Where a delivery goes. The location is asked about the address before the
+ * order is priced, so the guest learns here whether it delivers to them and
+ * what that costs. A signed-in customer can pick an address they saved.
+ */
+export function DeliveryAddress({
+  locationId,
+  countryCode,
+  signedIn,
+  place,
+  onPlace,
+  onInstructions,
+  onPickup,
+}: {
+  locationId: string | undefined;
+  countryCode: string | undefined;
+  signedIn: boolean;
+  place: DeliveryPlace | undefined;
+  onPlace: (place: DeliveryPlace | undefined) => void;
+  /** A saved address carries its own drop-off note. */
+  onInstructions: (text: string) => void;
+  /** Offered when the location also hands orders over. */
+  onPickup?: () => void;
+}) {
+  const id = useId();
+  const [saved, setSaved] = useState<SavedAddress[]>([]);
+  const [choice, setChoice] = useState<string>("new");
+  const [typed, setTyped] = useState<Typed>(empty);
+  const [checked, setChecked] = useState<Checked>({ status: "none" });
+  const turn = useRef(0);
+
+  async function check(address: OrderAddressRequest) {
+    if (!locationId) return;
+    const mine = ++turn.current;
+    onPlace(undefined);
+    setChecked({ status: "asking" });
+    try {
+      const { data } = await checkDelivery(locationId, { address });
+      if (mine !== turn.current) return;
+      if (data.deliverable) {
+        setChecked({ status: "none" });
+        onPlace({
+          address,
+          fee: data.deliveryFee,
+          minimum: data.minOrderAmount,
+        });
+      } else setChecked({ status: "outside" });
+    } catch {
+      if (mine === turn.current) setChecked({ status: "failed" });
+    }
+  }
+  // Kept in a ref so the first load can check an address without re-running.
+  const checkNow = useRef(check);
+  checkNow.current = check;
+  const noteNow = useRef(onInstructions);
+  noteNow.current = onInstructions;
+
+  useEffect(() => {
+    if (!signedIn) {
+      setSaved([]);
+      return;
+    }
+    let live = true;
+    listAddresses()
+      .then(({ data }) => {
+        if (!live) return;
+        const usable = (data.content ?? []).filter(
+          (one) => one.id && complete(one),
+        );
+        setSaved(usable);
+        // The customer's usual address is checked without a press.
+        const first = usable.find((one) => one.isDefault) ?? usable[0];
+        const address = first && complete(first);
+        if (first?.id && address) {
+          setChoice(first.id);
+          if (first.instructions) noteNow.current(first.instructions);
+          checkNow.current(address);
+        }
+      })
+      // The list is a shortcut: without it the fields below still work.
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [signedIn]);
+
+  const typedAddress = (): OrderAddressRequest | undefined =>
+    typed.line1.trim() &&
+    typed.city.trim() &&
+    typed.region.trim() &&
+    typed.postalCode.trim()
+      ? {
+          line1: typed.line1.trim(),
+          ...(typed.line2.trim() ? { line2: typed.line2.trim() } : {}),
+          city: typed.city.trim(),
+          region: typed.region.trim(),
+          postalCode: typed.postalCode.trim(),
+          countryCode: countryCode ?? "",
+        }
+      : undefined;
+  const [incomplete, setIncomplete] = useState(false);
+  function checkTyped() {
+    const address = typedAddress();
+    setIncomplete(!address);
+    if (address) check(address);
+  }
+  const onEnter = (event: KeyboardEvent) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    checkTyped();
+  };
+
+  return (
+    <div className="grid gap-3">
+      <p id={`${id}-to`} className="m-0 font-bold text-[14px]">
+        Deliver to
+      </p>
+      {saved.length > 0 && (
+        <div
+          role="radiogroup"
+          aria-labelledby={`${id}-to`}
+          className="grid gap-2.5"
+        >
+          {saved.map((address) => (
+            <label key={address.id} className={coChoice}>
+              <input
+                type="radio"
+                name={`${id}-address`}
+                className={coRadio}
+                checked={choice === address.id}
+                onChange={() => {
+                  const full = complete(address);
+                  if (!address.id || !full) return;
+                  setChoice(address.id);
+                  if (address.instructions)
+                    onInstructions(address.instructions);
+                  check(full);
+                }}
+              />
+              <span className="grid">
+                <b>{address.label || "Saved address"}</b>
+                <span className="text-[14px] text-quiet">
+                  {addressLines(address).join(", ")}
+                </span>
+              </span>
+            </label>
+          ))}
+          <label className={coChoice}>
+            <input
+              type="radio"
+              name={`${id}-address`}
+              className={coRadio}
+              checked={choice === "new"}
+              onChange={() => {
+                turn.current++;
+                setChoice("new");
+                setChecked({ status: "none" });
+                onPlace(undefined);
+              }}
+            />
+            <b>A new address</b>
+          </label>
+        </div>
+      )}
+      {choice === "new" && (
+        <fieldset className="m-0 grid grid-cols-2 gap-3 border-0 p-0">
+          <legend className="sr-only">Delivery address</legend>
+          {fields.map(([name, words, auto, needed]) => (
+            <label
+              key={name}
+              className={`${coLabel} ${name === "line1" || name === "line2" ? "col-span-2" : name === "city" ? "col-span-2 @min-[560px]:col-span-1" : ""}`}
+            >
+              {words}
+              <input
+                className={coInput}
+                autoComplete={auto}
+                maxLength={name === "postalCode" ? 20 : 120}
+                value={typed[name]}
+                aria-required={needed || undefined}
+                aria-invalid={
+                  incomplete && needed && !typed[name].trim() ? true : undefined
+                }
+                onKeyDown={onEnter}
+                onChange={(event) => {
+                  // A changed address is a new one: it is checked again.
+                  turn.current++;
+                  setTyped({ ...typed, [name]: event.target.value });
+                  setChecked({ status: "none" });
+                  if (place) onPlace(undefined);
+                }}
+              />
+            </label>
+          ))}
+          <div className="col-span-2 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="sf-btn sf-btn-o cursor-pointer"
+              disabled={checked.status === "asking"}
+              onClick={checkTyped}
+            >
+              {checked.status === "asking" ? "Checking…" : "Check this address"}
+            </button>
+          </div>
+        </fieldset>
+      )}
+      <div role="status" className="grid gap-2 empty:hidden">
+        {incomplete && choice === "new" && !place && (
+          <p className={coError}>
+            Enter the street, city, state and ZIP or postal code.
+          </p>
+        )}
+        {checked.status === "asking" && choice !== "new" && (
+          <p className="m-0 text-[14px] text-quiet">Checking that address…</p>
+        )}
+        {place && (
+          <p className={`m-0 ${coStrip}`}>
+            <b>We deliver here.</b>
+            {formatMoney(place.fee ?? {}) &&
+              ` Delivery fee ${formatMoney(place.fee ?? {})}.`}
+            {formatMoney(place.minimum ?? {}) &&
+              ` Smallest order ${formatMoney(place.minimum ?? {})}.`}
+          </p>
+        )}
+        {checked.status === "outside" && (
+          <p className={`m-0 ${coStrip}`}>
+            <b>That address is outside the area we deliver to.</b> Try another
+            address
+            {onPickup ? (
+              <>
+                , or{" "}
+                <button type="button" className={coLink} onClick={onPickup}>
+                  switch to pickup
+                </button>
+              </>
+            ) : null}
+            .
+          </p>
+        )}
+        {checked.status === "failed" && (
+          <p className={coError}>
+            We could not check that address just now. Please try again.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
