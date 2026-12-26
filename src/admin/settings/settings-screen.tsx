@@ -6,6 +6,7 @@ import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/admin/tabs";
 import { useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
+import { Team } from "../team/team";
 import { useListParams } from "../use-list-params";
 import { FeesAndTax } from "./fees";
 import { OrderEmails } from "./order-emails";
@@ -72,6 +73,9 @@ export function SettingsScreen() {
           </TabPanel>
           <TabPanel value="plan">
             <Plan locationId={locationId} />
+          </TabPanel>
+          <TabPanel value="team">
+            <Team me={profile} locationId={params.filters.location} />
           </TabPanel>
           <TabPanel value="security">
             <Security owner={owner} locationId={params.filters.location} />

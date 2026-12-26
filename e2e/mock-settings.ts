@@ -27,10 +27,100 @@ type Emails = {
 const emails = new Map<string, Emails>();
 const acknowledged = new Map<string, string>();
 
+type Person = {
+  id: string;
+  name: string;
+  email: string;
+  roles: string[];
+  status: "ACTIVE" | "DISABLED";
+  emailVerified: boolean;
+  invitedAt?: string;
+  /** Still waiting to choose a password. */
+  pending?: boolean;
+  /** Chosen when accepting an invitation in a test. */
+  password?: string;
+  locationIds: string[];
+};
+const seedTeam = (slug: string): Person[] => {
+  const person = (
+    as: string,
+    name: string,
+    locationIds: string[],
+    more: Partial<Person> = {},
+  ): Person => ({
+    id: `${slug}-${as}`,
+    name,
+    email: `${as.toLowerCase()}@${slug}.example`,
+    roles: [as],
+    status: "ACTIVE",
+    emailVerified: true,
+    locationIds,
+    ...more,
+  });
+  return [
+    person("OWNER", "Demo Owner", []),
+    person("MANAGER", "Demo Manager", [uuid(9), uuid(10)]),
+    person("STAFF", "Demo Staff", [uuid(9)]),
+    person("STAFF", "Waiting Cook", [], {
+      id: `${slug}-WAITING`,
+      email: `cook@${slug}.example`,
+      emailVerified: false,
+      pending: true,
+      invitedAt: "2026-12-20T18:00:00Z",
+    }),
+    // A guest's account is never part of the team.
+    person("CUSTOMER", "A Guest", [], { id: `${slug}-GUEST` }),
+  ];
+};
+const teams = new Map<string, Person[]>();
+const teamOf = (slug: string) => {
+  if (!teams.has(slug)) teams.set(slug, seedTeam(slug));
+  return teams.get(slug) as Person[];
+};
+const shown = ({
+  pending: _pending,
+  password: _password,
+  locationIds: _ids,
+  ...person
+}: Person) => person;
+
+/**
+ * How the team answers a sign-in: "REFUSED" for a disabled account, an
+ * invitation still waiting or a wrong password, the role of someone who
+ * accepted an invitation in this test, and nothing for anyone else.
+ */
+export function teamSignIn(slug: string, email: string, password: string) {
+  const person = teamOf(slug).find((one) => one.email === email);
+  if (!person) return undefined;
+  if (person.pending || person.status === "DISABLED") return "REFUSED";
+  if (person.password === undefined) return undefined;
+  return person.password === password ? person.roles[0] : "REFUSED";
+}
+
+/**
+ * An invited person chooses their password with the link's token. True when
+ * the token was an invitation's.
+ */
+export function acceptInvitation(
+  slug: string,
+  token: string,
+  password: string,
+) {
+  const person = teamOf(slug).find(
+    (one) => one.pending && `invite-${one.id}` === token,
+  );
+  if (!person) return false;
+  person.pending = false;
+  person.emailVerified = true;
+  person.password = password;
+  return true;
+}
+
 /** Each browser test starts from the same settings. */
 export function resetSettings() {
   emails.clear();
   acknowledged.clear();
+  teams.clear();
 }
 
 const uuid = (n: number) =>
@@ -158,24 +248,100 @@ export function settingsRoutes(call: Call): boolean {
     return true;
   }
 
+  const rank: Record<string, number> = { STAFF: 1, MANAGER: 2, OWNER: 3 };
+  const team = teamOf(call.slug);
+  const me = team.find((one) => one.id === `${call.slug}-${role}`);
+  const sent = () => (call.body ? JSON.parse(call.body) : {});
+  const activeOwners = () =>
+    team.filter((one) => one.roles[0] === "OWNER" && one.status === "ACTIVE");
+
   if (route === "GET /admin/users") {
     if (role === "STAFF") return refuse(403, "FORBIDDEN");
-    const person = (as: string, name: string) => ({
-      id: `${call.slug}-${as}`,
-      name,
-      email: `${as.toLowerCase()}@${call.slug}.example`,
-      roles: [as],
-      status: "ACTIVE",
-      emailVerified: true,
-    });
+    const invited = call.search.get("invited");
+    const rows = team.filter(
+      (one) =>
+        // A manager never sees guests' accounts.
+        (role === "OWNER" || one.roles[0] !== "CUSTOMER") &&
+        (invited === null || String(Boolean(one.pending)) === invited),
+    );
     send(200, {
-      content: [
-        person("OWNER", "Demo Owner"),
-        person("MANAGER", "Demo Manager"),
-        person("STAFF", "Demo Staff"),
-      ],
-      page: { size: 200, number: 0, totalElements: 3, totalPages: 1 },
+      content: rows.map(shown),
+      page: { size: 200, number: 0, totalElements: rows.length, totalPages: 1 },
     });
+    return true;
+  }
+  if (route === "POST /admin/users/invitations") {
+    if (role === "STAFF") return refuse(403, "FORBIDDEN");
+    const { name, email, role: asked } = sent();
+    if (rank[asked] > rank[role] || (role === "MANAGER" && asked !== "STAFF"))
+      return refuse(403, "ROLE_CHANGE_NOT_ALLOWED");
+    if (team.some((one) => one.email === email))
+      return refuse(409, "USER_ALREADY_EXISTS");
+    const person: Person = {
+      id: `${call.slug}-INVITED-${team.length}`,
+      name,
+      email,
+      roles: [asked],
+      status: "ACTIVE",
+      emailVerified: false,
+      pending: true,
+      invitedAt: new Date().toISOString(),
+      locationIds: [],
+    };
+    team.push(person);
+    send(201, shown(person));
+    return true;
+  }
+  const user = /^PUT \/admin\/users\/([^/]+)\/(role|status)$/.exec(route);
+  if (user) {
+    if (role === "STAFF") return refuse(403, "FORBIDDEN");
+    const person = team.find((one) => one.id === user[1]);
+    if (!person || !me) return refuse(404, "NOT_FOUND");
+    const theirs = person.roles[0];
+    if (person.id === me.id || rank[theirs] > rank[role])
+      return refuse(403, "ROLE_CHANGE_NOT_ALLOWED");
+    if (user[2] === "role") {
+      const asked = sent().role;
+      if (role === "MANAGER" && asked !== "STAFF")
+        return refuse(403, "ROLE_CHANGE_NOT_ALLOWED");
+      if (!person.emailVerified && !person.pending)
+        return refuse(409, "STAFF_EMAIL_NOT_VERIFIED");
+      if (theirs === "OWNER" && asked !== "OWNER" && activeOwners().length < 2)
+        return refuse(409, "LAST_OWNER");
+      person.roles = [asked];
+    } else {
+      const asked = sent().status;
+      if (
+        asked === "DISABLED" &&
+        theirs === "OWNER" &&
+        activeOwners().length < 2
+      )
+        return refuse(409, "LAST_OWNER");
+      if (asked === "ACTIVE" && theirs === "MANAGER" && role !== "OWNER")
+        return refuse(403, "ROLE_CHANGE_NOT_ALLOWED");
+      person.status = asked;
+    }
+    send(200, shown(person));
+    return true;
+  }
+  const theirPlaces = /^GET \/users\/([^/]+)\/locations$/.exec(route);
+  if (theirPlaces) {
+    if (role !== "OWNER") return refuse(403, "FORBIDDEN");
+    const person = team.find((one) => one.id === theirPlaces[1]);
+    if (!person) return refuse(404, "NOT_FOUND");
+    send(200, { locationIds: person.locationIds });
+    return true;
+  }
+  const place = /^(PUT|DELETE) \/locations\/([^/]+)\/staff\/([^/]+)$/.exec(
+    route,
+  );
+  if (place) {
+    if (role !== "OWNER") return refuse(403, "FORBIDDEN");
+    const person = team.find((one) => one.id === place[3]);
+    if (!person) return refuse(404, "NOT_FOUND");
+    person.locationIds = person.locationIds.filter((id) => id !== place[2]);
+    if (place[1] === "PUT") person.locationIds.push(place[2]);
+    send(204);
     return true;
   }
 

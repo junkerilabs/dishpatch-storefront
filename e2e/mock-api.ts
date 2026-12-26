@@ -8,9 +8,10 @@ import { createServer } from "node:http";
 const { customerRoutes, resetCustomers } = (await import(
   new URL("./mock-customers.ts", import.meta.url).href
 )) as typeof import("./mock-customers");
-const { resetSettings, settingsRoutes } = (await import(
-  new URL("./mock-settings.ts", import.meta.url).href
-)) as typeof import("./mock-settings");
+const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
+  (await import(
+    new URL("./mock-settings.ts", import.meta.url).href
+  )) as typeof import("./mock-settings");
 
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
@@ -1544,8 +1545,12 @@ createServer(async (request, response) => {
         { code: "RATE_LIMITED", title: "Too many requests" },
         { "Retry-After": "120" },
       );
-    if (password !== "right") return refuse(401, "INVALID_CREDENTIALS");
-    return issue({ slug, role: roleOf(email) });
+    // Someone who accepted an invitation in a test signs in with the password
+    // they chose and the role they were given. A disabled account stays out.
+    const invited = teamSignIn(slug, email, password);
+    if (invited === "REFUSED" || (!invited && password !== "right"))
+      return refuse(401, "INVALID_CREDENTIALS");
+    return issue({ slug, role: invited ?? roleOf(email) });
   }
   if (route === "POST /auth/register") {
     const sent = JSON.parse(body);
@@ -1562,7 +1567,8 @@ createServer(async (request, response) => {
   }
   if (route === "POST /auth/password/reset") {
     if (!csrfOk) return refuse(403, "FORBIDDEN");
-    return JSON.parse(body).token === "good-token"
+    const { token, password } = JSON.parse(body);
+    return token === "good-token" || acceptInvitation(slug, token, password)
       ? send(204, undefined)
       : refuse(422, "INVALID_RESET_TOKEN");
   }
