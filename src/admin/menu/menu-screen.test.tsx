@@ -39,6 +39,7 @@ type Row = {
 let categories: Row[];
 let items: Row[];
 let calls: { what: string; body?: unknown; ifMatch?: string | null }[];
+let placeSettings: Record<string, unknown>[] = [];
 let refuseOrder: boolean;
 const last = () => calls.at(-1)?.body ?? {};
 
@@ -46,6 +47,7 @@ beforeEach(() => {
   roles = ["OWNER"];
   calls = [];
   refuseOrder = false;
+  placeSettings = [];
   categories = [
     { id: "c1", name: "Momo", version: 1 },
     { id: "c2", name: "Noodles", version: 4 },
@@ -116,9 +118,52 @@ beforeEach(() => {
       HttpResponse.json({ content: [{ id: "loc", name: "Downtown" }] }),
     ),
     http.get("*/api/v1/locations/loc", () =>
-      HttpResponse.json({ id: "loc", name: "Downtown", currency: "USD" }),
+      HttpResponse.json({
+        id: "loc",
+        name: "Downtown",
+        currency: "USD",
+        timeZone: "America/Chicago",
+        openNow: false,
+        nextOpening: "2099-01-01T16:00:00Z",
+      }),
     ),
     http.get("*/api/v1/menu/modifier-groups", () => HttpResponse.json([])),
+    http.get("*/api/v1/menu/items/:id/locations", ({ params }) =>
+      HttpResponse.json(
+        placeSettings.filter((one) => one.itemId === params.id),
+      ),
+    ),
+    http.put(
+      "*/api/v1/menu/items/:id/locations/:place",
+      async ({ request, params }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        calls.push({ what: `place ${params.id} ${params.place}`, body });
+        placeSettings = [
+          ...placeSettings.filter((one) => one.itemId !== params.id),
+          { ...body, itemId: `${params.id}`, locationId: `${params.place}` },
+        ];
+        return HttpResponse.json(placeSettings.at(-1));
+      },
+    ),
+    http.delete("*/api/v1/menu/items/:id/locations/:place", ({ params }) => {
+      calls.push({ what: `clear ${params.id} ${params.place}` });
+      placeSettings = placeSettings.filter((one) => one.itemId !== params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.put(
+      "*/api/v1/menu/items/:id/availability",
+      async ({ request, params }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        calls.push({
+          what: `stock ${params.id}`,
+          body,
+          ifMatch: request.headers.get("If-Match"),
+        });
+        const row = items.find(({ id }) => id === params.id) as Row;
+        Object.assign(row, body, { version: row.version + 1 });
+        return HttpResponse.json(row);
+      },
+    ),
     http.get("*/api/v1/menu/categories", ({ request }) => {
       const of = new URL(request.url).searchParams.get("locationId");
       return HttpResponse.json(
@@ -450,4 +495,71 @@ it("lets a manager read the shared menu but not change it", async () => {
   expect(
     await screen.findByRole("button", { name: "Add category" }),
   ).toBeVisible();
+});
+
+it("marks an item sold out at this location from the list, and undoes it in one press", async () => {
+  await show();
+  const stock = () =>
+    screen.getByRole("switch", { name: "Jhol momo in stock at Downtown" });
+  expect(stock()).toBeChecked();
+  await userEvent.click(stock());
+  await waitFor(() => expect(stock()).not.toBeChecked());
+  // Until the location next opens, and only for this location.
+  expect(calls[0]).toEqual({
+    what: "place i2 loc",
+    body: {
+      availability: "SOLD_OUT",
+      soldOutUntil: "2099-01-01T16:00:00.000Z",
+    },
+  });
+  expect(
+    within(itemCard()).getByText(/^Sold out until .* at Downtown$/),
+  ).toBeVisible();
+  await userEvent.click(stock());
+  await waitFor(() => expect(stock()).toBeChecked());
+  expect(calls[1]).toEqual({ what: "clear i2 loc" });
+});
+
+it("keeps a location's own price when its stock changes, and marks it", async () => {
+  placeSettings = [{ itemId: "i1", locationId: "loc", price: "12.00" }];
+  await show();
+  expect(await within(itemCard()).findByText("$12.00")).toBeVisible();
+  expect(within(itemCard()).getByText("Downtown price")).toBeVisible();
+  const stock = () =>
+    screen.getByRole("switch", { name: "Steamed momo in stock at Downtown" });
+  await userEvent.click(stock());
+  await waitFor(() => expect(stock()).not.toBeChecked());
+  expect(calls[0]?.body).toMatchObject({
+    price: "12.00",
+    availability: "SOLD_OUT",
+  });
+  await userEvent.click(stock());
+  await waitFor(() => expect(stock()).toBeChecked());
+  expect(calls[1]).toEqual({ what: "place i1 loc", body: { price: "12.00" } });
+});
+
+it("switches a location's own item itself, with its version", async () => {
+  await show();
+  await userEvent.click(
+    screen.getByRole("switch", { name: "Party tray in stock at Downtown" }),
+  );
+  await waitFor(() =>
+    expect(calls[0]).toMatchObject({
+      what: "stock i4",
+      body: {
+        availability: "SOLD_OUT",
+        soldOutUntil: "2099-01-01T16:00:00.000Z",
+      },
+      ifMatch: '"1"',
+    }),
+  );
+});
+
+it("lets a manager switch stock for their location on the shared menu", async () => {
+  roles = ["MANAGER"];
+  await show();
+  await userEvent.click(
+    screen.getByRole("switch", { name: "Chili momo in stock at Downtown" }),
+  );
+  await waitFor(() => expect(calls[0]?.what).toBe("place i3 loc"));
 });

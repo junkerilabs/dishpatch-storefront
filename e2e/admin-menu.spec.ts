@@ -77,7 +77,7 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   await addItem(page, "Aloo chop", "6.5", "every location");
   const dialog = page.getByRole("dialog");
   await expect(moved(page, "Items in Mains")).toHaveCount(3);
-  await expect(page.getByText("$6.50")).toBeVisible();
+  await expect(page.getByText("$6.50", { exact: true })).toBeVisible();
   const added = await onTheMenu(guest);
   expect(added.indexOf("Aloo chop")).toBeGreaterThan(
     added.indexOf(before[0] as string),
@@ -171,7 +171,7 @@ test("a manager reads the shared menu and changes only their location's own", as
   ).toBeVisible();
   await addItem(page, "Patio chaat", "7", "Downtown only");
   await page.getByRole("button", { name: "Downtown only" }).click();
-  await expect(page.getByText("$7.00")).toBeVisible();
+  await expect(page.getByText("$7.00", { exact: true })).toBeVisible();
   expect(await fits(page)).toBe(true);
 
   // Search finds it, and says which category it is in.
@@ -292,11 +292,11 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
   await expect.poll(placed).toBe(before + 1);
 
   // Back in the editor: change the price; the list shows it.
-  await page.getByLabel("Price").fill("7");
+  await page.getByLabel("Price", { exact: true }).fill("7");
   await page.getByRole("button", { name: "Save item" }).click();
   await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
   await toMenu(page);
-  await expect(page.getByText("$7.00")).toBeVisible();
+  await expect(page.getByText("$7.00", { exact: true })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -406,6 +406,73 @@ test("an owner makes an option group, offers it on a dish, and a guest picks fro
   await expect(
     guest.getByRole("link", { name: "Add Chicken momo" }),
   ).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("the kitchen marks a dish sold out from the list, and a location gets its own price", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const problems = watch(page);
+  await signIn(page, "manager");
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto("/menu");
+  await expect(
+    guest.getByRole("link", { name: "Add Chicken momo" }),
+  ).toBeVisible();
+
+  // One press from the list, for this location, until it next opens.
+  const stock = page.getByRole("switch", {
+    name: "Chicken momo in stock at Downtown",
+  });
+  await expect(stock).toBeChecked();
+  await stock.click();
+  await expect(stock).not.toBeChecked();
+  await expect(
+    page.getByRole("region", { name: "Items in Mains" }),
+  ).toContainText(/Sold out( until \w{3} \d+:\d\d\s[AP]M)? at Downtown/);
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-menu-sold-out");
+  await guest.reload();
+  await expect(guest.getByLabel("Sold out: Chicken momo")).toBeVisible();
+  await expect(
+    guest.getByRole("link", { name: "Add Chicken momo" }),
+  ).toHaveCount(0);
+
+  // Undoing it takes one press.
+  await stock.click();
+  await expect(stock).toBeChecked();
+  await guest.reload();
+  await expect(
+    guest.getByRole("link", { name: "Add Chicken momo" }),
+  ).toBeVisible();
+
+  // The location's own price, from the item's page, and back again.
+  await page.getByRole("link", { name: "Chicken momo", exact: true }).click();
+  const sold = page.getByRole("region", { name: "Where and when it is sold" });
+  await sold.getByLabel("Own price at Downtown").fill("13.25");
+  await sold.getByRole("button", { name: "Set Downtown’s price" }).click();
+  await expect(sold).toContainText("$13.25 (its own price)");
+  expect(await fits(page)).toBe(true);
+  await guest.reload();
+  await expect(guest.getByText("$13.25").first()).toBeVisible();
+  await sold
+    .getByRole("button", { name: "Use the menu price at Downtown" })
+    .click();
+  await expect(sold).not.toContainText("its own price");
+  await guest.reload();
+  await expect(guest.getByText("$12.50").first()).toBeVisible();
+
+  // Hidden at this location: guests do not see it at all.
+  await sold.getByLabel("Stock at Downtown").selectOption("hidden");
+  await expect(sold).toContainText("Hidden");
+  await guest.reload();
+  await expect(guest.getByText("Chicken momo")).toHaveCount(0);
+  await toMenu(page);
+  await expect(
+    page.getByRole("region", { name: "Items in Mains" }),
+  ).toContainText("Hidden at Downtown");
   expect(problems).toEqual([]);
 });
 

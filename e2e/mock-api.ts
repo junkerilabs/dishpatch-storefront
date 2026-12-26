@@ -474,7 +474,16 @@ type MenuDish = MenuRow & {
   tags?: string[];
   imageUrl?: string;
   groupIds?: string[];
+  availability?: string;
+  soldOutUntil?: string;
 };
+// One location's own price and stock for a shared item, by "item:location".
+type PlaceSettings = {
+  price?: string;
+  availability?: string;
+  soldOutUntil?: string;
+};
+let placeSettings = new Map<string, PlaceSettings>();
 // Pictures: uploads the stand-in signed, and the ones that arrived.
 let uploads = new Map<string, { type: string; arrived: boolean }>();
 let pictureStorage = true;
@@ -547,6 +556,7 @@ const seedMenu = () => ({
       categoryId: uuid(8),
       name: "Thukpa",
       price: "14.00",
+      availability: "SOLD_OUT",
       position: 1,
       archived: false,
       version: 1,
@@ -583,6 +593,11 @@ const renumber = (rows: MenuRow[]) =>
   inOrder(rows.filter((row) => !row.archived)).forEach((row, index) => {
     row.position = index;
   });
+/** What the first location's guests get for a dish. */
+const stockAtFirst = (dish: MenuDish) =>
+  placeSettings.get(`${dish.id}:${uuid(9)}`)?.availability ??
+  dish.availability ??
+  "AVAILABLE";
 /** The public menu of the first location, after the admin's changes. */
 function liveMenu<T extends { id: string; items: { id: string }[] }>(
   written: T[],
@@ -605,11 +620,17 @@ function liveMenu<T extends { id: string; items: { id: string }[] }>(
     description: category.description,
     items: inOrder(
       menu.dishes.filter(
-        (dish) => dish.categoryId === category.id && !dish.archived,
+        (dish) =>
+          dish.categoryId === category.id &&
+          !dish.archived &&
+          stockAtFirst(dish) !== "HIDDEN",
       ),
     ).map((dish) => ({
-      available: true,
       ...known.get(dish.id),
+      available: stockAtFirst(dish) !== "SOLD_OUT",
+      ...(placeSettings.get(`${dish.id}:${uuid(9)}`)?.price
+        ? { price: placeSettings.get(`${dish.id}:${uuid(9)}`)?.price }
+        : {}),
       id: dish.id,
       ...(dish.version > 1 || !known.has(dish.id)
         ? {
@@ -620,6 +641,9 @@ function liveMenu<T extends { id: string; items: { id: string }[] }>(
             ...(dish.imageUrl ? { imageUrl: dish.imageUrl } : {}),
             ...(dish.groupIds ? { modifierGroupIds: dish.groupIds } : {}),
           }
+        : {}),
+      ...(placeSettings.get(`${dish.id}:${uuid(9)}`)?.price
+        ? { price: placeSettings.get(`${dish.id}:${uuid(9)}`)?.price }
         : {}),
     })),
   }));
@@ -750,6 +774,7 @@ createServer(async (request, response) => {
     pauses.clear();
     menu = seedMenu();
     uploads = new Map();
+    placeSettings = new Map();
     groupList = seedGroups();
     soldOutAtFirst = new Set();
     pictureStorage = true;
@@ -1687,6 +1712,45 @@ createServer(async (request, response) => {
       group.version += 1;
       menu.touched = true;
       return send(200, group, { ETag: `"${group.version}"` });
+    }
+    if (kind === "items" && action === "locations") {
+      const placeId = route.split(" ")[1].split("/")[5];
+      const dish = menu.dishes.find((one) => one.id === id);
+      if (!dish) return refuse(404, "NOT_FOUND");
+      if (request.method === "GET")
+        return send(
+          200,
+          [...placeSettings]
+            .filter(([key]) => key.startsWith(`${id}:`))
+            .map(([key, value]) => ({
+              itemId: id,
+              locationId: key.split(":")[1],
+              ...value,
+            })),
+        );
+      if (dish.locationId) return refuse(422, "ITEM_NOT_SHARED");
+      if (sent.soldOutUntil && sent.availability !== "SOLD_OUT")
+        return refuse(422, "INVALID_AVAILABILITY");
+      menu.touched = true;
+      if (request.method === "DELETE") {
+        placeSettings.delete(`${id}:${placeId}`);
+        return send(204);
+      }
+      placeSettings.set(`${id}:${placeId}`, sent);
+      return send(200, { itemId: id, locationId: placeId, ...sent });
+    }
+    if (kind === "items" && action === "availability") {
+      const dish = menu.dishes.find((one) => one.id === id);
+      if (!dish) return refuse(404, "NOT_FOUND");
+      if (who.role !== "OWNER" && !dish.locationId)
+        return refuse(403, "FORBIDDEN");
+      if (header("if-match") !== `"${dish.version}"`)
+        return refuse(412, "PRECONDITION_FAILED");
+      dish.availability = sent.availability;
+      dish.soldOutUntil = sent.soldOutUntil;
+      dish.version += 1;
+      menu.touched = true;
+      return send(200, dish, { ETag: `"${dish.version}"` });
     }
     if (kind === "items" && action === "image-uploads") {
       if (!pictureStorage) return refuse(503, "MEDIA_NOT_CONFIGURED");
