@@ -584,6 +584,9 @@ let printerProblems: string[] = [];
 /** Messages sent from the contact page, with the location each went to. */
 const messages: object[] = [];
 const resetsAsked: string[] = [];
+// The signed-in customer has not confirmed their email, and the links sent.
+let emailUnverified = false;
+let verificationsSent = 0;
 
 // The signed-in customer's own orders, newest first: one on its way, two
 // past ones, and an older one on the next page.
@@ -719,8 +722,17 @@ createServer(async (request, response) => {
     tracked = undefined;
     account = newAccount();
     valid = seedTokens();
+    emailUnverified = false;
+    verificationsSent = 0;
     return send(204);
   }
+  // Not in the contract: the customer who signs in next has an unconfirmed email.
+  if (route === "POST /test/unverified") {
+    emailUnverified = true;
+    return send(204);
+  }
+  if (route === "GET /test/verifications-sent")
+    return send(200, { sent: verificationsSent });
   // Not in the contract: a guest places an order while the kitchen watches.
   if (route === "POST /test/new-order") {
     orders.push({
@@ -1307,6 +1319,23 @@ createServer(async (request, response) => {
       ? send(204, undefined)
       : refuse(422, "INVALID_RESET_TOKEN");
   }
+  // The link in a confirmation email: for a new account, or a changed email.
+  if (
+    route === "POST /auth/email/verify" ||
+    route === "POST /auth/email/confirm"
+  ) {
+    if (!csrfOk) return refuse(403, "FORBIDDEN");
+    const { token } = JSON.parse(body);
+    if (token === "busy")
+      return send(
+        429,
+        { code: "RATE_LIMITED", status: 429, title: "RATE_LIMITED" },
+        { "Content-Type": "application/problem+json", "Retry-After": "120" },
+      );
+    if (token !== "good-token") return refuse(422, "INVALID_TOKEN");
+    if (route.endsWith("verify")) emailUnverified = false;
+    return send(204, undefined);
+  }
   if (route === "POST /auth/refresh") {
     if (!csrfOk) return refuse(403, "FORBIDDEN");
     const [cookieSlug, role] = (cookie ?? "").split(":");
@@ -1329,7 +1358,7 @@ createServer(async (request, response) => {
     name:
       account.name ?? `Demo ${who.role[0]}${who.role.slice(1).toLowerCase()}`,
     email: `${who.role.toLowerCase()}@${slug}.example`,
-    emailVerified: true,
+    emailVerified: !emailUnverified,
     roles: [who.role],
   });
   if (route === "PATCH /me") {
@@ -1338,6 +1367,10 @@ createServer(async (request, response) => {
     account.name = JSON.parse(body).name;
     account.version += 1;
     return send(200, me(), { ETag: `"${account.version}"` });
+  }
+  if (route === "POST /me/email/verification") {
+    verificationsSent += 1;
+    return send(202);
   }
   if (route === "POST /me/email")
     return JSON.parse(body).currentPassword === "right"

@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { resetPassword } from "@/api/generated/endpoints/sign-in-controller/sign-in-controller";
 import { ApiProblem } from "@/api/http";
 import { Button, buttonClass } from "@/components/admin/button";
@@ -22,8 +22,58 @@ function passwordProblem(error: unknown): string | undefined {
   return undefined;
 }
 
-/** Chooses a new password with the token from the reset email. */
-export function ResetPassword({ token }: { token: string | undefined }) {
+const words = {
+  reset: {
+    eyebrow: "Restaurant admin",
+    title: () => "Choose a new password",
+    intro: undefined as string | undefined,
+    label: "Choose a new password",
+    save: "Save the new password",
+    doneTitle: "Password changed",
+    done: "You are signed out everywhere. Sign in with your new password.",
+    doneLink: "Sign in",
+    oldTitle: "This link no longer works",
+    old: "A reset link works once and for a short time. Ask for a new one from the sign-in page.",
+  },
+  invite: {
+    eyebrow: "Staff invitation",
+    title: (restaurant?: string) =>
+      restaurant ? `Join ${restaurant}` : "Join the team",
+    intro:
+      "Choose a password to finish your account. You will sign in with the email address this invitation was sent to.",
+    label: "Choose a password",
+    save: "Save password and continue",
+    doneTitle: "You are all set",
+    done: "Your password is saved. Sign in with the email address your invitation was sent to.",
+    doneLink: "Sign in to the admin",
+    oldTitle: "This invitation no longer works",
+    old: "An invitation works once, and for a few days. Ask the person who invited you to send a new one. If you have already chosen a password, sign in.",
+  },
+};
+
+/**
+ * Chooses a password with the token from an email: a new one from a reset
+ * link, or the first one from a staff invitation. The backend takes both at
+ * the same endpoint. The token is taken out of the address as soon as the
+ * page has read it, so it does not stay in the history or a copied link.
+ */
+export function ResetPassword({
+  token,
+  purpose = "reset",
+  restaurant,
+}: {
+  token: string | undefined;
+  purpose?: keyof typeof words;
+  /** For an invitation: whose team this is. */
+  restaurant?: string;
+}) {
+  const say = words[purpose];
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("token")) return;
+    url.searchParams.delete("token");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [fieldError, setFieldError] = useState<string>();
@@ -33,25 +83,20 @@ export function ResetPassword({ token }: { token: string | undefined }) {
   if (done)
     return (
       <>
-        <Eyebrow>Restaurant admin</Eyebrow>
-        <CardTitle>Password changed</CardTitle>
-        <p role="status">
-          You are signed out everywhere. Sign in with your new password.
-        </p>
+        <Eyebrow>{say.eyebrow}</Eyebrow>
+        <CardTitle>{say.doneTitle}</CardTitle>
+        <p role="status">{say.done}</p>
         <a href="/admin" className={buttonClass("primary")}>
-          Sign in
+          {say.doneLink}
         </a>
       </>
     );
   if (expired)
     return (
       <>
-        <Eyebrow>Restaurant admin</Eyebrow>
-        <CardTitle>This link no longer works</CardTitle>
-        <p role="alert">
-          A reset link works once and for a short time. Ask for a new one from
-          the sign-in page.
-        </p>
+        <Eyebrow>{say.eyebrow}</Eyebrow>
+        <CardTitle>{say.oldTitle}</CardTitle>
+        <p role="alert">{say.old}</p>
         <a href="/admin" className={buttonClass("dark")}>
           Go to sign in
         </a>
@@ -86,7 +131,7 @@ export function ResetPassword({ token }: { token: string | undefined }) {
               ? waitMessage(problem.until, problem.at)
               : problem.kind === "other"
                 ? problem.text
-                : "The password could not be changed. Try again.",
+                : "The password could not be saved. Try again.",
           );
         }
       }
@@ -97,8 +142,9 @@ export function ResetPassword({ token }: { token: string | undefined }) {
 
   return (
     <>
-      <Eyebrow>Restaurant admin</Eyebrow>
-      <CardTitle>Choose a new password</CardTitle>
+      <Eyebrow>{say.eyebrow}</Eyebrow>
+      <CardTitle>{say.title(restaurant)}</CardTitle>
+      {say.intro ? <p className="text-ink2">{say.intro}</p> : null}
       {other ? (
         <Notice>
           <p className="font-semibold">{other}</p>
@@ -109,7 +155,7 @@ export function ResetPassword({ token }: { token: string | undefined }) {
         // form itself. As a POST, the password never lands in the address.
         method="post"
         onSubmit={submit}
-        aria-label="Choose a new password"
+        aria-label={say.label}
         noValidate
         className="grid gap-4"
       >
@@ -140,7 +186,7 @@ export function ResetPassword({ token }: { token: string | undefined }) {
           )}
         </Field>
         <Button type="submit" variant="primary" busy={busy}>
-          {busy ? "Saving…" : "Save the new password"}
+          {busy ? "Saving…" : say.save}
         </Button>
       </form>
     </>
