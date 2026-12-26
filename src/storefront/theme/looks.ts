@@ -26,4 +26,7 @@ export const themeLooks: Record<
   KAITO: { header: "MINIMAL", top: "STILL_PHOTO", footer: "SIMPLE" },
   TAMARIND: { header: "OVER_PHOTO", top: "STILL_PHOTO", footer: "COLUMNS" },
   LANTERN: { header: "FLOATING", top: "STILL_PHOTO", footer: "ORDER_BUTTON" },
+  PANTRY: { header: "CLASSIC", top: "CHANGING_PHOTOS", footer: "COLUMNS" },
+  BAKEHOUSE: { header: "INFO_STRIP", top: "STILL_PHOTO", footer: "COLUMNS" },
+  SPROUT: { header: "FLOATING", top: "STILL_PHOTO", footer: "SIMPLE" },
 };

@@ -195,6 +195,7 @@ describe("the contrast rule", () => {
       "quiet text on the page",
       "quiet text on a band",
       "quiet text on a card",
+      "quiet text where a photo goes",
     ]);
   });
 
@@ -314,9 +315,6 @@ describe("the themes still waiting for their own story", () => {
     }
     // As the design source has them. Each theme's own story settles its
     // list before the theme is switched on, and this test then shrinks.
-    const band = "main colour as text on a band";
-    expect(shortfalls).toEqual({
-      pantry: [band],
-    });
+    expect(shortfalls).toEqual({});
   });
 });

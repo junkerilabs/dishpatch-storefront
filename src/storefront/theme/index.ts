@@ -18,6 +18,9 @@ const themes = {
   KAITO: () => import("./data/kaito").then((m) => m.kaito),
   TAMARIND: () => import("./data/tamarind").then((m) => m.tamarind),
   LANTERN: () => import("./data/lantern").then((m) => m.lantern),
+  PANTRY: () => import("./data/pantry").then((m) => m.pantry),
+  BAKEHOUSE: () => import("./data/bakehouse").then((m) => m.bakehouse),
+  SPROUT: () => import("./data/sprout").then((m) => m.sprout),
 } satisfies Partial<Record<SiteTheme, unknown>>;
 
 export type ThemeName = keyof typeof themes;

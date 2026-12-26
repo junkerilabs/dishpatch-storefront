@@ -112,7 +112,9 @@ export function InfoStripHeader(props: HeaderProps) {
   const map = mapHref(location);
   return (
     <>
-      <div
+      {/* A landmark of its own: it sits above the header, on every page. */}
+      <section
+        aria-label="Hours and contact"
         className="bg-ink font-semibold text-[14px] text-page"
         data-header="info-strip"
       >
@@ -148,7 +150,7 @@ export function InfoStripHeader(props: HeaderProps) {
             )}
           </span>
         </div>
-      </div>
+      </section>
       <ClassicHeader {...props} />
     </>
   );

@@ -44,6 +44,8 @@ export function textPairs(
     ["quiet text on the page", p.mut, p.bg],
     ["quiet text on a band", p.mut, p.alt],
     ["quiet text on a card", p.mut, p.card],
+    // The word that stands in where a photo is missing.
+    ["quiet text where a photo goes", p.mut, p.slot],
     ["main colour as text on the page", p.pri, p.bg],
     ["main colour as text on a band", p.pri, p.alt],
     ["main colour as text on a card", p.pri, p.card],
