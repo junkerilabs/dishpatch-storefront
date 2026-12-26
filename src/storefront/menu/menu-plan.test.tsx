@@ -1,0 +1,184 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
+import { afterEach, describe, expect, it } from "vitest";
+import type { Location } from "@/api/generated/model";
+import { server } from "@/api/mock-server";
+import { planKey } from "@/storefront/ordering/order-plan";
+import type { SiteSection } from "@/storefront/site/config";
+import type { Dish } from "@/storefront/site/dishes";
+import { MenuPicks, picksOf } from "./menu-picks";
+import { MenuPlan } from "./menu-plan";
+import { MenuPromo, menuOffer } from "./menu-promo";
+
+afterEach(() => sessionStorage.clear());
+const kept = () => JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "{}");
+
+const location: Location = {
+  id: "loc",
+  timeZone: "America/Chicago",
+  acceptsDelivery: true,
+  pickupPreparationMinutes: 20,
+  deliveryPreparationMinutes: 35,
+  scheduledOrders: { enabled: true, daysAhead: 1 },
+};
+
+describe("pickup or delivery, and when, above the menu", () => {
+  it("shows nothing where there is nothing to choose", () => {
+    const { container } = render(
+      <MenuPlan location={{ id: "loc", acceptsDelivery: false }} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("keeps the choice as the order's plan, with only the backend's times", async () => {
+    const asked: string[] = [];
+    server.use(
+      http.get("*/api/v1/locations/loc/order-times", ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        asked.push(`${query.get("fulfillment")} ${query.get("date")}`);
+        return HttpResponse.json({
+          times: [`${query.get("date")}T23:30:00Z`],
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<MenuPlan location={location} />);
+    expect(screen.getByRole("radio", { name: "Pickup" })).toBeChecked();
+    const time = screen.getByRole("combobox", { name: "Pickup time" });
+    expect(
+      screen.getByRole("option", { name: "As soon as possible · 20 min" }),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(3));
+    expect(asked.every((one) => one.startsWith("PICKUP "))).toBe(true);
+    await user.selectOptions(time, screen.getAllByRole("option")[1]);
+    expect(kept().requestedTime).toMatch(/T23:30:00Z$/);
+
+    // Delivery has its own times, so the pickup time is let go.
+    await user.click(screen.getByRole("radio", { name: "Delivery" }));
+    expect(kept()).toEqual({ fulfillment: "DELIVERY" });
+    expect(
+      screen.getByRole("combobox", { name: "Delivery time" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("option", { name: "As soon as possible · 35 min" }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(asked.some((one) => one.startsWith("DELIVERY "))).toBe(true),
+    );
+  });
+});
+
+describe("the offer above the menu", () => {
+  const offer = {
+    id: "a1",
+    title: "Momo Monday",
+    body: "Two plates for less.",
+    promoCode: "MOMO18",
+    placement: "MENU_PAGE" as const,
+    type: "OFFER" as const,
+  };
+
+  it("is the highest priority announcement with a code that shows on the menu", () => {
+    expect(
+      menuOffer([
+        { ...offer, id: "home", placement: "HOME_PAGE" },
+        { ...offer, id: "plain", promoCode: undefined },
+        { ...offer, id: "low", priority: 1 },
+        { ...offer, id: "high", priority: 5, placement: "EVERY_PAGE" },
+      ])?.id,
+    ).toBe("high");
+    expect(menuOffer([{ ...offer, promoCode: undefined }])).toBeUndefined();
+  });
+
+  it("puts its code on the order", async () => {
+    server.use(
+      http.get("*/api/v1/locations/loc/announcements", () =>
+        HttpResponse.json([offer]),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<MenuPromo location={location} />);
+    expect(await screen.findByText("Momo Monday")).toBeVisible();
+    expect(screen.getByText("Two plates for less.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Apply MOMO18" }));
+    expect(kept()).toEqual({ fulfillment: "PICKUP", couponCode: "MOMO18" });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "MOMO18 is on your order",
+    );
+  });
+
+  it("shows nothing when no offer carries a code", async () => {
+    let asked = false;
+    server.use(
+      http.get("*/api/v1/locations/loc/announcements", () => {
+        asked = true;
+        return HttpResponse.json([{ ...offer, promoCode: undefined }]);
+      }),
+    );
+    const { container } = render(<MenuPromo location={location} />);
+    await waitFor(() => expect(asked).toBe(true));
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("the owner's picks above the menu", () => {
+  const dish = (id: string, rest: Partial<Dish> = {}): Dish => ({
+    id,
+    name: `Dish ${id}`,
+    price: "$1.00",
+    soldOut: false,
+    hasChoices: false,
+    tags: [],
+    groups: [],
+    minQuantity: 1,
+    maxQuantity: 99,
+    ...rest,
+  });
+  const dishes = ["a", "b", "c", "d", "e"].map((id) => dish(id));
+  const section = (ids: string[], heading?: string) =>
+    ({
+      type: "FEATURED_DISHES",
+      heading,
+      items: ids.map((menuItemId) => ({ menuItemId })),
+    }) as SiteSection;
+
+  it("are the featured dishes on this menu, in order, under the owner's heading", () => {
+    expect(
+      picksOf([section(["c", "gone", "a", "c"], "House favourites")], dishes),
+    ).toEqual({
+      heading: "House favourites",
+      dishes: [dishes[2], dishes[0]],
+    });
+    expect(
+      picksOf([section(["a", "b", "c", "d", "e"])], dishes)?.dishes,
+    ).toHaveLength(4);
+    expect(picksOf([section(["a"])], dishes)?.heading).toBe("From the menu");
+    expect(picksOf([section(["gone"])], dishes)).toBeUndefined();
+    expect(picksOf([], dishes)).toBeUndefined();
+  });
+
+  it("each open the dish, or say it is sold out", () => {
+    render(
+      <MenuPicks
+        heading="House favourites"
+        dishes={[
+          dish("a"),
+          dish("b", { hasChoices: true }),
+          dish("c", { soldOut: true }),
+        ]}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "House favourites" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Dish a: add to your order" }),
+    ).toHaveAttribute("href", "/menu?item=a");
+    expect(
+      screen.getByRole("link", { name: "Dish b: choose options" }),
+    ).toBeVisible();
+    expect(screen.getByText("Sold out")).toBeVisible();
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+  });
+});

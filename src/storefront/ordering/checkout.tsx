@@ -17,11 +17,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { applyFieldErrors } from "@/api/form-errors";
 import { usePlaceOrder } from "@/api/generated/endpoints/checkout-controller/checkout-controller";
-import type {
-  Location,
-  OrderQuoteResponse,
-  PlaceOrderRequest,
-} from "@/api/generated/model";
+import type { Location, PlaceOrderRequest } from "@/api/generated/model";
 import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
