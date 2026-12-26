@@ -216,4 +216,103 @@ test("with no top photo yet, the over-photo header is a readable bar", async ({
   await expect(header).toHaveCSS("color", "rgb(239, 231, 218)");
   await expect(header).toHaveCSS("background-image", "none");
   await checkPage(page, "home-table-no-photo");
+
+test("each restaurant's site tells search engines about itself alone", async ({
+  page,
+  request,
+}) => {
+  for (const [host, name, other] of [
+    ["demo", "Namche Kitchen", "Lotus Thai"],
+    ["lotus", "Lotus Thai", "Namche Kitchen"],
+  ]) {
+    const origin = `http://${host}.localhost:3100`;
+    await page.goto(`${origin}/menu?item=none`);
+    await expect(page).toHaveTitle(`Menu · ${name}`);
+    // One main address for the page, without what was asked of it.
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      `${origin}/menu`,
+    );
+    const menu = JSON.parse(
+      (await page
+        .locator('script[type="application/ld+json"]')
+        .first()
+        .textContent()) ?? "",
+    );
+    expect(menu["@type"]).toBe("Menu");
+    expect(menu.hasMenuSection[0].hasMenuItem[0].offers.priceCurrency).toBe(
+      "USD",
+    );
+
+    await page.goto(`${origin}/`);
+    await expect(page).toHaveTitle(new RegExp(`^${name}.* · Order online$`));
+    // A browser gets these as they arrive; a search engine gets them in the head.
+    await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
+      "content",
+      name,
+    );
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      new RegExp(`^Order online from ${name}`),
+    );
+    const told = await page
+      .locator("title, meta[name], meta[property], link[rel=canonical]")
+      .evaluateAll((all) => all.map((one) => one.outerHTML).join(""));
+    expect(told.includes(other)).toBe(false);
+    expect(/dishpatch|coneeko/i.test(told)).toBe(false);
+    const data = await page
+      .locator('script[type="application/ld+json"]')
+      .first()
+      .textContent();
+    const [place] = JSON.parse(data ?? "")["@graph"];
+    expect(place["@type"]).toBe("Restaurant");
+    expect(place.name).toContain(name);
+    expect(place.hasMenu).toBe(`${origin}/menu`);
+    expect(place.openingHoursSpecification.length).toBeGreaterThan(0);
+    // Ratings are left out: the reviews are copied in from other sites.
+    expect(data).not.toMatch(/rating/i);
+
+    // The sitemap lists this restaurant's public pages, at its own address.
+    const sitemap = await (await request.get(`${origin}/sitemap.xml`)).text();
+    const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      (found) => found[1],
+    );
+    expect(listed).toContain(`${origin}/`);
+    expect(listed).toContain(`${origin}/menu`);
+    expect(listed).toContain(`${origin}/contact`);
+    expect(listed.every((address) => address.startsWith(origin))).toBe(true);
+    for (const hidden of ["account", "checkout", "orders", "admin", "cart"])
+      expect(listed.some((address) => address.includes(`/${hidden}`))).toBe(
+        false,
+      );
+  }
+});
+
+test("account, checkout, order and admin pages are kept out of search", async ({
+  page,
+  request,
+}) => {
+  for (const path of [
+    "/account",
+    "/account/orders",
+    "/checkout",
+    "/cart",
+    "/orders/lookup",
+    "/sign-in",
+    "/admin",
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.locator('meta[name="robots"]').first(),
+      path,
+    ).toHaveAttribute("content", /noindex/);
+  }
+  // Off production, the robots file closes the whole site.
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(await robots.text()).toMatch(/Disallow: \/\s*$/);
+  // No restaurant, no robots file or sitemap.
+  expect(
+    (await request.get("http://nobody.localhost:3100/sitemap.xml")).status(),
+  ).toBe(404);
 });

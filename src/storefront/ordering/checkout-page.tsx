@@ -1,8 +1,10 @@
 import { ArrowLeft, Lock } from "lucide-react";
 import Link from "next/link";
+import { poweredBy } from "@/lib/platform";
 import { Logo } from "@/storefront/sections/headers";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
+import { botCheckKey } from "@/storefront/site/bot-check";
 import type { Dish } from "@/storefront/site/dishes";
 import { phoneLabel } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
@@ -55,7 +57,8 @@ function CheckoutFooter({ site }: { site: Site }) {
             <a href={terms}>Terms</a>
           </>
         )}
-        {" · Powered by Dishpatch"}
+        {" · "}
+        {poweredBy}
       </p>
       {phone && (
         <p className="m-0">
@@ -88,11 +91,7 @@ export function CheckoutPage({ site, dishes }: { site: Site; dishes: Dish[] }) {
           termsUrl: https(restaurant.legal?.termsUrl),
           privacyUrl: https(restaurant.legal?.privacyUrl),
         }}
-        turnstileSiteKey={
-          restaurant.features?.botProtection
-            ? restaurant.publicKeys?.turnstile
-            : undefined
-        }
+        turnstileSiteKey={botCheckKey(restaurant)}
       />
     </SiteShell>
   );

@@ -310,7 +310,7 @@ it("puts the list back and says why when the order is refused", async () => {
   );
 });
 
-it("adds a category and an item to the shared menu", async () => {
+it("adds a category to the shared menu and offers to add an item to it", async () => {
   await show();
   await userEvent.click(screen.getByRole("button", { name: "Add category" }));
   const dialog = await screen.findByRole("dialog");
@@ -330,28 +330,11 @@ it("adds a category and an item to the shared menu", async () => {
   });
   expect(calls[0]?.body).not.toHaveProperty("locationId");
 
-  await userEvent.click(screen.getByRole("button", { name: "Add item" }));
-  const second = await screen.findByRole("dialog");
-  await userEvent.type(within(second).getByLabelText("Name"), "Chiya");
-  await userEvent.type(within(second).getByLabelText("Price"), "three");
-  await userEvent.click(
-    within(second).getByRole("button", { name: "Add item" }),
+  // The item editor opens for the category on screen, in this part.
+  expect(screen.getByRole("link", { name: "Add item" })).toHaveAttribute(
+    "href",
+    "/admin/menu/items/new?location=loc&category=new&part=shared",
   );
-  expect(
-    within(second).getByText("Enter a price, such as 12.50."),
-  ).toBeVisible();
-  await userEvent.clear(within(second).getByLabelText("Price"));
-  await userEvent.type(within(second).getByLabelText("Price"), "3.5");
-  await userEvent.click(
-    within(second).getByRole("button", { name: "Add item" }),
-  );
-  expect(
-    await screen.findByRole("button", { name: "Move Chiya" }),
-  ).toBeVisible();
-  expect(calls[1]).toMatchObject({
-    what: "add item",
-    body: { name: "Chiya", price: "3.50", categoryId: "new" },
-  });
 });
 
 it("renames a category with its version, and loads the newer one after a refusal", async () => {
@@ -436,31 +419,16 @@ it("searches the whole menu and stops moving while it does", async () => {
   expect(within(results).queryByRole("button", { name: /^Move / })).toBeNull();
 });
 
-it("shows a location's own menu and sends its changes for that location only", async () => {
+it("shows a location's own menu and adds items to that part", async () => {
   await show();
   await userEvent.click(screen.getByRole("button", { name: "Downtown only" }));
   await screen.findByRole("heading", { name: "Patio plates" });
   expect(
     screen.getByText(/A change here reaches no other location/),
   ).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Add item" }));
-  const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByText("Downtown only")).toBeVisible();
-  await userEvent.type(within(dialog).getByLabelText("Name"), "Patio chaat");
-  await userEvent.type(within(dialog).getByLabelText("Price"), "7");
-  await userEvent.click(
-    within(dialog).getByRole("button", { name: "Add item" }),
-  );
-  await waitFor(() =>
-    expect(calls[0]).toMatchObject({
-      what: "add item",
-      body: {
-        name: "Patio chaat",
-        price: "7.00",
-        categoryId: "d1",
-        locationId: "loc",
-      },
-    }),
+  expect(screen.getByRole("link", { name: "Add item" })).toHaveAttribute(
+    "href",
+    "/admin/menu/items/new?location=loc&category=d1&part=own",
   );
 });
 
@@ -469,9 +437,14 @@ it("lets a manager read the shared menu but not change it", async () => {
   await show();
   expect(screen.getByText(/Only an owner changes it/)).toBeVisible();
   expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Add item" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Add item" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Add category" })).toBeNull();
   expect(screen.queryByRole("button", { name: /^Archive / })).toBeNull();
+  // The item still opens, to be read.
+  expect(screen.getByRole("link", { name: "Steamed momo" })).toHaveAttribute(
+    "href",
+    "/admin/menu/items/i1?location=loc&category=c1",
+  );
   await userEvent.click(screen.getByRole("button", { name: "Downtown only" }));
   expect(
     await screen.findByRole("button", { name: "Add category" }),
