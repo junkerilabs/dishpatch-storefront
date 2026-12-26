@@ -120,7 +120,7 @@ describe("the activity log", () => {
       "Asha Gurung",
     );
     expect(actorWords({ actorType: "OPERATOR", actorId: "x" }, names)).toBe(
-      "Dishpatch",
+      "Coneeko",
     );
     expect(actorWords({ actorType: "USER", actorId: "gone" }, names)).toBe(
       "Someone no longer on the team",

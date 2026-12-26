@@ -288,11 +288,11 @@ describe("fees and tax", () => {
       ),
     ).toBeVisible();
     expect(
-      screen.getAllByText(/Only Dishpatch changes this\. Ask Dishpatch/)[0],
+      screen.getAllByText(/Only Coneeko changes this\. Ask Coneeko/)[0],
     ).toBeVisible();
     // The location's state stopped allowing the surcharge.
     expect(screen.getByText("guests pay a service fee")).toBeVisible();
-    const fee = screen.getByRole("table", { name: "The Dishpatch fee" });
+    const fee = screen.getByRole("table", { name: "The Coneeko fee" });
     expect(within(fee).getByText("$0.99")).toBeVisible();
     // Nothing on the tab changes a fee.
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -366,7 +366,7 @@ describe("the plan", () => {
     expect(row).toHaveTextContent("3 days left");
     expect(screen.getByText("The trial ends in 3 days.")).toBeVisible();
     expect(
-      screen.getByText(/Only Dishpatch changes a plan\. Ask Dishpatch/),
+      screen.getByText(/Only Coneeko changes a plan\. Ask Coneeko/),
     ).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -532,7 +532,7 @@ describe("the activity log", () => {
     expect(failed).toHaveTextContent("Failed");
     expect(
       within(table).getByRole("row", { name: /Changed who pays the fees/ }),
-    ).toHaveTextContent("Dishpatch");
+    ).toHaveTextContent("Coneeko");
     // No code is shown as it is.
     expect(table).not.toHaveTextContent(/[A-Z]+_[A-Z]+/);
     expect(screen.getByText("Showing 1–3 of 120")).toBeVisible();

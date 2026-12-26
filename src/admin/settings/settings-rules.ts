@@ -6,6 +6,7 @@ import type {
   ProfileResponse,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
+import { platformName } from "@/lib/platform";
 import { atLeast, type Role } from "../permissions";
 
 // The words and rules of the Settings screen. What each role may do follows
@@ -49,12 +50,12 @@ export function feePayerWords(payer: string | undefined) {
     case "RESTAURANT":
       return {
         title: "The restaurant pays the fees",
-        text: "Guests pay the menu prices, tax and any delivery fee. The Dishpatch fee and the card processing fee come out of what the restaurant receives.",
+        text: `Guests pay the menu prices, tax and any delivery fee. The ${platformName} fee and the card processing fee come out of what the restaurant receives.`,
       };
     case "CUSTOMER_PLATFORM_FEE":
       return {
         title: "Guests pay a service fee",
-        text: "Each card order has a service fee line that covers the Dishpatch fee. The card processing fee comes out of what the restaurant receives.",
+        text: `Each card order has a service fee line that covers the ${platformName} fee. The card processing fee comes out of what the restaurant receives.`,
       };
     case "CUSTOMER_SERVICE_FEE_AND_SURCHARGE":
       return {
@@ -64,7 +65,7 @@ export function feePayerWords(payer: string | undefined) {
     default:
       return {
         title: "Other",
-        text: "This version of the admin does not know this setting. Ask Dishpatch what it means.",
+        text: `This version of the admin does not know this setting. Ask ${platformName} what it means.`,
       };
   }
 }
@@ -173,7 +174,7 @@ const actions: Record<string, string> = {
   PRINTER_SETTINGS_CHANGED: "Changed the print settings",
   SITE_DESIGN_PUBLISHED: "Published the home page",
   SITE_LOOK_CHANGED: "Changed the site’s look",
-  DESIGN_REQUEST_SENT: "Asked Dishpatch for a design change",
+  DESIGN_REQUEST_SENT: `Asked ${platformName} for a design change`,
   TENANT_BRANDING_CHANGED: "Changed the brand",
   TENANT_LOGO_CHANGED: "Changed the logo",
   CUSTOMERS_EXPORTED: "Exported the guest list",
@@ -216,7 +217,7 @@ export function actorWords(
   event: Pick<AuditEventResponse, "actorId" | "actorType">,
   names: ReadonlyMap<string, string>,
 ) {
-  if (event.actorType === "OPERATOR") return "Dishpatch";
+  if (event.actorType === "OPERATOR") return platformName;
   if (!event.actorId) return "Nobody signed in";
   return names.get(event.actorId) ?? "Someone no longer on the team";
 }

@@ -6,6 +6,7 @@ import { Card, CardHead } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { DataTable } from "@/components/admin/data-table";
 import { Notice } from "@/components/admin/notice";
+import { platformName } from "@/lib/platform";
 import { planWords } from "./settings-rules";
 
 /**
@@ -26,7 +27,7 @@ export function Plan({ locationId }: { locationId: string | undefined }) {
       <Card>
         <CardHead
           title="Plan"
-          sub="Only Dishpatch changes a plan. Ask Dishpatch if it should be different."
+          sub={`Only ${platformName} changes a plan. Ask ${platformName} if it should be different.`}
         />
         <DataTable<LocationPlanStatus>
           label="Plans"

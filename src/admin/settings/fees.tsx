@@ -17,10 +17,10 @@ import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
+import { platformName } from "@/lib/platform";
 import { cardWords, feePayerWords, percent } from "./settings-rules";
 
-const askDishpatch =
-  "Only Dishpatch changes this. Ask Dishpatch if it should be different.";
+const askPlatform = `Only ${platformName} changes this. Ask ${platformName} if it should be different.`;
 
 /** The tax a location charges, with where it is changed. */
 function Tax({ locationId }: { locationId: string }) {
@@ -158,7 +158,7 @@ function Fees({
   return (
     <>
       <Card>
-        <CardHead title="Who pays the fees" sub={askDishpatch} />
+        <CardHead title="Who pays the fees" sub={askPlatform} />
         <div className="grid gap-2 px-4 pb-4">
           <p>
             <b>{set.title}.</b> {set.text}
@@ -178,17 +178,17 @@ function Fees({
 
       <Card>
         <CardHead
-          title="The Dishpatch fee"
+          title={`The ${platformName} fee`}
           sub={
             data.dishpatchFeeTiers?.locationOwn
-              ? "This location has its own fee, set by Dishpatch."
+              ? `This location has its own fee, set by ${platformName}.`
               : "The standard fee, by the size of the order’s food total."
           }
         />
         {tiers.length === 0 ? (
           <p className="text-mut px-4 pb-4">No fee is set.</p>
         ) : (
-          <table className="dp-table" aria-label="The Dishpatch fee">
+          <table className="dp-table" aria-label={`The ${platformName} fee`}>
             <thead>
               <tr>
                 <th scope="col">Food total from</th>
@@ -252,7 +252,8 @@ function Fees({
                     {formatDate(surcharge.acknowledgedAt, zone, {
                       dateStyle: "long",
                     })}
-                    . Dishpatch can now set this option when you ask for it.
+                    . {platformName} can now set this option when you ask for
+                    it.
                   </p>
                 </Notice>
               ) : (
@@ -261,8 +262,8 @@ function Fees({
                     {busy ? "Saving…" : "I have read this and accept it"}
                   </Button>
                   <span className="text-mut text-sm">
-                    Accepting changes nothing by itself. Dishpatch can set the
-                    option only after you accept.
+                    Accepting changes nothing by itself. {platformName} can set
+                    the option only after you accept.
                   </span>
                 </div>
               )}
