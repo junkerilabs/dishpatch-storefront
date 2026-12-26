@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
+import { botCheckKey } from "@/storefront/site/bot-check";
 import { Auth } from "./auth";
 
 const https = (url: string | undefined) =>
@@ -21,11 +22,7 @@ export function AuthPage({ site }: { site: Site }) {
               termsUrl: https(restaurant.legal?.termsUrl),
               privacyUrl: https(restaurant.legal?.privacyUrl),
             }}
-            turnstileSiteKey={
-              restaurant.features?.botProtection
-                ? restaurant.publicKeys?.turnstile
-                : undefined
-            }
+            turnstileSiteKey={botCheckKey(restaurant)}
           />
         </Suspense>
       </div>
