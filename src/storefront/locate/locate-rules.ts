@@ -88,3 +88,51 @@ export function nearestFirst(
     )
     .map(({ location, miles }) => ({ location, miles }));
 }
+
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/**
+ * The locations whose name or address has every word the guest typed, such
+ * as a city or a postal code. The page has no way to turn an address into a
+ * position, so it searches the words and leaves distance to the button.
+ */
+export function searchLocations<T extends LocationSummary>(
+  locations: T[],
+  typed: string,
+): T[] {
+  const words = plain(typed)
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  if (words.length === 0) return locations;
+  return locations.filter((location) => {
+    const { address } = location;
+    const text = plain(
+      [
+        location.name,
+        address?.line1,
+        address?.line2,
+        address?.city,
+        address?.region,
+        address?.postalCode,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+    return words.every((word) => text.includes(word));
+  });
+}
+
+/** The locations that hand orders over, or that deliver. */
+export const offering = <T extends LocationSummary>(
+  locations: T[],
+  way: "PICKUP" | "DELIVERY",
+): T[] =>
+  locations.filter((location) =>
+    way === "DELIVERY"
+      ? location.acceptsDelivery === true
+      : location.acceptsPickup !== false,
+  );
