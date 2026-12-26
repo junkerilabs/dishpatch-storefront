@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { signOut } from "./admin";
 import { checkPage, watch } from "./check-page";
 
 test.beforeEach(async ({ request }) => {
@@ -137,4 +138,168 @@ test("an order at another location, or no order at all, reads as not found", asy
   await expect(page.getByText("Order not found")).toBeVisible();
   await page.goto("/admin/orders/not-an-order");
   await expect(page.getByText("Order not found")).toBeVisible();
+});
+
+const refundCard = (page: Page) =>
+  page.getByRole("region", { name: /^Refunds?$/ });
+const startRefund = async (page: Page) => {
+  await refundCard(page)
+    .getByRole("button", { name: "Refund this order" })
+    .click();
+  await expect(page.getByRole("form", { name: "Refund" })).toBeVisible();
+};
+
+test("an owner refunds a whole order for the server's amount, once", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page);
+  await open(page, "A-101");
+  await expect(refundCard(page)).toContainText("No refunds on this order.");
+  await expect(refundCard(page)).toContainText("Left to refund");
+  await startRefund(page);
+  const pay = refundCard(page).getByRole("button", { name: "Refund $12.50" });
+  await expect(pay).toBeVisible();
+  await expect(refundCard(page)).toContainText(
+    "This pays the order back in full.",
+  );
+  await checkPage(page, "admin-order-refund");
+  // A double tap is one refund.
+  await pay.dblclick();
+  await expect(refundCard(page)).toContainText(
+    "The refund of $12.50 is on its way to the guest's card.",
+  );
+  const earlier = page.getByRole("list", { name: "Earlier refunds" });
+  await expect(earlier.getByRole("listitem")).toHaveCount(1);
+  await expect(earlier).toContainText("Whole order");
+  await expect(earlier).toContainText("Reason: An item was missing");
+  // The payment provider confirms it a moment later.
+  await expect(earlier).toContainText("Refunded", { timeout: 12_000 });
+  await expect(refundCard(page)).toContainText(
+    "This order is refunded in full.",
+  );
+  await expect(
+    refundCard(page).getByRole("button", { name: /Refund/ }),
+  ).toHaveCount(0);
+  await expect(card(page, "Payment")).toContainText("Refunded");
+  expect(problems).toEqual([]);
+});
+
+test("chosen items are refunded with their tax, and cannot be picked twice", async ({
+  page,
+}) => {
+  await signIn(page);
+  await open(page, "A-101");
+  await startRefund(page);
+  const form = page.getByRole("form", { name: "Refund" });
+  await form.getByRole("button", { name: "Chosen items" }).click();
+  await expect(form).toContainText("Choose the items to refund.");
+  // Three choices fit a phone without pushing the page sideways.
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await form.getByRole("checkbox", { name: /Chicken momo/ }).check();
+  // Both are picked at first: $9.00 and $0.80 of tax.
+  await expect(form.getByTestId("refund-amount")).toHaveText("$9.80");
+  await form.getByLabel(/How many of Chicken momo/).selectOption("1");
+  await expect(form.getByTestId("refund-amount")).toHaveText("$4.90");
+  await expect(form).toContainText("Tax on that");
+  await expect(form).toContainText("The guest keeps the rest of the order.");
+  await form.getByLabel("Reason").selectOption("Wrong item");
+  await form.getByLabel(/Note for your records/).fill("Fried, not steamed");
+  await checkPage(page, "admin-order-refund-items");
+  await form.getByRole("button", { name: "Refund $4.90" }).click();
+
+  await expect(
+    page.getByRole("list", { name: "Earlier refunds" }),
+  ).toContainText("Reason: Wrong item: Fried, not steamed");
+  await expect(card(page, "Items")).toContainText("1 refunded");
+  await expect(refundCard(page)).toContainText("$7.60");
+  // One momo is left to refund, so there is nothing to choose a number from.
+  await startRefund(page);
+  await page
+    .getByRole("form", { name: "Refund" })
+    .getByRole("button", { name: "Chosen items" })
+    .click();
+  await expect(page.getByRole("form", { name: "Refund" })).toContainText(
+    "1 already refunded, 1 left",
+  );
+  await page
+    .getByRole("form", { name: "Refund" })
+    .getByRole("checkbox", { name: /Chicken momo/ })
+    .check();
+  await expect(page.getByLabel(/How many of Chicken momo/)).toHaveCount(0);
+  await expect(page.getByTestId("refund-amount")).toHaveText("$4.90");
+});
+
+test("another amount leaves the items as they are and shows what is left", async ({
+  page,
+}) => {
+  await signIn(page);
+  await open(page, "A-101");
+  await startRefund(page);
+  const form = page.getByRole("form", { name: "Refund" });
+  await form.getByRole("button", { name: "Another amount" }).click();
+  await form.getByLabel("Amount (USD)").fill("20");
+  await expect(form).toContainText(
+    "That is more than is left to refund on this order.",
+  );
+  await expect(form.getByRole("button", { name: "Refund" })).toBeDisabled();
+  await form.getByLabel("Amount (USD)").fill("3");
+  await form.getByRole("button", { name: "Refund $3.00" }).click();
+  await expect(refundCard(page)).toContainText("$9.50");
+  await expect(card(page, "Items")).not.toContainText("refunded");
+  await expect(card(page, "Payment")).toContainText("Partly refunded");
+
+  // A refund the bank turns down says so, with the reason.
+  await startRefund(page);
+  const again = page.getByRole("form", { name: "Refund" });
+  await again.getByRole("button", { name: "Another amount" }).click();
+  await again.getByLabel("Amount (USD)").fill("2");
+  await again.getByLabel(/Note for your records/).fill("bank says no");
+  await again.getByRole("button", { name: "Refund $2.00" }).click();
+  await expect(refundCard(page)).toContainText(
+    "The refund of $2.00 failed: The card's bank refused the refund",
+  );
+  await expect(
+    page.getByRole("list", { name: "Earlier refunds" }),
+  ).toContainText("It failed: The card's bank refused the refund");
+  await expect(refundCard(page)).toContainText("$9.50");
+});
+
+test("a manager is told before trying that a large refund needs an owner", async ({
+  page,
+}) => {
+  await signIn(page, "manager");
+  await open(page, "A-101");
+  await startRefund(page);
+  const form = page.getByRole("form", { name: "Refund" });
+  await expect(form).toContainText("This refund needs an owner");
+  await expect(
+    form.getByRole("button", { name: "Refund $12.50" }),
+  ).toBeDisabled();
+  // A smaller one is the manager's to make.
+  await form.getByRole("button", { name: "Another amount" }).click();
+  await form.getByLabel("Amount (USD)").fill("5");
+  await expect(form).not.toContainText("This refund needs an owner");
+  await form.getByRole("button", { name: "Refund $5.00" }).click();
+  await expect(refundCard(page)).toContainText("is on its way");
+});
+
+test("a cash order says how to give the money back, and staff have no refunds", async ({
+  page,
+}) => {
+  await signIn(page);
+  await open(page, "A-104");
+  await expect(refundCard(page)).toContainText("Give the money back by hand");
+  await expect(
+    refundCard(page).getByRole("button", { name: /Refund/ }),
+  ).toHaveCount(0);
+  await signOut(page);
+  await signIn(page, "staff");
+  await open(page, "A-101");
+  await expect(card(page, "Items")).toBeVisible();
+  await expect(refundCard(page)).toHaveCount(0);
 });

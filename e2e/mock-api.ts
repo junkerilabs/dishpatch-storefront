@@ -166,10 +166,18 @@ type MockOrder = {
 };
 const minutesAgo = (minutes: number) =>
   new Date(Date.now() - minutes * 60_000).toISOString();
+// What one of each dish costs, and its share of the order's tax, in cents.
+const unitCents: Record<string, [price: number, tax: number]> = {
+  "Chicken momo": [450, 40],
+  "Masala chiya": [250, 20],
+};
+const cents = (amount: number) => (amount / 100).toFixed(2);
 const line = (quantity: number, itemName: string, choice?: string) => ({
   lineId: `${itemName}-${quantity}`,
   quantity,
   itemName,
+  unitPrice: cents(unitCents[itemName]?.[0] ?? 0),
+  lineTotal: cents((unitCents[itemName]?.[0] ?? 0) * quantity),
   modifiers: choice ? [{ choiceName: choice }] : [],
 });
 const seedOrders = (): MockOrder[] =>
@@ -204,6 +212,25 @@ const seedOrders = (): MockOrder[] =>
 let orders = seedOrders();
 const histories = new Map<string, object[]>();
 const printJobs = new Map<string, object[]>();
+// Refunds by order, the units given back by line, and the answers already
+// given for an idempotency key.
+type MockRefund = {
+  id: string;
+  kind: string;
+  amount: string;
+  currency: string;
+  reason: string;
+  status: string;
+  failureReason?: string;
+  requestedAt: string;
+  source: string;
+  items?: { lineId: string; units: number }[];
+};
+const refunds = new Map<string, MockRefund[]>();
+const refundedUnits = new Map<string, Record<string, number>>();
+const refundAnswers = new Map<string, MockRefund>();
+// A manager gives back up to this much; more needs an owner.
+const managerRefundLimit = 1000;
 const cardPayment = {
   paymentId: uuid(600),
   clientSecret: "pi_e2e_secret_e2e",
@@ -541,6 +568,9 @@ createServer(async (request, response) => {
     takenTimes.clear();
     histories.clear();
     printJobs.clear();
+    refunds.clear();
+    refundedUnits.clear();
+    refundAnswers.clear();
     placed.clear();
     card = newCard();
     tracked = undefined;
@@ -1502,9 +1532,125 @@ createServer(async (request, response) => {
     printJobs.set(order.id, [...jobs, job]);
     return send(201, job);
   }
+  const given = refundedUnits.get(order.id) ?? {};
+  const made = refunds.get(order.id) ?? [];
+  const totalCents = Math.round(Number(order.total) * 100);
+  const sumOf = (statuses: string[]) =>
+    made
+      .filter((refund) => statuses.includes(refund.status))
+      .reduce(
+        (sum, refund) => sum + Math.round(Number(refund.amount) * 100),
+        0,
+      );
+  const leftCents = totalCents - sumOf(["PENDING", "SUCCEEDED"]);
+  if (pathname.endsWith("/refunds") || pathname.endsWith("/refunds/quote")) {
+    if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
+    if (request.method === "GET") {
+      // The payment provider confirms a refund a moment after it is asked for.
+      const answer = {
+        currency: order.currency,
+        total: order.total,
+        refunded: cents(sumOf(["SUCCEEDED"])),
+        pending: cents(sumOf(["PENDING"])),
+        remaining: cents(leftCents),
+        refunds: made.map((refund) => ({ ...refund })),
+      };
+      for (const refund of made)
+        if (refund.status === "PENDING") refund.status = "SUCCEEDED";
+      return send(200, answer);
+    }
+    if (order.payment === "CASH_DUE")
+      return refuse(422, "REFUND_NOT_REFUNDABLE");
+    const ask = JSON.parse(body) as {
+      kind: string;
+      amount?: string;
+      reason?: string;
+      items?: { lineId: string; units: number }[];
+    };
+    const key = header("idempotency-key");
+    const before = key ? refundAnswers.get(`${order.id}:${key}`) : undefined;
+    if (before && request.method === "POST" && pathname.endsWith("/refunds"))
+      return send(202, before);
+    if (leftCents <= 0) return refuse(422, "REFUND_ALREADY_REFUNDED");
+    const lines = order.lines as ReturnType<typeof line>[];
+    let itemValue = 0;
+    let taxShare = 0;
+    let amount = leftCents;
+    if (ask.kind === "ITEMS") {
+      if (!ask.items?.length) return refuse(400, "REFUND_NOTHING_SELECTED");
+      for (const item of ask.items) {
+        const found = lines.find((one) => one.lineId === item.lineId);
+        if (!found) return refuse(422, "REFUND_NOT_ON_ORDER");
+        if (item.units > found.quantity - (given[found.lineId] ?? 0))
+          return refuse(422, "REFUND_MORE_THAN_LEFT");
+        const [price, tax] = unitCents[found.itemName] ?? [0, 0];
+        itemValue += price * item.units;
+        taxShare += tax * item.units;
+      }
+      amount = itemValue + taxShare;
+    } else if (ask.kind === "AMOUNT") {
+      if (!/^\d+\.\d\d$/.test(ask.amount ?? ""))
+        return refuse(400, "REFUND_NOT_WHOLE_CENTS");
+      amount = Math.round(Number(ask.amount) * 100);
+    }
+    if (amount > leftCents) return refuse(422, "REFUND_EXCEEDS_REMAINING");
+    const needsOwner = who.role === "MANAGER" && amount > managerRefundLimit;
+    if (pathname.endsWith("/quote"))
+      return send(200, {
+        currency: order.currency,
+        amount: cents(amount),
+        ...(ask.kind === "ITEMS"
+          ? { itemValue: cents(itemValue), taxShare: cents(taxShare) }
+          : {}),
+        discountShare: "0.00",
+        feeShare: "0.00",
+        needsOwner,
+        paidBackInFull: amount === leftCents,
+        items: ask.items,
+      });
+    if (!ask.reason?.trim()) return refuse(400, "VALIDATION_FAILED");
+    if (needsOwner) return refuse(403, "REFUND_NEEDS_OWNER");
+    // Not in the contract: a refund the card's bank turns down.
+    const failed = /bank says no/i.test(ask.reason);
+    const refund: MockRefund = {
+      id: uuid(800 + refundAnswers.size + made.length),
+      kind: ask.kind,
+      amount: cents(amount),
+      currency: order.currency,
+      reason: ask.reason,
+      status: failed ? "FAILED" : "PENDING",
+      ...(failed
+        ? { failureReason: "The card's bank refused the refund" }
+        : {}),
+      requestedAt: new Date().toISOString(),
+      source: "DISHPATCH",
+      items: ask.items,
+    };
+    refunds.set(order.id, [...made, refund]);
+    if (key) refundAnswers.set(`${order.id}:${key}`, refund);
+    if (!failed) {
+      const units = { ...given };
+      for (const one of ask.kind === "ITEMS"
+        ? (ask.items ?? [])
+        : ask.kind === "FULL"
+          ? lines.map((each) => ({
+              lineId: each.lineId,
+              units: each.quantity - (given[each.lineId] ?? 0),
+            }))
+          : [])
+        units[one.lineId] = (units[one.lineId] ?? 0) + one.units;
+      refundedUnits.set(order.id, units);
+      order.payment = amount === leftCents ? "REFUNDED" : "PARTIALLY_REFUNDED";
+    }
+    return send(202, refund);
+  }
   const etag = `"${order.version}"`;
   const detail = {
     ...order,
+    lines: (order.lines as ReturnType<typeof line>[]).map((one) => ({
+      ...one,
+      refundedQuantity: given[one.lineId] ?? 0,
+    })),
     guest: {
       name: order.guestName,
       phone: "+12175550123",
@@ -1515,6 +1661,7 @@ createServer(async (request, response) => {
       subtotal: "11.50",
       tax: "1.00",
       total: order.total,
+      refunded: cents(sumOf(["PENDING", "SUCCEEDED"])),
     },
     history: histories.get(order.id) ?? [],
   };
