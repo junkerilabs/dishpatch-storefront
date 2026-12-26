@@ -63,7 +63,7 @@ export function MenuPage({
           dishes={dishes}
           locationId={location?.id}
           currency={site.details?.currency}
-          from={location?.name}
+          location={site.details}
         />
         <Suspense fallback={null}>
           <DishSheetHost dishes={dishes} locationId={location?.id} />

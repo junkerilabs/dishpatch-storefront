@@ -64,6 +64,7 @@ import {
   quoteOf,
   useOrderQuote,
 } from "./order-quote";
+import { charged, money, OrderTotals as Totals } from "./order-totals";
 import { paymentChoices } from "./payment-rules";
 
 const schema = z.object({
@@ -107,68 +108,6 @@ export type CheckoutProps = {
 
 const frame = "sf-wrap pt-[clamp(22px,3cqi,40px)] pb-16";
 const title = "sf-h m-0 text-(length:--sf-h2)";
-
-const money = (amount: string | undefined, currency: string | undefined) =>
-  formatMoney({ amount, currency });
-/** A part of the price that is there and is not zero. */
-const charged = (amount: string | undefined) =>
-  amount !== undefined && !/^-?0*(\.0*)?$/.test(amount);
-
-function Totals({
-  quote,
-  busy,
-}: {
-  quote: OrderQuoteResponse | undefined;
-  busy: boolean;
-}) {
-  if (!quote) return null;
-  const { currency } = quote;
-  const rows: [string, string | undefined, boolean][] = [
-    ["Subtotal", quote.subtotal, true],
-    ["Discount", quote.discount, charged(quote.discount)],
-    ["Delivery fee", quote.deliveryFee, charged(quote.deliveryFee)],
-    ["Restaurant fee", quote.restaurantFee, charged(quote.restaurantFee)],
-    ["Service fee", quote.serviceFee, charged(quote.serviceFee)],
-    ["Tax", quote.tax, true],
-    ["Tip", quote.tip, charged(quote.tip)],
-  ];
-  return (
-    <div className={busy ? "opacity-60" : ""} aria-busy={busy}>
-      <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
-        {rows.map(
-          ([name, amount, show]) =>
-            show &&
-            amount !== undefined && (
-              <div key={name} className="contents">
-                <dt className="text-quiet">{name}</dt>
-                <dd className="m-0 text-right">
-                  {name === "Discount" && !amount.startsWith("-") ? "−" : ""}
-                  {money(amount, currency)}
-                </dd>
-              </div>
-            ),
-        )}
-        <dt className="mt-2 border-line border-t pt-3.5 font-bold text-[19px]">
-          Total
-        </dt>
-        <dd
-          className="m-0 mt-2 border-line border-t pt-3.5 text-right font-bold text-[19px]"
-          data-testid="total"
-        >
-          {money(quote.total, currency)}
-        </dd>
-      </dl>
-      {quote.creditCardSurcharge?.disclosure && (
-        // Apart from the total, in the backend's own words.
-        <p className="mt-3 mb-0 rounded-[calc(var(--sf-r)*0.5)] bg-band px-3.5 py-2.5 text-[14px]">
-          {quote.creditCardSurcharge.disclosure}
-          {charged(quote.creditCardSurcharge.amount) &&
-            ` (${money(quote.creditCardSurcharge.amount, currency)})`}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /** After the order exists: pay for it, or see that it was received. */
 function Placed({
@@ -307,7 +246,10 @@ export function Checkout({
   const [loyalty, setLoyalty] = useState<LoyaltyChoice>({});
   const [noteOpen, setNoteOpen] = useState(false);
   const [codeTyped, setCodeTyped] = useState("");
-  const [code, setCode] = useState<string>();
+  // A code applied in the cart comes along, and one applied here goes back.
+  const code = plan.couponCode;
+  const setCode = (next: string | undefined) =>
+    stored.set({ ...plan, couponCode: next });
   const [botToken, setBotToken] = useState<string>();
   const botCheck = useRef<TurnstileInstance>(null);
   const tip = useWatch({ control, name: "tip" });
@@ -542,7 +484,8 @@ export function Checkout({
     code && quote.status === "quoted" && !codeProblem ? code : undefined;
   const switchTo = (next: "PICKUP" | "DELIVERY") => {
     // A time offered for pickup may not be offered for delivery.
-    if (next !== fulfillment) stored.set({ fulfillment: next });
+    if (next !== fulfillment)
+      stored.set({ fulfillment: next, couponCode: plan.couponCode });
   };
   const initials = (profile?.name || profile?.email || "")
     .trim()

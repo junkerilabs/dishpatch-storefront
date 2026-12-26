@@ -10,16 +10,13 @@ export function CartPage({ site, dishes }: { site: Site; dishes: Dish[] }) {
     <SiteShell site={site}>
       <div className="sf-wrap mx-auto max-w-[640px] pt-7 pb-16">
         <h1 className="sf-h m-0 text-(length:--sf-h2)">Your order</h1>
-        {site.location?.name && (
-          <p className="mt-1.5 mb-5 text-quiet">
-            Pickup from {site.location.name}
-          </p>
-        )}
+        <div className="h-5" />
         <Suspense fallback={null}>
           <CartView
             dishes={dishes}
             locationId={site.location?.id}
             currency={site.details?.currency}
+            location={site.details}
           />
         </Suspense>
       </div>

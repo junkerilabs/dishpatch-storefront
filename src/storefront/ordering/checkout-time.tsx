@@ -139,7 +139,7 @@ export function OrderTime({
                 }
                 onChange={(event) => {
                   if (!event.target.value) return;
-                  onPlan({ fulfillment, requestedTime: event.target.value });
+                  onPlan({ ...plan, requestedTime: event.target.value });
                   setOpen(false);
                 }}
               >
@@ -176,7 +176,7 @@ export function OrderTime({
               type="button"
               className={`${coLink} justify-self-start`}
               onClick={() => {
-                onPlan({ fulfillment });
+                onPlan({ fulfillment, couponCode: plan.couponCode });
                 setOpen(false);
               }}
             >

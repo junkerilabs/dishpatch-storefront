@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import type { CartLineResponse } from "@/api/generated/model";
+import type { CartLineResponse, Location } from "@/api/generated/model";
 import { formatMoney } from "@/lib/money";
 import type { Dish } from "@/storefront/site/dishes";
 import { lineHref, pages } from "@/storefront/site/pages";
 import { type CartCheck, useCartCheck } from "./cart-check";
+import { CartPrice, cartTotal, PlanStrip, useCartPrice } from "./cart-price";
 import { cartProblem, goneLines } from "./cart-problems";
 import { type CartLine, cartKeptForMs, useCart } from "./cart-store";
 
@@ -17,6 +18,11 @@ type Props = {
   currency: string | undefined;
   /** The narrow column beside the menu, without photos. */
   compact?: boolean;
+  /**
+   * The location in full. With it the cart shows how the order is planned,
+   * takes a promo code and shows the full price; without it, the subtotal.
+   */
+  location?: Location;
 };
 
 const stepButton =
@@ -170,6 +176,7 @@ export function CartView({
   locationId,
   currency,
   compact = false,
+  location,
 }: Props) {
   const cart = useCart(locationId);
   const { lines, savedAt } = cart.cart;
@@ -189,6 +196,9 @@ export function CartView({
     [lines, byId],
   );
   const check = useCartCheck(locationId, orderable);
+  const price = useCartPrice(location, orderable);
+  // A refused code is the code's problem: the order itself still passes.
+  const total = cartTotal(price);
   const priced =
     check.status === "priced"
       ? check.priced.lines
@@ -224,6 +234,7 @@ export function CartView({
 
   return (
     <div className="grid gap-5">
+      {location && <PlanStrip location={location} />}
       {old && (
         <p className="m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band px-3.5 py-2.5 text-[15px]">
           You started this order a while ago. The menu and prices below are
@@ -317,7 +328,11 @@ export function CartView({
           try again in a moment.
         </p>
       )}
-      <Totals check={check} />
+      {price.priceable && price.quote.status !== "failed" ? (
+        <CartPrice price={price} />
+      ) : (
+        <Totals check={check} />
+      )}
       {pages.checkout && (
         // Checkout stays closed while the order does not pass.
         <Link
@@ -327,9 +342,10 @@ export function CartView({
             if (check.status !== "priced" || gone.length > 0)
               event.preventDefault();
           }}
-          className="sf-btn sf-btn-p justify-center aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+          className={`sf-btn sf-btn-p aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${total ? "justify-between" : "justify-center"}`}
         >
-          Go to checkout
+          <span>Go to checkout</span>
+          {total && <span>{total}</span>}
         </Link>
       )}
       {!compact && (
