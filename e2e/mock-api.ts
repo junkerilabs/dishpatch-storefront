@@ -104,6 +104,57 @@ const quotes: Record<string, Record<string, string>> = {
     total: "10.26",
   },
 };
+// Promo codes an owner made in the admin. MOMO10 is always there besides.
+type MockCoupon = {
+  id: string;
+  code: string;
+  type: string;
+  percentOff?: string;
+  amountOff?: string;
+  minimumSpend?: string;
+  minimumOrder?: string;
+  maximumDiscount?: string;
+  validFrom: string;
+  validUntil?: string;
+  maxUses?: number;
+  usesCount: number;
+  archivedAt?: string;
+  version: number;
+};
+let coupons: MockCoupon[] = [];
+let couponUses: {
+  couponId: string;
+  orderId: string;
+  status: string;
+  discount: { amount: number; currency: string };
+  usedAt: string;
+}[] = [];
+const couponFor = (code: string | undefined) =>
+  coupons.find((one) => one.code.toUpperCase() === code?.toUpperCase());
+/** What a code takes off a subtotal, or why it cannot be used. */
+function couponDiscount(coupon: MockCoupon, subtotal: number) {
+  const now = Date.now();
+  if (
+    coupon.archivedAt ||
+    now < Date.parse(coupon.validFrom) ||
+    (coupon.validUntil && now > Date.parse(coupon.validUntil)) ||
+    (coupon.maxUses && coupon.usesCount >= coupon.maxUses)
+  )
+    return "COUPON_NOT_VALID";
+  if (coupon.minimumOrder && subtotal < Number(coupon.minimumOrder))
+    return "COUPON_MINIMUM_ORDER";
+  let off =
+    coupon.type === "PERCENTAGE"
+      ? Math.floor(subtotal * Number(coupon.percentOff)) / 100
+      : coupon.type === "FIXED_AMOUNT" ||
+          subtotal >= Number(coupon.minimumSpend ?? 0)
+        ? Number(coupon.amountOff ?? 0)
+        : 0;
+  if (coupon.maximumDiscount)
+    off = Math.min(off, Number(coupon.maximumDiscount));
+  off = Math.min(off, subtotal);
+  return off > 0 ? off : "COUPON_NO_DISCOUNT";
+}
 function quoteFor(order: {
   lines: { quantity?: number }[];
   couponCode?: string;
@@ -114,7 +165,8 @@ function quoteFor(order: {
   requestedTime?: string;
   rewardId?: string;
 }) {
-  if (order.couponCode && order.couponCode !== "MOMO10")
+  const made = couponFor(order.couponCode);
+  if (order.couponCode && order.couponCode !== "MOMO10" && !made)
     return "COUPON_NOT_FOUND";
   if (order.fulfillment === "DELIVERY") {
     if (!order.delivery?.address) return "DELIVERY_PLACE_MISSING";
@@ -130,7 +182,18 @@ function quoteFor(order: {
     ...(order.fulfillment === "DELIVERY" ? ["delivery"] : []),
     ...(order.rewardId ? ["reward"] : []),
   ].join("|");
-  const parts = quotes[key] ?? quotes["1"];
+  let parts = quotes[key] ?? quotes["1"];
+  if (made) {
+    // An owner's own code: taken off the food, the tax left as it was.
+    const base = quotes[String(order.lines[0]?.quantity ?? 1)] ?? quotes["1"];
+    const off = couponDiscount(made, Number(base.subtotal));
+    if (typeof off === "string") return off;
+    parts = {
+      ...base,
+      discount: off.toFixed(2),
+      total: (Number(base.total) - off).toFixed(2),
+    };
+  }
   return {
     ...(order.paymentMethod === "ONLINE"
       ? {
@@ -789,6 +852,8 @@ createServer(async (request, response) => {
     menu = seedMenu();
     uploads = new Map();
     placeSettings = new Map();
+    coupons = [];
+    couponUses = [];
     groupList = seedGroups();
     soldOutAtFirst = new Set();
     pictureStorage = true;
@@ -1298,6 +1363,17 @@ createServer(async (request, response) => {
                 : totals,
           }),
     };
+    const usedCode = couponFor(sent.couponCode);
+    if (usedCode && typeof totals !== "string") {
+      usedCode.usesCount += 1;
+      couponUses.unshift({
+        couponId: usedCode.id,
+        orderId: order.id,
+        status: online ? "RESERVED" : "USED",
+        discount: { amount: Number(totals.discount), currency: "USD" },
+        usedAt: new Date().toISOString(),
+      });
+    }
     placed.set(key, { body, order });
     tracked = {
       ...order,
@@ -1671,6 +1747,102 @@ createServer(async (request, response) => {
     })
   )
     return;
+  // Promo codes, for owners only.
+  if (pathname.replace("/api/v1", "").startsWith("/coupons")) {
+    if (who.role !== "OWNER") return refuse(403, "FORBIDDEN");
+    const asked = new URL(request.url ?? "", "http://mock").searchParams;
+    const sent = body ? JSON.parse(body) : {};
+    const [, , id, action, more] = route.split(" ")[1].split("/");
+    if (!id && request.method === "GET") {
+      const archived = asked.get("archived") === "true";
+      const content = coupons
+        .filter((one) => Boolean(one.archivedAt) === archived)
+        .sort((a, b) => a.code.localeCompare(b.code));
+      return send(200, {
+        content,
+        page: {
+          number: 0,
+          size: 20,
+          totalElements: content.length,
+          totalPages: 1,
+        },
+      });
+    }
+    const taken = (code: string, but?: string) =>
+      coupons.some(
+        (one) =>
+          one.id !== but && one.code.toUpperCase() === code.toUpperCase(),
+      ) || code.toUpperCase() === "MOMO10";
+    if (!id && request.method === "POST") {
+      if (taken(sent.code)) return refuse(409, "COUPON_CODE_TAKEN");
+      const coupon = {
+        ...sent,
+        id: uuid(700 + coupons.length),
+        usesCount: 0,
+        version: 0,
+      };
+      coupons.push(coupon);
+      return send(201, coupon, { ETag: `"${coupon.version}"` });
+    }
+    const coupon = coupons.find((one) => one.id === id);
+    if (!coupon) return refuse(404, "NOT_FOUND");
+    const mine = couponUses.filter((use) => use.couponId === id);
+    if (action === "stats") {
+      const used = mine.filter((use) => use.status === "USED");
+      return send(200, {
+        held: mine.filter((use) => use.status === "RESERVED").length,
+        used: used.length,
+        released: 0,
+        discounts: used.length
+          ? [
+              {
+                amount: used.reduce((sum, use) => sum + use.discount.amount, 0),
+                currency: "USD",
+              },
+            ]
+          : [],
+      });
+    }
+    if (action === "uses" && more === "export")
+      return response
+        .writeHead(200, {
+          "Content-Type": "text/csv",
+          "Content-Disposition": `attachment; filename="coupon-${id}-uses.csv"`,
+        })
+        .end(
+          [
+            "used_at,order_id,customer_id,status,discount,currency",
+            ...mine.map((use) =>
+              [
+                use.usedAt,
+                use.orderId,
+                "",
+                use.status,
+                use.discount.amount.toFixed(2),
+                use.discount.currency,
+              ].join(","),
+            ),
+          ].join("\n"),
+        );
+    if (action === "uses") return send(200, { content: mine });
+    if (request.method === "GET")
+      return send(200, coupon, { ETag: `"${coupon.version}"` });
+    if (header("if-match") !== `"${coupon.version}"`)
+      return refuse(412, "PRECONDITION_FAILED");
+    if (request.method === "PUT") {
+      if (taken(sent.code, coupon.id)) return refuse(409, "COUPON_CODE_TAKEN");
+      // A replacement: what is left out is gone.
+      for (const key of Object.keys(coupon))
+        if (!["id", "usesCount", "version", "archivedAt"].includes(key))
+          delete (coupon as Record<string, unknown>)[key];
+      Object.assign(coupon, sent);
+    } else if (action === "archive")
+      coupon.archivedAt = new Date().toISOString();
+    else if (action === "restore") coupon.archivedAt = undefined;
+    else return refuse(404, "NOT_FOUND");
+    coupon.version += 1;
+    return send(200, coupon, { ETag: `"${coupon.version}"` });
+  }
   // The menu, for owners and managers. Only an owner changes the shared part.
   if (pathname.replace("/api/v1", "").startsWith("/menu/")) {
     if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
