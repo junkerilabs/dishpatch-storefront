@@ -59,7 +59,7 @@ import {
 } from "./checkout-frame";
 import { CheckoutLoyalty, type LoyaltyChoice } from "./checkout-loyalty";
 import { OrderTime } from "./checkout-time";
-import { useDeliveryPlace } from "./delivery-place";
+import { forgetPlaces, useDeliveryPlace } from "./delivery-place";
 import {
   dropPlacedOrderLink,
   forgetAttempt,
@@ -452,6 +452,7 @@ export function Checkout({
       onSuccess: (response) => {
         const order = response.data;
         cart.clear();
+        forgetPlaces();
         const quotedTotal = seenTotal.current;
         if (order.payment === "AWAITING_CARD_PAYMENT") {
           sentOk.current = true;
