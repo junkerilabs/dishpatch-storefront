@@ -595,7 +595,10 @@ createServer(async (request, response) => {
   // Not in the contract: "marquee-demo" is the demo restaurant in the Marquee
   // theme, with photos and no colour of its own, to set beside the boards.
   const themed = /^([a-z]+)-(demo|lotus)$/.exec(asked ?? "");
-  const slug = themed ? themed[2] : asked;
+  // "cards" and "cardsonly" are Lotus on a backend with KAN-338: the
+  // location says how to start Stripe, so the card form is on checkout.
+  const cardsFirst = asked === "cards" || asked === "cardsonly";
+  const slug = cardsFirst ? "lotus" : themed ? themed[2] : asked;
   const photo = (file: string) =>
     themed ? { imageUrl: `https://photos.test/${themed[1]}-${file}.jpg` } : {};
   if (!slug) return refuse(400, "TENANT_REQUIRED");
@@ -718,6 +721,17 @@ createServer(async (request, response) => {
         cashOnPickup: true,
         cashOnDelivery: true,
       },
+      ...(cardsFirst
+        ? {
+            cardPayment: {
+              publishableKey: "pk_test_e2e",
+              stripeAccount: "acct_e2e",
+              ...(asked === "cardsonly"
+                ? { allowedPaymentMethodTypes: ["card"] }
+                : {}),
+            },
+          }
+        : {}),
       tips: { enabled: true, percentages: [10, 15, 20] },
       socialLinks: { instagram: "https://instagram.example.test/demo" },
       weeklyHours: ["SATURDAY", "SUNDAY"].map((day) => ({
@@ -960,7 +974,16 @@ createServer(async (request, response) => {
       orderNumber: "A-200",
       payment: online ? "AWAITING_CARD_PAYMENT" : "CASH_DUE",
       guestToken: "link-200",
-      ...(typeof totals === "string" ? {} : { totals }),
+      ...(typeof totals === "string"
+        ? {}
+        : {
+            totals:
+              // Not in the contract: a price that moved between the quote
+              // and the order, for the test of that.
+              sent.specialInstructions === "The price moves"
+                ? { ...totals, total: "14.91" }
+                : totals,
+          }),
     };
     placed.set(key, { body, order });
     tracked = {
@@ -1001,14 +1024,25 @@ createServer(async (request, response) => {
     return send(200, { ...cardPayment, status: card.status });
   }
   if (route === "POST /orders/lookup/link-200/payment/confirmation") {
+    const { confirmationToken } = JSON.parse(body);
+    // A payment that takes cards alone is finished by the backend: after
+    // the bank's check, the same token is sent once more.
+    if (
+      card.status === "REQUIRES_ACTION" &&
+      confirmationToken === "ctoken_bankagain"
+    ) {
+      card.tokens.push(confirmationToken);
+      settle();
+      return send(200, { ...cardPayment, status: card.status });
+    }
     if (card.status !== "REQUIRES_PAYMENT_METHOD")
       return refuse(409, "PAYMENT_IN_PROGRESS");
-    const { confirmationToken } = JSON.parse(body);
     card.tokens.push(confirmationToken);
     if (confirmationToken === "ctoken_declined")
       return refuse(422, "PAYMENT_CARD_REFUSED");
     card.status =
-      confirmationToken === "ctoken_bank"
+      confirmationToken === "ctoken_bank" ||
+      confirmationToken === "ctoken_bankagain"
         ? "REQUIRES_ACTION"
         : confirmationToken === "ctoken_slow"
           ? "PROCESSING"

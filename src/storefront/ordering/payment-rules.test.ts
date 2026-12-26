@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { paymentChoices, paymentRefusal, phaseOf } from "./payment-rules";
+import {
+  cardSetupOf,
+  minorUnits,
+  paymentChoices,
+  paymentRefusal,
+  phaseOf,
+} from "./payment-rules";
 
 test("each status the backend reports has a place on the page", () => {
   expect(phaseOf("SUCCEEDED")).toBe("paid");
@@ -55,4 +61,65 @@ test("a refused card is marked as declined, other refusals are not", () => {
   expect(
     paymentRefusal({ code: "PAYMENT_PROVIDER_FAILED", status: 502 }).declined,
   ).toBeUndefined();
+});
+
+test("the card setup is read only when the backend sends it whole", () => {
+  expect(cardSetupOf(undefined)).toBeUndefined();
+  expect(cardSetupOf({ id: "loc" })).toBeUndefined();
+  expect(cardSetupOf({ cardPayment: {} })).toBeUndefined();
+  expect(cardSetupOf({ cardPayment: { publishableKey: "" } })).toBeUndefined();
+  expect(
+    cardSetupOf({
+      cardPayment: { publishableKey: "pk_test_1", stripeAccount: "acct_1" },
+    }),
+  ).toEqual({ publishableKey: "pk_test_1", stripeAccount: "acct_1" });
+  expect(
+    cardSetupOf({
+      cardPayment: {
+        publishableKey: "pk_test_1",
+        stripeAccount: "acct_1",
+        allowedPaymentMethodTypes: ["card"],
+      },
+    }),
+  ).toEqual({
+    publishableKey: "pk_test_1",
+    stripeAccount: "acct_1",
+    allowedPaymentMethodTypes: ["card"],
+  });
+  // An empty list is the same as none: Stripe then offers what it can.
+  expect(
+    cardSetupOf({
+      cardPayment: {
+        publishableKey: "pk_test_1",
+        allowedPaymentMethodTypes: [],
+      },
+    }),
+  ).toEqual({ publishableKey: "pk_test_1" });
+});
+
+test("the server's amount is given to Stripe in the currency's smallest unit", () => {
+  expect(minorUnits("13.53", "USD")).toBe(1353);
+  expect(minorUnits("13.5", "USD")).toBe(1350);
+  expect(minorUnits("13", "USD")).toBe(1300);
+  expect(minorUnits("0.07", "USD")).toBe(7);
+  expect(minorUnits("0.00", "USD")).toBe(0);
+  expect(minorUnits("1299.99", "usd")).toBe(129999);
+  // No decimals in yen, three in Kuwaiti dinar.
+  expect(minorUnits("1350", "JPY")).toBe(1350);
+  expect(minorUnits("13.500", "KWD")).toBe(13500);
+  expect(minorUnits("13.00", "JPY")).toBe(13);
+  expect(minorUnits("13.50", "JPY")).toBeUndefined();
+  // Not an amount this page can pass on.
+  expect(minorUnits("13.535", "USD")).toBeUndefined();
+  expect(minorUnits("-1.00", "USD")).toBeUndefined();
+  expect(minorUnits("abc", "USD")).toBeUndefined();
+  expect(minorUnits(undefined, "USD")).toBeUndefined();
+  expect(minorUnits("13.53", undefined)).toBeUndefined();
+  expect(minorUnits("13.53", "not a currency")).toBeUndefined();
+});
+
+test("the card choice points to the next step only when the card is entered there", () => {
+  const takes = { online: true };
+  expect(paymentChoices(takes, "PICKUP")[0]?.detail).toMatch(/next step/);
+  expect(paymentChoices(takes, "PICKUP", true)[0]?.detail).toBe("");
 });

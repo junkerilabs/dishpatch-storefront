@@ -4,7 +4,7 @@ import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { server } from "@/api/mock-server";
-import { CardPayment } from "./card-payment";
+import { type CardFirst, CardPayment } from "./card-payment";
 
 // Stripe's own script cannot run here. These stand in for its fields and
 // record what the page asks of it.
@@ -269,4 +269,134 @@ test("a signed-in customer pays by the order, not by a link", async () => {
     await screen.findByRole("button", { name: "Pay $13.53" }),
   ).toBeVisible();
   expect(asked).toBe(1);
+});
+
+// The card form was on checkout: the order is new, and a token made before
+// it existed pays for it (the location's `cardPayment`).
+const cardFirst = (more: Partial<CardFirst> = {}): CardFirst => ({
+  setup: { publishableKey: "pk_test_location", stripeAccount: "acct_location" },
+  stripe: Promise.resolve(stripe as never),
+  amount: 1353,
+  currency: "usd",
+  label: "$13.53",
+  returnUrl: "https://namche.example/checkout",
+  token: "ctoken_first",
+  ...more,
+});
+const showFirst = (card: CardFirst, onPaid = vi.fn()) => {
+  render(
+    <CardPayment
+      orderId="order-1"
+      guestToken="link-1"
+      helpPhone="(555) 010-0142"
+      onPaid={onPaid}
+      card={card}
+    />,
+  );
+  return onPaid;
+};
+
+test("a token made before the order pays for it at once, with no payment call first", async () => {
+  const seen = backend({
+    confirms: [() => HttpResponse.json({ ...started, status: "SUCCEEDED" })],
+  });
+  const onPaid = showFirst(cardFirst());
+  expect(screen.getByRole("status")).toHaveTextContent("Taking your payment…");
+  expect(screen.queryByText("Card fields")).toBeNull();
+  await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
+  expect(seen.tokens).toEqual(["ctoken_first"]);
+  expect(seen.starts).toBe(0);
+});
+
+test("a refused first card asks for a new one, and pays for the same order", async () => {
+  const seen = backend({
+    confirms: [
+      () => problem(422, "PAYMENT_CARD_REFUSED"),
+      () => HttpResponse.json({ ...started, status: "SUCCEEDED" }),
+    ],
+  });
+  goodCard();
+  const onPaid = showFirst(cardFirst());
+  expect(await screen.findByText("Your card was declined")).toBeVisible();
+  expect(screen.getByText("Card fields")).toBeVisible();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Try payment again · $13.53" }),
+  );
+  await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
+  // A new token, on the same order, and still no payment call first.
+  expect(seen.tokens).toEqual(["ctoken_first", "ctoken_1"]);
+  expect(seen.starts).toBe(0);
+  expect(stripe.createConfirmationToken).toHaveBeenCalledWith({
+    elements,
+    params: { return_url: "https://namche.example/checkout" },
+  });
+});
+
+test("the bank's check is followed by the same token again where cards alone are taken", async () => {
+  const seen = backend({
+    confirms: [
+      () => HttpResponse.json({ ...started, status: "REQUIRES_ACTION" }),
+      () => HttpResponse.json({ ...started, status: "SUCCEEDED" }),
+    ],
+  });
+  stripe.handleNextAction.mockResolvedValue({
+    paymentIntent: { status: "requires_confirmation" },
+  });
+  const onPaid = showFirst(
+    cardFirst({
+      setup: {
+        publishableKey: "pk_test_location",
+        allowedPaymentMethodTypes: ["card"],
+      },
+    }),
+  );
+  await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
+  expect(stripe.handleNextAction).toHaveBeenCalledWith({
+    clientSecret: "pi_1_secret_1",
+  });
+  expect(seen.tokens).toEqual(["ctoken_first", "ctoken_first"]);
+});
+
+test("the bank's check alone finishes the payment where other ways to pay are taken", async () => {
+  const seen = backend({
+    confirms: [
+      () => HttpResponse.json({ ...started, status: "REQUIRES_ACTION" }),
+    ],
+  });
+  stripe.handleNextAction.mockResolvedValue({
+    paymentIntent: { status: "succeeded" },
+  });
+  const onPaid = showFirst(cardFirst());
+  await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
+  expect(seen.tokens).toEqual(["ctoken_first"]);
+});
+
+test("a bank check that fails asks for the card again, with nothing charged", async () => {
+  const seen = backend({
+    confirms: [
+      () => HttpResponse.json({ ...started, status: "REQUIRES_ACTION" }),
+    ],
+  });
+  stripe.handleNextAction.mockResolvedValue({
+    error: { message: "We could not verify your card." },
+  });
+  showFirst(cardFirst());
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "We could not verify your card. Nothing was charged.",
+  );
+  expect(screen.getByText("Card fields")).toBeVisible();
+  expect(seen.starts).toBe(0);
+});
+
+test("after a changed total, the token is used only when the guest presses", async () => {
+  const seen = backend({
+    confirms: [() => HttpResponse.json({ ...started, status: "SUCCEEDED" })],
+  });
+  const onPaid = showFirst(cardFirst({ wait: true, label: "$14.91" }));
+  const pay = screen.getByRole("button", { name: "Pay $14.91" });
+  expect(seen.tokens).toEqual([]);
+  expect(screen.queryByText("Card fields")).toBeNull();
+  await userEvent.click(pay);
+  await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
+  expect(seen.tokens).toEqual(["ctoken_first"]);
 });

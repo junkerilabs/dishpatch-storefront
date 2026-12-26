@@ -77,7 +77,10 @@ export function paymentRefusal(
 export type PaymentChoice = {
   value: "ONLINE" | "CASH_ON_PICKUP" | "CASH_ON_DELIVERY";
   label: string;
-  /** One line under the name, saying when and how the money changes hands. */
+  /**
+   * One line under the name, saying when and how the money changes hands.
+   * Empty when the choice needs none.
+   */
   detail: string;
 };
 
@@ -88,14 +91,18 @@ export type PaymentChoice = {
 export function paymentChoices(
   takes: PaymentMethods | undefined,
   fulfillment: "PICKUP" | "DELIVERY",
+  /** The card form is on the checkout page itself. */
+  cardFormHere = false,
 ): PaymentChoice[] {
   const choices: PaymentChoice[] = [];
   if (takes?.online)
     choices.push({
       value: "ONLINE",
       label: "Credit or debit card",
-      detail:
-        "Apple Pay and Google Pay too, where your device has them. You enter the details on the next step.",
+      // With the card form under the choice, the board has the name alone.
+      detail: cardFormHere
+        ? ""
+        : "Apple Pay and Google Pay too, where your device has them. You enter the details on the next step.",
     });
   if (fulfillment === "PICKUP" && takes?.cashOnPickup)
     choices.push({
@@ -110,4 +117,69 @@ export function paymentChoices(
       detail: "Pay when your order arrives",
     });
   return choices;
+}
+
+/**
+ * What Stripe's card form needs before an order exists: the platform's
+ * public key and the restaurant's own Stripe account. Both are public values.
+ */
+export type CardSetup = {
+  publishableKey: string;
+  stripeAccount?: string;
+  /** Given only when the payment will take cards alone. */
+  allowedPaymentMethodTypes?: string[];
+};
+
+/**
+ * The location's `cardPayment`, when the backend sends it (KAN-338). It is
+ * left out when the location takes no online payment, and by a backend that
+ * does not have the field yet: then the card is asked for after the order is
+ * placed, as before.
+ */
+export function cardSetupOf(location: unknown): CardSetup | undefined {
+  const setup = (location as { cardPayment?: Partial<CardSetup> } | undefined)
+    ?.cardPayment;
+  if (!setup || typeof setup.publishableKey !== "string") return undefined;
+  if (!setup.publishableKey) return undefined;
+  const types = setup.allowedPaymentMethodTypes;
+  return {
+    publishableKey: setup.publishableKey,
+    ...(typeof setup.stripeAccount === "string" && setup.stripeAccount
+      ? { stripeAccount: setup.stripeAccount }
+      : {}),
+    ...(Array.isArray(types) && types.length > 0
+      ? { allowedPaymentMethodTypes: types.map(String) }
+      : {}),
+  };
+}
+
+/**
+ * The server's amount in the currency's smallest unit, as Stripe's form asks
+ * for it: "13.53" in USD is 1353. The digits are moved, not calculated, so
+ * the amount stays exactly the server's. Undefined when it cannot be read.
+ */
+export function minorUnits(
+  amount: string | undefined,
+  currency: string | undefined,
+): number | undefined {
+  const read = /^(\d+)(?:\.(\d+))?$/.exec(amount?.trim() ?? "");
+  if (!read || !currency) return undefined;
+  let places: number;
+  try {
+    places =
+      new Intl.NumberFormat("en", {
+        style: "currency",
+        currency,
+      }).resolvedOptions().maximumFractionDigits ?? 2;
+  } catch {
+    return undefined;
+  }
+  const fraction = read[2] ?? "";
+  // More places than the currency has, such as 1.005 USD, is not an amount.
+  if (fraction.length > places && /[1-9]/.test(fraction.slice(places)))
+    return undefined;
+  const units = Number(
+    `${read[1]}${fraction.slice(0, places).padEnd(places, "0")}`,
+  );
+  return Number.isSafeInteger(units) ? units : undefined;
 }

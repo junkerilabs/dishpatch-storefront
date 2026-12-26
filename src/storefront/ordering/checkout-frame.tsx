@@ -16,6 +16,9 @@ export const coStrip =
 /** A choice drawn as a card: a way to pay, a saved address. */
 export const coChoice =
   "flex cursor-pointer items-start gap-3.5 rounded-[calc(var(--sf-r)*0.5)] border border-line px-4 py-3.5 has-checked:border-brand has-checked:shadow-[inset_0_0_0_1px_var(--sf-pri)]";
+/** The same card, holding more than its label: the card fields open in it. */
+export const coChoiceBox =
+  "rounded-[calc(var(--sf-r)*0.5)] border border-line px-4 py-3.5 has-checked:border-brand has-checked:shadow-[inset_0_0_0_1px_var(--sf-pri)]";
 export const coRadio = "mt-0.5 size-5 shrink-0 accent-(--sf-pri)";
 
 /** One numbered step of checkout, as a card. */

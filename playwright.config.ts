@@ -18,6 +18,7 @@ const browserTests = [
   "guest-announcements.spec.ts",
   "guest-locations.spec.ts",
   "card-payment.spec.ts",
+  "card-first.spec.ts",
   "track.spec.ts",
   "admin-kit.spec.ts",
   "admin-sign-in.spec.ts",
