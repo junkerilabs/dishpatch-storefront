@@ -1,5 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { systemPage } from "@/lib/system-page";
+import {
+  errorPage,
+  notAnsweringPage,
+  recalledLook,
+  systemPage,
+} from "@/lib/system-page";
 import { backendHeaders } from "@/lib/tenant";
 
 /**
@@ -24,19 +29,29 @@ export async function proxy(request: NextRequest) {
       "There is nothing at this address.",
     );
 
-  const code = await refusal(request);
-  if (code === "TENANT_SUSPENDED")
+  const answer = await ask(request);
+  if (answer.code === "TENANT_SUSPENDED")
     return systemPage(
       403,
       "Online ordering is paused for this restaurant",
       "This site is not taking orders right now. Please contact the restaurant directly.",
     );
-  if (code === "TENANT_NOT_FOUND" || code === "TENANT_REQUIRED")
+  if (answer.code === "TENANT_NOT_FOUND" || answer.code === "TENANT_REQUIRED")
     return systemPage(
       404,
       "There is no restaurant at this address",
       "Check the address for a typing mistake, or ask the restaurant for its ordering link.",
     );
+  if (answer.failed) {
+    // The restaurant's theme and phone number, if this server has drawn its
+    // site before. The admin has its own look and gets the plain page.
+    const admin = /^\/admin(\/|$)/.test(request.nextUrl.pathname);
+    const look = admin ? undefined : recalledLook(request.headers.get("host"));
+    const again = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+    return answer.failed === "silent"
+      ? notAnsweringPage(look, again)
+      : errorPage(look, answer.requestId, again);
+  }
   return unlisted(NextResponse.next());
 }
 
@@ -50,22 +65,50 @@ function unlisted(response: NextResponse) {
   return response;
 }
 
-/** The backend's reason for refusing this address, if it does. */
-async function refusal(request: NextRequest): Promise<string | undefined> {
+type Answer = {
+  /** The backend's reason for refusing this address, if it does. */
+  code?: string;
+  /** "silent": no answer, or a gateway's. "broken": an error of its own. */
+  failed?: "silent" | "broken";
+  requestId?: string;
+};
+
+/** How long a page waits for the backend before saying it is not answering. */
+const patienceMs = 10_000;
+
+/** Asks the backend whether this address is a restaurant it can serve. */
+async function ask(request: NextRequest): Promise<Answer> {
+  let response: Response;
   try {
-    const response = await fetch(
+    response = await fetch(
       new URL("/api/v1/client-config", process.env.API_ORIGIN),
       {
         headers: backendHeaders(request.headers, request.nextUrl.protocol),
         cache: "no-store",
+        signal: AbortSignal.timeout(patienceMs),
       },
     );
-    return response.ok ? undefined : (await response.json()).code;
   } catch {
-    // The backend is down or answered something else. The page says so.
-    return undefined;
+    return { failed: "silent" };
+  }
+  if (response.ok) return {};
+  if ([502, 503, 504].includes(response.status)) return { failed: "silent" };
+  if (response.status >= 500)
+    return {
+      failed: "broken",
+      requestId: requestIdOf(response.headers.get("X-Request-Id")),
+    };
+  try {
+    return { code: (await response.json()).code };
+  } catch {
+    // A refusal this site does not know. The page itself will say more.
+    return {};
   }
 }
+
+/** The backend's id for a request, if it looks like one: it goes on a page. */
+const requestIdOf = (sent: string | null) =>
+  sent && /^[\w.:-]{1,100}$/.test(sent) ? sent : undefined;
 
 export const config = {
   matcher: "/((?!api/|_next/static|_next/image|favicon.ico).*)",

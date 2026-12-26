@@ -29,6 +29,16 @@ time.
 - `src/proxy.ts` runs before every page. It asks the backend for the
   restaurant at the request's `Host`. An unknown address answers 404 and a
   suspended restaurant answers 403, each with its own short page.
+- When the backend answers that first question with an error of its own, the
+  page is "Something went wrong" with status 500 and the backend's request
+  id. When it does not answer at all, the page is "Online ordering is not
+  answering right now" with status 503. An address no page answers gets
+  "We can't find that page" with status 404
+  (`src/app/(storefront)/[...missing]/route.ts`). All three are in the
+  restaurant's theme with its phone number and a link to the menu
+  (`src/lib/system-page.ts`). While the backend is failing, the theme and
+  phone number are the ones this server last drew for that address; a server
+  that has not drawn the site yet answers with the plain page.
 - The browser calls `/api/v1/...` on the restaurant's own domain, and
   `src/app/api/v1/[...path]/route.ts` passes the call to the backend. The
   refresh cookie then belongs to the restaurant's site.

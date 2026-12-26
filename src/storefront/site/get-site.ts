@@ -1,10 +1,11 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { getReservationOptions } from "@/api/generated/endpoints/guest-reservation-controller/guest-reservation-controller";
 import {
   getLocation,
   listLocations,
 } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
+import { rememberLook } from "@/lib/system-page";
 import {
   chosenLocation,
   locationCookie,
@@ -14,6 +15,7 @@ import { loadTheme } from "@/storefront/theme";
 import type { SiteConfig } from "./config";
 import { getSiteConfig } from "./get-site-config";
 import { getRestaurant } from "./restaurant";
+import { lookOf } from "./site-look";
 
 /** Everything a guest page is drawn from, for a design that may be a draft. */
 export async function siteFor(
@@ -59,6 +61,13 @@ export async function siteFor(
 
 /** The same, for the published design. Loaded once a request. */
 export const getSite = cache(async () => {
-  const [config, kept] = await Promise.all([getSiteConfig(), cookies()]);
-  return siteFor(config, kept.get(locationCookie)?.value);
+  const [config, kept, sent] = await Promise.all([
+    getSiteConfig(),
+    cookies(),
+    headers(),
+  ]);
+  const site = await siteFor(config, kept.get(locationCookie)?.value);
+  // For the pages that must be drawn when the backend stops answering.
+  rememberLook(sent.get("host"), lookOf(site));
+  return site;
 });
