@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
@@ -227,17 +227,68 @@ describe("checkout", () => {
   it("has no tip field when the location takes no tips", () => {
     backend();
     show({ location: { ...location, tips: { enabled: false } } });
-    expect(screen.queryByLabelText(/Add a tip/)).toBeNull();
+    expect(screen.queryByRole("group", { name: "Add a tip" })).toBeNull();
+    expect(screen.queryByLabelText(/tip/i)).toBeNull();
+  });
+
+  it("offers each of the location's percentages with its amount, and sends the one picked", async () => {
+    const { quotes } = backend({
+      quote: (body) =>
+        HttpResponse.json(
+          body.tip
+            ? { ...quoteBase, tip: String(body.tip), total: "15.41" }
+            : quoteBase,
+        ),
+    });
+    const user = show();
+    await screen.findByTestId("total");
+    const tips = screen.getByRole("group", { name: "Add a tip" });
+    // 10% and 15% of the $12.50 subtotal, to the cent.
+    expect(
+      within(tips)
+        .getAllByRole("button")
+        .map((one) => one.textContent),
+    ).toEqual(["10%$1.25", "15%$1.88", "Other"]);
+    // Nothing is picked for the guest.
+    for (const one of within(tips).getAllByRole("button"))
+      expect(one).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(within(tips).getByRole("button", { name: /15%/ }));
+    await waitFor(() => expect(quotes.at(-1)).toMatchObject({ tip: "1.88" }));
+    expect(within(tips).getByRole("button", { name: /15%/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // The server's own tip is what the price shows, named with the share.
+    expect(await screen.findByText("Tip · 15%")).toBeVisible();
+
+    // Pressing it again takes the tip off.
+    await user.click(within(tips).getByRole("button", { name: /15%/ }));
+    await waitFor(() => expect(quotes.at(-1)).not.toHaveProperty("tip"));
+    expect(screen.queryByText(/^Tip/)).toBeNull();
+  });
+
+  it("types the amount itself when the location lists no percentages", async () => {
+    const { quotes } = backend();
+    const user = show({
+      location: { ...location, tips: { enabled: true, percentages: [] } },
+    });
+    await screen.findByTestId("total");
+    await user.type(screen.getByLabelText(/Add a tip/), "3");
+    await waitFor(() => expect(quotes.at(-1)).toMatchObject({ tip: "3" }));
   });
 
   it("sends the tip as typed and prices the order again", async () => {
     const { quotes } = backend();
     const user = show();
     await screen.findByTestId("total");
-    await user.type(screen.getByLabelText(/Add a tip/), "2.5");
+    await user.click(screen.getByRole("button", { name: "Other" }));
+    // Other opens the amount, ready to type.
+    expect(screen.getByLabelText(/Tip amount/)).toHaveFocus();
+    await user.type(screen.getByLabelText(/Tip amount/), "2.5");
     await waitFor(() => expect(quotes.at(-1)).toMatchObject({ tip: "2.5" }));
-    await user.clear(screen.getByLabelText(/Add a tip/));
-    await user.type(screen.getByLabelText(/Add a tip/), "abc");
+    await user.clear(screen.getByLabelText(/Tip amount/));
+    await user.type(screen.getByLabelText(/Tip amount/), "abc");
     await user.tab();
     expect(await screen.findByText(/Enter an amount/)).toBeVisible();
   });
@@ -281,7 +332,7 @@ describe("checkout", () => {
     expect(orders[0].body).not.toHaveProperty("guest");
   });
 
-  it("lets the browser fill the details in, with the right keyboards", () => {
+  it("lets the browser fill the details in, with the right keyboards", async () => {
     backend();
     show();
     expect(screen.getByLabelText("Full name")).toHaveAttribute(
@@ -297,7 +348,8 @@ describe("checkout", () => {
       "type",
       "tel",
     );
-    expect(screen.getByLabelText(/Add a tip/)).toHaveAttribute(
+    await userEvent.click(screen.getByRole("button", { name: "Other" }));
+    expect(screen.getByLabelText(/Tip amount/)).toHaveAttribute(
       "inputmode",
       "decimal",
     );
@@ -1028,7 +1080,8 @@ describe("checkout with the card form on the page", () => {
     });
     const user = show({ location: withCards });
     await screen.findByText("Card fields");
-    await user.type(screen.getByLabelText(/Add a tip/), "2");
+    await user.click(screen.getByRole("button", { name: "Other" }));
+    await user.type(screen.getByLabelText(/Tip amount/), "2");
     await waitFor(() =>
       expect(elementsOptions.at(-1)).toMatchObject({ amount: 1553 }),
     );

@@ -95,7 +95,8 @@ test("the card form follows the total", async ({ page }) => {
   await toCheckout(page);
   await expect(total(page)).toHaveText("$13.50");
   // A tip changes the total, and Stripe's fields are told the new amount.
-  await page.getByLabel(/Add a tip/).fill("2.00");
+  await page.getByRole("button", { name: "Other" }).click();
+  await page.getByLabel(/Tip amount/).fill("2.00");
   await expect(total(page)).toHaveText("$15.50");
   await expect
     .poll(async () =>

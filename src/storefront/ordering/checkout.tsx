@@ -76,6 +76,7 @@ import {
 } from "./order-quote";
 import { charged, money, OrderTotals as Totals } from "./order-totals";
 import { cardSetupOf, minorUnits, paymentChoices } from "./payment-rules";
+import { tipFor, tipPercentages } from "./tip-rules";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Enter your name").max(120),
@@ -114,6 +115,8 @@ export type CheckoutProps = {
 };
 
 const frame = "sf-wrap pt-[clamp(22px,3cqi,40px)] pb-16";
+const tipButton =
+  "grid min-h-[52px] min-w-[58px] flex-1 cursor-pointer place-items-center rounded-button border border-line bg-card px-2 py-1.5 text-ink leading-tight aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-page disabled:cursor-not-allowed disabled:opacity-60";
 const title = "sf-h m-0 text-(length:--sf-h2)";
 
 /** After the order exists: pay for it, or see that it was received. */
@@ -283,6 +286,7 @@ export function Checkout({
   const [botToken, setBotToken] = useState<string>();
   const botCheck = useRef<TurnstileInstance>(null);
   const tip = useWatch({ control, name: "tip" });
+  const [tipPick, setTipPick] = useState<number | "other">();
   const paymentMethod = useWatch({ control, name: "paymentMethod" });
   const tipOk = schema.shape.tip.safeParse(tip).success;
   // Points and rewards belong to an account: signing out lets them go.
@@ -324,6 +328,23 @@ export function Checkout({
   ]);
   const quote = useOrderQuote(placed ? undefined : locationId, order);
   const shown = order ? quoteOf(quote) : undefined;
+
+  // A tip picked by percentage is that share of the subtotal, and follows
+  // it. "other" is an amount the guest types.
+  const tipChoices = tipPercentages(location?.tips?.percentages);
+  const tipAmount =
+    typeof tipPick === "number"
+      ? tipFor(shown?.subtotal, shown?.currency, tipPick)
+      : undefined;
+  useEffect(() => {
+    if (tipAmount !== undefined && getValues("tip") !== tipAmount)
+      setValue("tip", tipAmount);
+  }, [tipAmount, getValues, setValue]);
+  // Pressing Other opens the amount field: the guest is there to type.
+  const { setFocus } = form;
+  useEffect(() => {
+    if (tipPick === "other") setFocus("tip");
+  }, [tipPick, setFocus]);
   const refusal = quote.status === "refused" ? quote.problem : undefined;
   const codeProblem = code ? couponMessage(refusal?.code) : undefined;
   const loyaltyProblem =
@@ -615,6 +636,18 @@ export function Checkout({
         {formState.errors[name]?.message}
       </p>
     );
+  const tipInput = (
+    <input
+      id={`${ids}-tip-amount`}
+      inputMode="decimal"
+      autoComplete="off"
+      placeholder="0.00"
+      aria-invalid={formState.errors.tip ? true : undefined}
+      aria-describedby={formState.errors.tip ? `${ids}-tip-error` : undefined}
+      className={`${coInput} max-w-[180px]`}
+      {...register("tip", { onBlur: () => form.trigger("tip") })}
+    />
+  );
   const failure =
     place_.error && place_.error.errors.length === 0 ? place_.error : undefined;
   const from =
@@ -1057,28 +1090,83 @@ export function Checkout({
                 />
               )}
 
-              {location?.tips?.enabled && (
+              {location?.tips?.enabled && tipChoices.length > 0 && (
+                <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
+                  <legend className="mb-2 p-0 font-bold text-[14px]">
+                    Add a tip
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {tipChoices.map((percent) => {
+                      const amount = tipFor(
+                        shown?.subtotal,
+                        shown?.currency,
+                        percent,
+                      );
+                      return (
+                        <button
+                          key={percent}
+                          type="button"
+                          aria-pressed={tipPick === percent}
+                          // No price yet, so no amount to offer.
+                          disabled={amount === undefined}
+                          onClick={() => {
+                            // Pressing the picked one again takes the tip off.
+                            const off = tipPick === percent;
+                            setTipPick(off ? undefined : percent);
+                            setValue("tip", off ? "" : (amount ?? ""), {
+                              shouldValidate: true,
+                            });
+                          }}
+                          className={tipButton}
+                        >
+                          <b>{percent}%</b>
+                          {amount !== undefined && (
+                            <span className="text-[13px]">
+                              {money(amount, shown?.currency)}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      aria-pressed={tipPick === "other"}
+                      onClick={() => {
+                        const off = tipPick === "other";
+                        setTipPick(off ? undefined : "other");
+                        setValue("tip", "", { shouldValidate: true });
+                      }}
+                      className={tipButton}
+                    >
+                      <b>Other</b>
+                    </button>
+                  </div>
+                  {tipPick === "other" && (
+                    <div className={coLabel}>
+                      <label htmlFor={`${ids}-tip-amount`}>
+                        Tip amount ({location.currency ?? "amount"})
+                      </label>
+                      {tipInput}
+                      {fieldError("tip")}
+                    </div>
+                  )}
+                </fieldset>
+              )}
+              {location?.tips?.enabled && tipChoices.length === 0 && (
                 <div className={coLabel}>
                   <label htmlFor={`${ids}-tip-amount`}>
                     Add a tip ({location.currency ?? "amount"})
                   </label>
-                  <input
-                    id={`${ids}-tip-amount`}
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="0.00"
-                    aria-invalid={formState.errors.tip ? true : undefined}
-                    aria-describedby={
-                      formState.errors.tip ? `${ids}-tip-error` : undefined
-                    }
-                    className={`${coInput} max-w-[180px]`}
-                    {...register("tip", { onBlur: () => form.trigger("tip") })}
-                  />
+                  {tipInput}
                   {fieldError("tip")}
                 </div>
               )}
 
-              <Totals quote={shown} busy={quote.status === "asking"} />
+              <Totals
+                quote={shown}
+                busy={quote.status === "asking"}
+                tipPercent={typeof tipPick === "number" ? tipPick : undefined}
+              />
               {delivery && !address && (
                 <p role="status" className="m-0 text-[14px] text-quiet">
                   Check your delivery address to see the full price.

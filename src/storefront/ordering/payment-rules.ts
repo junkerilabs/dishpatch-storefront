@@ -149,6 +149,20 @@ export function cardSetupOf(
   };
 }
 
+/** How many decimal places a currency has: 2 for USD, none for JPY. */
+export function currencyPlaces(currency: string): number | undefined {
+  try {
+    return (
+      new Intl.NumberFormat("en", {
+        style: "currency",
+        currency,
+      }).resolvedOptions().maximumFractionDigits ?? 2
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * The server's amount in the currency's smallest unit, as Stripe's form asks
  * for it: "13.53" in USD is 1353. The digits are moved, not calculated, so
@@ -160,16 +174,8 @@ export function minorUnits(
 ): number | undefined {
   const read = /^(\d+)(?:\.(\d+))?$/.exec(amount?.trim() ?? "");
   if (!read || !currency) return undefined;
-  let places: number;
-  try {
-    places =
-      new Intl.NumberFormat("en", {
-        style: "currency",
-        currency,
-      }).resolvedOptions().maximumFractionDigits ?? 2;
-  } catch {
-    return undefined;
-  }
+  const places = currencyPlaces(currency);
+  if (places === undefined) return undefined;
   const fraction = read[2] ?? "";
   // More places than the currency has, such as 1.005 USD, is not an amount.
   if (fraction.length > places && /[1-9]/.test(fraction.slice(places)))

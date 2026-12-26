@@ -12,9 +12,12 @@ export const charged = (amount: string | undefined) =>
 export function OrderTotals({
   quote,
   busy,
+  tipPercent,
 }: {
   quote: OrderQuoteResponse | undefined;
   busy: boolean;
+  /** The percentage the guest picked for the tip, named beside it. */
+  tipPercent?: number;
 }) {
   if (!quote) return null;
   const { currency } = quote;
@@ -25,7 +28,11 @@ export function OrderTotals({
     ["Restaurant fee", quote.restaurantFee, charged(quote.restaurantFee)],
     ["Service fee", quote.serviceFee, charged(quote.serviceFee)],
     ["Tax", quote.tax, true],
-    ["Tip", quote.tip, charged(quote.tip)],
+    [
+      tipPercent === undefined ? "Tip" : `Tip · ${tipPercent}%`,
+      quote.tip,
+      charged(quote.tip),
+    ],
   ];
   return (
     <div className={busy ? "opacity-60" : ""} aria-busy={busy}>

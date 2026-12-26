@@ -58,7 +58,20 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(total(page)).toHaveText("$12.15");
   await expect(checkoutForm(page).getByText("MOMO10 applied")).toBeVisible();
-  await page.getByLabel(/Add a tip/).fill("2.00");
+  // A button for each of the location's percentages, with its amount.
+  const tips = checkoutForm(page).getByRole("group", { name: "Add a tip" });
+  await expect(tips.getByRole("button")).toHaveText([
+    "10%$1.25",
+    "15%$1.88",
+    "20%$2.50",
+    "Other",
+  ]);
+  await tips.getByRole("button", { name: /20%/ }).click();
+  // (The stand-in backend prices every tip as $2.00, so only the name of
+  // the tip is read here; the amounts are covered by the unit tests.)
+  await expect(checkoutForm(page).getByText("Tip · 20%")).toBeVisible();
+  await page.getByRole("button", { name: "Other" }).click();
+  await page.getByLabel(/Tip amount/).fill("2.00");
   await expect(total(page)).toHaveText("$14.15");
 
   // A number that is too short is caught here, in plain words (DS-89).
