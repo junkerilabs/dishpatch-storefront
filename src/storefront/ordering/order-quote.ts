@@ -94,3 +94,33 @@ export function couponMessage(code: string | undefined): string | undefined {
       return undefined;
   }
 }
+
+/** What a refused reward or points choice means, by the backend's code. */
+export function loyaltyMessage(code: string | undefined): string | undefined {
+  switch (code) {
+    case "LOYALTY_REWARD_UNAVAILABLE":
+      return "That reward cannot be used on this order.";
+    case "LOYALTY_INSUFFICIENT_POINTS":
+      return "You do not have that many points.";
+    case "LOYALTY_POINTS_OVER_LIMIT":
+      return "Points can pay only part of this order. Use fewer points.";
+    case "LOYALTY_POINTS_BELOW_MINIMUM":
+    case "LOYALTY_POINTS_NOT_IN_BLOCKS":
+    case "LOYALTY_POINTS_NOT_POSITIVE":
+      return "That number of points cannot be used. Check the steps below.";
+    case "LOYALTY_POINTS_DISABLED":
+      return "Points cannot be used to pay here. You can still use a reward.";
+    case "LOYALTY_PROGRAM_OFF":
+      return "Rewards are not running at this location right now.";
+    case "LOYALTY_SIGN_IN_REQUIRED":
+      return "Sign in to use your points.";
+    case "LOYALTY_MEMBERSHIP_LEFT":
+      return "Join the rewards program again to use your points.";
+    case "LOYALTY_REWARD_AND_POINTS":
+      return "Choose a reward or points, not both.";
+    case "LOYALTY_DISCOUNT_CHANGED":
+      return "Your points changed while you were checking out. Check the price and place the order again.";
+    default:
+      return undefined;
+  }
+}

@@ -53,6 +53,8 @@ const modifierGroups = [
     ],
   },
 ];
+// The one postal code the test locations do not deliver to.
+const outsideZip = "99999";
 // Every part of an order's price, for the few orders the tests place: one
 // or two momo, with or without the code MOMO10 and a 2.00 tip.
 const quotes: Record<string, Record<string, string>> = {
@@ -72,19 +74,45 @@ const quotes: Record<string, Record<string, string>> = {
     total: "14.15",
   },
   "2": { subtotal: "25.00", tax: "2.00", total: "27.00" },
+  // Brought to the door, and with a member's reward.
+  "1|delivery": {
+    subtotal: "12.50",
+    deliveryFee: "3.99",
+    tax: "1.00",
+    total: "17.49",
+  },
+  "1|reward": {
+    subtotal: "12.50",
+    discount: "3.00",
+    tax: "0.76",
+    total: "10.26",
+  },
 };
 function quoteFor(order: {
   lines: { quantity?: number }[];
   couponCode?: string;
   tip?: string;
   paymentMethod?: string;
+  fulfillment?: string;
+  delivery?: { address?: { postalCode?: string } };
+  requestedTime?: string;
+  rewardId?: string;
 }) {
   if (order.couponCode && order.couponCode !== "MOMO10")
     return "COUPON_NOT_FOUND";
+  if (order.fulfillment === "DELIVERY") {
+    if (!order.delivery?.address) return "DELIVERY_PLACE_MISSING";
+    if (order.delivery.address.postalCode === outsideZip)
+      return "OUTSIDE_DELIVERY_ZONES";
+  }
+  if (order.requestedTime && !/T(23:30|00:00):00Z$/.test(order.requestedTime))
+    return "REQUESTED_TIME_NOT_AVAILABLE";
   const key = [
     order.lines[0]?.quantity ?? 1,
     ...(order.couponCode ? [order.couponCode] : []),
     ...(order.tip ? ["tip"] : []),
+    ...(order.fulfillment === "DELIVERY" ? ["delivery"] : []),
+    ...(order.rewardId ? ["reward"] : []),
   ].join("|");
   const parts = quotes[key] ?? quotes["1"];
   return {
@@ -541,6 +569,7 @@ createServer(async (request, response) => {
   if (route === "GET /test/orders-placed")
     return send(200, {
       count: placed.size,
+      last: [...placed.values()].at(-1)?.body,
       cardTokens: card.tokens,
       registered,
       messages,
@@ -653,8 +682,26 @@ createServer(async (request, response) => {
       name: "Downtown",
       currency: "USD",
       preparationMinutes: 20,
+      phone: "+12175550142",
+      address: {
+        line1: "214 Alder Street",
+        city: "Springfield",
+        region: "IL",
+        postalCode: "62701",
+        countryCode: "US",
+      },
+      timeZone: "America/Chicago",
+      acceptsPickup: true,
+      acceptsDelivery: true,
+      pickupPreparationMinutes: 20,
+      deliveryPreparationMinutes: 35,
+      scheduledOrders: { enabled: true, daysAhead: 2 },
       // Lotus takes cards too, with a surcharge on credit cards.
-      paymentMethods: { online: slug === "lotus", cashOnPickup: true },
+      paymentMethods: {
+        online: slug === "lotus",
+        cashOnPickup: true,
+        cashOnDelivery: true,
+      },
       tips: { enabled: true, percentages: [10, 15, 20] },
       socialLinks: { instagram: "https://instagram.example.test/demo" },
       weeklyHours: ["SATURDAY", "SUNDAY"].map((day) => ({
@@ -837,6 +884,33 @@ createServer(async (request, response) => {
       subtotal: total,
     });
   }
+  if (route === `POST /locations/${uuid(9)}/delivery-check`)
+    return send(
+      200,
+      JSON.parse(body).address?.postalCode === outsideZip
+        ? { deliverable: false, reason: "OUTSIDE_DELIVERY_ZONES" }
+        : {
+            deliverable: true,
+            deliveryFee: usd("3.99"),
+            minOrderAmount: usd("10.00"),
+          },
+    );
+  // Two times a day, the same on every day asked for.
+  if (route === `GET /locations/${uuid(9)}/order-times`) {
+    const asked = new URL(request.url ?? "", "http://mock").searchParams;
+    const date = asked.get("date") ?? new Date().toISOString().slice(0, 10);
+    const next = new Date(`${date}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    return send(200, {
+      date,
+      timeZone: "America/Chicago",
+      // 5:30 pm and 6:00 pm in Chicago in winter, an hour later in summer.
+      times: [
+        `${date}T23:30:00Z`,
+        `${next.toISOString().slice(0, 10)}T00:00:00Z`,
+      ],
+    });
+  }
   if (route === `POST /locations/${uuid(9)}/order-quotes`) {
     const quoted = quoteFor(JSON.parse(body));
     return typeof quoted === "string" ? refuse(422, quoted) : send(200, quoted);
@@ -849,7 +923,9 @@ createServer(async (request, response) => {
       return earlier.body === body
         ? send(201, earlier.order, { "Idempotent-Replayed": "true" })
         : refuse(422, "IDEMPOTENCY_KEY_REUSED");
-    if (!/^\+\d{8,}$/.test(JSON.parse(body).guest.phone))
+    const sent = JSON.parse(body);
+    // A signed-in customer's order carries no guest details.
+    if (sent.guest && !/^\+\d{8,}$/.test(sent.guest.phone))
       return refuse(400, "VALIDATION_FAILED", [
         { field: "guest.phone", code: "Phone", message: "Not a phone number" },
       ]);
@@ -867,7 +943,7 @@ createServer(async (request, response) => {
       ...order,
       guestToken: undefined,
       status: online ? "PENDING" : "CONFIRMED",
-      fulfillment: "PICKUP",
+      fulfillment: sent.fulfillment ?? "PICKUP",
       placedAt: new Date().toISOString(),
       lines: [
         {

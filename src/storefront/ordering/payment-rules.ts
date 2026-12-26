@@ -77,6 +77,8 @@ export function paymentRefusal(
 export type PaymentChoice = {
   value: "ONLINE" | "CASH_ON_PICKUP" | "CASH_ON_DELIVERY";
   label: string;
+  /** One line under the name, saying when and how the money changes hands. */
+  detail: string;
 };
 
 /**
@@ -88,10 +90,24 @@ export function paymentChoices(
   fulfillment: "PICKUP" | "DELIVERY",
 ): PaymentChoice[] {
   const choices: PaymentChoice[] = [];
-  if (takes?.online) choices.push({ value: "ONLINE", label: "Card" });
+  if (takes?.online)
+    choices.push({
+      value: "ONLINE",
+      label: "Credit or debit card",
+      detail:
+        "Apple Pay and Google Pay too, where your device has them. You enter the details on the next step.",
+    });
   if (fulfillment === "PICKUP" && takes?.cashOnPickup)
-    choices.push({ value: "CASH_ON_PICKUP", label: "Pay at pickup" });
+    choices.push({
+      value: "CASH_ON_PICKUP",
+      label: "Pay at pickup",
+      detail: "Pay at the counter when you collect",
+    });
   if (fulfillment === "DELIVERY" && takes?.cashOnDelivery)
-    choices.push({ value: "CASH_ON_DELIVERY", label: "Cash on delivery" });
+    choices.push({
+      value: "CASH_ON_DELIVERY",
+      label: "Cash on delivery",
+      detail: "Pay when your order arrives",
+    });
   return choices;
 }

@@ -78,6 +78,25 @@ export function cartProblem(
       };
     case "DELIVERY_PLACE_MISSING":
       return { message: "Add your delivery address to see the full price." };
+    case "DELIVERY_ADDRESS_MISSING":
+      return { message: "Add the street address to deliver to." };
+    case "REQUESTED_TIME_TOO_SOON":
+    case "REQUESTED_TIME_NOT_AVAILABLE":
+    case "REQUESTED_TIME_TOO_FAR_AHEAD":
+      return {
+        message:
+          "That time is no longer open. Choose another time for your order.",
+      };
+    case "SCHEDULED_ORDERS_NOT_OFFERED":
+      return {
+        message:
+          "This location is not taking orders for a later time. Order for as soon as possible instead.",
+      };
+    case "PAYMENT_METHOD_NOT_ACCEPTED":
+      return {
+        message:
+          "That way to pay is not taken for this order. Choose another one.",
+      };
     case "PICKUP_NOT_OFFERED":
       return { message: "This location does not offer pickup right now." };
     case "DELIVERY_NOT_OFFERED":
