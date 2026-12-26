@@ -27,7 +27,8 @@
     "board": "node e2e/boards.ts",
     "test:local": "next build && playwright test --config playwright.local.config.ts",
     "check": "npm run api:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:server && npm audit",
-    "check:browser": "playwright install chromium && npm run build && npm run test:browser && npm audit signatures"
+    "build:e2e": "MEDIA_UPLOAD_ORIGIN=http://localhost:4010 next build",
+    "check:browser": "playwright install chromium && npm run build:e2e && npm run test:browser && npm audit signatures"
   },
   "dependencies": {
     "@base-ui/react": "1.10.0",

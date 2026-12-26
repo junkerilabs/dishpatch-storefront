@@ -52,6 +52,16 @@ With 0, no address is passed on. Without `API_ORIGIN` and
 `TRUSTED_PROXY_HOPS`, a production server answers 500 to every request and
 logs which one is missing.
 
+**Photos need the picture storage's address when the app is built.** The
+admin sends a photo straight from the browser to the backend's picture
+storage, and a page may only connect to hosts its security header names.
+Build with `MEDIA_UPLOAD_ORIGIN` set to the storage's origin, such as
+`https://bucket.example.com` (the host of the upload addresses the backend
+signs; see the backend's `docs/operations/picture-storage.md`), and give the
+running server the same value. Without it everything else works, and the
+admin says that photos are not available. `npm run build:e2e` builds with the
+browser tests' stand-in storage.
+
 ## Check it
 
 ```sh

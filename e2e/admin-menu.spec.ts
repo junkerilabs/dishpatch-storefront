@@ -16,6 +16,30 @@ const moved = (page: Page, region: string) =>
   page
     .getByRole("region", { name: region })
     .getByRole("button", { name: /^Move / });
+/** From the item editor back to the list, by the breadcrumb. */
+const toMenu = (page: Page) =>
+  page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .getByRole("link", { name: "Menu" })
+    .click();
+/** Adds an item through the editor and comes back to the list. */
+const addItem = async (
+  page: Page,
+  name: string,
+  price: string,
+  reach: string,
+) => {
+  await page.getByRole("link", { name: "Add item" }).click();
+  await expect(page.getByRole("heading", { name: "New item" })).toBeVisible();
+  await expect(page.getByText(new RegExp(`for ${reach}`))).toBeVisible();
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Price").fill(price);
+  await page.getByLabel("Description").fill("Spiced potato fritters");
+  await page.getByRole("button", { name: "Save item" }).click();
+  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  await toMenu(page);
+  await expect(page.getByRole("heading", { name: "Menu" })).toBeVisible();
+};
 const fits = (page: Page) =>
   page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -50,14 +74,8 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   expect(before).not.toContain("Aloo chop");
 
   // Add.
-  await page.getByRole("button", { name: "Add item" }).click();
+  await addItem(page, "Aloo chop", "6.5", "every location");
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("every location");
-  await dialog.getByLabel("Name").fill("Aloo chop");
-  await dialog.getByLabel("Price").fill("6.5");
-  await dialog.getByLabel("Description").fill("Spiced potato fritters");
-  await dialog.getByRole("button", { name: "Add item" }).click();
-  await expect(dialog).toBeHidden();
   await expect(moved(page, "Items in Mains")).toHaveCount(3);
   await expect(page.getByText("$6.50")).toBeVisible();
   const added = await onTheMenu(guest);
@@ -136,7 +154,7 @@ test("a manager reads the shared menu and changes only their location's own", as
   await signIn(page, "manager");
   await expect(page.getByText(/Only an owner changes it/)).toBeVisible();
   await expect(page.getByRole("button", { name: /^Move / })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add item" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Add item" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Downtown only" }).click();
   await expect(
@@ -151,10 +169,8 @@ test("a manager reads the shared menu and changes only their location's own", as
   await expect(
     page.getByRole("heading", { name: "Patio plates" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Add item" }).click();
-  await dialog.getByLabel("Name").fill("Patio chaat");
-  await dialog.getByLabel("Price").fill("7");
-  await dialog.getByRole("button", { name: "Add item" }).click();
+  await addItem(page, "Patio chaat", "7", "Downtown only");
+  await page.getByRole("button", { name: "Downtown only" }).click();
   await expect(page.getByText("$7.00")).toBeVisible();
   expect(await fits(page)).toBe(true);
 
@@ -168,6 +184,143 @@ test("a manager reads the shared menu and changes only their location's own", as
   await guest.goto("/menu");
   expect(await onTheMenu(guest)).toContain("Patio chaat");
   expect(problems).toEqual([]);
+});
+
+// A real picture, one pixel wide: the page reads its size before sending it.
+const onePixel = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGM4UWHzHwAGBAJ87l7R9AAAAABJRU5ErkJggg==",
+  "base64",
+);
+const servePhotos = (page: Page) =>
+  page.route("https://photos.test/**", (route) =>
+    route.fulfill({ contentType: "image/png", body: onePixel }),
+  );
+
+test("an owner adds a dish with a photo, labels and options, and a guest orders it", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(60_000);
+  const problems = watch(page);
+  await servePhotos(page);
+  await signIn(page);
+  await page.getByRole("link", { name: "Add item" }).click();
+  await expect(page.getByRole("heading", { name: "New item" })).toBeVisible();
+  await expect(page.getByText(/for every location/)).toBeVisible();
+
+  // A file that is not a picture is refused with the reason.
+  await page.getByLabel("Photo file").setInputFiles({
+    name: "menu.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("not a picture"),
+  });
+  await expect(page.getByText("Use a JPG, PNG or WebP picture.")).toBeVisible();
+
+  await page.getByLabel("Name").fill("Aloo chop");
+  await page.getByLabel("Description").fill("Spiced potato fritters");
+  await page.getByLabel("Price").fill("6.5");
+  await expect(page.getByLabel("Category")).toHaveValue(/.+/);
+  await page.getByLabel("Labels").fill("Vegan");
+  await page.getByRole("button", { name: "Add label" }).click();
+  await page.getByRole("checkbox", { name: "Extras" }).check();
+  await page.getByLabel("Photo file").setInputFiles({
+    name: "aloo.png",
+    mimeType: "image/png",
+    buffer: onePixel,
+  });
+  await expect(page.getByText("Sent when the item is saved.")).toBeVisible();
+
+  // The preview is the storefront's own card, in its theme.
+  const preview = page.frameLocator(
+    'iframe[title="The item as guests see it"]',
+  );
+  await expect(
+    preview.getByRole("heading", { name: "Aloo chop" }),
+  ).toBeVisible();
+  await expect(preview.getByText("$6.50")).toBeVisible();
+  await expect(preview.getByText("Vegan")).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-item-new");
+
+  await page.getByRole("button", { name: "Save item" }).click();
+  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aloo chop" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Change photo" }),
+  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "Aloo chop" })).toHaveAttribute(
+    "src",
+    /^https:\/\/photos\.test\/upload-/,
+  );
+  await expect(page).toHaveURL(/\/admin\/menu\/items\/[0-9a-f-]+\?/);
+
+  // A guest finds it with its photo, chooses an extra and orders it.
+  const guest = await (await browser.newContext()).newPage();
+  await servePhotos(guest);
+  await guest.goto("/menu");
+  const card = guest.locator("li", {
+    has: guest.getByRole("heading", { name: "Aloo chop" }),
+  });
+  await expect(card.last()).toContainText("$6.50");
+  await expect(card.last()).toContainText("Vegan");
+  await expect(card.last().locator("img")).toHaveAttribute(
+    "src",
+    /photos\.test\/upload-/,
+  );
+  await guest
+    .getByRole("link", { name: "Choose options for Aloo chop" })
+    .click();
+  const sheet = guest.getByRole("dialog", { name: "Aloo chop" });
+  await expect(sheet.getByText("Extras")).toBeVisible();
+  await sheet.getByRole("button", { name: /Add to order/ }).click();
+  await expect(sheet).toBeHidden();
+  await guest.goto("/cart");
+  await expect(guest.getByText("Aloo chop").first()).toBeVisible();
+  await expect(guest.getByText("$6.50").first()).toBeVisible();
+  await guest.getByRole("link", { name: "Go to checkout" }).click();
+  await guest.getByLabel("Full name").fill("Asha Rai");
+  await guest.getByLabel("Email").fill("asha@example.test");
+  await guest.getByLabel("Mobile number").fill("+12175550123");
+  const placed = async () =>
+    (
+      await (
+        await guest.request.get("http://localhost:4010/test/orders-placed")
+      ).json()
+    ).count;
+  const before = await placed();
+  await guest.getByRole("button", { name: /Place pickup order/ }).click();
+  await expect.poll(placed).toBe(before + 1);
+
+  // Back in the editor: change the price; the list shows it.
+  await page.getByLabel("Price").fill("7");
+  await page.getByRole("button", { name: "Save item" }).click();
+  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  await toMenu(page);
+  await expect(page.getByText("$7.00")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("the editor says so when the site has no picture storage, and still saves", async ({
+  page,
+  request,
+}) => {
+  await request.post("http://localhost:4010/test/no-picture-storage");
+  await signIn(page);
+  await page.getByRole("link", { name: "Chicken momo", exact: true }).click();
+  await expect(page.getByLabel("Name")).toHaveValue("Chicken momo");
+  await page.getByLabel("Photo file").setInputFiles({
+    name: "momo.png",
+    mimeType: "image/png",
+    buffer: onePixel,
+  });
+  await expect(
+    page.getByText(/Photos are not available on this site yet/),
+  ).toBeVisible();
+  await page.getByLabel("Description").fill("Steamed, with tomato achar");
+  await page.getByRole("button", { name: "Save item" }).click();
+  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-item");
 });
 
 test("staff do not get the menu screen", async ({ page }) => {

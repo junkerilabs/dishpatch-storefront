@@ -63,6 +63,8 @@ export default defineConfig({
         TRUSTED_PROXY_HOPS: "1",
         // The builders' token page, which is off on a real site.
         THEME_TOKENS_PAGE: "1",
+        // The stand-in picture storage. The build needs the same value.
+        MEDIA_UPLOAD_ORIGIN: "http://localhost:4010",
       },
       reuseExistingServer: false,
     },
