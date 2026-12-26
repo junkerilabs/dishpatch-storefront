@@ -253,10 +253,17 @@ function settle() {
 let tracked:
   | (Record<string, unknown> & {
       status: string;
-      history: { from: string; to: string; changedAt: string }[];
+      history: {
+        from: string;
+        to: string;
+        changedAt: string;
+        changedBy?: string;
+        reason?: string;
+      }[];
     })
   | undefined;
 
+let wrongLookups = 0;
 // Two restaurants, one of them also on its own domain, and a suspended one.
 const tenants: Record<string, { name: string; dish: string }> = {
   demo: { name: "Namche Kitchen", dish: "Chicken momo" },
@@ -717,6 +724,7 @@ createServer(async (request, response) => {
     placed.clear();
     card = newCard();
     tracked = undefined;
+    wrongLookups = 0;
     account = newAccount();
     valid = seedTokens();
     return send(204);
@@ -743,13 +751,19 @@ createServer(async (request, response) => {
   // Not in the contract: the kitchen moves the guest's order on.
   if (route === "POST /test/guest-order") {
     if (!tracked) return refuse(404, "ORDER_NOT_FOUND");
-    const { status } = JSON.parse(body);
+    // A cancellation can say who did it and why, and what was refunded.
+    const { status, changedBy, reason, payment, refunded } = JSON.parse(body);
     tracked.history.push({
       from: tracked.status,
       to: status,
       changedAt: new Date().toISOString(),
+      ...(changedBy ? { changedBy } : {}),
+      ...(reason ? { reason } : {}),
     });
     tracked.status = status;
+    if (payment) tracked.payment = payment;
+    if (refunded && tracked.totals)
+      tracked.totals = { ...(tracked.totals as object), refunded };
     return send(204);
   }
   // Not in the contract: every access token runs out at once.
@@ -1199,6 +1213,7 @@ createServer(async (request, response) => {
       guestToken: undefined,
       status: online ? "PENDING" : "CONFIRMED",
       fulfillment: sent.fulfillment ?? "PICKUP",
+      ...(sent.guest ? { guest: sent.guest } : {}),
       placedAt: new Date().toISOString(),
       lines: [
         {
@@ -1215,6 +1230,27 @@ createServer(async (request, response) => {
     return send(201, order);
   }
 
+  // A guest's order, by its number and email. Any wrong pair gets the same
+  // answer, and the fourth wrong try in a row is told to wait.
+  if (route === "POST /orders/lookup") {
+    const sent = JSON.parse(body);
+    const guest = tracked?.guest as { email?: string } | undefined;
+    const right =
+      tracked &&
+      sent.orderNumber === tracked.orderNumber &&
+      sent.email?.toLowerCase() === guest?.email?.toLowerCase();
+    if (right) {
+      wrongLookups = 0;
+      return send(200, { ...tracked, guestToken: "link-200" });
+    }
+    if (++wrongLookups > 3)
+      return send(
+        429,
+        { code: "RATE_LIMITED", status: 429, requestId: "req-e2e" },
+        { "Content-Type": "application/problem+json", "Retry-After": "120" },
+      );
+    return refuse(404, "ORDER_NOT_FOUND");
+  }
   // A guest's order, by its link. Not in the contract: a test moves it on.
   if (route === "GET /orders/lookup/link-200") {
     // By now the bank has approved the extra check, as Stripe would report.
