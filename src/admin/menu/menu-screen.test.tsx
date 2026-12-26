@@ -118,6 +118,7 @@ beforeEach(() => {
     http.get("*/api/v1/locations/loc", () =>
       HttpResponse.json({ id: "loc", name: "Downtown", currency: "USD" }),
     ),
+    http.get("*/api/v1/menu/modifier-groups", () => HttpResponse.json([])),
     http.get("*/api/v1/menu/categories", ({ request }) => {
       const of = new URL(request.url).searchParams.get("locationId");
       return HttpResponse.json(

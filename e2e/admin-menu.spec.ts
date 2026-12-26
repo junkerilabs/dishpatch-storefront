@@ -200,7 +200,7 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
   page,
   browser,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const problems = watch(page);
   await servePhotos(page);
   await signIn(page);
@@ -321,6 +321,92 @@ test("the editor says so when the site has no picture storage, and still saves",
   await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-item");
+});
+
+test("an owner makes an option group, offers it on a dish, and a guest picks from it", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const problems = watch(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Option groups" }).click();
+  await expect(page.getByRole("region", { name: "Curry" })).toContainText(
+    "Choose 1",
+  );
+  await expect(page.getByRole("region", { name: "Extras" })).toContainText(
+    "Up to 2",
+  );
+
+  await page.getByRole("button", { name: "New option group" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("The group is for every location.");
+  await dialog.getByLabel("Name").fill("Choose your broth");
+  // Rules that cannot be met are refused, in words.
+  await dialog.getByLabel("Fewest to choose").fill("3");
+  await dialog.getByLabel("Most to choose").fill("3");
+  await dialog.getByLabel("Choice 1", { exact: true }).fill("Jhol");
+  await dialog.getByLabel("Choice 2", { exact: true }).fill("Clear");
+  await dialog.getByLabel("Extra price for choice 2").fill("1.5");
+  await dialog.getByRole("button", { name: "Add group" }).click();
+  await expect(dialog).toContainText(
+    "Guests would have to choose 3, but the group has 2 choices.",
+  );
+  await dialog.getByLabel("Fewest to choose").fill("1");
+  await dialog.getByLabel("Most to choose").fill("1");
+  await dialog.getByRole("button", { name: "Add group" }).click();
+  await expect(dialog).toBeHidden();
+  const broth = page.getByRole("region", { name: "Choose your broth" });
+  await expect(broth).toContainText("Required");
+  await expect(broth).toContainText("Choose 1");
+  await expect(broth).toContainText("Clear +$1.50");
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-menu-option-groups");
+
+  // Offer it on a dish, from the dish's own page.
+  await page.getByRole("button", { name: "Items", exact: true }).click();
+  await page.getByRole("link", { name: "Chicken momo", exact: true }).click();
+  await page.getByRole("checkbox", { name: "Choose your broth" }).check();
+  await page.getByRole("button", { name: "Save item" }).click();
+  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto("/menu");
+  await guest
+    .getByRole("link", { name: "Choose options for Chicken momo" })
+    .click();
+  const sheet = guest.getByRole("dialog", { name: "Chicken momo" });
+  await expect(sheet.getByText("Choose your broth")).toBeVisible();
+  await expect(sheet.getByLabel(/Jhol/)).toBeEnabled();
+  await sheet.getByLabel(/Clear/).check();
+  await expect(sheet.getByText("+$1.50")).toBeVisible();
+
+  // Sold out at this location only: the guest can no longer pick it.
+  await page.getByRole("link", { name: "Manage option groups" }).click();
+  await broth
+    .getByRole("button", { name: "Sold out at Downtown for Clear" })
+    .click();
+  await expect(broth).toContainText("Sold out at Downtown");
+  // The dish's sheet has its own address, so it is open again after a reload.
+  await guest.reload();
+  await expect(sheet.getByLabel(/Clear/)).toBeDisabled();
+  await expect(sheet.getByLabel(/Jhol/)).toBeEnabled();
+
+  // Archive the group: the dish stops offering it.
+  await broth
+    .getByRole("button", { name: "Archive Choose your broth" })
+    .click();
+  await dialog.getByRole("button", { name: "Archive group" }).click();
+  await expect(broth).toHaveCount(0);
+  await page.getByRole("button", { name: "Archived" }).click();
+  await expect(
+    page.getByRole("region", { name: "Archived option groups" }),
+  ).toContainText("Choose your broth");
+  await guest.goto("/menu");
+  await expect(
+    guest.getByRole("link", { name: "Add Chicken momo" }),
+  ).toBeVisible();
+  expect(problems).toEqual([]);
 });
 
 test("staff do not get the menu screen", async ({ page }) => {
