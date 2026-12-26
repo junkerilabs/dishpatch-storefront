@@ -1,6 +1,7 @@
 // A stand-in backend with the contract's own rules: tenant, CSRF, bearer
 // token, Idempotency-Key, ETag and If-Match. Node 26 runs this file as it is.
 import { createServer } from "node:http";
+import { resetSettings, settingsRoutes } from "./mock-settings.ts";
 
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
@@ -706,6 +707,7 @@ createServer(async (request, response) => {
     uploads = new Map();
     pictureStorage = true;
     printerProblems = [];
+    resetSettings();
     bookings.clear();
     bookingKeys.clear();
     takenTimes.clear();
@@ -1530,6 +1532,21 @@ createServer(async (request, response) => {
       });
   }
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
+  // Settings: order emails, fees, plans, the team's names, the activity log.
+  if (
+    settingsRoutes({
+      route,
+      method: request.method,
+      body,
+      slug: who.slug,
+      role: who.role,
+      search: new URL(request.url ?? "", "http://mock").searchParams,
+      header,
+      send,
+      refuse,
+    })
+  )
+    return;
   // The menu, for owners and managers. Only an owner changes the shared part.
   if (pathname.replace("/api/v1", "").startsWith("/menu/")) {
     if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
@@ -1724,6 +1741,8 @@ createServer(async (request, response) => {
       id: uuid(9),
       name: "Downtown",
       timeZone: "America/Chicago",
+      currency: "USD",
+      taxRate: "0.0825",
       acceptingOrders: true,
       autoAcceptOrders: true,
       ...(closedUntil ? { closedUntil } : {}),

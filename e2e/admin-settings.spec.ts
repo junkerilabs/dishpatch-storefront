@@ -1,0 +1,174 @@
+import { expect, type Page, test } from "@playwright/test";
+import { checkPage, watch } from "./check-page";
+
+test.beforeEach(async ({ request }) => {
+  await request.post("http://localhost:4010/test/reset");
+});
+
+const downtown = "00000000-0000-4000-8000-000000000009";
+const signIn = async (page: Page, role: string, path: string) => {
+  await page.goto(path);
+  await page.getByLabel("Email").fill(`${role}@demo.example`);
+  await page.getByLabel("Password").fill("right");
+  await page.getByRole("button", { name: "Sign in" }).click();
+};
+const fits = (page: Page) =>
+  page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+
+test("an owner turns an order email off, and it stays off", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "owner", `/admin/settings?location=${downtown}`);
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  const ready = page.getByRole("switch", { name: "Ready for pickup" });
+  await expect(ready).toHaveAttribute("aria-checked", "true");
+  // Orders accept themselves at Downtown, and the screen says what follows.
+  await expect(
+    page.getByText(/arrives right beside the “order placed” one/),
+  ).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-settings-emails");
+
+  await ready.click();
+  await page.getByLabel("Reply-to address").fill("kitchen@nowhere.invalid");
+  await page.getByRole("button", { name: "Save order emails" }).click();
+  // The backend refuses the address, and the form says so under the field.
+  await expect(page.getByText("This address cannot get mail.")).toBeVisible();
+  await page.getByLabel("Reply-to address").fill("kitchen@demo.example");
+  await page.getByRole("button", { name: "Save order emails" }).click();
+  await expect(page.getByText(/^Saved\./)).toBeVisible();
+
+  await page.reload();
+  await expect(ready).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByLabel("Reply-to address")).toHaveValue(
+    "kitchen@demo.example",
+  );
+  expect(problems).toEqual([]);
+});
+
+test("an owner reads the fees and the plan, and accepts the surcharge notice", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "owner", `/admin/settings?location=${downtown}&tab=fees`);
+  await expect(page.getByText("Guests pay a service fee.")).toBeVisible();
+  await expect(page.getByText("8.25%")).toBeVisible();
+  const gap = page.getByRole("table", { name: "A $40.00 order, by card" });
+  await expect(gap.getByRole("row", { name: /Credit card/ })).toContainText(
+    "$42.68",
+  );
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-settings-fees");
+  await page
+    .getByRole("button", { name: "I have read this and accept it" })
+    .click();
+  await expect(page.getByText(/^Accepted on /)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/^Accepted on /)).toBeVisible();
+
+  await page.getByRole("tab", { name: "Plan" }).click();
+  await expect(page).toHaveURL(/tab=plan/);
+  const plans = page.getByRole("table", { name: "Plans" });
+  await expect(plans.getByRole("row", { name: /Riverside/ })).toContainText(
+    "Trial ending",
+  );
+  await expect(page.getByText(/The trial ends in 3 days\./)).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-settings-plan");
+  expect(problems).toEqual([]);
+});
+
+test("a manager sets order emails and sees the tax, but not the fees or the activity log", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "manager", `/admin/settings?location=${downtown}`);
+  await expect(
+    page.getByRole("switch", { name: "Order accepted" }),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Fees and tax" }).click();
+  await expect(
+    page.getByText("Only an owner sees who pays the fees."),
+  ).toBeVisible();
+  await expect(page.getByText("8.25%")).toBeVisible();
+  await page.getByRole("tab", { name: "Security" }).click();
+  await expect(page.getByLabel("Current password")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open the activity log" }),
+  ).toHaveCount(0);
+  // The address alone gets a manager no further.
+  await page.goto("/admin/activity");
+  await expect(
+    page.getByText("This screen is not for your role"),
+  ).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("staff have no settings", async ({ page }) => {
+  await signIn(page, "staff", "/admin/settings");
+  await expect(
+    page.getByText("This screen is not for your role"),
+  ).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(0);
+});
+
+test("a person changes their password and signs out everywhere", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "owner", "/admin/settings?tab=security");
+  await page.getByLabel("Current password").fill("wrong");
+  await page.getByLabel("New password", { exact: true }).fill("a-new-password");
+  await page.getByLabel("New password again").fill("a-new-password");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(
+    page.getByText("That is not your current password."),
+  ).toBeVisible();
+  await page.getByLabel("Current password").fill("right");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await expect(
+    page.getByText("Password changed. Your other devices are signed out."),
+  ).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-settings-security");
+
+  await page.getByRole("button", { name: "Sign out everywhere" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Sign out everywhere" })
+    .click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("an owner reads the activity log in plain words, page by page", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "owner", "/admin/settings?tab=security");
+  await page.getByRole("link", { name: "Open the activity log" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Activity log" }),
+  ).toBeVisible();
+  const table = page.getByRole("table", { name: "Activity" });
+  const first = table.getByRole("row").nth(1);
+  await expect(first).toContainText("Signed in");
+  await expect(first).toContainText("Demo Owner");
+  await expect(
+    table.getByRole("row", { name: /Changed who pays the fees/ }).first(),
+  ).toContainText("Dishpatch");
+  await expect(
+    table.getByRole("row", { name: /A new kind of event/ }).first(),
+  ).toContainText("Someone no longer on the team");
+  // No code is shown as it is.
+  expect(await table.textContent()).not.toMatch(/[A-Z]+_[A-Z]+/);
+  await expect(page.getByText("Showing 1–50 of 53")).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-activity");
+  await page.getByRole("link", { name: "Next" }).click();
+  await expect(page.getByText("Showing 51–53 of 53")).toBeVisible();
+  expect(problems).toEqual([]);
+});
