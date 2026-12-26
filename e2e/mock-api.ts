@@ -2,6 +2,13 @@
 // token, Idempotency-Key, ETag and If-Match. Node 26 runs this file as it is.
 import { createServer } from "node:http";
 
+// The Settings screen's endpoints live in their own file. Node needs the
+// file's full name to load it, which the type checker does not take in an
+// import line, so it is loaded by its address and given its type here.
+const { resetSettings, settingsRoutes } = (await import(
+  new URL("./mock-settings.ts", import.meta.url).href
+)) as typeof import("./mock-settings");
+
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
 const fullPhone = /^\+[1-9][0-9]{6,14}$/;
@@ -706,6 +713,7 @@ createServer(async (request, response) => {
     uploads = new Map();
     pictureStorage = true;
     printerProblems = [];
+    resetSettings();
     bookings.clear();
     bookingKeys.clear();
     takenTimes.clear();
@@ -1530,6 +1538,21 @@ createServer(async (request, response) => {
       });
   }
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
+  // Settings: order emails, fees, plans, the team's names, the activity log.
+  if (
+    settingsRoutes({
+      route,
+      method: request.method,
+      body,
+      slug: who.slug,
+      role: who.role,
+      search: new URL(request.url ?? "", "http://mock").searchParams,
+      header,
+      send,
+      refuse,
+    })
+  )
+    return;
   // The menu, for owners and managers. Only an owner changes the shared part.
   if (pathname.replace("/api/v1", "").startsWith("/menu/")) {
     if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
@@ -1724,6 +1747,8 @@ createServer(async (request, response) => {
       id: uuid(9),
       name: "Downtown",
       timeZone: "America/Chicago",
+      currency: "USD",
+      taxRate: "0.0825",
       acceptingOrders: true,
       autoAcceptOrders: true,
       ...(closedUntil ? { closedUntil } : {}),
