@@ -8,7 +8,8 @@ import {
   PlusIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ifMatch } from "@/api/etag";
 import {
   archiveMenuCategory,
@@ -57,6 +58,7 @@ import {
   reach,
   versionTag,
 } from "./menu-rules";
+import { OptionGroups } from "./option-groups";
 import { useReorder } from "./use-reorder";
 
 type Asking =
@@ -79,7 +81,15 @@ export function MenuScreen() {
   const queries = useQueryClient();
 
   const [part, setPart] = useState<Part>("shared");
-  const [view, setView] = useState<"items" | "archived">("items");
+  const askedView = useSearchParams().get("view");
+  const [view, setView] = useState<"items" | "groups" | "archived">(
+    askedView === "groups" ? "groups" : "items",
+  );
+  // The screen can be kept as it was while another page is open, so a link
+  // that asks for the option groups is followed when it arrives too.
+  useEffect(() => {
+    if (askedView === "groups") setView("groups");
+  }, [askedView]);
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState<string>();
   const [asking, setAsking] = useState<Asking>();
@@ -331,6 +341,7 @@ export function MenuScreen() {
           onChange={setView}
           options={[
             { value: "items", label: "Items" },
+            { value: "groups", label: "Option groups" },
             { value: "archived", label: "Archived" },
           ]}
         />
@@ -434,7 +445,11 @@ export function MenuScreen() {
                         <span className="text-[13px] font-bold opacity-80">
                           <span className="sr-only">, </span>
                           {active(itemsOf(category)).length}
-                          <span className="sr-only"> items</span>
+                          <span className="sr-only">
+                            {active(itemsOf(category)).length === 1
+                              ? " item"
+                              : " items"}
+                          </span>
                         </span>
                       </button>
                     </li>
@@ -530,6 +545,16 @@ export function MenuScreen() {
             </Card>
           ) : null}
         </div>
+      ) : view === "groups" ? (
+        <OptionGroups
+          key={part}
+          part={part}
+          view="groups"
+          locationId={locationId}
+          locationName={location?.name}
+          mayChange={mayChange}
+          currency={currency}
+        />
       ) : (
         <div className="grid gap-[clamp(10px,1.4vw,16px)]">
           <Card aria-label="Archived categories">
@@ -631,6 +656,15 @@ export function MenuScreen() {
               </ul>
             )}
           </Card>
+          <OptionGroups
+            key={part}
+            part={part}
+            view="archived"
+            locationId={locationId}
+            locationName={location?.name}
+            mayChange={mayChange}
+            currency={currency}
+          />
         </div>
       )}
 
