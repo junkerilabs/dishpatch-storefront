@@ -1,3 +1,5 @@
+import { platformWordmark } from "@/lib/platform";
+
 /** The mark: an order ticket with its two notches. From dp-core.mjs `mark`. */
 export function Mark({ size = 22 }: { size?: number }) {
   return (
@@ -30,7 +32,7 @@ export function Logo({ size = 19 }: { size?: number }) {
       style={{ fontSize: size }}
     >
       <Mark size={size + 3} />
-      dishpatch
+      {platformWordmark}
     </span>
   );
 }
