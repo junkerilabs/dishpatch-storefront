@@ -468,7 +468,16 @@ type MenuRow = {
   archived: boolean;
   version: number;
 };
-type MenuDish = MenuRow & { categoryId: string; price: string };
+type MenuDish = MenuRow & {
+  categoryId: string;
+  price: string;
+  tags?: string[];
+  imageUrl?: string;
+  groupIds?: string[];
+};
+// Pictures: uploads the stand-in signed, and the ones that arrived.
+let uploads = new Map<string, { type: string; arrived: boolean }>();
+let pictureStorage = true;
 const seedMenu = () => ({
   touched: false,
   next: 9000,
@@ -557,7 +566,14 @@ function liveMenu<T extends { id: string; items: { id: string }[] }>(
       ...known.get(dish.id),
       id: dish.id,
       ...(dish.version > 1 || !known.has(dish.id)
-        ? { name: dish.name, price: dish.price, description: dish.description }
+        ? {
+            name: dish.name,
+            price: dish.price,
+            description: dish.description,
+            tags: dish.tags,
+            ...(dish.imageUrl ? { imageUrl: dish.imageUrl } : {}),
+            ...(dish.groupIds ? { modifierGroupIds: dish.groupIds } : {}),
+          }
         : {}),
     })),
   }));
@@ -660,6 +676,25 @@ createServer(async (request, response) => {
     );
 
   if (route === "GET /health") return send(200, {});
+  // Not in the contract: the picture storage a browser sends a file to. It
+  // is another site to the page, so it answers the browser's check first.
+  if (pathname.startsWith("/test/uploads/")) {
+    const cors = {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "PUT",
+      "Access-Control-Allow-Headers": "content-type",
+    };
+    const upload = uploads.get(pathname.split("/").at(-1) ?? "");
+    if (request.method === "OPTIONS") return send(204, undefined, cors);
+    if (!upload || request.method !== "PUT") return send(403, {}, cors);
+    if (header("content-type") !== upload.type) return send(403, {}, cors);
+    upload.arrived = true;
+    return send(200, {}, cors);
+  }
+  if (route === "POST /test/no-picture-storage") {
+    pictureStorage = false;
+    return send(204);
+  }
   // Not in the contract: each browser test starts from the same orders.
   if (route === "POST /test/reset") {
     orders = seedOrders();
@@ -668,6 +703,8 @@ createServer(async (request, response) => {
     announcements = [];
     pauses.clear();
     menu = seedMenu();
+    uploads = new Map();
+    pictureStorage = true;
     printerProblems = [];
     bookings.clear();
     bookingKeys.clear();
@@ -1046,6 +1083,24 @@ createServer(async (request, response) => {
   if (route === `POST /locations/${uuid(9)}/cart-check`) {
     const [first] = JSON.parse(body).lines;
     const { quantity = 1 } = first;
+    // A dish the admin added in this test, at the price it was given.
+    const added = menu.dishes.find(
+      (dish) => dish.id === first.itemId && Number(dish.id.slice(-4)) > 9000,
+    );
+    if (added) {
+      const total = usd((Number(added.price) * quantity).toFixed(2));
+      return send(200, {
+        lines: [
+          {
+            itemId: added.id,
+            itemName: added.name,
+            quantity,
+            lineTotal: total,
+          },
+        ],
+        subtotal: total,
+      });
+    }
     if (first.itemId === thali.id) {
       const choices: string[] = first.choiceIds ?? [];
       if (!choices.some((id) => [uuid(301), uuid(302)].includes(id)))
@@ -1482,6 +1537,48 @@ createServer(async (request, response) => {
     const mayChange = (locationId: string | undefined) =>
       who.role === "OWNER" || Boolean(locationId);
     const [, , kind, id, action] = route.split(" ")[1].split("/");
+    if (kind === "modifier-groups")
+      return send(
+        200,
+        asked.get("locationId")
+          ? []
+          : modifierGroups.map((group) => ({ ...group, version: 1 })),
+      );
+    if (kind === "items" && action === "image-uploads") {
+      if (!pictureStorage) return refuse(503, "MEDIA_NOT_CONFIGURED");
+      if (
+        !["image/jpeg", "image/png", "image/webp"].includes(sent.contentType) ||
+        sent.bytes > 10 * 1024 * 1024
+      )
+        return refuse(422, "INVALID_IMAGE");
+      menu.next += 1;
+      const name = `upload-${menu.next}`;
+      uploads.set(name, { type: sent.contentType, arrived: false });
+      return send(200, {
+        uploadUrl: `http://localhost:4010/test/uploads/${name}`,
+        publicId: name,
+        contentType: sent.contentType,
+        expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      });
+    }
+    if (
+      kind === "items" &&
+      (action === "image" || action === "modifier-groups")
+    ) {
+      const dish = menu.dishes.find((one) => one.id === id);
+      if (!dish) return refuse(404, "NOT_FOUND");
+      if (!mayChange(dish.locationId)) return refuse(403, "FORBIDDEN");
+      if (header("if-match") !== `"${dish.version}"`)
+        return refuse(412, "PRECONDITION_FAILED");
+      if (action === "image") {
+        if (!uploads.get(sent.publicId)?.arrived)
+          return refuse(422, "IMAGE_NOT_FOUND");
+        dish.imageUrl = `https://photos.test/${sent.publicId}.png`;
+      } else dish.groupIds = sent.groupIds;
+      dish.version += 1;
+      menu.touched = true;
+      return send(200, dish, { ETag: `"${dish.version}"` });
+    }
     const rows: MenuRow[] =
       kind === "categories" ? menu.categories : menu.dishes;
     const reply = (row: MenuRow, status = 200) =>

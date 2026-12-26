@@ -7,6 +7,7 @@ import {
   ImageIcon,
   PlusIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { ifMatch } from "@/api/etag";
 import {
@@ -19,16 +20,19 @@ import {
 } from "@/api/generated/endpoints/menu-category-controller/menu-category-controller";
 import {
   archiveMenuItem,
-  createMenuItem,
   getListMenuItemsQueryOptions,
   reorderMenuItems,
   restoreMenuItem,
-  updateMenuItem,
 } from "@/api/generated/endpoints/menu-item-controller/menu-item-controller";
 import { useGetLocation } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import type { CategoryResponse, ItemResponse } from "@/api/generated/model";
 import { useSession } from "@/api/session";
-import { Button, buttonClass, LinkButton } from "@/components/admin/button";
+import {
+  Button,
+  buttonClass,
+  LinkButton,
+  linkClass,
+} from "@/components/admin/button";
 import { Card } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
@@ -38,9 +42,9 @@ import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Segmented } from "@/components/admin/segmented";
 import { formatMoney } from "@/lib/money";
-import { useMyLocations, useScreenLocation } from "../locations";
+import { adminHref, useMyLocations, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
-import { CategoryDialog, ItemDialog } from "./menu-dialogs";
+import { CategoryDialog } from "./menu-dialogs";
 import {
   active,
   archived,
@@ -57,7 +61,6 @@ import { useReorder } from "./use-reorder";
 
 type Asking =
   | { kind: "category"; category?: CategoryResponse }
-  | { kind: "item"; item?: ItemResponse; category: CategoryResponse }
   | { kind: "archive-category"; category: CategoryResponse }
   | { kind: "archive-item"; item: ItemResponse };
 
@@ -168,6 +171,9 @@ export function MenuScreen() {
       ? `${locations.find(({ id }) => id === item.locationId)?.name ?? "One location"} only`
       : undefined;
 
+  const itemHref = (item: ItemResponse) =>
+    `${adminHref(`/menu/items/${item.id}`, locationId)}${locationId ? "&" : "?"}category=${item.categoryId}`;
+
   const found = search.trim()
     ? shown.flatMap((category) =>
         active(itemsOf(category))
@@ -212,7 +218,12 @@ export function MenuScreen() {
         )}
       </span>
       <span className="min-w-0 flex-[1_1_180px]">
-        <b className="block leading-[1.3]">{item.name}</b>
+        <Link
+          href={itemHref(item)}
+          className="block leading-[1.3] font-bold no-underline hover:underline"
+        >
+          {item.name}
+        </Link>
         {item.description ? (
           <span className="text-mut block truncate text-[13px]">
             {item.description}
@@ -239,11 +250,9 @@ export function MenuScreen() {
       </span>
       {mayChange ? (
         <span className="flex gap-3">
-          <LinkButton
-            onClick={() => setAsking({ kind: "item", item, category })}
-          >
+          <Link href={itemHref(item)} className={linkClass}>
             Edit<span className="sr-only"> {item.name}</span>
-          </LinkButton>
+          </Link>
           <LinkButton onClick={() => setAsking({ kind: "archive-item", item })}>
             Archive<span className="sr-only"> {item.name}</span>
           </LinkButton>
@@ -281,16 +290,20 @@ export function MenuScreen() {
           </span>
         </a>
         {mayChange ? (
-          <Button
-            variant="primary"
-            disabled={!current}
-            onClick={() =>
-              current && setAsking({ kind: "item", category: current })
-            }
-          >
-            <PlusIcon aria-hidden="true" className="size-[18px]" />
-            Add item
-          </Button>
+          current ? (
+            <Link
+              href={`${adminHref("/menu/items/new", locationId)}${locationId ? "&" : "?"}category=${current.id}&part=${part}`}
+              className={buttonClass("primary")}
+            >
+              <PlusIcon aria-hidden="true" className="size-[18px]" />
+              Add item
+            </Link>
+          ) : (
+            <Button variant="primary" disabled>
+              <PlusIcon aria-hidden="true" className="size-[18px]" />
+              Add item
+            </Button>
+          )
         ) : null}
       </PageHeader>
 
@@ -646,36 +659,6 @@ export function MenuScreen() {
                 });
                 setChosen(made.data.id);
               }
-            })
-          }
-        />
-      ) : null}
-      {asking?.kind === "item" ? (
-        <ItemDialog
-          key={asking.item?.id ?? "new"}
-          item={asking.item}
-          categoryName={asking.category.name ?? ""}
-          reach={asking.item ? (only(asking.item) ?? whom) : whom}
-          onClose={() => setAsking(undefined)}
-          onSave={(values) =>
-            change(async () => {
-              const fresh =
-                itemsOf(asking.category).find(
-                  ({ id }) => id === asking.item?.id,
-                ) ?? asking.item;
-              if (fresh)
-                await updateMenuItem(
-                  fresh.id ?? "",
-                  values,
-                  ifMatch(versionTag(fresh)),
-                );
-              else
-                await createMenuItem({
-                  ...values,
-                  description: values.description || undefined,
-                  categoryId: asking.category.id ?? "",
-                  locationId: menuOf,
-                });
             })
           }
         />
