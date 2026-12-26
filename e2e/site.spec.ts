@@ -204,6 +204,13 @@ test("with no top photo yet, the over-photo header is a readable bar", async ({
 }) => {
   await page.goto("http://pastabare.localhost:3100/");
   const header = page.locator("header");
+  // The page arrives in parts: wait for the one the guest reads first.
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Dinner worth dressing up for",
+    }),
+  ).toBeVisible();
   await expect(page.locator("main img")).toHaveCount(0);
   // The Table theme's own ink on its own page colour.
   await expect(header).toHaveCSS("color", "rgb(239, 231, 218)");
