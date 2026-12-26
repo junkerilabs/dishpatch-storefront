@@ -32,6 +32,7 @@ import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { formatMoney } from "@/lib/money";
 import { adminHref } from "../locations";
+import { atLeast } from "../permissions";
 import { useListParams } from "../use-list-params";
 import {
   cancelMoneyWords,
@@ -48,6 +49,7 @@ import {
   stageTones,
   statusWords,
 } from "./order-rules";
+import { RefundPanel } from "./refund-panel";
 
 const refreshEveryMs = 10_000;
 /** A part of the price that is there and is not zero. */
@@ -74,6 +76,9 @@ export function OrderPage() {
   const back = adminHref("/orders", params.filters.location);
   const session = useSession();
   const me = session.status === "signedIn" ? session.profile.id : undefined;
+  // Refunds are a manager's or an owner's to make.
+  const mayRefund =
+    session.status === "signedIn" && atLeast(session.profile, "MANAGER");
 
   const found = useGetOrder(id, {
     query: {
@@ -344,6 +349,13 @@ export function OrderPage() {
               )}
             </dl>
           </Card>
+
+          {mayRefund && (
+            <RefundPanel
+              order={order}
+              onRefunded={() => void found.refetch()}
+            />
+          )}
 
           <Card aria-labelledby="order-history">
             <CardHead

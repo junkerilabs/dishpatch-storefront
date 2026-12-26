@@ -1,0 +1,163 @@
+import type {
+  OrderItem,
+  RefundBody,
+  RefundResponse,
+} from "@/api/generated/model";
+import { ApiProblem } from "@/api/http";
+import { problemText } from "../problems";
+
+// What the refund panel offers and says. The backend works out every amount
+// (its refund quote) and decides who may give how much back; this builds the
+// request, keeps one request to one refund, and finds the words.
+
+export type RefundKind = "FULL" | "ITEMS" | "AMOUNT";
+
+/** Whether money can go back here, and if not, why. */
+export type Refundable = "card" | "cash" | "unpaid" | "done" | "unknown";
+export function refundable(payment: string | undefined): Refundable {
+  switch (payment) {
+    case "PAID":
+    case "PARTIALLY_REFUNDED":
+      return "card";
+    case "CASH_DUE":
+      return "cash";
+    case "AWAITING_CARD_PAYMENT":
+      return "unpaid";
+    case "REFUNDED":
+      return "done";
+    default:
+      return "unknown";
+  }
+}
+
+/** How many of a line can still be refunded. */
+export const unitsLeft = (line: OrderItem) =>
+  Math.max(0, (line.quantity ?? 0) - (line.refundedQuantity ?? 0));
+
+/** An amount as typed, in the form the backend takes: "5" is "5.00". */
+export function typedAmount(typed: string): string | undefined {
+  const match = /^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(typed.trim());
+  if (!match) return undefined;
+  const amount = `${Number(match[1])}.${(match[2] ?? "").padEnd(2, "0")}`;
+  return /^0\.00$/.test(amount) ? undefined : amount;
+}
+
+export type RefundDraft = {
+  kind: RefundKind;
+  /** Units to refund, by the order line's id. */
+  units: Record<string, number>;
+  amount: string;
+};
+
+/** The request for a draft, or nothing while the draft is not complete. */
+export function refundBody(draft: RefundDraft): RefundBody | undefined {
+  if (draft.kind === "FULL") return { kind: "FULL" };
+  if (draft.kind === "AMOUNT") {
+    const amount = typedAmount(draft.amount);
+    return amount ? { kind: "AMOUNT", amount } : undefined;
+  }
+  const items = Object.entries(draft.units)
+    .filter(([, units]) => Number.isInteger(units) && units > 0)
+    .map(([lineId, units]) => ({ lineId, units }))
+    .sort((a, b) => a.lineId.localeCompare(b.lineId));
+  return items.length > 0 ? { kind: "ITEMS", items } : undefined;
+}
+
+export const refundReasons = [
+  "An item was missing",
+  "Wrong item",
+  "Order arrived late",
+  "Quality was not right",
+  "Guest changed their mind",
+  "Other",
+] as const;
+
+/** The reason on record: the one picked, and the note when there is one. */
+export function reasonText(reason: string, note: string) {
+  const extra = note.trim();
+  return (extra ? `${reason}: ${extra}` : reason).slice(0, 500);
+}
+
+/**
+ * One key for each refund asked for. The same request sent again, after a
+ * double tap or an answer that never came, carries the same key, and the
+ * backend answers with the first refund instead of making a second.
+ */
+export class RefundKeys {
+  private readonly keys = new Map<string, string>();
+  private sign(body: RefundBody & { reason?: string }) {
+    return JSON.stringify([body.kind, body.amount, body.items, body.reason]);
+  }
+  keyFor(body: RefundBody) {
+    const signature = this.sign(body);
+    let key = this.keys.get(signature);
+    if (!key) {
+      key = crypto.randomUUID();
+      this.keys.set(signature, key);
+    }
+    return key;
+  }
+  /**
+   * The backend answered: the request is over, and the same refund asked
+   * for later is a new one. Without an answer the key is kept.
+   */
+  settle(body: RefundBody) {
+    this.keys.delete(this.sign(body));
+  }
+}
+
+/** Whether the backend gave an answer, so the request is not in doubt. */
+export const answered = (error: unknown) =>
+  error instanceof ApiProblem && error.status < 500;
+
+/** Why a refund or its quote was refused, by the backend's code. */
+export function refundProblem(error: unknown): string {
+  const code = error instanceof ApiProblem ? error.code : undefined;
+  switch (code) {
+    case "REFUND_NEEDS_OWNER":
+      return "This refund is above what a manager may give back. Ask an owner to make it.";
+    case "REFUND_NOT_REFUNDABLE":
+      return "Only an order paid by card can be refunded here. Cash goes back by hand.";
+    case "REFUND_EXCEEDS_REMAINING":
+      return "That is more than is left to refund on this order.";
+    case "REFUND_ALREADY_REFUNDED":
+      return "This order is already refunded in full.";
+    case "REFUND_MORE_THAN_LEFT":
+      return "Some of those items were already refunded. Check the items and choose again.";
+    case "REFUND_NOTHING_LEFT":
+      return "A discount already covered these items, so nothing is left to give back for them.";
+    case "REFUND_NOT_ON_ORDER":
+      return "One of those items is no longer on this order. Reload and choose again.";
+    case "REFUND_NOTHING_SELECTED":
+      return "Choose at least one item.";
+    case "REFUND_NOT_WHOLE_CENTS":
+      return "Enter an amount above zero, with at most two decimals.";
+    case "REFUND_NOT_WHOLE_UNITS":
+      return "Choose a whole number of each item.";
+    case "PAYMENT_PROVIDER_FAILED":
+      return "The payment provider did not answer. Nothing was refunded. Try again in a moment.";
+    default:
+      return problemText(error);
+  }
+}
+
+export function refundStatus(refund: RefundResponse): {
+  words: string;
+  tone: "ok" | "warn" | "bad";
+} {
+  switch (refund.status) {
+    case "SUCCEEDED":
+      return { words: "Refunded", tone: "ok" };
+    case "FAILED":
+      return { words: "Failed", tone: "bad" };
+    default:
+      return { words: "Pending", tone: "warn" };
+  }
+}
+
+export const refundKindWords = (refund: RefundResponse) =>
+  refund.kind === "FULL"
+    ? "Whole order"
+    : refund.kind === "ITEMS"
+      ? "Chosen items"
+      : "An amount";
