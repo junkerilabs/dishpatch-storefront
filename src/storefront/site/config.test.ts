@@ -152,15 +152,9 @@ describe("a design this version does not fully know", () => {
     expect(problems).toEqual([]);
   });
 
-  it("uses the default theme for a theme that is not built yet", () => {
-    const waiting = knownThemes.find((name) => !isThemeName(name));
-    const design = valid();
-    design.look.theme = waiting;
-    const { config, problems } = read(design);
-    expect(config.look.theme).toBe("HIMAL");
-    expect(problems).toEqual([
-      `theme ${waiting} is not built yet, using HIMAL`,
-    ]);
+  it("can draw every theme the backend names", () => {
+    // None is waiting to be built, so no design falls back for its theme.
+    expect(knownThemes.filter((name) => !isThemeName(name))).toEqual([]);
   });
 
   it("uses the default theme for a name it has never heard of", () => {

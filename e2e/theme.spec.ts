@@ -138,6 +138,24 @@ const themes = [
     buttonRadius: "999px",
     fonts: ["bricolage-grotesque", "hanken-grotesk"],
   },
+  {
+    name: "detour",
+    background: "rgb(255, 225, 77)",
+    main: "rgb(179, 25, 15)",
+    display: "Bungee",
+    body: "DM Sans Variable",
+    buttonRadius: "6px",
+    fonts: ["bungee", "dm-sans"],
+  },
+  {
+    name: "olea",
+    background: "rgb(251, 247, 239)",
+    main: "rgb(23, 71, 199)",
+    display: "Gloock",
+    body: "Hanken Grotesk Variable",
+    buttonRadius: "999px",
+    fonts: ["gloock", "hanken-grotesk"],
+  },
 ];
 
 for (const theme of themes)

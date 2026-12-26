@@ -29,4 +29,7 @@ export const themeLooks: Record<
   PANTRY: { header: "CLASSIC", top: "CHANGING_PHOTOS", footer: "COLUMNS" },
   BAKEHOUSE: { header: "INFO_STRIP", top: "STILL_PHOTO", footer: "COLUMNS" },
   SPROUT: { header: "FLOATING", top: "STILL_PHOTO", footer: "SIMPLE" },
+  DETOUR: { header: "INFO_STRIP", top: "STILL_PHOTO", footer: "BIG_NAME" },
+  // Olea's board has a centred footer, as Table's does.
+  OLEA: { header: "OVER_PHOTO", top: "CHANGING_PHOTOS", footer: "SIMPLE" },
 };

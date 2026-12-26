@@ -37,7 +37,7 @@ export const olea: ThemeInput = {
       tracking: "-.01em",
       leading: "1.020",
     },
-    body: "'Hanken Grotesk', sans-serif",
+    body: "'Hanken Grotesk Variable', sans-serif",
     h1: "clamp(46px,7.400cqi,108px)",
     h2: "clamp(32px,4.400cqi,60px)",
     logo: "34px",
