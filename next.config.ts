@@ -1,18 +1,19 @@
 import type { NextConfig } from "next";
 
 // What a page may load, and nothing else: itself, Stripe for card payments,
-// Cloudflare Turnstile for the bot check, and pictures over HTTPS (dish and
+// Cloudflare Turnstile for the bot check, Google Maps for address suggestions
+// (only loaded where a restaurant has a map key), and pictures over HTTPS (dish and
 // restaurant photos are served by the backend's picture host). Next's own
 // inline scripts and the themes' inline styles need 'unsafe-inline'.
 const dev = process.env.NODE_ENV !== "production";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} https://js.stripe.com https://challenges.cloudflare.com`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} https://js.stripe.com https://challenges.cloudflare.com https://maps.googleapis.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' https:",
   "font-src 'self' data:",
-  `connect-src 'self' https://api.stripe.com https://challenges.cloudflare.com${dev ? " ws:" : ""}`,
+  `connect-src 'self' https://api.stripe.com https://challenges.cloudflare.com https://maps.googleapis.com https://places.googleapis.com${dev ? " ws:" : ""}`,
   "frame-src https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",

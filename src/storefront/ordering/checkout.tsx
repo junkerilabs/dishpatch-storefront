@@ -59,6 +59,7 @@ import {
 } from "./checkout-frame";
 import { CheckoutLoyalty, type LoyaltyChoice } from "./checkout-loyalty";
 import { OrderTime } from "./checkout-time";
+import { useDeliveryPlace } from "./delivery-place";
 import {
   dropPlacedOrderLink,
   forgetAttempt,
@@ -111,6 +112,8 @@ export type CheckoutProps = {
   /** The restaurant's own terms and privacy pages, when it has them. */
   legal?: { termsUrl?: string; privacyUrl?: string };
   turnstileSiteKey?: string;
+  /** Google Maps' browser key, for address suggestions. */
+  mapsKey?: string;
   /** When the page was asked for: "today" is worked out from it. */
   now?: Date;
 };
@@ -220,6 +223,7 @@ export function Checkout({
   manyLocations,
   legal,
   turnstileSiteKey,
+  mapsKey,
   now: asked,
 }: CheckoutProps) {
   const locationId = location?.id;
@@ -276,7 +280,17 @@ export function Checkout({
   // An order placed before a reload is still waiting here.
   useEffect(() => setPlaced(placedOrder()), []);
 
-  const [place, setPlace] = useState<DeliveryPlace>();
+  // The address checked in the order details pop-up is where checkout starts.
+  const keptPlace = useDeliveryPlace(locationId);
+  const [place, setPlaceHere] = useState<DeliveryPlace>();
+  const keepPlace = keptPlace.set;
+  const setPlace = useCallback(
+    (next: DeliveryPlace | undefined) => {
+      setPlaceHere(next);
+      if (next) keepPlace(next);
+    },
+    [keepPlace],
+  );
   const [loyalty, setLoyalty] = useState<LoyaltyChoice>({});
   const [noteOpen, setNoteOpen] = useState(false);
   const [codeTyped, setCodeTyped] = useState("");
@@ -734,6 +748,8 @@ export function Checkout({
                       signedIn={signedIn}
                       place={place}
                       onPlace={setPlace}
+                      mapsKey={mapsKey}
+                      start={keptPlace.place?.address}
                       onInstructions={(text) => setValue("dropOff", text)}
                       onPickup={
                         offersPickup ? () => switchTo("PICKUP") : undefined

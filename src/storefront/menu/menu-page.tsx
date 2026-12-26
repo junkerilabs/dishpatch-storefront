@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { DishSheetHost } from "@/storefront/ordering/dish-sheet";
+import { OrderDetails } from "@/storefront/ordering/order-details";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
 import type { DishCategory } from "@/storefront/site/dishes";
@@ -59,6 +60,12 @@ export function MenuPage({
             <>
               <Suspense fallback={null}>
                 <MenuPlan location={site.details} />
+                <OrderDetails
+                  location={site.details}
+                  restaurant={site.name}
+                  manyLocations={site.locations.length > 1}
+                  mapsKey={site.restaurant.publicKeys?.mapsBrowserKey}
+                />
                 {site.details && <MenuPromo location={site.details} />}
               </Suspense>
               {picks && <MenuPicks {...picks} />}

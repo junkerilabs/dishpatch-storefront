@@ -749,7 +749,15 @@ createServer(async (request, response) => {
   // "cards" and "cardsonly" are Lotus on a backend with KAN-338: the
   // location says how to start Stripe, so the card form is on checkout.
   const cardsFirst = asked === "cards" || asked === "cardsonly";
-  const slug = cardsFirst ? "lotus" : themed ? themed[2] : asked;
+  // "maps" is the demo restaurant with a Google Maps key in its settings.
+  const withMaps = asked === "maps";
+  const slug = cardsFirst
+    ? "lotus"
+    : withMaps
+      ? "demo"
+      : themed
+        ? themed[2]
+        : asked;
   const photo = (file: string) =>
     themed ? { imageUrl: `https://photos.test/${themed[1]}-${file}.jpg` } : {};
   if (!slug) return refuse(400, "TENANT_REQUIRED");
@@ -762,6 +770,7 @@ createServer(async (request, response) => {
       name: tenant.name,
       branding: themed ? {} : { brandColor: "#c2380f" },
       features: { botProtection: false },
+      ...(withMaps ? { publicKeys: { mapsBrowserKey: "test-maps-key" } } : {}),
     });
   if (route === "GET /site-design" && themed)
     return send(200, themedDesign(themed[1], slug));
