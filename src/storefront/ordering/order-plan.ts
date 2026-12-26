@@ -10,6 +10,8 @@ const planSchema = z.object({
   fulfillment: z.enum(["PICKUP", "DELIVERY"]),
   /** An instant the backend offered, or nothing for as soon as possible. */
   requestedTime: z.iso.datetime({ offset: true }).optional(),
+  /** A promo code the guest applied, in the cart or at checkout. */
+  couponCode: z.string().min(1).max(50).optional(),
 });
 export type OrderPlan = z.infer<typeof planSchema>;
 export type Fulfillment = OrderPlan["fulfillment"];
@@ -36,9 +38,11 @@ export function fittingPlan(
   offers: { pickup: boolean; delivery: boolean },
 ): OrderPlan {
   if (plan.fulfillment === "DELIVERY" && !offers.delivery)
-    return offers.pickup ? pickup : plan;
+    return offers.pickup
+      ? { fulfillment: "PICKUP", couponCode: plan.couponCode }
+      : plan;
   if (plan.fulfillment === "PICKUP" && !offers.pickup && offers.delivery)
-    return { fulfillment: "DELIVERY" };
+    return { fulfillment: "DELIVERY", couponCode: plan.couponCode };
   return plan;
 }
 

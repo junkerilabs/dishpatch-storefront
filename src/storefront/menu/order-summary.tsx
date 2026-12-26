@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { Location } from "@/api/generated/model";
 import { CartView } from "@/storefront/ordering/cart-view";
 import type { Dish } from "@/storefront/site/dishes";
 import { pages } from "@/storefront/site/pages";
@@ -10,20 +11,19 @@ type Props = {
   dishes: Dish[];
   locationId: string | undefined;
   currency: string | undefined;
-  from: string | undefined;
+  /** The location in full, for the order's plan and its full price. */
+  location: Location | undefined;
 };
 
 /** "Your order", beside the menu on a desktop. */
-export function OrderSummary({ from, ...cart }: Props) {
+export function OrderSummary(cart: Props) {
   return (
     <aside
       aria-label="Your order"
       className="sticky top-4 max-h-[calc(100dvh-2rem)] flex-[0_0_340px] overflow-y-auto rounded-panel border border-line bg-card p-[22px] phone:hidden"
     >
       <h2 className="sf-h m-0 text-[26px]">Your order</h2>
-      {from && (
-        <p className="mt-1.5 mb-4 text-[15px] text-quiet">Pickup from {from}</p>
-      )}
+      <div className="h-4" />
       <CartView {...cart} compact />
     </aside>
   );

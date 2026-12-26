@@ -21,7 +21,12 @@ const fill = async (page: Page, phone = "+12175550123") => {
   await page.getByLabel("Email").fill("asha@example.test");
   await page.getByLabel("Mobile number").fill(phone);
 };
-const total = (page: Page) => page.getByTestId("total");
+// The page a guest came from can stay in the document, hidden, so what is
+// read here is what shows.
+const total = (page: Page) =>
+  page.getByTestId("total").filter({ visible: true });
+const checkoutForm = (page: Page) =>
+  page.getByRole("form", { name: "Checkout" });
 const placedCount = async (page: Page) =>
   (await (await page.request.get(`${mock}/test/orders-placed`)).json()).count;
 
@@ -31,14 +36,18 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   const problems = watch(page);
   await toCheckout(page);
   await expect(total(page)).toHaveText("$13.50");
-  await expect(page.getByText("Tax", { exact: true })).toBeVisible();
+  await expect(
+    checkoutForm(page).getByText("Tax", { exact: true }),
+  ).toBeVisible();
   await checkPage(page, "checkout");
 
   // A wrong code is explained before any order exists.
   const code = page.getByRole("textbox", { name: "Promo code" });
   await code.fill("NOPE");
   await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page.getByText("We do not know that code.")).toBeVisible();
+  await expect(
+    checkoutForm(page).getByText("We do not know that code."),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Place pickup order/ }),
   ).toBeDisabled();
@@ -48,7 +57,7 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   await code.fill("MOMO10");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(total(page)).toHaveText("$12.15");
-  await expect(page.getByText("MOMO10 applied")).toBeVisible();
+  await expect(checkoutForm(page).getByText("MOMO10 applied")).toBeVisible();
   await page.getByLabel(/Add a tip/).fill("2.00");
   await expect(total(page)).toHaveText("$14.15");
 
@@ -159,14 +168,18 @@ test("a guest orders for a later time the location offers", async ({
   page,
 }) => {
   await toCheckout(page);
-  await expect(page.getByText("As soon as possible")).toBeVisible();
-  await expect(page.getByText("Ready in about 20 minutes")).toBeVisible();
+  await expect(
+    checkoutForm(page).getByText("As soon as possible", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    checkoutForm(page).getByText("Ready in about 20 minutes"),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Change the time" }).click();
   const time = page.getByRole("combobox", { name: "Time" });
   await expect(time.locator("option")).toHaveCount(3);
   await time.selectOption({ index: 1 });
-  await expect(page.getByText(/^Today, \d:30 pm$/)).toBeVisible();
-  await expect(page.getByText("Scheduled pickup")).toBeVisible();
+  await expect(checkoutForm(page).getByText(/^Today, \d:30 pm$/)).toBeVisible();
+  await expect(checkoutForm(page).getByText("Scheduled pickup")).toBeVisible();
   await expect(total(page)).toHaveText("$13.50");
   await fill(page);
   await page.getByRole("button", { name: /Place pickup order/ }).click();
@@ -209,4 +222,35 @@ test("a member uses a reward at checkout, and orders under their account", async
   const sent = await lastOrder(page);
   expect(sent.rewardId).toBeTruthy();
   expect(sent).not.toHaveProperty("guest");
+});
+
+test("the cart shows the full price, and a code applied there comes to checkout", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto("/menu");
+  await page.getByRole("link", { name: "Add Chicken momo" }).click();
+  const sheet = page.getByRole("dialog", { name: "Chicken momo" });
+  await sheet.getByRole("button", { name: /Add to order/ }).click();
+  await expect(sheet).toBeHidden();
+  await page.goto("/cart");
+  await expect(page.getByText("Pickup · Downtown")).toBeVisible();
+  await expect(total(page)).toHaveText("$13.50");
+  const toCheckoutLink = page.getByRole("link", { name: /Go to checkout/ });
+  await expect(toCheckoutLink).toContainText("$13.50");
+
+  await page.getByRole("textbox", { name: "Promo code" }).fill("NOPE");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByText("We do not know that code.")).toBeVisible();
+  await page.getByRole("textbox", { name: "Promo code" }).fill("MOMO10");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(total(page)).toHaveText("$12.15");
+  await expect(page.getByText("MOMO10 applied")).toBeVisible();
+  await checkPage(page, "cart-priced");
+
+  await toCheckoutLink.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Checkout");
+  await expect(checkoutForm(page).getByText("MOMO10 applied")).toBeVisible();
+  await expect(total(page)).toHaveText("$12.15");
+  expect(problems).toEqual([]);
 });

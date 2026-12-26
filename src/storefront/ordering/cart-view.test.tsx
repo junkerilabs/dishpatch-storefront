@@ -7,9 +7,11 @@ import type { Dish } from "@/storefront/site/dishes";
 import { cartProblem } from "./cart-problems";
 import { type CartLine, cartKeptForMs, cartKey } from "./cart-store";
 import { CartView } from "./cart-view";
+import { planKey } from "./order-plan";
 
 afterEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   vi.useRealTimers();
 });
 
@@ -79,6 +81,136 @@ function priceWith(
 }
 const show = () =>
   render(<CartView dishes={dishes} locationId="loc" currency="USD" />);
+
+describe("your order, with the location's details", () => {
+  const location = {
+    id: "loc",
+    name: "Downtown",
+    currency: "USD",
+    pickupPreparationMinutes: 20,
+    acceptsDelivery: true,
+    paymentMethods: { cashOnPickup: true, cashOnDelivery: true },
+  };
+  const full = () =>
+    render(
+      <CartView
+        dishes={dishes}
+        locationId="loc"
+        currency="USD"
+        location={location}
+      />,
+    );
+  const quoted = {
+    currency: "USD",
+    subtotal: "911.07",
+    discount: "0.00",
+    tax: "7.13",
+    total: "918.20",
+  };
+  function quoteWith(answer?: (body: Record<string, unknown>) => Response) {
+    const asked: Record<string, unknown>[] = [];
+    server.use(
+      http.post("*/api/v1/locations/loc/order-quotes", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        asked.push(body);
+        return answer ? answer(body) : HttpResponse.json(quoted);
+      }),
+    );
+    return asked;
+  }
+
+  it("shows how the order is planned and the server's full price", async () => {
+    priceWith();
+    const asked = quoteWith();
+    saved([line("a", "momo")]);
+    full();
+    expect(screen.getByText("Pickup · Downtown")).toBeVisible();
+    expect(
+      screen.getByText("As soon as possible · Ready in about 20 minutes"),
+    ).toBeVisible();
+    expect(await screen.findByTestId("total")).toHaveTextContent("$918.20");
+    expect(screen.getByText("Tax")).toBeVisible();
+    expect(screen.getByText("$7.13")).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: /Go to checkout/ }),
+    ).toHaveTextContent("$918.20");
+    expect(asked[0]).toMatchObject({
+      fulfillment: "PICKUP",
+      paymentMethod: "CASH_ON_PICKUP",
+    });
+  });
+
+  it("applies a promo code and keeps it for checkout", async () => {
+    priceWith();
+    const asked = quoteWith((body) =>
+      body.couponCode === "OLD"
+        ? HttpResponse.json({ code: "COUPON_NOT_VALID" }, { status: 422 })
+        : HttpResponse.json(
+            body.couponCode
+              ? { ...quoted, discount: "9.11", total: "909.09" }
+              : quoted,
+          ),
+    );
+    saved([line("a", "momo")]);
+    full();
+    const user = userEvent.setup();
+    await screen.findByTestId("total");
+    await user.type(screen.getByRole("textbox", { name: "Promo code" }), "OLD");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(
+      await screen.findByText("That code is not running right now."),
+    ).toBeVisible();
+    await user.clear(screen.getByRole("textbox", { name: "Promo code" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Promo code" }),
+      "MOMO10",
+    );
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("total")).toHaveTextContent("$909.09"),
+    );
+    expect(screen.getByText("Discount")).toBeVisible();
+    expect(asked.at(-1)).toMatchObject({ couponCode: "MOMO10" });
+    expect(JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "{}")).toEqual({
+      fulfillment: "PICKUP",
+      couponCode: "MOMO10",
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Remove the promo code" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("total")).toHaveTextContent("$918.20"),
+    );
+  });
+
+  it("shows only the subtotal for a delivery, whose address is checked at checkout", async () => {
+    priceWith();
+    const asked = quoteWith();
+    sessionStorage.setItem(
+      planKey("loc"),
+      JSON.stringify({ fulfillment: "DELIVERY" }),
+    );
+    saved([line("a", "momo")]);
+    full();
+    expect(await screen.findByText("Delivery · Downtown")).toBeVisible();
+    expect(
+      await screen.findByText("Tax and fees are added at checkout."),
+    ).toBeVisible();
+    expect(screen.queryByTestId("total")).toBeNull();
+    expect(asked).toEqual([]);
+  });
+
+  it("falls back to the subtotal when the full price cannot be worked out", async () => {
+    priceWith();
+    quoteWith(() => HttpResponse.json({}, { status: 500 }));
+    saved([line("a", "momo")]);
+    full();
+    expect(
+      await screen.findByText("Tax and fees are added at checkout."),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Go to checkout" })).toBeVisible();
+  });
+});
 
 describe("your order", () => {
   it("says so when it is empty, with a way to the menu", () => {

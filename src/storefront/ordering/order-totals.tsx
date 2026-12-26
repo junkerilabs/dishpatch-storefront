@@ -1,0 +1,66 @@
+import type { OrderQuoteResponse } from "@/api/generated/model";
+import { formatMoney } from "@/lib/money";
+
+export const money = (
+  amount: string | undefined,
+  currency: string | undefined,
+) => formatMoney({ amount, currency });
+/** A part of the price that is there and is not zero. */
+export const charged = (amount: string | undefined) =>
+  amount !== undefined && !/^-?0*(\.0*)?$/.test(amount);
+
+export function OrderTotals({
+  quote,
+  busy,
+}: {
+  quote: OrderQuoteResponse | undefined;
+  busy: boolean;
+}) {
+  if (!quote) return null;
+  const { currency } = quote;
+  const rows: [string, string | undefined, boolean][] = [
+    ["Subtotal", quote.subtotal, true],
+    ["Discount", quote.discount, charged(quote.discount)],
+    ["Delivery fee", quote.deliveryFee, charged(quote.deliveryFee)],
+    ["Restaurant fee", quote.restaurantFee, charged(quote.restaurantFee)],
+    ["Service fee", quote.serviceFee, charged(quote.serviceFee)],
+    ["Tax", quote.tax, true],
+    ["Tip", quote.tip, charged(quote.tip)],
+  ];
+  return (
+    <div className={busy ? "opacity-60" : ""} aria-busy={busy}>
+      <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
+        {rows.map(
+          ([name, amount, show]) =>
+            show &&
+            amount !== undefined && (
+              <div key={name} className="contents">
+                <dt className="text-quiet">{name}</dt>
+                <dd className="m-0 text-right">
+                  {name === "Discount" && !amount.startsWith("-") ? "−" : ""}
+                  {money(amount, currency)}
+                </dd>
+              </div>
+            ),
+        )}
+        <dt className="mt-2 border-line border-t pt-3.5 font-bold text-[19px]">
+          Total
+        </dt>
+        <dd
+          className="m-0 mt-2 border-line border-t pt-3.5 text-right font-bold text-[19px]"
+          data-testid="total"
+        >
+          {money(quote.total, currency)}
+        </dd>
+      </dl>
+      {quote.creditCardSurcharge?.disclosure && (
+        // Apart from the total, in the backend's own words.
+        <p className="mt-3 mb-0 rounded-[calc(var(--sf-r)*0.5)] bg-band px-3.5 py-2.5 text-[14px]">
+          {quote.creditCardSurcharge.disclosure}
+          {charged(quote.creditCardSurcharge.amount) &&
+            ` (${money(quote.creditCardSurcharge.amount, currency)})`}
+        </p>
+      )}
+    </div>
+  );
+}
