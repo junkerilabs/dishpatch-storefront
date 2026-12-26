@@ -228,6 +228,23 @@ falls back to a safe default and is logged as `Site design (...)`.
 `/preview/<token>` shows a draft from a preview link for an hour. It is never
 cached or indexed.
 
+## What search engines are told
+
+`src/storefront/site/seo.ts` builds each restaurant's titles, description,
+preview picture, icon, sitemap, robots file and schema.org data (a
+`Restaurant` for each location on the home page, a `Menu` on the menu page)
+from that restaurant's own name, words, photos, hours and live menu. The
+layout's `generateMetadata`, `src/app/sitemap.ts` and `src/app/robots.ts` call
+it with Next.js's own metadata features.
+
+`main-address.ts` is the only place that decides the one address a
+restaurant's pages are found at. Today that is the address the request came
+to, because the backend's public API does not say which verified domain is
+the main one.
+
+Only a site with `SITE_ENVIRONMENT=production` lets search engines in, and
+then only to the home page, menu, locations, booking and contact pages.
+
 ## How a page is put together
 
 `src/storefront/sections/registry.ts` maps each header, top, footer and section
