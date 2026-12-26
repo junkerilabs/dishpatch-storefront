@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { restoreSession, signOut, useSession } from "@/api/session";
 import { Button, buttonClass } from "@/components/admin/button";
@@ -9,6 +10,9 @@ import { AdminShell } from "./admin-shell";
 import type { AdminSite } from "./get-restaurant";
 import { SignIn } from "./sign-in";
 import { CardTitle, Eyebrow, SignInFrame } from "./sign-in-frame";
+
+/** The one screen without the sidebar: the kitchen's tablet (DS-76). */
+export const kitchenPath = "/admin/orders/kitchen";
 
 /**
  * Everything behind sign-in. Nothing of a screen renders, and none of its
@@ -23,6 +27,7 @@ export function AdminGate({
   children: ReactNode;
 }) {
   const session = useSession();
+  const pathname = usePathname();
   useEffect(() => {
     void restoreSession();
   }, []);
@@ -54,6 +59,8 @@ export function AdminGate({
         />
       </SignInFrame>
     );
+  // The kitchen's tablet shows the orders and nothing around them.
+  if (pathname === kitchenPath) return children;
   return (
     <AdminShell restaurant={site.restaurant} profile={session.profile}>
       {children}
