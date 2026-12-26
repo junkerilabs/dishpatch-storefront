@@ -457,6 +457,111 @@ const dayInChicago = (offset: number) =>
 /** What the owner is announcing now. A test sets it; none by default. */
 let announcements: object[] = [];
 // Online orders paused at a restaurant's first location, until when.
+// The menu as owners and managers change it. Until someone does, the public
+// menu below is served as written.
+type MenuRow = {
+  id: string;
+  locationId?: string;
+  name: string;
+  description?: string;
+  position?: number;
+  archived: boolean;
+  version: number;
+};
+type MenuDish = MenuRow & { categoryId: string; price: string };
+const seedMenu = () => ({
+  touched: false,
+  next: 9000,
+  categories: [
+    { id: uuid(8), name: "Mains", position: 0, archived: false, version: 1 },
+    { id: uuid(7), name: "Sets", position: 1, archived: false, version: 1 },
+    { id: uuid(6), name: "Winter specials", archived: true, version: 2 },
+  ] as MenuRow[],
+  dishes: [
+    {
+      id: uuid(1),
+      categoryId: uuid(8),
+      name: "Chicken momo",
+      price: "12.50",
+      position: 0,
+      archived: false,
+      version: 1,
+    },
+    {
+      id: uuid(2),
+      categoryId: uuid(8),
+      name: "Thukpa",
+      price: "14.00",
+      position: 1,
+      archived: false,
+      version: 1,
+    },
+    {
+      id: uuid(4),
+      categoryId: uuid(8),
+      name: "Yak cheese toast",
+      price: "9.00",
+      archived: true,
+      version: 2,
+    },
+    {
+      id: uuid(3),
+      categoryId: uuid(7),
+      name: "Thali plate",
+      description: "Rice, dal and a curry of your choice.",
+      price: "15.00",
+      position: 0,
+      archived: false,
+      version: 1,
+    },
+  ] as MenuDish[],
+});
+let menu = seedMenu();
+const inOrder = <T extends MenuRow>(rows: T[]) =>
+  [...rows].sort(
+    (a, b) =>
+      Number(a.archived) - Number(b.archived) ||
+      (a.position ?? 0) - (b.position ?? 0) ||
+      a.name.localeCompare(b.name),
+  );
+const renumber = (rows: MenuRow[]) =>
+  inOrder(rows.filter((row) => !row.archived)).forEach((row, index) => {
+    row.position = index;
+  });
+/** The public menu of the first location, after the admin's changes. */
+function liveMenu<T extends { id: string; items: { id: string }[] }>(
+  written: T[],
+) {
+  if (!menu.touched) return written;
+  const known = new Map(
+    written
+      .flatMap((category) => category.items)
+      .map((dish) => [dish.id, dish]),
+  );
+  return inOrder(
+    menu.categories.filter(
+      (category) =>
+        !category.archived &&
+        (!category.locationId || category.locationId === uuid(9)),
+    ),
+  ).map((category) => ({
+    id: category.id,
+    name: category.name,
+    description: category.description,
+    items: inOrder(
+      menu.dishes.filter(
+        (dish) => dish.categoryId === category.id && !dish.archived,
+      ),
+    ).map((dish) => ({
+      available: true,
+      ...known.get(dish.id),
+      id: dish.id,
+      ...(dish.version > 1 || !known.has(dish.id)
+        ? { name: dish.name, price: dish.price, description: dish.description }
+        : {}),
+    })),
+  }));
+}
 const pauses = new Map<string, string>();
 // Not in the contract's examples: what the kitchen printer reports.
 let printerProblems: string[] = [];
@@ -562,6 +667,7 @@ createServer(async (request, response) => {
     messages.length = 0;
     announcements = [];
     pauses.clear();
+    menu = seedMenu();
     printerProblems = [];
     bookings.clear();
     bookingKeys.clear();
@@ -819,7 +925,7 @@ createServer(async (request, response) => {
     });
   if (route === `GET /locations/${uuid(9)}/menu`)
     return send(200, {
-      categories: [
+      categories: liveMenu([
         {
           id: uuid(8),
           name: "Mains",
@@ -833,7 +939,7 @@ createServer(async (request, response) => {
           ],
         },
         { id: uuid(7), name: "Sets", items: [{ ...thali, ...photo("d2") }] },
-      ],
+      ]),
       modifierGroups,
     });
   if (route === "GET /auth/csrf")
@@ -1368,6 +1474,124 @@ createServer(async (request, response) => {
       });
   }
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
+  // The menu, for owners and managers. Only an owner changes the shared part.
+  if (pathname.replace("/api/v1", "").startsWith("/menu/")) {
+    if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
+    const asked = new URL(request.url ?? "", "http://mock").searchParams;
+    const sent = body ? JSON.parse(body) : {};
+    const mayChange = (locationId: string | undefined) =>
+      who.role === "OWNER" || Boolean(locationId);
+    const [, , kind, id, action] = route.split(" ")[1].split("/");
+    const rows: MenuRow[] =
+      kind === "categories" ? menu.categories : menu.dishes;
+    const reply = (row: MenuRow, status = 200) =>
+      send(status, row, { ETag: `"${row.version}"` });
+    if (request.method === "GET" && kind === "categories")
+      return send(
+        200,
+        inOrder(
+          menu.categories.filter(
+            (row) => (row.locationId ?? null) === asked.get("locationId"),
+          ),
+        ),
+      );
+    if (request.method === "GET" && kind === "items")
+      return send(
+        200,
+        inOrder(
+          menu.dishes.filter(
+            (row) => row.categoryId === asked.get("categoryId"),
+          ),
+        ),
+      );
+    if (request.method === "PUT" && id === "order") {
+      const scope =
+        kind === "categories"
+          ? menu.categories.filter(
+              (row) => (row.locationId ?? undefined) === sent.locationId,
+            )
+          : menu.dishes.filter((row) => row.categoryId === sent.categoryId);
+      const owner =
+        kind === "categories"
+          ? sent.locationId
+          : menu.categories.find((row) => row.id === sent.categoryId)
+              ?.locationId;
+      if (!mayChange(owner)) return refuse(403, "FORBIDDEN");
+      const ids: string[] = sent.categoryIds ?? sent.itemIds;
+      const live = scope.filter((row) => !row.archived);
+      if (
+        ids.length !== live.length ||
+        !live.every((row) => ids.includes(row.id))
+      )
+        return refuse(
+          409,
+          kind === "categories"
+            ? "CATEGORY_ORDER_MISMATCH"
+            : "ITEM_ORDER_MISMATCH",
+        );
+      for (const row of live) {
+        const to = ids.indexOf(row.id);
+        if (row.position !== to) {
+          row.position = to;
+          row.version += 1;
+        }
+      }
+      menu.touched = true;
+      return send(204);
+    }
+    if (request.method === "POST" && !id) {
+      if (!mayChange(sent.locationId)) return refuse(403, "FORBIDDEN");
+      if (!String(sent.name ?? "").trim())
+        return refuse(400, "VALIDATION_FAILED", [
+          { field: "name", message: "must not be blank" },
+        ]);
+      const scope = rows.filter((row) =>
+        kind === "categories"
+          ? (row.locationId ?? undefined) === sent.locationId
+          : (row as MenuDish).categoryId === sent.categoryId,
+      );
+      menu.next += 1;
+      const made = {
+        ...sent,
+        id: uuid(menu.next),
+        position: scope.filter((row) => !row.archived).length,
+        archived: false,
+        version: 1,
+      };
+      rows.push(made);
+      menu.touched = true;
+      return reply(made, 201);
+    }
+    const row = rows.find((one) => one.id === id);
+    if (!row) return refuse(404, "NOT_FOUND");
+    if (!mayChange(row.locationId)) return refuse(403, "FORBIDDEN");
+    if (!header("if-match")) return refuse(428, "PRECONDITION_REQUIRED");
+    if (header("if-match") !== `"${row.version}"`)
+      return refuse(412, "PRECONDITION_FAILED");
+    const beside = rows.filter((one) =>
+      kind === "categories"
+        ? (one.locationId ?? undefined) === (row.locationId ?? undefined)
+        : (one as MenuDish).categoryId === (row as MenuDish).categoryId,
+    );
+    if (request.method === "PATCH") Object.assign(row, sent);
+    else if (action === "archive" && !row.archived) {
+      row.archived = true;
+      row.position = undefined;
+      renumber(beside);
+    } else if (action === "restore" && row.archived) {
+      if (
+        kind === "items" &&
+        menu.categories.find((one) => one.id === (row as MenuDish).categoryId)
+          ?.archived
+      )
+        return refuse(422, "CATEGORY_ARCHIVED");
+      row.position = beside.filter((one) => !one.archived).length;
+      row.archived = false;
+    } else return refuse(404, "NOT_FOUND");
+    row.version += 1;
+    menu.touched = true;
+    return reply(row);
+  }
   if (route === `GET /locations/${uuid(9)}/printers`)
     return send(200, {
       content: [
