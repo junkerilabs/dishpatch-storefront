@@ -1,5 +1,6 @@
 import { ArrowLeft, Lock } from "lucide-react";
 import Link from "next/link";
+import { poweredBy } from "@/lib/platform";
 import { Logo } from "@/storefront/sections/headers";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
@@ -55,7 +56,8 @@ function CheckoutFooter({ site }: { site: Site }) {
             <a href={terms}>Terms</a>
           </>
         )}
-        {" · Powered by Dishpatch"}
+        {" · "}
+        {poweredBy}
       </p>
       {phone && (
         <p className="m-0">

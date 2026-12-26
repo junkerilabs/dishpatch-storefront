@@ -21,7 +21,7 @@ describe.each(footers)("the %s footer", (option) => {
     show(option, await siteFixture("HIMAL"));
     const footer = screen.getByRole("contentinfo");
     expect(footer).toHaveTextContent("© Sample Kitchen");
-    expect(footer).toHaveTextContent("Powered by Dishpatch");
+    expect(footer).toHaveTextContent("Powered by Coneeko");
     expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute(
       "href",
       "https://example.test/privacy",
@@ -64,7 +64,7 @@ describe.each(footers)("the %s footer", (option) => {
     });
     show(option, site);
     const footer = screen.getByRole("contentinfo");
-    expect(footer).toHaveTextContent("© Sample Kitchen · Powered by Dishpatch");
+    expect(footer).toHaveTextContent("© Sample Kitchen · Powered by Coneeko");
     for (const name of ["Privacy", "Terms", "Instagram", "Facebook"])
       expect(screen.queryByRole("link", { name })).toBeNull();
     expect(screen.queryByText("Hours")).toBeNull();

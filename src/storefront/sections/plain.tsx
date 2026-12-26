@@ -1,3 +1,4 @@
+import { poweredBy } from "@/lib/platform";
 import type { FooterProps, HeaderProps, SectionProps, TopProps } from "./types";
 
 // The plainest working version of each part. The registry starts with these,
@@ -33,7 +34,7 @@ export function PlainFooter({ site }: FooterProps) {
   return (
     <footer className="sf-wrap border-line border-t py-10">
       <p className="m-0 text-[14px] opacity-75">
-        © {site.name} · Powered by Dishpatch
+        © {site.name} · {poweredBy}
       </p>
     </footer>
   );

@@ -331,7 +331,7 @@ for (const theme of themes)
     for (const option of ["SIMPLE", "COLUMNS", "BIG_NAME", "ORDER_BUTTON"]) {
       // Inside a section a footer is not the page's footer, so find it by tag.
       const footer = page.getByTestId(option).locator("footer");
-      await expect(footer).toContainText("Powered by Dishpatch");
+      await expect(footer).toContainText("Powered by Coneeko");
       await expect(footer.locator('a[href^="tel:"]')).toBeVisible();
       await expect(footer.getByRole("link", { name: "Privacy" })).toBeVisible();
     }
