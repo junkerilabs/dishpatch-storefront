@@ -140,6 +140,8 @@ function quoteFor(order: {
     serviceFee: "0.00",
     tip: "0.00",
     ...parts,
+    // One point for each whole dollar of food.
+    pointsToEarn: Math.floor(Number(parts.subtotal)),
   };
 }
 // What the thali costs, by whether it has the extra roti and by quantity.

@@ -898,6 +898,48 @@ describe("checkout", () => {
     expect(quotes.at(-1)).not.toHaveProperty("rewardId");
   });
 
+  it("tells a guest the points this order would earn, beside the way to sign in", async () => {
+    backend({
+      quote: () => HttpResponse.json({ ...quoteBase, pointsToEarn: 31 }),
+    });
+    show();
+    expect(
+      await screen.findByText(/and earn 31 points on this order\./),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeVisible();
+  });
+
+  it("says nothing of points to a guest where the quote has none", async () => {
+    backend();
+    show();
+    await screen.findByTestId("total");
+    expect(screen.getByText(/to use your saved details\./)).toBeVisible();
+    expect(screen.queryByText(/points/)).toBeNull();
+  });
+
+  it("tells a member the points this order earns, beside their balance", async () => {
+    backend({
+      quote: () => HttpResponse.json({ ...quoteBase, pointsToEarn: 1035 }),
+    });
+    session = {
+      status: "signedIn",
+      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+    };
+    server.use(
+      http.get("*/api/v1/loyalty/me", () =>
+        HttpResponse.json({
+          programEnabled: true,
+          status: "JOINED",
+          balance: 125,
+          balanceValue: "0.00",
+        }),
+      ),
+    );
+    show();
+    expect(await screen.findByText("125 points")).toBeVisible();
+    expect(await screen.findByText(/This order earns 1,035\./)).toBeVisible();
+  });
+
   it("shows nothing about rewards to a customer who has not joined", async () => {
     backend();
     session = {
