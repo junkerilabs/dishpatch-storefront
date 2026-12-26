@@ -188,3 +188,98 @@ test("it says when it has lost the connection, and catches up", async ({
     timeout: 15_000,
   });
 });
+
+const bar = (page: Page) =>
+  page.getByRole("region", { name: "Sound, pause and printer" });
+
+test("a manager pauses online orders, the storefront says so, and one press opens again", async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  // Lotus Thai has one location, so the screen is that location's.
+  const lotus = "http://lotus.localhost:3100";
+  await page.goto(`${lotus}/admin/orders`);
+  await page.getByLabel("Email").fill("manager@lotus.example");
+  await page.getByLabel("Password").fill("right");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(bar(page)).toContainText(
+    "Orders are accepted as they come in · kitchen printer online, a ticket prints for each one",
+  );
+
+  await bar(page).getByRole("button", { name: "Pause online orders" }).click();
+  await expect(bar(page).getByRole("button", { name: "1 hour" })).toBeVisible();
+  await expect(
+    bar(page).getByRole("button", { name: "Rest of today" }),
+  ).toBeVisible();
+  await bar(page).getByRole("button", { name: "30 minutes" }).click();
+  await expect(bar(page)).toContainText(
+    /Online orders are paused until \d+:\d\d\s[AP]M/,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await checkPage(page, "admin-orders-paused");
+
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(`${lotus}/menu`);
+  await expect(guest.getByText(/Closed · opens/).first()).toBeVisible();
+
+  await bar(page).getByRole("button", { name: "Open again" }).click();
+  await expect(
+    bar(page).getByRole("button", { name: "Pause online orders" }),
+  ).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByText(/Open now/).first()).toBeVisible();
+  await guest.context().close();
+  expect(problems).toEqual([]);
+});
+
+test("kitchen staff get the sound, the count in the tab and the printer's trouble, but no pause", async ({
+  page,
+  request,
+}) => {
+  await request.post("http://localhost:4010/test/printer", {
+    data: { problems: ["OUT_OF_PAPER"] },
+  });
+  await signIn(page);
+  await expect(bar(page)).toContainText("Kitchen printer is out of paper");
+  await expect(bar(page).getByRole("button", { name: /Pause/ })).toHaveCount(0);
+  // One order at Downtown is new.
+  await expect(page).toHaveTitle(/^\(1\) /);
+
+  const sound = bar(page).getByRole("switch", {
+    name: "Sound for new orders",
+  });
+  await expect(sound).toHaveAttribute("aria-checked", "false");
+  await sound.click();
+  await expect(sound).toHaveAttribute("aria-checked", "true");
+  await page.mouse.move(2, 2);
+  await request.post("http://localhost:4010/test/new-order", {
+    data: { downtown: true },
+  });
+  await expect(page).toHaveTitle(/^\(2\) /, { timeout: 12_000 });
+
+  // The choice is kept. A tab opened afresh has not been pressed yet, so
+  // the browser holds its sound back, and the page says so. A browser run
+  // by a test counts as pressed from the start, so the tab is told it is not.
+  const tab = await page.context().newPage();
+  await tab.addInitScript(() =>
+    Object.defineProperty(navigator, "userActivation", {
+      value: { hasBeenActive: false, isActive: false },
+    }),
+  );
+  await tab.goto("/admin/orders");
+  await expect(
+    bar(tab).getByRole("switch", { name: "Sound for new orders" }),
+  ).toHaveAttribute("aria-checked", "true");
+  await expect(bar(tab)).toContainText(
+    "Sound is blocked until you press somewhere on this page.",
+  );
+  await tab.getByRole("heading", { name: "Orders" }).click();
+  await expect(bar(tab)).not.toContainText("Sound is blocked until");
+  await tab.close();
+  await checkPage(page, "admin-orders-staff");
+});
