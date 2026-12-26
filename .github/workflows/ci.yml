@@ -43,7 +43,9 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      # Built with the browser tests' stand-in picture storage, so the page's
+      # security rules let a test send a photo there.
+      - run: npm run build:e2e
 
       - name: Production server tests
         run: npm run test:server

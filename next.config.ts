@@ -6,7 +6,22 @@ import type { NextConfig } from "next";
 // restaurant photos are served by the backend's picture host). Next's own
 // inline scripts and the themes' inline styles need 'unsafe-inline'.
 const dev = process.env.NODE_ENV !== "production";
-const contentSecurityPolicy = [
+// The picture storage a browser uploads photos to, such as
+// "https://bucket.example.com". Read when the app is built. Without it the
+// admin says that photos are not available.
+const uploads = process.env.MEDIA_UPLOAD_ORIGIN ?? "";
+if (uploads && !/^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(uploads))
+  throw new Error(
+    "MEDIA_UPLOAD_ORIGIN must be one origin, such as https://bucket.example.com",
+  );
+const policy = (change: Record<string, string> = {}) =>
+  basePolicy
+    .map((rule) => {
+      const name = rule.split(" ")[0] ?? "";
+      return change[name] ?? rule;
+    })
+    .join("; ");
+const basePolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""} https://js.stripe.com https://challenges.cloudflare.com https://maps.googleapis.com`,
   "style-src 'self' 'unsafe-inline'",
@@ -19,7 +34,9 @@ const contentSecurityPolicy = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-].join("; ");
+];
+const connect = basePolicy.find((rule) => rule.startsWith("connect-src")) ?? "";
+const contentSecurityPolicy = policy();
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["demo.localhost"],
@@ -37,6 +54,30 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value:
               "camera=(), microphone=(), geolocation=(self), payment=(self)",
+          },
+        ],
+      },
+      {
+        // The admin frames the dish preview below, and sends photos to the
+        // picture storage. Nothing else may.
+        source: "/admin/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: policy({
+              "frame-src": "frame-src 'self'",
+              "connect-src": uploads ? `${connect} ${uploads}` : connect,
+            }),
+          },
+        ],
+      },
+      {
+        // The dish preview is shown in a frame by this site's own admin.
+        source: "/preview/dish",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: policy({ "frame-ancestors": "frame-ancestors 'self'" }),
           },
         ],
       },

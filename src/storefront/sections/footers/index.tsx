@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { poweredBy } from "@/lib/platform";
 import {
   addressLine,
   hoursLines,
@@ -14,7 +15,7 @@ import type { FooterProps, Site } from "../types";
 const safe = (url: string | undefined) =>
   url && /^https:\/\/[^\s/?#]/.test(url) ? url : undefined;
 
-/** © the restaurant, its own terms and privacy pages, and Dishpatch. */
+/** © the restaurant, its own terms and privacy pages, and the platform. */
 function Legal({ site }: { site: Site }) {
   const privacy = safe(site.restaurant.legal?.privacyUrl);
   const terms = safe(site.restaurant.legal?.termsUrl);
@@ -33,7 +34,8 @@ function Legal({ site }: { site: Site }) {
           <a href={terms}>Terms</a>
         </>
       )}
-      {" · Powered by Dishpatch"}
+      {" · "}
+      {poweredBy}
     </p>
   );
 }
