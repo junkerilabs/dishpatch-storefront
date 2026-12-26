@@ -4,10 +4,13 @@ import type { Page } from "@playwright/test";
  * Stands in for Stripe's script, which needs a real Stripe account. It shows
  * one field in place of Stripe's card fields: what is typed there becomes
  * the confirmation token ("ok" gives ctoken_ok), and the mock backend answers
- * by that token. It records the key and account the page started Stripe with.
+ * by that token. It records the key and account the page started Stripe with,
+ * the options its fields were made with, and each update to them.
  */
 const script = `
 window.__stripeStartedWith = [];
+window.__elementsOptions = [];
+window.__elementsUpdates = [];
 window.Stripe = (key, options) => {
   window.__stripeStartedWith.push({ key, ...options });
   const element = (type) => {
@@ -29,19 +32,25 @@ window.Stripe = (key, options) => {
   const elements = {
     create: element,
     getElement: () => null,
-    update() {},
+    update(options) { window.__elementsUpdates.push(options); },
     fetchUpdates: async () => ({}),
     submit: async () => ({}),
     on() {}, off() {},
   };
   return {
-    elements: () => elements,
+    elements: (options) => {
+      // Stripe's own look is left out: it is not what these tests read.
+      const { appearance, ...kept } = options ?? {};
+      window.__elementsOptions.push(kept);
+      return elements;
+    },
     registerAppInfo() {},
     createToken() {},
     createPaymentMethod() {},
     confirmCardPayment() {},
     _registerWrapper() {},
-    async createConfirmationToken() {
+    async createConfirmationToken(asked) {
+      window.__tokenParams = asked?.params;
       const typed = document.querySelector("input[name=card]").value.trim();
       return typed
         ? { confirmationToken: { id: "ctoken_" + typed } }

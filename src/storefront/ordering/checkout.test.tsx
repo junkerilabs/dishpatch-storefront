@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Location } from "@/api/generated/model";
 import { server } from "@/api/mock-server";
@@ -17,15 +18,57 @@ vi.mock("@/api/session", () => ({ useSession: () => session }));
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("./card-payment", () => ({
-  CardPayment: ({ orderId }: { orderId: string }) => (
-    <p>Card form for {orderId}</p>
+  CardPayment: ({
+    orderId,
+    card,
+  }: {
+    orderId: string;
+    card?: {
+      token?: string;
+      amount: number;
+      currency: string;
+      wait?: boolean;
+    };
+  }) => (
+    <p>
+      Card form for {orderId}
+      {card &&
+        `, token ${card.token} for ${card.amount} ${card.currency}${card.wait ? ", waiting" : ""}`}
+    </p>
   ),
+}));
+// Stripe's own script cannot run here. These stand in for its fields and
+// record what the page asks of it.
+const stripe = { createConfirmationToken: vi.fn() };
+const elements = { submit: vi.fn() };
+const loadStripe = vi.fn((..._asked: unknown[]) => Promise.resolve(stripe));
+const elementsOptions: unknown[] = [];
+vi.mock("@stripe/stripe-js/pure", () => ({
+  loadStripe: (...asked: unknown[]) => loadStripe(...asked),
+}));
+vi.mock("@stripe/react-stripe-js", () => ({
+  Elements: ({
+    children,
+    options,
+  }: {
+    children: ReactNode;
+    options?: unknown;
+  }) => {
+    elementsOptions.push(options);
+    return children;
+  },
+  PaymentElement: () => <p>Card fields</p>,
+  ExpressCheckoutElement: () => null,
+  useStripe: () => stripe,
+  useElements: () => elements,
 }));
 
 afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   replace.mockClear();
+  vi.clearAllMocks();
+  elementsOptions.length = 0;
   session = { status: "signedOut", ended: false };
 });
 
@@ -904,5 +947,175 @@ describe("promo code refusals", () => {
 
   it("is not a code problem for anything else", () => {
     expect(couponMessage("ITEM_SOLD_OUT")).toBeUndefined();
+  });
+});
+
+// A backend with KAN-338: the location says how to start Stripe, so the
+// card is entered on checkout, before the order exists.
+describe("checkout with the card form on the page", () => {
+  const withCards: Location = {
+    ...location,
+    cardPayment: {
+      publishableKey: "pk_test_location",
+      stripeAccount: "acct_location",
+    },
+  };
+  const awaitingCard =
+    (total = "13.53") =>
+    () =>
+      HttpResponse.json(
+        {
+          id: "order-1",
+          orderNumber: "A-7",
+          payment: "AWAITING_CARD_PAYMENT",
+          totals: { total, currency: "USD" },
+        },
+        { status: 201 },
+      );
+  const place = () =>
+    screen.getByRole("button", { name: /Place pickup order/ });
+  const goodCard = () => {
+    elements.submit.mockResolvedValue({});
+    stripe.createConfirmationToken.mockResolvedValue({
+      confirmationToken: { id: "ctoken_1" },
+    });
+  };
+
+  it("makes Stripe's fields for the total shown, on the location's own account", async () => {
+    backend();
+    show({ location: withCards });
+    expect(await screen.findByText("Card fields")).toBeVisible();
+    expect(loadStripe).toHaveBeenCalledWith("pk_test_location", {
+      stripeAccount: "acct_location",
+    });
+    // The quote's total, in cents, and no capture or saving of the card.
+    expect(elementsOptions.at(-1)).toEqual({
+      mode: "payment",
+      amount: 1353,
+      currency: "usd",
+      appearance: expect.anything(),
+    });
+    expect(screen.queryByText(/on the next step/)).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Continue to payment/ }),
+    ).toBeNull();
+  });
+
+  it("passes on the allowed ways to pay only when the backend gives them", async () => {
+    backend();
+    show({
+      location: {
+        ...withCards,
+        cardPayment: {
+          publishableKey: "pk_test_location",
+          stripeAccount: "acct_location",
+          allowedPaymentMethodTypes: ["card"],
+        },
+      },
+    });
+    await screen.findByText("Card fields");
+    expect(elementsOptions.at(-1)).toMatchObject({
+      allowedPaymentMethodTypes: ["card"],
+    });
+  });
+
+  it("tells Stripe's fields the new amount when the quote changes", async () => {
+    backend({
+      quote: (body) =>
+        HttpResponse.json(
+          body.tip ? { ...quoteBase, tip: "2.00", total: "15.53" } : quoteBase,
+        ),
+    });
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    await user.type(screen.getByLabelText(/Add a tip/), "2");
+    await waitFor(() =>
+      expect(elementsOptions.at(-1)).toMatchObject({ amount: 1553 }),
+    );
+  });
+
+  it("makes the token first, then places the order as online and hands the token to the payment", async () => {
+    const { orders } = backend({ order: awaitingCard() });
+    goodCard();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    await fill(user);
+    await user.click(place());
+    expect(
+      await screen.findByText(
+        "Card form for order-1, token ctoken_1 for 1353 usd",
+      ),
+    ).toBeVisible();
+    expect(elements.submit).toHaveBeenCalledTimes(1);
+    expect(stripe.createConfirmationToken).toHaveBeenCalledWith({
+      elements,
+      params: { return_url: `${window.location.origin}/checkout` },
+    });
+    expect(orders).toHaveLength(1);
+    expect(orders[0].body).toMatchObject({ paymentMethod: "ONLINE" });
+    // The token goes to the payment call only, never with the order.
+    expect(JSON.stringify(orders[0].body)).not.toContain("ctoken");
+  });
+
+  it("holds the token when the order's total is not the one shown", async () => {
+    backend({ order: awaitingCard("14.91") });
+    goodCard();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    await fill(user);
+    await user.click(place());
+    expect(
+      await screen.findByText(
+        "Card form for order-1, token ctoken_1 for 1491 usd, waiting",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The total changed while you were checking out. It is now $14.91.",
+    );
+  });
+
+  it("places no order when the card cannot be read", async () => {
+    const { orders } = backend({ order: awaitingCard() });
+    elements.submit.mockResolvedValue({
+      error: { message: "Your card number is incomplete." },
+    });
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    await fill(user);
+    await user.click(place());
+    expect(
+      await screen.findByText("Your card number is incomplete."),
+    ).toBeVisible();
+    expect(stripe.createConfirmationToken).not.toHaveBeenCalled();
+    expect(orders).toEqual([]);
+  });
+
+  it("shows no card form when there is nothing to pay", async () => {
+    const { orders } = backend({
+      quote: () => HttpResponse.json({ ...quoteBase, total: "0.00" }),
+    });
+    const user = show({ location: withCards });
+    await screen.findByTestId("total");
+    await fill(user);
+    expect(screen.queryByText("Card fields")).toBeNull();
+    expect(loadStripe).not.toHaveBeenCalled();
+    await user.click(place());
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(elements.submit).not.toHaveBeenCalled();
+  });
+
+  it("needs no card for cash, and takes none", async () => {
+    const { orders } = backend();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    await fill(user);
+    await user.click(screen.getByRole("radio", { name: "Pay at pickup" }));
+    expect(screen.queryByText("Card fields")).toBeNull();
+    // The order is priced again for cash before it can be placed.
+    await waitFor(() => expect(place()).toBeEnabled());
+    await user.click(place());
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).toMatchObject({ paymentMethod: "CASH_ON_PICKUP" });
+    expect(elements.submit).not.toHaveBeenCalled();
   });
 });

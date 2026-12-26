@@ -7,7 +7,7 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import type { Appearance, Stripe } from "@stripe/stripe-js";
+import type { Stripe } from "@stripe/stripe-js";
 // The "pure" entry adds Stripe's script only when loadStripe is called, so
 // the script loads on checkout and on no other page.
 import { loadStripe } from "@stripe/stripe-js/pure";
@@ -29,7 +29,13 @@ import {
 import type { PaymentResponse } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { formatMoney } from "@/lib/money";
-import { type PaymentPhase, paymentRefusal, phaseOf } from "./payment-rules";
+import { appearanceFrom } from "./card-look";
+import {
+  type CardSetup,
+  type PaymentPhase,
+  paymentRefusal,
+  phaseOf,
+} from "./payment-rules";
 
 /** How often a payment the bank is still processing is asked about. */
 export const processingPollMs = 5000;
@@ -50,29 +56,27 @@ const callsFor = ({ orderId, guestToken }: Payer) =>
           confirmOrderPayment(orderId ?? "", { confirmationToken }),
       };
 
-/** The theme's colours and corners, for Stripe's own fields. */
-function appearanceFrom(element: Element | null): Appearance {
-  if (!element) return {};
-  const style = getComputedStyle(element);
-  const read = (name: string) => style.getPropertyValue(name).trim();
-  const variables = {
-    colorPrimary: read("--sf-pri"),
-    colorBackground: read("--sf-bg"),
-    colorText: read("--sf-ink"),
-    colorTextSecondary: read("--sf-mut"),
-    borderRadius: read("--sf-rb"),
-    fontFamily: read("--sf-font-body"),
-  };
-  return {
-    variables: Object.fromEntries(
-      // Stripe wants plain values: leave out what the theme does not set
-      // or sets with a CSS function Stripe cannot read.
-      Object.entries(variables).filter(
-        ([, value]) => value && !value.includes("("),
-      ),
-    ),
-  };
-}
+/**
+ * The order was placed from a checkout page that already had the card form
+ * (the location's `cardPayment`). The payment is then confirmed with a token
+ * made in the browser, and no payment call is needed first.
+ */
+export type CardFirst = {
+  setup: CardSetup;
+  stripe: Promise<Stripe | null>;
+  /** The placed order's total in the currency's smallest unit. */
+  amount: number;
+  /** ISO currency code, in lower case as Stripe takes it. */
+  currency: string;
+  /** The same total, as the guest reads it. */
+  label: string;
+  /** Where the bank sends the guest back to. */
+  returnUrl: string;
+  /** The token made from the card the guest entered before ordering. */
+  token?: string;
+  /** The total changed: the token is used only when the guest presses. */
+  wait?: boolean;
+};
 
 const note = "m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band px-3.5 py-2.5";
 
@@ -87,13 +91,23 @@ export function CardPayment({
   guestToken,
   helpPhone,
   onPaid,
+  card,
 }: Payer & {
   /** The restaurant's number, for a guest whose card keeps being refused. */
   helpPhone?: string;
   onPaid?: () => void;
+  card?: CardFirst;
 }) {
   const [payment, setPayment] = useState<PaymentResponse>();
-  const [phase, setPhase] = useState<PaymentPhase>();
+  // An order placed a moment ago with the card form is known to be unpaid.
+  const [phase, setPhase] = useState<PaymentPhase | undefined>(
+    card ? "pay" : undefined,
+  );
+  /** The first token is with the backend: no form until it answers. */
+  const [taking, setTaking] = useState(Boolean(card?.token && !card.wait));
+  const [held, setHeld] = useState(card?.wait ? card.token : undefined);
+  const lastToken = useRef<string | undefined>(undefined);
+  const sentFirst = useRef(false);
   const [message, setMessageOnly] = useState<string>();
   const [declined, setDeclined] = useState(false);
   /** Any new message ends the declined state unless it says otherwise. */
@@ -102,7 +116,9 @@ export function CardPayment({
     setDeclined(card);
   }, []);
   const [busy, setBusy] = useState(false);
-  const [stripe, setStripe] = useState<Promise<Stripe | null>>();
+  const [stripe, setStripe] = useState<Promise<Stripe | null> | undefined>(
+    card?.stripe,
+  );
   const frame = useRef<HTMLDivElement>(null);
   const told = useRef(false);
 
@@ -138,9 +154,11 @@ export function CardPayment({
     }
   }, [orderId, guestToken, refused]);
 
+  const cardFirst = card !== undefined;
   useEffect(() => {
-    void start();
-  }, [start]);
+    // With the card form first there is nothing to start: the order is new.
+    if (!cardFirst) void start();
+  }, [start, cardFirst]);
 
   // A payment the bank is still working on is asked about again, quietly.
   useEffect(() => {
@@ -156,10 +174,13 @@ export function CardPayment({
   }, [phase, onPaid]);
 
   /** The bank's extra check, in Stripe's own window. */
+  const cardsOnly = Boolean(card?.setup.allowedPaymentMethodTypes);
   const finishWithBank = useCallback(
-    async (clientSecret: string | undefined) => {
+    async (
+      clientSecret: string | undefined,
+    ): Promise<PaymentPhase | undefined> => {
       const loaded = await stripe;
-      if (!loaded || !clientSecret) return;
+      if (!loaded || !clientSecret) return undefined;
       setBusy(true);
       setMessage(undefined);
       const { error, paymentIntent } = await loaded.handleNextAction({
@@ -171,18 +192,53 @@ export function CardPayment({
           `${error.message ?? "Your bank did not approve the payment."} Nothing was charged.`,
           true,
         );
+        if (cardFirst) {
+          // A new card, or the same one again, makes a new token.
+          setPhase("pay");
+          return "pay";
+        }
         // The backend says where the payment stands now.
         const fresh = await start();
         if (fresh && phaseOf(fresh.status) === "bank") setPhase("bank");
-        return;
+        return undefined;
       }
-      setPhase(phaseOf(paymentIntent?.status));
+      // Where the payment takes cards alone, the backend finishes it: the
+      // same token is sent once more after the bank's check.
+      const token = lastToken.current;
+      if (cardsOnly && token) {
+        try {
+          const { data } = await callsFor({ orderId, guestToken }).confirm(
+            token,
+          );
+          setPayment(data);
+          const after = phaseOf(data.status);
+          setPhase(after);
+          return after;
+        } catch (problem) {
+          refused(problem);
+          setPhase((current) => (current === "bank" ? "pay" : current));
+          return "pay";
+        }
+      }
+      const after = phaseOf(paymentIntent?.status);
+      setPhase(after);
+      return after;
     },
-    [stripe, start, setMessage],
+    [
+      stripe,
+      start,
+      setMessage,
+      cardFirst,
+      cardsOnly,
+      orderId,
+      guestToken,
+      refused,
+    ],
   );
 
   const confirm = useCallback(
     async (confirmationToken: string) => {
+      lastToken.current = confirmationToken;
       try {
         const { data } = await callsFor({ orderId, guestToken }).confirm(
           confirmationToken,
@@ -190,7 +246,8 @@ export function CardPayment({
         setPayment(data);
         const next = phaseOf(data.status);
         setPhase(next);
-        if (next === "bank") await finishWithBank(data.clientSecret);
+        if (next === "bank")
+          return (await finishWithBank(data.clientSecret)) !== "pay";
         return next !== "pay";
       } catch (problem) {
         refused(problem);
@@ -200,10 +257,19 @@ export function CardPayment({
     [orderId, guestToken, refused, finishWithBank],
   );
 
+  // The card was entered before the order: its token pays for it now.
+  const firstToken = card?.wait ? undefined : card?.token;
+  useEffect(() => {
+    if (!firstToken || sentFirst.current) return;
+    sentFirst.current = true;
+    void confirm(firstToken).finally(() => setTaking(false));
+  }, [firstToken, confirm]);
+
   const amount = formatMoney({
     amount: payment?.amount,
     currency: payment?.currency,
   });
+  const types = card?.setup.allowedPaymentMethodTypes;
   const clientSecret = payment?.clientSecret;
 
   return (
@@ -249,8 +315,50 @@ export function CardPayment({
           </button>
         </div>
       )}
+      {taking && phase === "pay" && (
+        <p role="status" className="m-0">
+          Taking your payment…
+        </p>
+      )}
+      {held && phase === "pay" && !message && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await confirm(held);
+            setBusy(false);
+            // Refused or not, the token has been used.
+            setHeld(undefined);
+          }}
+          className="sf-btn w-full cursor-pointer justify-center border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy ? "Paying…" : `Pay ${card?.label ?? ""}`.trim()}
+        </button>
+      )}
       {phase === "pay" &&
-        (stripe && clientSecret ? (
+        !taking &&
+        !(held && !message) &&
+        (card && stripe ? (
+          <Elements
+            stripe={stripe}
+            options={{
+              mode: "payment",
+              amount: card.amount,
+              currency: card.currency,
+              ...(types ? { allowedPaymentMethodTypes: types } : {}),
+              appearance: appearanceFrom(frame.current),
+            }}
+          >
+            <PayForm
+              again={declined}
+              amount={card.label || undefined}
+              confirm={confirm}
+              setMessage={setMessage}
+              returnUrl={card.returnUrl}
+            />
+          </Elements>
+        ) : stripe && clientSecret ? (
           <Elements
             // A new try after a cancelled one has a new secret.
             key={clientSecret}
@@ -301,12 +409,15 @@ function PayForm({
   amount,
   confirm,
   setMessage,
+  returnUrl,
 }: {
   /** After a refused card: the button offers another try. */
   again: boolean;
   amount: string | undefined;
   confirm: (confirmationToken: string) => Promise<boolean>;
   setMessage: (message: string | undefined) => void;
+  /** Where the bank sends the guest back to, with the card form first. */
+  returnUrl?: string;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -324,7 +435,10 @@ function PayForm({
         return false;
       }
       const { error, confirmationToken } = await stripe.createConfirmationToken(
-        { elements },
+        {
+          elements,
+          ...(returnUrl ? { params: { return_url: returnUrl } } : {}),
+        },
       );
       if (error || !confirmationToken) {
         setMessage(
