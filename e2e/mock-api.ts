@@ -729,7 +729,8 @@ createServer(async (request, response) => {
       orderNumber: `A-${150 + orders.length}`,
       guestName: "Priya",
       placedAt: new Date().toISOString(),
-      specialInstructions: undefined,
+      // A guest's note, when the test gives one.
+      specialInstructions: body ? JSON.parse(body).note : undefined,
       // At the first location when the test says so.
       ...(body && JSON.parse(body).downtown ? { locationId: uuid(9) } : {}),
     });
