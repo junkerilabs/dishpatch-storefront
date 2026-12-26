@@ -1,7 +1,13 @@
 // A stand-in backend with the contract's own rules: tenant, CSRF, bearer
 // token, Idempotency-Key, ETag and If-Match. Node 26 runs this file as it is.
 import { createServer } from "node:http";
-import { resetSettings, settingsRoutes } from "./mock-settings.ts";
+
+// The Settings screen's endpoints live in their own file. Node needs the
+// file's full name to load it, which the type checker does not take in an
+// import line, so it is loaded by its address and given its type here.
+const { resetSettings, settingsRoutes } = (await import(
+  new URL("./mock-settings.ts", import.meta.url).href
+)) as typeof import("./mock-settings");
 
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
