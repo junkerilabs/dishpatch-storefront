@@ -82,6 +82,8 @@ export function FindOrder({
       </div>
       <form
         ref={form}
+        // A press before the page is ready must not put the email in the address.
+        method="post"
         noValidate
         onSubmit={find}
         aria-label="Find your order"
