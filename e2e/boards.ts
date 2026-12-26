@@ -26,6 +26,10 @@ function boardFile(board: string, width: number) {
   return file;
 }
 
+/** Whether a page has a board: Kaito, with one location, has no picker. */
+export const hasBoard = (board: string) =>
+  existsSync(path.join(boardsDir(), `${board}.html`));
+
 /**
  * Saves one picture with the page on the left and its board on the right, at
  * the page's current width. The page is taken as it is, signed in or not.

@@ -33,6 +33,9 @@ export async function checkPage(
         .map((a) => a.finished.catch(() => {})),
     ),
   );
+  // A page's title can stream in after its first paint. Every page has one,
+  // so wait for it instead of failing on a page that is still arriving.
+  await expect(page).toHaveTitle(/\S/);
   const { violations } = await new AxeBuilder({ page })
     .disableRules(notApplicable)
     .analyze();

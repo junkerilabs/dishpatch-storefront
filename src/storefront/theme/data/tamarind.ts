@@ -25,7 +25,8 @@ export const tamarind: ThemeInput = {
     mut: "#B9C7BE",
     pri: "#F2A01D",
     on: "#0E2A2B",
-    acc: "#D7422B",
+    // The design source has #D7422B, which leaves badge text at 4.1 to 1.
+    acc: "#CA3E28",
     onacc: "#FFF4E0",
     line: "#FBEBD02E",
     slot: "#1C4A49",

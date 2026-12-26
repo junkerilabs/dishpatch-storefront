@@ -15,6 +15,9 @@ const themes = {
   FORNO: () => import("./data/forno").then((m) => m.forno),
   COMAL: () => import("./data/comal").then((m) => m.comal),
   SAIGON: () => import("./data/saigon").then((m) => m.saigon),
+  KAITO: () => import("./data/kaito").then((m) => m.kaito),
+  TAMARIND: () => import("./data/tamarind").then((m) => m.tamarind),
+  LANTERN: () => import("./data/lantern").then((m) => m.lantern),
 } satisfies Partial<Record<SiteTheme, unknown>>;
 
 export type ThemeName = keyof typeof themes;

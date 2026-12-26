@@ -266,6 +266,9 @@ const accentedDishes: Record<string, string> = {
   forno: "Prosciutto e rúcola",
   comal: "Tacos de piña y jalapeño",
   saigon: "Phở bò tái nạm",
+  kaito: "サーモン握り Salmon nigiri",
+  tamarind: "पनीर टिक्का Paneer tikka",
+  lantern: "麻婆豆腐 Mapo tofu",
 };
 // Not in the contract: a test restaurant in one of the themes, with the
 // header and footer left to the theme, every kind of section and photos.
@@ -278,7 +281,8 @@ function themedDesign(theme: string, slug: string) {
       top: {
         ...design.content.top,
         text: "Steamed, fried or in soup, and ready in about 15 minutes.",
-        imageUrls: [photo("hero")],
+        // The middle photo first, then the one on each side of it.
+        imageUrls: [photo("top0"), photo("top1"), photo("top2")],
       },
       sections: [
         {
@@ -320,7 +324,7 @@ function themedDesign(theme: string, slug: string) {
         {
           ...section("STORY", "How the kitchen started"),
           text: "Two sisters, one steamer and a counter with six seats.",
-          imageUrl: photo("d4"),
+          imageUrl: photo("story"),
         },
         {
           ...section("GALLERY", "From the kitchen"),

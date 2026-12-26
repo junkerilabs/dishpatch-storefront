@@ -37,7 +37,7 @@ export const lantern: ThemeInput = {
       tracking: "-.005em",
       leading: "1.040",
     },
-    body: "Figtree, sans-serif",
+    body: "'Figtree Variable', Figtree, sans-serif",
     h1: "clamp(36px,5.600cqi,74px)",
     h2: "clamp(30px,4.200cqi,56px)",
     logo: "30px",

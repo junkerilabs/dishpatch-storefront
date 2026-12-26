@@ -8,16 +8,29 @@ import path from "node:path";
 // Node runs the list as it is. A plain import would need its ".ts" spelled
 // out, which the project's TypeScript settings do not allow.
 const list = new URL("../src/storefront/theme/fonts.ts", import.meta.url);
-const { themeFonts }: { themeFonts: Record<string, string[]> } = await import(
-  list.href
-);
+const {
+  themeFonts,
+  themeScriptFonts,
+}: {
+  themeFonts: Record<string, string[]>;
+  themeScriptFonts: Record<string, string[]>;
+} = await import(list.href);
 const require = createRequire(import.meta.url);
 const out = path.resolve(import.meta.dirname, "../public/theme-fonts");
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, "files"), { recursive: true });
 
-for (const [theme, sheets] of Object.entries(themeFonts)) {
+// One stylesheet per theme, and one more for a theme with Japanese or Chinese.
+const stylesheets = [
+  ...Object.entries(themeFonts).map(
+    ([theme, sheets]) => [theme.toLowerCase(), sheets] as const,
+  ),
+  ...Object.entries(themeScriptFonts).map(
+    ([theme, sheets]) => [`${theme.toLowerCase()}-scripts`, sheets] as const,
+  ),
+];
+for (const [sheetName, sheets] of stylesheets) {
   const css = sheets.map((sheet) => {
     const file = require.resolve(sheet);
     // "@fontsource/mukta" from "@fontsource/mukta/400.css"
@@ -39,8 +52,5 @@ for (const [theme, sheets] of Object.entries(themeFonts)) {
         return `url(/theme-fonts/files/${folder}/${font})`;
       });
   });
-  fs.writeFileSync(
-    path.join(out, `${theme.toLowerCase()}.css`),
-    css.join("\n"),
-  );
+  fs.writeFileSync(path.join(out, `${sheetName}.css`), css.join("\n"));
 }

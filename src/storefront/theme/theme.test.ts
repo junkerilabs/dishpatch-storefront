@@ -181,6 +181,10 @@ describe("the contrast rule", () => {
         "main colour as text on a card",
         "button text",
       ],
+      TAMARIND: [
+        "main colour as text on the page",
+        "main colour as text on a band",
+      ],
     });
   });
 
@@ -312,9 +316,7 @@ describe("the themes still waiting for their own story", () => {
     // list before the theme is switched on, and this test then shrinks.
     const band = "main colour as text on a band";
     expect(shortfalls).toEqual({
-      kaito: [band],
       pantry: [band],
-      tamarind: ["badge text"],
     });
   });
 });
