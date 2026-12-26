@@ -6,6 +6,9 @@ import type { DishCategory } from "@/storefront/site/dishes";
 import { addressLine, openLine } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
 import { MenuBrowser } from "./menu-browser";
+import { MenuPicks, picksOf } from "./menu-picks";
+import { MenuPlan } from "./menu-plan";
+import { MenuPromo } from "./menu-promo";
 import { OrderSummary, ViewOrderBar } from "./order-summary";
 
 /**
@@ -24,6 +27,7 @@ export function MenuPage({
   const address = addressLine(location);
   const dishes = categories.flatMap((category) => category.dishes);
   const place = [location?.name, address].filter(Boolean).join(" · ");
+  const picks = picksOf(site.config.content.sections, dishes);
   return (
     <SiteShell site={site}>
       <div className="sf-wrap flex items-start gap-[clamp(24px,3cqi,40px)] pt-7 pb-16">
@@ -50,6 +54,15 @@ export function MenuPage({
             <p className="mt-4 mb-0 rounded-panel bg-band px-4 py-3 font-semibold">
               We are closed right now. You can still read the menu.
             </p>
+          )}
+          {categories.length > 0 && (
+            <>
+              <Suspense fallback={null}>
+                <MenuPlan location={site.details} />
+                {site.details && <MenuPromo location={site.details} />}
+              </Suspense>
+              {picks && <MenuPicks {...picks} />}
+            </>
           )}
           {categories.length === 0 ? (
             <p className="mt-10 mb-0 text-quiet">
