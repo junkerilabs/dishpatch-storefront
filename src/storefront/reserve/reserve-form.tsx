@@ -12,6 +12,7 @@ import type {
   BookReservationRequest,
   OpenReservationTime,
 } from "@/api/generated/model";
+import { readPhone } from "@/storefront/phone";
 import {
   bookingDone,
   bookingKeyFor,
@@ -44,6 +45,8 @@ export type ReserveFormProps = {
   phone?: string;
   /** "(217) 555-0100", ready to show. */
   phoneLabel?: string;
+  /** The location's country, to read a number typed without a country code. */
+  countryCode?: string;
   minPartySize: number;
   maxPartySize: number;
   firstDate: string;
@@ -121,9 +124,15 @@ export function ReserveForm(props: ReserveFormProps) {
     if (busy || partySize === "more" || !startsAt) return;
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
+    const phone = readPhone(text("phone"), props.countryCode);
+    if (!phone.ok) {
+      setProblem({ text: phone.message, field: "phone" });
+      event.currentTarget.querySelector<HTMLElement>('[name="phone"]')?.focus();
+      return;
+    }
     const request: BookReservationRequest = {
       name: text("name"),
-      phone: text("phone"),
+      phone: phone.number,
       email: text("email"),
       note: text("note") || undefined,
       partySize,

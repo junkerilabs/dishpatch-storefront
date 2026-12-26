@@ -3,6 +3,7 @@ import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
 import {
   addressLine,
+  countryOf,
   hoursLines,
   mapHref,
   openLine,
@@ -27,7 +28,15 @@ export function ContactPage({
 }) {
   const { restaurant } = site;
   const locations = site.locations.flatMap((location) =>
-    location.id ? [{ id: location.id, name: location.name ?? site.name }] : [],
+    location.id
+      ? [
+          {
+            id: location.id,
+            name: location.name ?? site.name,
+            countryCode: countryOf(site, location),
+          },
+        ]
+      : [],
   );
   return (
     <SiteShell site={site}>

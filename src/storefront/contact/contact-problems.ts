@@ -1,4 +1,5 @@
 import { ApiProblem } from "@/api/http";
+import { fieldWords } from "@/storefront/phone";
 
 export type ContactField = "name" | "email" | "phone" | "message";
 export type ContactProblem = {
@@ -43,7 +44,10 @@ export function contactProblem(error: unknown): ContactProblem {
   if (error.status === 400 || error.code === "VALIDATION_FAILED") {
     const first = error.errors.find((one) => one.field) ?? error.errors[0];
     return {
-      text: first?.message ?? "Please check what you entered.",
+      // The server's message is a rule for programmers: say it plainly.
+      text: first?.field
+        ? fieldWords(first.field)
+        : "Please check what you entered.",
       field: fields.find((name) => name === first?.field),
     };
   }

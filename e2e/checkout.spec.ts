@@ -61,14 +61,19 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   await page.getByLabel(/Add a tip/).fill("2.00");
   await expect(total(page)).toHaveText("$14.15");
 
-  // The phone number the server refuses lands on its field.
-  await fill(page, "5550123");
+  // A number that is too short is caught here, in plain words (DS-89).
+  await fill(page, "484753294");
   await page.getByRole("button", { name: /Place pickup order/ }).click();
-  await expect(page.getByText("Not a phone number")).toBeVisible();
+  await expect(
+    checkoutForm(page).getByText(/That number is too short/),
+  ).toBeVisible();
+  await expect(page.getByText(/must match|E\.164/)).toHaveCount(0);
   await expect(page.getByLabel("Mobile number")).toBeFocused();
   expect(await placedCount(page)).toBe(0);
 
-  await page.getByLabel("Mobile number").fill("+12175550123");
+  // Typed the usual way, with no country code: read as a number in the
+  // restaurant's own country, and sent in its full form.
+  await page.getByLabel("Mobile number").fill("(217) 555-0123");
   // A double tap makes one order.
   await page.getByRole("button", { name: /Place pickup order/ }).dblclick();
   // A cash order has nothing to pay: straight to the order's own page.
@@ -81,6 +86,7 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   ).toBeVisible();
   await expect(page.getByText("$14.15")).toBeVisible();
   expect(await placedCount(page)).toBe(1);
+  expect((await lastOrder(page)).guest.phone).toBe("+12175550123");
 
   // A reload shows the same order, and the cart is empty.
   await page.reload();

@@ -6,6 +6,7 @@ import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
 import {
   addressLine,
+  countryOf,
   mapHref,
   phoneLabel,
 } from "@/storefront/site/location-lines";
@@ -51,6 +52,7 @@ export function ReservePage({
                 locationName={location.name ?? site.name}
                 phone={location.phone}
                 phoneLabel={phoneLabel(location.phone)}
+                countryCode={countryOf(site, location)}
                 minPartySize={options.minPartySize ?? 1}
                 maxPartySize={largest}
                 firstDate={options.firstDate}

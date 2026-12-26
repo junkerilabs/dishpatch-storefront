@@ -45,6 +45,7 @@ const location: Location = {
   id: "loc",
   name: "Downtown",
   currency: "USD",
+  address: { countryCode: "US" },
   paymentMethods: { online: true, cashOnPickup: true },
   tips: { enabled: true, percentages: [10, 15] },
 };
@@ -294,7 +295,12 @@ describe("checkout", () => {
         HttpResponse.json(
           {
             code: "VALIDATION_FAILED",
-            errors: [{ field: "guest.phone", message: "Not a phone number" }],
+            errors: [
+              {
+                field: "guest.phone",
+                message: 'must match "\\+[1-9][0-9]{6,14}"',
+              },
+            ],
           },
           { status: 400 },
         ),
@@ -303,10 +309,45 @@ describe("checkout", () => {
     await screen.findByTestId("total");
     await fill(user);
     await user.click(pay());
-    expect(await screen.findByText("Not a phone number")).toBeVisible();
+    // The server's rule is for programmers: the guest gets plain words.
+    expect(
+      await screen.findByText("Enter a valid phone number."),
+    ).toBeVisible();
+    expect(screen.queryByText(/must match/)).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByLabelText("Mobile number")).toHaveFocus(),
     );
+  });
+
+  it("sends a number typed the usual way in its full form", async () => {
+    const { orders } = backend();
+    const user = show();
+    await screen.findByTestId("total");
+    await user.type(screen.getByLabelText("Full name"), "Asha Rai");
+    await user.type(screen.getByLabelText("Email"), "asha@example.test");
+    await user.type(screen.getByLabelText("Mobile number"), "(217) 555-0123");
+    await user.click(pay());
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).toMatchObject({
+      guest: { phone: "+12175550123" },
+    });
+  });
+
+  it("catches a number that is too short before anything is sent", async () => {
+    const { orders } = backend();
+    const user = show();
+    await screen.findByTestId("total");
+    await user.type(screen.getByLabelText("Full name"), "Asha Rai");
+    await user.type(screen.getByLabelText("Email"), "asha@example.test");
+    await user.type(screen.getByLabelText("Mobile number"), "484753294");
+    await user.click(pay());
+    expect(
+      await screen.findByText(
+        "That number is too short. Enter the full number with its area code, such as (201) 555-0123.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Mobile number")).toHaveFocus();
+    expect(orders).toEqual([]);
   });
 
   it("places the order once, with the guest's details, and takes the card payment here", async () => {

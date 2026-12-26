@@ -52,6 +52,8 @@ test("a guest sends a message to one of the locations", async ({
   );
 
   await form.getByLabel("Full name").fill("Asha Rai");
+  // A number typed the usual way goes out in its full form (DS-89).
+  await form.getByLabel(/^Phone number/).fill("(217) 555-0142");
   await form.getByRole("button", { name: "Send message" }).click();
   await expect(
     page.getByRole("heading", { name: "Namche Kitchen has your message" }),
@@ -64,6 +66,7 @@ test("a guest sends a message to one of the locations", async ({
       locationId: "00000000-0000-4000-8000-000000000010",
       name: "Asha Rai",
       email: "asha@example.test",
+      phone: "+12175550142",
       subject: "FEEDBACK",
       message: "The momo were great.",
     },

@@ -2,6 +2,15 @@
 // token, Idempotency-Key, ETag and If-Match. Node 26 runs this file as it is.
 import { createServer } from "node:http";
 
+// The real backend takes a phone number only in its full form, and answers a
+// wrong one with a rule written for programmers. So does this stand-in.
+const fullPhone = /^\+[1-9][0-9]{6,14}$/;
+const wrongPhone = {
+  field: "phone",
+  code: "Phone",
+  message: "must be a valid phone number in E.164 form, such as +14155550100",
+};
+
 const uuid = (n: number) =>
   `00000000-0000-4000-8000-${`${n}`.padStart(12, "0")}`;
 const usd = (amount: string) => ({ amount, currency: "USD" });
@@ -615,6 +624,13 @@ createServer(async (request, response) => {
           id: uuid(9),
           name: "Downtown",
           coordinates: { latitude: "39.8017", longitude: "-89.6436" },
+          address: {
+            line1: "214 Alder Street",
+            city: "Springfield",
+            region: "IL",
+            postalCode: "62701",
+            countryCode: "US",
+          },
           timeZone: "America/Chicago",
           openNow: true,
           nextClosing: "2026-12-26T04:00:00.000Z",
@@ -810,6 +826,8 @@ createServer(async (request, response) => {
       linkToken: token,
       reservation: bookings.get(token),
     });
+    if (!fullPhone.test(sent.phone ?? ""))
+      return refuse(400, "VALIDATION_FAILED", [wrongPhone]);
     const before = bookingKeys.get(key);
     if (before) return send(200, made(before));
     // Someone else took the table while this guest filled in the form.
@@ -849,6 +867,8 @@ createServer(async (request, response) => {
         { code: "RATE_LIMITED", title: "Too many requests" },
         { "Retry-After": "300" },
       );
+    if (sent.phone !== undefined && !fullPhone.test(sent.phone))
+      return refuse(400, "VALIDATION_FAILED", [wrongPhone]);
     if (!String(sent.email).includes("."))
       return refuse(400, "VALIDATION_FAILED", [
         { field: "email", message: "Enter a full email address." },
@@ -925,9 +945,13 @@ createServer(async (request, response) => {
         : refuse(422, "IDEMPOTENCY_KEY_REUSED");
     const sent = JSON.parse(body);
     // A signed-in customer's order carries no guest details.
-    if (sent.guest && !/^\+\d{8,}$/.test(sent.guest.phone))
+    if (sent.guest && !fullPhone.test(sent.guest.phone))
       return refuse(400, "VALIDATION_FAILED", [
-        { field: "guest.phone", code: "Phone", message: "Not a phone number" },
+        {
+          field: "guest.phone",
+          code: "Pattern",
+          message: 'must match "\\+[1-9][0-9]{6,14}"',
+        },
       ]);
     const totals = quoteFor(JSON.parse(body));
     const online = JSON.parse(body).paymentMethod === "ONLINE";
