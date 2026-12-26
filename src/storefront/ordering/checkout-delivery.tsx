@@ -79,7 +79,7 @@ export function DeliveryAddress({
   signedIn: boolean;
   place: DeliveryPlace | undefined;
   onPlace: (place: DeliveryPlace | undefined) => void;
-  /** A saved address carries its own drop-off note. */
+  /** A saved address carries its own drop-off note; a new one starts with none. */
   onInstructions: (text: string) => void;
   /** Offered when the location also hands orders over. */
   onPickup?: () => void;
@@ -135,7 +135,7 @@ export function DeliveryAddress({
         const address = first && complete(first);
         if (first?.id && address) {
           setChoice(first.id);
-          if (first.instructions) noteNow.current(first.instructions);
+          noteNow.current(first.instructions ?? "");
           checkNow.current(address);
         }
       })
@@ -194,8 +194,8 @@ export function DeliveryAddress({
                   const full = complete(address);
                   if (!address.id || !full) return;
                   setChoice(address.id);
-                  if (address.instructions)
-                    onInstructions(address.instructions);
+                  // The note belongs to the address: another address, another note.
+                  onInstructions(address.instructions ?? "");
                   check(full);
                 }}
               />
@@ -216,6 +216,7 @@ export function DeliveryAddress({
               onChange={() => {
                 turn.current++;
                 setChoice("new");
+                onInstructions("");
                 setChecked({ status: "none" });
                 onPlace(undefined);
               }}

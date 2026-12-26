@@ -436,7 +436,12 @@ export function Checkout({
         ? { specialInstructions: values.note.trim() }
         : {}),
     };
-    const key = await idempotencyKeyFor(data);
+    // Whose order it is goes into the key's digest, and is not sent: the
+    // same lines ordered from another account are another order.
+    const key = await idempotencyKeyFor({
+      customer: profile?.id ?? null,
+      data,
+    });
     place_.mutate(
       {
         locationId,

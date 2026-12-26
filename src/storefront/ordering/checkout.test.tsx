@@ -624,6 +624,11 @@ describe("checkout", () => {
     expect(
       screen.getByLabelText("Drop-off instructions (optional)"),
     ).toHaveValue("Leave at the door");
+    // The note belongs to that address: a new address starts with none.
+    await user.click(screen.getByRole("radio", { name: "A new address" }));
+    expect(
+      screen.getByLabelText("Drop-off instructions (optional)"),
+    ).toHaveValue("");
   });
 
   it("orders for a later time the location offers", async () => {
