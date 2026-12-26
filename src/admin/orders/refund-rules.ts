@@ -97,7 +97,10 @@ export type RefundInDoubt = {
   by: string;
 };
 
-/** A refund in doubt is forgotten after this long: its key no longer counts. */
+/**
+ * A refund in doubt is not sent again after this long: its key may no longer
+ * count. It stays in doubt all the same, until the person has checked.
+ */
 export const doubtKeptMs = 24 * 3600_000;
 /**
  * How long after the last try a refund in doubt must be left alone before
@@ -120,8 +123,7 @@ function parseDoubt(text: string | null): RefundInDoubt | undefined {
       typeof saved.sum === "string" &&
       typeof saved.at === "number" &&
       typeof saved.firstSentAt === "number" &&
-      typeof saved.request?.kind === "string" &&
-      !doubtExpired(saved)
+      typeof saved.request?.kind === "string"
       ? saved
       : undefined;
   } catch {

@@ -151,7 +151,10 @@ export function RefundPanel({
   // start, and whether the backend has had time to finish with it.
   const [checkedFor, setCheckedFor] = useState<number>();
   const [settled, setSettled] = useState(false);
-  const doubtAt = (doubt ?? (held ? other : undefined))?.at;
+  // The wait is for the record that is holding things up right now.
+  const doubtAt = (held ? other : doubt)?.at;
+  // Too old to send again safely. It is still in doubt.
+  const tooOld = doubt !== undefined && doubtExpired(doubt);
   const { refetch } = list;
   useEffect(() => {
     setSettled(false);
@@ -194,15 +197,8 @@ export function RefundPanel({
     if (sending.current) return;
     // Nothing is sent while someone else's refund in doubt is unchecked.
     if (!me || held) return;
-    if (doubt && doubtExpired(doubt)) {
-      // Its key is too old to count on: it is not sent again.
-      saveDoubt(orderId, me, undefined);
-      setDoubt(undefined);
-      setDone(
-        `The refund of ${doubt.sum} was first sent more than a day ago, so it is not sent again. Check the list above before refunding anything more.`,
-      );
-      return;
-    }
+    // Its key is too old to count on: it is never sent again.
+    if (doubt && doubtExpired(doubt)) return;
     const attempt: RefundInDoubt | undefined = doubt
       ? { ...doubt, at: Date.now() }
       : body && quoted
@@ -413,8 +409,10 @@ export function RefundPanel({
               <Notice tone="warn" title="A refund may not have gone through">
                 <p>
                   The refund of {doubt.sum} was sent, but no answer came back,
-                  so it is not known whether it was made. Send it again: the
-                  same refund is never made twice.
+                  so it is not known whether it was made.{" "}
+                  {tooOld
+                    ? "It was first sent more than a day ago, so it cannot be sent again safely. Look for it in the list above."
+                    : "Send it again: the same refund is never made twice."}
                 </p>
                 <p className="mt-1">
                   Nothing else can be refunded on this order until this is
@@ -429,9 +427,11 @@ export function RefundPanel({
                   </p>
                 ) : null}
                 <div className="mt-2 flex flex-wrap gap-2">
-                  <Button small variant="dark" busy={busy} onClick={send}>
-                    Send the same refund again
-                  </Button>
+                  {tooOld ? null : (
+                    <Button small variant="dark" busy={busy} onClick={send}>
+                      Send the same refund again
+                    </Button>
+                  )}
                   {listIsNewer ? (
                     <Button small disabled={busy} onClick={discardDoubt}>
                       Put it aside

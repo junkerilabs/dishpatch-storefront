@@ -126,7 +126,7 @@ describe("a refund in doubt", () => {
     expect(readDoubt("o1", "me")).toBeUndefined();
   });
 
-  it("is too old a day after it was first sent, however often it was sent again", () => {
+  it("is too old to send a day after it was first sent, however often it was sent again, and is still in doubt", () => {
     const old = {
       ...doubt,
       firstSentAt: Date.now() - 25 * 3600_000,
@@ -135,8 +135,8 @@ describe("a refund in doubt", () => {
     expect(doubtExpired(old)).toBe(true);
     expect(doubtExpired(doubt)).toBe(false);
     saveDoubt("o1", "me", old);
-    expect(readDoubt("o1", "me")).toBeUndefined();
-    expect(readOthersDoubt("o1", "you")).toBeUndefined();
+    expect(readDoubt("o1", "me")).toEqual(old);
+    expect(readOthersDoubt("o1", "you")).toEqual(old);
   });
 
   it("ends only when the backend's refund rules say no", () => {
