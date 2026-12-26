@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/storefront/sections/headers";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
+import { botCheckKey } from "@/storefront/site/bot-check";
 import type { Dish } from "@/storefront/site/dishes";
 import { phoneLabel } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
@@ -88,11 +89,7 @@ export function CheckoutPage({ site, dishes }: { site: Site; dishes: Dish[] }) {
           termsUrl: https(restaurant.legal?.termsUrl),
           privacyUrl: https(restaurant.legal?.privacyUrl),
         }}
-        turnstileSiteKey={
-          restaurant.features?.botProtection
-            ? restaurant.publicKeys?.turnstile
-            : undefined
-        }
+        turnstileSiteKey={botCheckKey(restaurant)}
       />
     </SiteShell>
   );
