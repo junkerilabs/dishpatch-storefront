@@ -1,7 +1,9 @@
 import type { HistoryEntry, MemberRewardResponse } from "@/api/generated/model";
 import { formatMoney } from "@/lib/money";
 
-const count = (value: number) => new Intl.NumberFormat("en-US").format(value);
+/** "1,250". */
+export const count = (value: number) =>
+  new Intl.NumberFormat("en-US").format(value);
 /** "1 point", "1,250 points". */
 export const pointsWords = (value: number | undefined) =>
   `${count(value ?? 0)} ${value === 1 ? "point" : "points"}`;

@@ -26,6 +26,7 @@ import type { Location, PlaceOrderRequest } from "@/api/generated/model";
 import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
+import { pointsWords } from "@/storefront/account/rewards-rules";
 import type { Dish } from "@/storefront/site/dishes";
 import { pages } from "@/storefront/site/pages";
 import { trackHref } from "@/storefront/tracking/track-rules";
@@ -807,7 +808,11 @@ export function Checkout({
                         >
                           Sign in
                         </Link>{" "}
-                        to use your saved details.
+                        to use your saved details
+                        {shown?.pointsToEarn
+                          ? ` and earn ${pointsWords(shown.pointsToEarn)} on this order`
+                          : ""}
+                        .
                       </p>
                     )}
                     <div className="grid gap-3.5 @min-[560px]:grid-cols-2">
@@ -1086,6 +1091,7 @@ export function Checkout({
                   currency={location?.currency}
                   choice={loyalty}
                   onChoice={setLoyalty}
+                  earns={shown?.pointsToEarn}
                   problem={loyaltyProblem}
                 />
               )}

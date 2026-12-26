@@ -39,6 +39,9 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   await expect(
     checkoutForm(page).getByText("Tax", { exact: true }),
   ).toBeVisible();
+  await expect(
+    checkoutForm(page).getByText(/and earn 12 points on this order\./),
+  ).toBeVisible();
   await checkPage(page, "checkout");
 
   // A wrong code is explained before any order exists.
@@ -230,6 +233,7 @@ test("a member uses a reward at checkout, and orders under their account", async
 
   // What the member has, and only the reward that fits can be picked.
   await expect(page.getByText("175 points")).toBeVisible();
+  await expect(page.getByText(/This order earns 12\./)).toBeVisible();
   await expect(page.getByRole("radio", { name: /\$10 off/ })).toBeDisabled();
   await page.getByRole("radio", { name: /Free masala chiya/ }).check();
   await expect(total(page)).toHaveText("$10.26");

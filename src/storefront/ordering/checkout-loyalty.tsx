@@ -14,6 +14,7 @@ import type {
 } from "@/api/generated/model";
 import { formatMoney } from "@/lib/money";
 import {
+  count,
   pointsWords,
   rewardGives,
   rewardMissing,
@@ -46,12 +47,15 @@ export function CheckoutLoyalty({
   currency,
   choice,
   onChoice,
+  earns,
   problem,
 }: {
   locationId: string | undefined;
   currency: string | undefined;
   choice: LoyaltyChoice;
   onChoice: (choice: LoyaltyChoice) => void;
+  /** The points this order earns, from its quote. */
+  earns?: number;
   /** Why the backend refused the choice, in words. */
   problem?: string;
 }) {
@@ -106,6 +110,7 @@ export function CheckoutLoyalty({
         <span>
           <b>{pointsWords(balance)}</b>
           {worth && balance > 0 ? ` · worth ${worth}` : ""}
+          {earns ? `. This order earns ${count(earns)}.` : ""}
         </span>
       </p>
       {rewards.length > 0 && (
