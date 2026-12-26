@@ -261,6 +261,10 @@ let tracked:
 const tenants: Record<string, { name: string; dish: string }> = {
   demo: { name: "Namche Kitchen", dish: "Chicken momo" },
   lotus: { name: "Lotus Thai", dish: "Pad see ew" },
+  // The Table theme with the header that lies over the top photo, once with
+  // a photo and once before the owner has added one.
+  pasta: { name: "Pasta House", dish: "Tagliatelle al ragù" },
+  pastabare: { name: "Pasta House", dish: "Tagliatelle al ragù" },
 };
 
 // Each restaurant's published design. Lotus holds things this version of the
@@ -327,6 +331,22 @@ const designs: Record<string, object> = {
     },
   },
 };
+for (const [slug, imageUrls] of [
+  ["pasta", ["https://photos.test/light.svg"]],
+  ["pastabare", []],
+] as const)
+  designs[slug] = {
+    look: {
+      theme: "TABLE",
+      header: "OVER_PHOTO",
+      top: "STILL_PHOTO",
+      footer: "SIMPLE",
+    },
+    content: {
+      top: { heading: "Dinner worth dressing up for", imageUrls },
+      sections: [section("STORY", "A dining room built around the fire")],
+    },
+  };
 // Dish names with the letters a kitchen needs, to show a theme's fonts have them.
 const accentedDishes: Record<string, string> = {
   forno: "Prosciutto e rúcola",

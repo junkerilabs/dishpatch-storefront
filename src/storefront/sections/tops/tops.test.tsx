@@ -313,4 +313,53 @@ describe("each theme's top", () => {
       "Sample Kitchen",
     );
   });
+
+  it.each(["TABLE", "STACK", "KAITO"] as const)(
+    "%s lays the over-photo header on the photo, which then fills the top",
+    async (theme) => {
+      const site = await siteFixture(theme, {
+        look: { header: "OVER_PHOTO" },
+        content: { top: { heading: "Our headline", imageUrls: [photos[0]] } },
+      });
+      const Top = registry.tops.STILL_PHOTO;
+      const { container } = render(
+        <Top site={site} Header={registry.headers.OVER_PHOTO} />,
+      );
+      const top = container.querySelector("section");
+      // The header is inside the photo's own section, in white.
+      expect(top?.querySelector("[data-header=over-photo]")).not.toBeNull();
+      expect(top?.querySelector("header")?.className).toContain("text-white");
+      expect(top?.querySelector("img")).toHaveAttribute("src", photos[0]);
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        "Our headline",
+      );
+    },
+  );
+
+  it("keeps the theme's own top and a plain header when there is no photo", async () => {
+    const site = await siteFixture("TABLE", {
+      look: { header: "OVER_PHOTO" },
+      content: { top: { heading: "Our headline", imageUrls: [] } },
+    });
+    const Top = registry.tops.STILL_PHOTO;
+    const { container } = render(
+      <Top site={site} Header={registry.headers.OVER_PHOTO} />,
+    );
+    const header = container.querySelector("header");
+    expect(header?.closest("section")).toBeNull();
+    expect(header?.className).not.toContain("text-white");
+    expect(container.querySelector("[data-header=over-photo]")).toBeNull();
+  });
+
+  it("leaves a theme's top as it was for every other header", async () => {
+    const site = await siteFixture("TABLE", {
+      look: { header: "CENTERED" },
+      content: { top: { heading: "Our headline", imageUrls: [photos[0]] } },
+    });
+    const Top = registry.tops.STILL_PHOTO;
+    const { container } = render(
+      <Top site={site} Header={registry.headers.CENTERED} />,
+    );
+    expect(container.querySelector("header")?.closest("section")).toBeNull();
+  });
 });

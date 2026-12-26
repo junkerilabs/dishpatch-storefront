@@ -255,8 +255,16 @@ function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
  * what its picture does: stay still, change, or play as a silent video.
  */
 function Top(props: TopProps & { mode: Mode }) {
-  const layout = props.site.theme.layout.hero;
-  if (layout === "bleed") return <BleedTop {...props} />;
+  const { theme, config } = props.site;
+  const layout = theme.layout.hero;
+  const { top } = config.content;
+  // The header that lies over the photo needs a photo under it. In a theme
+  // that sets its photo beside or below the headline, the photo fills the
+  // top instead. With no photo, the theme's own top and a plain header stay.
+  const overPhoto =
+    config.look.header === "OVER_PHOTO" &&
+    (top.imageUrls.length > 0 || top.videoUrl !== undefined);
+  if (layout === "bleed" || overPhoto) return <BleedTop {...props} />;
   if (layout === "framed") return <FramedTop {...props} />;
   if (layout === "type") return <TypeTop {...props} />;
   return <SplitTop {...props} />;
