@@ -89,6 +89,8 @@ export type RefundInDoubt = {
   key: string;
   /** The quoted amount, formatted, to name the refund by. */
   sum: string;
+  /** When it was first sent. Never changed: the key's age counts from here. */
+  firstSentAt: number;
   /** When the last try ended without an answer, or began. */
   at: number;
   /** Who sent it. Nobody else may send it again. */
@@ -103,19 +105,23 @@ export const doubtKeptMs = 24 * 3600_000;
  */
 export const doubtSettleMs = 60_000;
 
-const doubtKey = (orderId: string) => `dp-refund-in-doubt:${orderId}`;
+const doubtPrefix = (orderId: string) => `dp-refund-in-doubt:${orderId}:`;
 
-/** The refund in doubt for an order, kept across a reload of the page. */
-export function readDoubt(orderId: string): RefundInDoubt | undefined {
+/** Whether a refund in doubt is too old to send again safely. */
+export const doubtExpired = (doubt: RefundInDoubt, now = Date.now()) =>
+  now - doubt.firstSentAt >= doubtKeptMs;
+
+function parseDoubt(text: string | null): RefundInDoubt | undefined {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(doubtKey(orderId)) ?? "");
+    const saved = JSON.parse(text ?? "");
     return saved &&
       typeof saved.by === "string" &&
-      Date.now() - saved.at < doubtKeptMs &&
       typeof saved.key === "string" &&
       typeof saved.sum === "string" &&
       typeof saved.at === "number" &&
-      typeof saved.request?.kind === "string"
+      typeof saved.firstSentAt === "number" &&
+      typeof saved.request?.kind === "string" &&
+      !doubtExpired(saved)
       ? saved
       : undefined;
   } catch {
@@ -123,10 +129,53 @@ export function readDoubt(orderId: string): RefundInDoubt | undefined {
   }
 }
 
-export function saveDoubt(orderId: string, doubt: RefundInDoubt | undefined) {
+/**
+ * A person's own refund in doubt for an order, kept across a reload of the
+ * page. Each person's is kept apart, so one cannot replace another's.
+ */
+export function readDoubt(
+  orderId: string,
+  by: string,
+): RefundInDoubt | undefined {
   try {
-    if (doubt) sessionStorage.setItem(doubtKey(orderId), JSON.stringify(doubt));
-    else sessionStorage.removeItem(doubtKey(orderId));
+    const found = parseDoubt(sessionStorage.getItem(doubtPrefix(orderId) + by));
+    return found?.by === by ? found : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The latest refund in doubt that someone else left on this order. */
+export function readOthersDoubt(
+  orderId: string,
+  me: string,
+): RefundInDoubt | undefined {
+  try {
+    const prefix = doubtPrefix(orderId);
+    let latest: RefundInDoubt | undefined;
+    for (let index = 0; index < sessionStorage.length; index++) {
+      const name = sessionStorage.key(index);
+      if (!name?.startsWith(prefix) || name === prefix + me) continue;
+      const found = parseDoubt(sessionStorage.getItem(name));
+      if (found && found.by !== me && (!latest || found.at > latest.at))
+        latest = found;
+    }
+    return latest;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Writes down, or clears, a person's own refund in doubt. */
+export function saveDoubt(
+  orderId: string,
+  by: string,
+  doubt: RefundInDoubt | undefined,
+) {
+  try {
+    if (doubt)
+      sessionStorage.setItem(doubtPrefix(orderId) + by, JSON.stringify(doubt));
+    else sessionStorage.removeItem(doubtPrefix(orderId) + by);
   } catch {
     // No storage: it is kept while the page stays open.
   }

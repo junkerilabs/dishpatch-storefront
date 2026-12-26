@@ -303,7 +303,7 @@ describe("the refund panel", () => {
     expect(sent).toHaveLength(2);
     expect(sent[1].key).toBe(sent[0].key);
     expect(sent[1].body).toEqual(sent[0].body);
-    expect(sessionStorage.getItem("dp-refund-in-doubt:o1")).toBeNull();
+    expect(sessionStorage.getItem("dp-refund-in-doubt:o1:me")).toBeNull();
 
     // The same refund asked for afresh is a new one.
     await start(user);
@@ -316,11 +316,12 @@ describe("the refund panel", () => {
 
   it("still holds it after the page is opened again", async () => {
     sessionStorage.setItem(
-      "dp-refund-in-doubt:o1",
+      "dp-refund-in-doubt:o1:me",
       JSON.stringify({
         request: { kind: "AMOUNT", amount: "5.00", reason: "Other" },
         key: "3f0c1a52-7b0e-4c1e-9a55-0d2f6f1b2c33",
         sum: "$5.00",
+        firstSentAt: Date.now() - 5000,
         at: Date.now() - 5000,
         by: "me",
       }),
@@ -347,7 +348,7 @@ describe("the refund panel", () => {
   it("is written down before it is sent, and kept when the answer proves nothing", async () => {
     let stored: string | null = null;
     refund = () => {
-      stored = sessionStorage.getItem("dp-refund-in-doubt:o1");
+      stored = sessionStorage.getItem("dp-refund-in-doubt:o1:me");
       return HttpResponse.json({ code: "RATE_LIMITED" }, { status: 429 });
     };
     const user = show();
@@ -369,7 +370,7 @@ describe("the refund panel", () => {
     expect(
       screen.getByText("A refund may not have gone through"),
     ).toBeVisible();
-    expect(sessionStorage.getItem("dp-refund-in-doubt:o1")).not.toBeNull();
+    expect(sessionStorage.getItem("dp-refund-in-doubt:o1:me")).not.toBeNull();
   });
 
   it("cannot be put aside right after a try, only once time has passed and the list is read afresh", async () => {
@@ -386,11 +387,12 @@ describe("the refund panel", () => {
 
   it("can be put aside a minute after the last try, with the list read afresh", async () => {
     sessionStorage.setItem(
-      "dp-refund-in-doubt:o1",
+      "dp-refund-in-doubt:o1:me",
       JSON.stringify({
         request: { kind: "FULL", reason: "Other" },
         key: "3f0c1a52-7b0e-4c1e-9a55-0d2f6f1b2c33",
         sum: "$58.27",
+        firstSentAt: Date.now() - 61_000,
         at: Date.now() - 61_000,
         by: "me",
       }),
@@ -402,32 +404,84 @@ describe("the refund panel", () => {
     expect(
       await screen.findByRole("button", { name: "Refund this order" }),
     ).toBeVisible();
-    expect(sessionStorage.getItem("dp-refund-in-doubt:o1")).toBeNull();
+    expect(sessionStorage.getItem("dp-refund-in-doubt:o1:me")).toBeNull();
     expect(sent).toHaveLength(0);
   });
 
-  it("does not let another person send someone's refund in doubt again", async () => {
-    sessionStorage.setItem(
-      "dp-refund-in-doubt:o1",
+  it("does not send a held refund again once it is a day old", async () => {
+    refund = () => HttpResponse.error();
+    const user = show();
+    await start(user);
+    await user.click(
+      await screen.findByRole("button", { name: "Refund $58.27" }),
+    );
+    await screen.findByText("A refund may not have gone through");
+    // A day passes with the page left open.
+    const saved = JSON.parse(
+      sessionStorage.getItem("dp-refund-in-doubt:o1:me") ?? "{}",
+    );
+    const later = vi
+      .spyOn(Date, "now")
+      .mockReturnValue(saved.firstSentAt + 25 * 3600_000);
+    await user.click(
+      screen.getByRole("button", { name: "Send the same refund again" }),
+    );
+    later.mockRestore();
+    expect(
+      await screen.findByText(/first sent more than a day ago/),
+    ).toBeVisible();
+    expect(sent).toHaveLength(1);
+  });
+
+  it("holds everything while someone else's refund is in doubt, until the list is read and checked", async () => {
+    const theirs = (at: number) =>
       JSON.stringify({
         request: { kind: "FULL", reason: "Other" },
         key: "3f0c1a52-7b0e-4c1e-9a55-0d2f6f1b2c33",
         sum: "$58.27",
-        at: Date.now() - 5000,
+        firstSentAt: at,
+        at,
         by: "someone-else",
-      }),
+      });
+    sessionStorage.setItem(
+      "dp-refund-in-doubt:o1:someone-else",
+      theirs(Date.now() - 5000),
     );
-    who = "me";
-    show();
+    const first = render(
+      <Providers>
+        <RefundPanel order={order} onRefunded={() => {}} />
+      </Providers>,
+    );
     expect(
       await screen.findByText("Check the refunds above first"),
     ).toBeVisible();
+    // Neither theirs to send again, nor a new one, nor a way past yet.
+    await screen.findByRole("list", { name: "Earlier refunds" });
+    expect(screen.queryByRole("button", { name: /Refund|Send/ })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Send the same refund again" }),
+      screen.queryByRole("button", { name: "I have checked the list" }),
     ).toBeNull();
+    first.unmount();
+
+    // A minute after their last try.
+    sessionStorage.setItem(
+      "dp-refund-in-doubt:o1:someone-else",
+      theirs(Date.now() - 61_000),
+    );
+    const user = show();
+    await user.click(
+      await screen.findByRole("button", { name: "I have checked the list" }),
+    );
+    await start(user);
+    await user.click(
+      await screen.findByRole("button", { name: "Refund $58.27" }),
+    );
+    await waitFor(() => expect(sent).toHaveLength(1));
+    // A new refund with its own key, and theirs is still written down.
+    expect(sent[0].key).not.toBe("3f0c1a52-7b0e-4c1e-9a55-0d2f6f1b2c33");
     expect(
-      await screen.findByRole("button", { name: "Refund this order" }),
-    ).toBeVisible();
+      sessionStorage.getItem("dp-refund-in-doubt:o1:someone-else"),
+    ).not.toBeNull();
   });
 
   it("tells a manager before trying when the refund needs an owner", async () => {

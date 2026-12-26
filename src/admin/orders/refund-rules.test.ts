@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ApiProblem } from "@/api/http";
 import {
+  doubtExpired,
   provesNotMade,
   readDoubt,
+  readOthersDoubt,
   reasonText,
   refundable,
   refundBody,
@@ -80,38 +82,61 @@ describe("a refund in doubt", () => {
     request: { kind: "AMOUNT", amount: "5.00", reason: "Other" } as const,
     key: "3f0c1a52-7b0e-4c1e-9a55-0d2f6f1b2c33",
     sum: "$5.00",
+    firstSentAt: Date.now() - 9000,
     at: Date.now() - 5000,
     by: "me",
   };
   beforeEach(() => sessionStorage.clear());
 
-  it("is kept exactly as sent, with its key, for each order apart", () => {
-    saveDoubt("o1", doubt);
-    expect(readDoubt("o1")).toEqual(doubt);
-    expect(readDoubt("o2")).toBeUndefined();
+  it("is kept exactly as sent, with its key, for each order and person apart", () => {
+    saveDoubt("o1", "me", doubt);
+    expect(readDoubt("o1", "me")).toEqual(doubt);
+    expect(readDoubt("o2", "me")).toBeUndefined();
+    expect(readDoubt("o1", "you")).toBeUndefined();
   });
 
   it("is gone once it is settled", () => {
-    saveDoubt("o1", doubt);
-    saveDoubt("o1", undefined);
-    expect(readDoubt("o1")).toBeUndefined();
+    saveDoubt("o1", "me", doubt);
+    saveDoubt("o1", "me", undefined);
+    expect(readDoubt("o1", "me")).toBeUndefined();
   });
 
-  it("is not made up from something unreadable", () => {
-    sessionStorage.setItem("dp-refund-in-doubt:o1", "{not json");
-    expect(readDoubt("o1")).toBeUndefined();
-    sessionStorage.setItem("dp-refund-in-doubt:o1", '{"key":"k"}');
-    expect(readDoubt("o1")).toBeUndefined();
+  it("of one person is never replaced or cleared by another's", () => {
+    const yours = { ...doubt, by: "you", key: "another-key", sum: "$7.00" };
+    saveDoubt("o1", "me", doubt);
+    saveDoubt("o1", "you", yours);
+    expect(readDoubt("o1", "me")).toEqual(doubt);
+    expect(readOthersDoubt("o1", "me")).toEqual(yours);
+    expect(readOthersDoubt("o1", "you")).toEqual(doubt);
+    saveDoubt("o1", "me", undefined);
+    expect(readDoubt("o1", "you")).toEqual(yours);
+    expect(readOthersDoubt("o1", "you")).toBeUndefined();
+    expect(readOthersDoubt("o2", "me")).toBeUndefined();
   });
 
-  it("is forgotten after a day, and is nobody's without a name on it", () => {
-    saveDoubt("o1", { ...doubt, at: Date.now() - 25 * 3600_000 });
-    expect(readDoubt("o1")).toBeUndefined();
+  it("is not made up from something unreadable, or taken from another's name", () => {
+    sessionStorage.setItem("dp-refund-in-doubt:o1:me", "{not json");
+    expect(readDoubt("o1", "me")).toBeUndefined();
+    sessionStorage.setItem("dp-refund-in-doubt:o1:me", '{"key":"k"}');
+    expect(readDoubt("o1", "me")).toBeUndefined();
     sessionStorage.setItem(
-      "dp-refund-in-doubt:o1",
-      JSON.stringify({ ...doubt, by: undefined }),
+      "dp-refund-in-doubt:o1:me",
+      JSON.stringify({ ...doubt, by: "you" }),
     );
-    expect(readDoubt("o1")).toBeUndefined();
+    expect(readDoubt("o1", "me")).toBeUndefined();
+  });
+
+  it("is too old a day after it was first sent, however often it was sent again", () => {
+    const old = {
+      ...doubt,
+      firstSentAt: Date.now() - 25 * 3600_000,
+      at: Date.now() - 1000,
+    };
+    expect(doubtExpired(old)).toBe(true);
+    expect(doubtExpired(doubt)).toBe(false);
+    saveDoubt("o1", "me", old);
+    expect(readDoubt("o1", "me")).toBeUndefined();
+    expect(readOthersDoubt("o1", "you")).toBeUndefined();
   });
 
   it("ends only when the backend's refund rules say no", () => {
