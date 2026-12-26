@@ -46,7 +46,9 @@ test("a guest orders, using the keyboard for the Base UI select", async ({
   await expect(payment).toBeFocused();
 
   await submit.click();
-  await expect(page.getByText("Not a phone number")).toBeVisible();
+  // The server's own rule is never shown: plain words are.
+  await expect(page.getByText("Enter a valid phone number.")).toBeVisible();
+  await expect(page.getByText(/must match/)).toHaveCount(0);
   await page.getByLabel("Phone").fill("+12125550123");
   await submit.click();
   await expect(page.getByRole("status")).toHaveText("Order A-200 received");

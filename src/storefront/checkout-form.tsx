@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { fieldWords } from "@/storefront/phone";
 
 // The contract's own rules, plus messages for the blanks it lets through.
 const checkoutSchema = PlaceOrderBody.pick({
@@ -96,7 +97,18 @@ export function CheckoutForm({
           attempt.done();
           onPlaced(response.data);
         },
-        onError: (error) => applyFieldErrors(error, form.setError),
+        // The server's message is a rule for programmers: plain words here.
+        onError: (error) =>
+          applyFieldErrors(
+            {
+              ...error,
+              errors: error.errors.map((one) => ({
+                ...one,
+                message: fieldWords(one.field),
+              })),
+            } as ApiProblem,
+            form.setError,
+          ),
       },
     );
   });
