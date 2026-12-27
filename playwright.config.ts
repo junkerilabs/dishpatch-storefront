@@ -32,6 +32,7 @@ const browserTests = [
   "admin-menu.spec.ts",
   "admin-settings.spec.ts",
   "admin-promos.spec.ts",
+  "admin-reports.spec.ts",
 ];
 
 export default defineConfig({
