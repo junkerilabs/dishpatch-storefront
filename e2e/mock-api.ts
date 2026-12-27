@@ -5,13 +5,13 @@ import { createServer } from "node:http";
 // The Settings screen's endpoints live in their own file. Node needs the
 // file's full name to load it, which the type checker does not take in an
 // import line, so it is loaded by its address and given its type here.
-const { customerRoutes, resetCustomers } = (await import(
-  new URL("./mock-customers.ts", import.meta.url).href
-)) as typeof import("./mock-customers");
 const { guestProgram, guestRewards, resetRewards, rewardRoutes } =
   (await import(
     new URL("./mock-rewards.ts", import.meta.url).href
   )) as typeof import("./mock-rewards");
+const { customerRoutes, resetCustomers } = (await import(
+  new URL("./mock-customers.ts", import.meta.url).href
+)) as typeof import("./mock-customers");
 const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
   (await import(
     new URL("./mock-settings.ts", import.meta.url).href
