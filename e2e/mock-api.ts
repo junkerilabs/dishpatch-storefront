@@ -2292,6 +2292,17 @@ createServer(async (request, response) => {
     if (asked.get("locationId") === uuid(10))
       return send(200, { from, to, currencies: [] });
     const oneDay = from === to;
+    if (Date.parse(to) - Date.parse(from) > 366 * 86_400_000 || to < from)
+      return refuse(400, "REPORT_RANGE_INVALID");
+    const weekdayNames = [
+      "MONDAY",
+      "TUESDAY",
+      "WEDNESDAY",
+      "THURSDAY",
+      "FRIDAY",
+      "SATURDAY",
+      "SUNDAY",
+    ];
     const usd = {
       currency: "USD",
       totals: {
@@ -2301,11 +2312,15 @@ createServer(async (request, response) => {
         newGuests: oneDay ? 5 : 41,
         returningGuestOrders: oneDay ? 9 : 70,
         averageMinutesToReady: 17.6,
+        foodSales: oneDay ? "361.00" : "2530.00",
+        promoCodeOrders: oneDay ? 3 : 27,
+        refunded: oneDay ? "0.00" : "26.40",
       },
       previous: {
         sales: oneDay ? "380.00" : "2610.20",
         orders: oneDay ? 16 : 120,
         averageOrder: oneDay ? "23.75" : "21.75",
+        returningGuestOrders: oneDay ? 8 : 58,
       },
       byHour: Array.from({ length: 24 }, (_, hour) => ({
         hour,
@@ -2320,8 +2335,51 @@ createServer(async (request, response) => {
                 : "0.00",
       })),
       byFulfillment: [
-        { fulfillment: "PICKUP", orders: 12, sales: "260.50" },
-        { fulfillment: "DELIVERY", orders: 6, sales: "152.00" },
+        {
+          fulfillment: "PICKUP",
+          orders: 12,
+          sales: "260.50",
+          averageOrder: "21.71",
+        },
+        {
+          fulfillment: "DELIVERY",
+          orders: 6,
+          sales: "152.00",
+          averageOrder: "25.33",
+        },
+      ],
+      byPaymentMethod: [
+        { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },
+        { paymentMethod: "CASH_ON_PICKUP", orders: 3, sales: "60.00" },
+      ],
+      byWeekday: weekdayNames.map((weekday, index) => ({
+        weekday,
+        days: 4,
+        orders: 12 + index * 3,
+        sales: `${300 + index * 40}.00`,
+      })),
+      // Lunch and dinner, busier towards the weekend.
+      byWeekdayAndHour: weekdayNames.flatMap((weekday, index) => [
+        { weekday, hour: 12, orders: 8 + index * 2 },
+        { weekday, hour: 13, orders: 4 },
+        { weekday, hour: 18, orders: 16 + index * 4 },
+        { weekday, hour: 19, orders: 12 },
+      ]),
+      topBySales: [
+        {
+          menuItemId: uuid(2),
+          name: "Dal bhat thali",
+          sold: 6,
+          foodSales: "190.00",
+          shareOfSales: "0.41",
+        },
+        {
+          menuItemId: uuid(1),
+          name: "Chicken momo",
+          sold: 14,
+          foodSales: "175.00",
+          shareOfSales: "0.38",
+        },
       ],
       topByQuantity: [
         {
@@ -2329,12 +2387,14 @@ createServer(async (request, response) => {
           name: "Chicken momo",
           sold: 14,
           foodSales: "175.00",
+          shareOfSales: "0.38",
         },
         {
           menuItemId: uuid(2),
           name: "Dal bhat thali",
           sold: 6,
-          foodSales: "90.00",
+          foodSales: "190.00",
+          shareOfSales: "0.41",
         },
       ],
     };
@@ -2358,13 +2418,40 @@ createServer(async (request, response) => {
       ],
     });
   }
-  if (route === "GET /orders/analytics")
+  if (route === "GET /orders/analytics") {
+    if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
+    const asked = new URL(request.url ?? "", "http://mock").searchParams;
+    if (asked.get("locationId") === uuid(10)) return send(200, { days: [] });
+    const to = asked.get("to") ?? new Date().toISOString().slice(0, 10);
+    // Every day had orders, by pickup and by delivery: a day's rows are for
+    // the page to put together. The last day is always the same.
+    const last = Date.parse(`${to}T00:00:00Z`);
+    const first = Date.parse(`${asked.get("from") ?? to}T00:00:00Z`);
+    const row = (date: string, fulfillment: string, orders: number) => ({
+      date,
+      locationId: uuid(9),
+      currency: "USD",
+      fulfillment,
+      orders,
+      foodSales: `${orders * 20}.10`,
+      sales: `${orders * 23}.00`,
+    });
+    const days = [];
+    for (let at = first, n = 0; at <= last && n < 400; at += 86_400_000, n++) {
+      const date = new Date(at).toISOString().slice(0, 10);
+      const busy = new Date(at).getUTCDay() % 6 === 0 ? 6 : 0;
+      days.push(
+        row(date, "PICKUP", at === last ? 12 : 5 + busy + ((n * 7) % 5)),
+        row(date, "DELIVERY", at === last ? 9 : 3 + busy + ((n * 5) % 4)),
+      );
+    }
     return send(200, {
       days: [
-        { date: "2026-12-22", orders: 14 },
-        { date: "2026-12-23", orders: 21 },
+        ...days,
+        { ...row(to, "PICKUP", 4), currency: "CAD", locationId: uuid(10) },
       ],
     });
+  }
 
   const order = orders.find(({ id }) => pathname.includes(id));
   // Staff see only the orders of the location they work at: the rest read
