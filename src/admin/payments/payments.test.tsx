@@ -379,8 +379,8 @@ describe("an account that is not ready", () => {
     expect(screen.getByText("A bank account for payouts")).toBeVisible();
     expect(screen.getByText("Your date of birth")).toBeVisible();
     expect(
-      screen.getByRole("link", { name: /Give Stripe what it needs/ }),
-    ).toHaveAttribute("href", "https://dashboard.stripe.com/");
+      screen.getByRole("button", { name: "Give Stripe what it needs" }),
+    ).toBeVisible();
     expect(
       await screen.findByRole("region", { name: "Payouts" }),
     ).toBeVisible();

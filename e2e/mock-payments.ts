@@ -12,11 +12,13 @@ const usd = (amount: string) => ({ amount, currency: "USD" });
 // Downtown takes cards; Riverside has not started.
 const states = new Map<string, string>();
 const resolved = new Set<string>();
+const oauthStates = new Map<string, string>();
 
 /** Each browser test starts from the same accounts and flags. */
 export function resetPayments() {
   states.clear();
   resolved.clear();
+  oauthStates.clear();
 }
 /** A test puts a location's account in a state: "RESTRICTED", "PAUSED"… */
 export function setAccountState(locationId: string, state: string) {
@@ -144,6 +146,50 @@ export function paymentsRoutes(call: Call): boolean {
       return refuse(400, "VALIDATION_FAILED");
     resolved.add(flag.paymentId);
     send(200, flag);
+    return true;
+  }
+
+  // The ways to Stripe's own pages (DS-67). Each link's state works once.
+  const start =
+    /^POST \/admin\/locations\/([^/]+)\/payments\/(onboarding|connect-existing|connect-existing\/complete)$/.exec(
+      route,
+    );
+  if (start) {
+    if (role !== "OWNER") return refuse(403, "FORBIDDEN");
+    const [, locationId, what] = start;
+    const now = stateOf(locationId);
+    const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+    if (what === "onboarding") {
+      if (now === "NOT_STARTED" || now === "DISCONNECTED")
+        states.set(locationId, "ONBOARDING");
+      send(200, {
+        url: `https://connect.stripe.com/setup/s/test_${locationId}`,
+        expiresAt,
+      });
+      return true;
+    }
+    if (now !== "NOT_STARTED" && now !== "DISCONNECTED")
+      return refuse(409, "PAYMENT_ACCOUNT_EXISTS");
+    if (what === "connect-existing") {
+      const state = `st_${oauthStates.size + 1}`;
+      oauthStates.set(state, locationId);
+      send(200, {
+        url: `https://connect.stripe.com/oauth/authorize?state=${state}`,
+        expiresAt,
+      });
+      return true;
+    }
+    const answer = JSON.parse(call.body);
+    // Declined, used before, or another location's.
+    if (
+      answer.error ||
+      answer.code !== "good-code" ||
+      oauthStates.get(answer.state) !== locationId
+    )
+      return refuse(422, "PAYMENT_CONNECT_REFUSED");
+    oauthStates.delete(answer.state);
+    states.set(locationId, "ACTIVE");
+    send(200, { state: "ACTIVE", accountId: "acct_example" });
     return true;
   }
 

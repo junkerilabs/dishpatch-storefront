@@ -29,6 +29,10 @@ export async function proxy(request: NextRequest) {
       "There is nothing at this address.",
     );
 
+  // The one address Stripe sends every owner back to is no restaurant's:
+  // its pass-through pages send each owner on to their own site.
+  if (isSharedReturn(request)) return unlisted(NextResponse.next());
+
   const answer = await ask(request);
   if (answer.code === "TENANT_SUSPENDED")
     return systemPage(
@@ -53,6 +57,18 @@ export async function proxy(request: NextRequest) {
       : errorPage(look, answer.requestId, again);
   }
   return unlisted(NextResponse.next());
+}
+
+/** A Stripe return page on the shared address, when one is set. */
+function isSharedReturn(request: NextRequest) {
+  const shared = process.env.PAYMENTS_RETURN_ORIGIN;
+  if (!shared || !/^\/settings\/payments(\/|$)/.test(request.nextUrl.pathname))
+    return false;
+  try {
+    return request.headers.get("host") === new URL(shared).host;
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -36,6 +36,7 @@ import { formatMoney } from "@/lib/money";
 import { platformName } from "@/lib/platform";
 import { adminHref, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
+import { ConnectStripe } from "./connect-stripe";
 import {
   accountWords,
   bankWords,
@@ -151,7 +152,11 @@ export function Payments() {
                 Loading the Stripe account…
               </p>
             ) : (
-              <AccountNotice account={state} zone={location?.timeZone} />
+              <AccountNotice
+                account={state}
+                zone={location?.timeZone}
+                locationId={id}
+              />
             )
           ) : null}
 
@@ -178,12 +183,14 @@ export function Payments() {
 }
 
 /** What stands in the way of card payments or payouts, and what to do next. */
-function AccountNotice({
+export function AccountNotice({
   account,
   zone,
+  locationId,
 }: {
   account: PaymentAccountResponse;
   zone: string | undefined;
+  locationId: string;
 }) {
   const words = accountWords(account);
   const needs = requirementWords(account.requirementsDue);
@@ -207,11 +214,7 @@ function AccountNotice({
           </ul>
         </>
       ) : null}
-      {account.accountId && account.state !== "DISCONNECTED" ? (
-        <p className="mt-2">
-          <StripeLink>Give Stripe what it needs</StripeLink>
-        </p>
-      ) : null}
+      <ConnectStripe locationId={locationId} account={account} />
     </Notice>
   );
 }
