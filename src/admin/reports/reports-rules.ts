@@ -299,6 +299,20 @@ const cell = (value: string | number | undefined) => {
   return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 };
 
+// Two kinds of money figure come from the backend, and each one shown says
+// which it is. "Sales" are the orders' totals: food and drink, tax, tips and
+// fees, before refunds. "Food and drink" is after discounts and before tax,
+// tips and fees; the average order and the best sellers are counted in it.
+export const SALES_WORDS = "Sales with tax and tips";
+export const SALES_MEANS = "With tax, tips and fees, before refunds";
+export const FOOD_WORDS = "Food and drink";
+export const FOOD_MEANS = "After discounts, before tax, tips and fees";
+export const AVERAGE_MEANS = "Food and drink, before tax and tips";
+const salesColumn = "Sales (with tax, tips and fees, before refunds)";
+const foodColumn =
+  "Food and drink (after discounts, before tax, tips and fees)";
+const averageColumn = "Average order (food and drink, before tax and tips)";
+
 /**
  * What the screen shows, as CSV: one block per currency and table, with the
  * amounts as the backend sent them.
@@ -317,10 +331,10 @@ export function reportCsv(
     rows.push(
       [],
       [`Totals (${currency})`, "This period", "The period before"],
-      ["Sales", totals?.sales, previous?.sales],
-      ["Food and drink sales", totals?.foodSales, previous?.foodSales],
+      [salesColumn, totals?.sales, previous?.sales],
+      [foodColumn, totals?.foodSales, previous?.foodSales],
       ["Orders", totals?.orders, previous?.orders],
-      ["Average order", totals?.averageOrder, previous?.averageOrder],
+      [averageColumn, totals?.averageOrder, previous?.averageOrder],
       [
         "Orders from returning guests",
         totals?.returningGuestOrders,
@@ -335,19 +349,19 @@ export function reportCsv(
       ["Refunded", totals?.refunded, previous?.refunded],
       ["Cancelled orders", totals?.cancelledOrders, previous?.cancelledOrders],
       [],
-      [`Per day (${currency})`, "Orders", "Food and drink sales"],
+      [`Per day (${currency})`, "Orders", foodColumn],
       ...salesPerDay(days, currency, range).map((day) => [
         day.date,
         day.orders,
         day.foodSales,
       ]),
       [],
-      [`By hour (${currency})`, "Orders", "Sales"],
+      [`By hour (${currency})`, "Orders", salesColumn],
       ...(one.byHour ?? [])
         .filter((hour) => (hour.orders ?? 0) > 0)
         .map((hour) => [hourName(hour.hour), hour.orders, hour.sales]),
       [],
-      [`By weekday (${currency})`, "Days", "Orders", "Sales"],
+      [`By weekday (${currency})`, "Days", "Orders", salesColumn],
       ...(one.byWeekday ?? []).map((day) => [
         weekdayLongName(day.weekday),
         day.days,
@@ -358,8 +372,8 @@ export function reportCsv(
       [
         `Best sellers by number (${currency})`,
         "Sold",
-        "Sales",
-        "Share of sales",
+        foodColumn,
+        "Share of food and drink",
       ],
       ...(one.topByQuantity ?? []).map((item) => [
         item.name,
@@ -371,8 +385,8 @@ export function reportCsv(
       [
         `Best sellers by sales (${currency})`,
         "Sold",
-        "Sales",
-        "Share of sales",
+        foodColumn,
+        "Share of food and drink",
       ],
       ...(one.topBySales ?? []).map((item) => [
         item.name,
@@ -381,7 +395,7 @@ export function reportCsv(
         item.shareOfSales,
       ]),
       [],
-      [`How guests order (${currency})`, "Orders", "Sales", "Average order"],
+      [`How guests order (${currency})`, "Orders", salesColumn, averageColumn],
       ...(one.byFulfillment ?? []).map((row) => [
         fulfillmentName(row.fulfillment),
         row.orders,
@@ -389,7 +403,7 @@ export function reportCsv(
         row.averageOrder,
       ]),
       [],
-      [`Ways to pay (${currency})`, "Orders", "Sales", "Average order"],
+      [`Ways to pay (${currency})`, "Orders", salesColumn, averageColumn],
       ...(one.byPaymentMethod ?? []).map((row) => [
         paymentName(row.paymentMethod),
         row.orders,
