@@ -15,10 +15,16 @@ const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
 const { paymentsRoutes, resetPayments, setAccountState } = (await import(
   new URL("./mock-payments.ts", import.meta.url).href
 )) as typeof import("./mock-payments");
-const { fillAnnouncements, publicAnnouncements, resetWebsite, websiteRoutes } =
-  (await import(
-    new URL("./mock-website.ts", import.meta.url).href
-  )) as typeof import("./mock-website");
+const {
+  fillAnnouncements,
+  lookChanged,
+  previewOf,
+  publicAnnouncements,
+  resetWebsite,
+  websiteRoutes,
+} = (await import(
+  new URL("./mock-website.ts", import.meta.url).href
+)) as typeof import("./mock-website");
 
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
@@ -543,6 +549,15 @@ function themedDesign(theme: string, slug: string) {
     publishedAt: "2026-12-24T15:00:00Z",
   };
 }
+// What the demo restaurant has published, as each test starts. An owner
+// publishes another on the Website screen.
+const firstDemoDesign = designs.demo;
+const demoDesigns = {
+  get: () => designs.demo as { look: object; content: object },
+  set: (design: object) => {
+    designs.demo = design;
+  },
+};
 // The draft behind the one preview link that still works.
 const previewToken = "preview-token-that-still-works";
 const draft = {
@@ -927,6 +942,7 @@ createServer(async (request, response) => {
     printerProblems = [];
     resetSettings();
     resetWebsite();
+    designs.demo = firstDemoDesign;
     resetCustomers();
     resetPayments();
     bookings.clear();
@@ -1006,6 +1022,11 @@ createServer(async (request, response) => {
   // Not in the contract: lets a test see what the backend was sent.
   // Not in the contract: the owner publishes announcements.
   // Not in the contract: a location with as many announcements as it holds.
+  // Not in the contract: the operator changes the site's look meanwhile.
+  if (route === "POST /test/site-look-changed") {
+    lookChanged();
+    return send(204);
+  }
   if (route === "POST /test/announcements-full") {
     fillAnnouncements(JSON.parse(body).locationId);
     return send(204);
@@ -1076,6 +1097,12 @@ createServer(async (request, response) => {
     return send(200, themedDesign(themed[1], slug));
   if (route === "GET /site-design")
     return send(200, designs[slug], { "Cache-Control": "max-age=60, public" });
+  // A preview an owner or a manager made on the Website screen.
+  const madeHere =
+    slug === "demo" && route.startsWith("GET /site-design/previews/")
+      ? previewOf(route.split("/").at(-1) ?? "", demoDesigns)
+      : undefined;
+  if (madeHere) return send(200, madeHere, { "Cache-Control": "no-store" });
   if (route.startsWith("GET /site-design/previews/"))
     return slug === "demo" && route.endsWith(`/${previewToken}`)
       ? send(200, draft, { "Cache-Control": "no-store" })
@@ -1925,6 +1952,7 @@ createServer(async (request, response) => {
         refuse,
       },
       { available: () => pictureStorage, uploads: () => uploads },
+      demoDesigns,
     )
   )
     return;

@@ -16,6 +16,7 @@ import {
   updateBranding,
   useGetBranding,
 } from "@/api/generated/endpoints/branding-controller/branding-controller";
+import { useGetLocationMenu } from "@/api/generated/endpoints/public-menu-controller/public-menu-controller";
 import type {
   AnnouncementResponse,
   BrandingResponse,
@@ -43,6 +44,8 @@ import {
 } from "../uploads/picture";
 import { useUnsavedChanges } from "../use-unsaved-changes";
 import { rememberTag, tagFor } from "./announcement-version";
+import { HomePage } from "./home-page";
+import { DesignRequests, SetupList } from "./website-extras";
 import {
   announcementProblem,
   type BrandErrors,
@@ -78,17 +81,49 @@ export function Website({
 }) {
   const session = useSession();
   const me = session.status === "signedIn" ? session.profile : undefined;
+  const owner = atLeast(me, "OWNER");
+  const screen = useScreenLocation();
+  const { locations } = useMyLocations(me);
+  // The business has one site: with every location in view, the first
+  // location's menu and time stand in.
+  const location = screen.location ?? locations[0];
+  // The menu guests see, for the fields that name a dish and for the count
+  // of dishes without a photo.
+  const menu = useGetLocationMenu(location?.id ?? "", {
+    query: { enabled: screen.ready && Boolean(location?.id), retry: false },
+  });
+  const shownDishes = menu.data?.data.categories?.flatMap(
+    (category) => category.items ?? [],
+  );
+  const dishes = (shownDishes ?? []).flatMap((dish) =>
+    dish.id ? [{ id: dish.id, name: dish.name ?? "A dish" }] : [],
+  );
   return (
     <PageMain>
       <PageHeader
         title="Website"
         sub="What your site says and shows. Its layout, fonts and design are set for you."
       />
-      <Brand
-        palette={palette}
-        uploadOrigin={uploadOrigin}
-        owner={atLeast(me, "OWNER")}
-      />
+      <div className="grid items-start gap-[clamp(14px,1.8vw,20px)] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <HomePage
+          owner={owner}
+          uploadOrigin={uploadOrigin}
+          dishes={dishes}
+          timeZone={location?.timeZone}
+        />
+        <div className="grid min-w-0 gap-[clamp(14px,1.8vw,20px)]">
+          <SetupList
+            owner={owner}
+            locationId={location?.id}
+            locationName={location?.name}
+            dishesWithoutPhoto={
+              shownDishes?.filter((dish) => !dish.imageUrl).length
+            }
+          />
+          <Brand palette={palette} uploadOrigin={uploadOrigin} owner={owner} />
+        </div>
+      </div>
+      {owner ? <DesignRequests timeZone={location?.timeZone} /> : null}
       <Announcements />
     </PageMain>
   );
@@ -291,7 +326,7 @@ function Brand({
             </div>
           </div>
 
-          <div className="grid items-start gap-4 md:grid-cols-2">
+          <div className="grid items-start gap-4">
             <Field
               label="Main colour"
               hint="The colour of buttons and links on your site. Leave it empty to use the design's own."
