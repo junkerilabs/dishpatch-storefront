@@ -162,6 +162,44 @@ describe("the data for search engines", () => {
     expect(text(data)).not.toMatch(/rating|review/i);
   });
 
+  it("gives a day open around the clock as 00:00 to 23:59, and leaves other hours alone", async () => {
+    const site = await momo();
+    const hours = (
+      weeklyHours: NonNullable<typeof site.details>["weeklyHours"],
+    ) =>
+      (
+        restaurantJsonLd(
+          { ...site, details: { ...site.details, weeklyHours } },
+          "https://namche.example",
+        )["@graph"] as Record<string, unknown>[]
+      )[0].openingHoursSpecification as Record<string, string>[];
+    const of = (opensAt: string, closesAt: string) => {
+      const [window] = hours([{ day: "MONDAY", opensAt, closesAt }]);
+      return `${window.opens} to ${window.closes}`;
+    };
+    // Open all day: "00:00 to 00:00" would read as closed all day.
+    expect(of("00:00:00", "00:00:00")).toBe("00:00 to 23:59");
+    expect(of("00:00", "24:00")).toBe("00:00 to 23:59");
+    // A normal day.
+    expect(of("11:00:00", "21:30:00")).toBe("11:00 to 21:30");
+    // A night that runs past midnight, and one that ends at it.
+    expect(of("18:00:00", "02:00:00")).toBe("18:00 to 02:00");
+    expect(of("17:00:00", "00:00:00")).toBe("17:00 to 00:00");
+    // Every day of a week that never closes.
+    const week = hours(
+      ["MONDAY", "TUESDAY", "SUNDAY"].map((day) => ({
+        day,
+        opensAt: "00:00:00",
+        closesAt: "00:00:00",
+      })) as NonNullable<typeof site.details>["weeklyHours"],
+    );
+    expect(week.map((window) => window.closes)).toEqual([
+      "23:59",
+      "23:59",
+      "23:59",
+    ]);
+  });
+
   it("leaves out what a restaurant has not filled in", async () => {
     const data = restaurantJsonLd(await pasta(), "https://pasta.example");
     const [only] = data["@graph"] as Record<string, unknown>[];
