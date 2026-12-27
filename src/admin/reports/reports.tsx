@@ -32,10 +32,13 @@ import {
 import { useScreenLocation } from "../locations";
 import { useListParams } from "../use-list-params";
 import {
+  AVERAGE_MEANS,
   beforeWords,
   type Change,
   customProblem,
   dayWords,
+  FOOD_MEANS,
+  FOOD_WORDS,
   heatLevel,
   heatOf,
   MOST_DAYS,
@@ -52,6 +55,8 @@ import {
   rangeWords,
   regulars,
   reportCsv,
+  SALES_MEANS,
+  SALES_WORDS,
   salesPerDay,
   share,
   todayIn,
@@ -60,7 +65,7 @@ import {
 } from "./reports-rules";
 
 const chart = {
-  sales: { label: "Sales", color: "var(--chart-1)" },
+  sales: { label: "Food and drink", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 const tableClass = "dp-table w-full text-sm";
 // A row's name reads as text, not as a small column heading.
@@ -346,10 +351,26 @@ function CurrencyReport({
       label: "Sales",
       value: money(totals?.sales),
       note: (
-        <Moved
-          change={percentChange(totals?.sales, previous?.sales)}
-          against={against}
-        />
+        <>
+          <span className="block">{SALES_MEANS}</span>
+          <Moved
+            change={percentChange(totals?.sales, previous?.sales)}
+            against={against}
+          />
+        </>
+      ),
+    },
+    {
+      label: FOOD_WORDS,
+      value: money(totals?.foodSales),
+      note: (
+        <>
+          <span className="block">{FOOD_MEANS}</span>
+          <Moved
+            change={percentChange(totals?.foodSales, previous?.foodSales)}
+            against={against}
+          />
+        </>
       ),
     },
     {
@@ -366,14 +387,17 @@ function CurrencyReport({
       label: "Average order",
       value: money(totals?.averageOrder),
       note: (
-        <Moved
-          change={moneyChange(
-            totals?.averageOrder,
-            previous?.averageOrder,
-            currency,
-          )}
-          against={against}
-        />
+        <>
+          <span className="block">{AVERAGE_MEANS}</span>
+          <Moved
+            change={moneyChange(
+              totals?.averageOrder,
+              previous?.averageOrder,
+              currency,
+            )}
+            against={against}
+          />
+        </>
       ),
     },
     // Left out when the backend did not count returning guests.
@@ -420,8 +444,8 @@ function CurrencyReport({
           <Card aria-labelledby={id("days")} className="min-w-0">
             <CardHead
               id={id("days")}
-              title="Sales per day"
-              sub="Food and drink, before tax and tips"
+              title="Food and drink per day"
+              sub={FOOD_MEANS}
             >
               {days ? (
                 <AsTable on={daysAsTable} onChange={setDaysAsTable} />
@@ -435,15 +459,17 @@ function CurrencyReport({
               ) : daysAsTable ? (
                 <div
                   className="max-h-80 overflow-auto"
-                  {...scrolls("Sales per day")}
+                  {...scrolls("Food and drink per day")}
                 >
                   <table className={tableClass}>
-                    <caption className="sr-only">Sales per day</caption>
+                    <caption className="sr-only">
+                      Food and drink per day
+                    </caption>
                     <thead>
                       <tr>
                         <th scope="col">Day</th>
                         <th scope="col">Orders</th>
-                        <th scope="col">Sales</th>
+                        <th scope="col">{FOOD_WORDS}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -533,7 +559,7 @@ function CurrencyReport({
                         <th scope="col">Weekday</th>
                         <th scope="col">Days</th>
                         <th scope="col">Orders</th>
-                        <th scope="col">Sales</th>
+                        <th scope="col">{SALES_WORDS}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -555,7 +581,7 @@ function CurrencyReport({
                       <tr>
                         <th scope="col">Hour</th>
                         <th scope="col">Orders</th>
-                        <th scope="col">Sales</th>
+                        <th scope="col">{SALES_WORDS}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -678,9 +704,9 @@ function CurrencyReport({
                       Sold
                     </th>
                     <th scope="col" className="text-right">
-                      Sales
+                      {FOOD_WORDS}
                     </th>
-                    <th scope="col">Share of sales</th>
+                    <th scope="col">Share of food and drink</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -739,8 +765,8 @@ function CurrencyReport({
                       <tr>
                         <th scope="col">How</th>
                         <th scope="col">Orders</th>
-                        <th scope="col">Sales</th>
-                        <th scope="col">Average order</th>
+                        <th scope="col">{SALES_WORDS}</th>
+                        <th scope="col">Average order, food and drink</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -804,7 +830,7 @@ function CurrencyReport({
                     <div key={row.fulfillment} className="contents">
                       <dt className="text-mut">
                         Average {fulfillmentName(row.fulfillment).toLowerCase()}{" "}
-                        order
+                        order, food and drink
                       </dt>
                       <dd className="m-0 text-right tabular-nums">
                         {money(row.averageOrder)}
@@ -845,7 +871,7 @@ function CurrencyReport({
                         Orders
                       </th>
                       <th scope="col" className="text-right">
-                        Sales
+                        {SALES_WORDS}
                       </th>
                     </tr>
                   </thead>
