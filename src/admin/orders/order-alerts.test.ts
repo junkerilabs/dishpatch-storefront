@@ -69,6 +69,10 @@ describe("a pause", () => {
     expect(pauseUntil("today", now, chicago).toISOString()).toBe(
       "2026-07-02T05:00:00.000Z",
     );
+    // Open around the clock: the backend sends no closing time.
+    expect(
+      pauseUntil("today", now, { ...chicago, openNow: true }).toISOString(),
+    ).toBe("2026-07-02T05:00:00.000Z");
     // A closed location's next closing is another day's.
     expect(
       pauseUntil("today", now, {

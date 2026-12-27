@@ -42,6 +42,7 @@ export const VerifyEmailBody = zod.object({
 export const VerifyEmailResponse = zod.void()
 
 /**
+ * An account with an authenticator app answers 403 SECOND_FACTOR_REQUIRED; send the same request again with the app's code, or a recovery code, in code. A wrong code answers 422 INVALID_SECOND_FACTOR_CODE.
  * @summary Sign in with email and password
  */
 export const loginHeaderXTurnstileTokenMax = 2048;
@@ -52,6 +53,9 @@ export const LoginHeader = zod.object({
   "X-Turnstile-Token": zod.string().max(loginHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
 })
 
+export const loginBodyCodeMin = 0;
+export const loginBodyCodeMax = 20;
+
 export const loginBodyEmailMin = 0;
 export const loginBodyEmailMax = 254;
 
@@ -61,6 +65,7 @@ export const loginBodyPasswordMax = 1000;
 
 
 export const LoginBody = zod.object({
+  "code": zod.string().min(loginBodyCodeMin).max(loginBodyCodeMax).optional(),
   "email": zod.string().min(loginBodyEmailMin).max(loginBodyEmailMax),
   "password": zod.string().min(loginBodyPasswordMin).max(loginBodyPasswordMax)
 })

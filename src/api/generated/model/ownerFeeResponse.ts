@@ -13,6 +13,7 @@ import type { TiersResponse } from './tiersResponse';
 
 export interface OwnerFeeResponse {
   dishpatchFeeTiers?: TiersResponse;
+  dishpatchFeeWaived?: boolean;
   effectiveFeePayer?: OwnerFeeResponseEffectiveFeePayer;
   feePayer?: OwnerFeeResponseFeePayer;
   surcharge?: SurchargeResponse;

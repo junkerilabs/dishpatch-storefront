@@ -22,7 +22,7 @@ import type {
 
 import type {
   Problem,
-  PublicCategory
+  PublicLocationCategory
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -55,7 +55,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 export type listPublicLocationCategoriesResponse200 = {
-  data: PublicCategory[]
+  data: PublicLocationCategory[]
   status: 200
 }
 

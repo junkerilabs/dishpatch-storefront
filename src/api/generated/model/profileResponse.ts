@@ -13,5 +13,6 @@ export interface ProfileResponse {
   id?: string;
   managedLocationIds?: string[];
   name?: string;
+  phone?: string;
   roles?: ProfileResponseRolesItem[];
 }
