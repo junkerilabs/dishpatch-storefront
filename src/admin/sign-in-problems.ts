@@ -11,6 +11,10 @@ export type SignInProblem =
   | { kind: "wait"; until: number | undefined; at: number }
   /** The backend wants the bot check before it looks at the password. */
   | { kind: "botCheck"; text: string | undefined }
+  /** The password was right, and the account has a second step. */
+  | { kind: "secondStep" }
+  /** Shown under the code. The code was wrong, or its time ran out. */
+  | { kind: "code" }
   | { kind: "other"; text: string; requestId?: string };
 
 /** What a refused sign-in means, chosen by status and code. */
@@ -36,6 +40,8 @@ export function signInProblem(error: unknown, now = Date.now()): SignInProblem {
       kind: "botCheck",
       text: "The check did not pass. Do it again, then sign in.",
     };
+  if (error.code === "SECOND_FACTOR_REQUIRED") return { kind: "secondStep" };
+  if (error.code === "INVALID_SECOND_FACTOR_CODE") return { kind: "code" };
   if (error.status === 401)
     return {
       kind: "credentials",

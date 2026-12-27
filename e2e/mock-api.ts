@@ -1669,6 +1669,14 @@ createServer(async (request, response) => {
     const invited = teamSignIn(slug, email, password);
     if (invited === "REFUSED" || (!invited && password !== "right"))
       return refuse(401, "INVALID_CREDENTIALS");
+    // This account has a second step: its app shows 123456, and it kept one
+    // recovery code.
+    if (String(email).startsWith("twostep@")) {
+      const { code } = JSON.parse(body);
+      if (!code) return refuse(403, "SECOND_FACTOR_REQUIRED");
+      if (code !== "123456" && code !== "k7m2-p9xq-4tzw")
+        return refuse(422, "INVALID_SECOND_FACTOR_CODE");
+    }
     return issue({ slug, role: invited ?? roleOf(email) });
   }
   if (route === "POST /auth/register") {

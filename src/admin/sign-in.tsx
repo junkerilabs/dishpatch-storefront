@@ -1,12 +1,18 @@
 "use client";
 
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { forgotPassword } from "@/api/generated/endpoints/sign-in-controller/sign-in-controller";
 import { signIn } from "@/api/session";
 import { Button, LinkButton } from "@/components/admin/button";
 import { Field, Input } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
 import { CardTitle, Eyebrow } from "./sign-in-frame";
 import {
   type SignInProblem,
@@ -52,6 +58,12 @@ function BotCheck({
   );
 }
 
+/** A wrong code and one whose time ran out get the same answer from the backend. */
+const codeProblem = (byRecovery: boolean) =>
+  byRecovery
+    ? "That recovery code is not right, or it was used before. Check it and try again."
+    : "That code is not right, or its time ran out. Enter the code your app shows now.";
+
 /**
  * Email and password for the restaurant's own people. A wrong email and a
  * wrong password get the same words, so the page never tells whether an
@@ -75,6 +87,12 @@ export function SignIn({
   const [botToken, setBotToken] = useState<string>();
   const botCheck = useRef<TurnstileInstance | null>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
+  // The second step. The email and password that passed wait here, in memory
+  // only, and go again with the code.
+  const [passed, setPassed] = useState<{ email: string; password: string }>();
+  const [byRecovery, setByRecovery] = useState(false);
+  const [code, setCode] = useState("");
+  const form = useRef<HTMLFormElement>(null);
 
   const waitUntil = problem?.kind === "wait" ? problem.until : undefined;
   const now = useNow(problem);
@@ -90,23 +108,38 @@ export function SignIn({
       />
     );
 
+  function leaveSecondStep() {
+    setPassed(undefined);
+    setByRecovery(false);
+    setCode("");
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || waiting) return;
-    const form = new FormData(event.currentTarget);
+    const sent = new FormData(event.currentTarget);
+    const credentials = passed ?? {
+      email: String(sent.get("email")).trim(),
+      password: String(sent.get("password")),
+    };
+    const typed = code.trim();
+    if (passed && !typed) return setProblem({ kind: "code" });
     setBusy(true);
     setProblem(undefined);
     try {
       await signIn(
-        {
-          email: String(form.get("email")).trim(),
-          password: String(form.get("password")),
-        },
+        passed ? { ...credentials, code: typed } : credentials,
         botToken,
       );
     } catch (thrown) {
       const next = signInProblem(thrown);
-      setProblem(next);
+      if (next.kind === "secondStep") {
+        setPassed(credentials);
+        setCode("");
+      } else setProblem(next);
+      // The password stopped being right while the code was typed.
+      if (next.kind === "credentials") leaveSecondStep();
+      if (next.kind === "code") setCode("");
       if (next.kind === "botCheck") setAskBot(true);
       // A bot check's token works once.
       setBotToken(undefined);
@@ -121,8 +154,17 @@ export function SignIn({
   return (
     <>
       <Eyebrow>Restaurant admin</Eyebrow>
-      <CardTitle>Sign in to {restaurant}</CardTitle>
-      {ended && !problem ? (
+      <CardTitle>
+        {passed ? "Enter your sign-in code" : `Sign in to ${restaurant}`}
+      </CardTitle>
+      {passed ? (
+        <p className="text-ink2">
+          {byRecovery
+            ? "Enter one of the recovery codes you saved when you turned the second step on. Each one works once."
+            : "Open your authenticator app and enter the 6-digit code it shows for this account."}
+        </p>
+      ) : null}
+      {ended && !problem && !passed ? (
         <Notice tone="info">
           <p className="font-semibold">
             Your session has ended. Sign in again to carry on where you were.
@@ -142,42 +184,95 @@ export function SignIn({
       <form
         // If the page's script has not started yet, the browser sends the
         // form itself. As a POST, the password never lands in the address.
+        ref={form}
         method="post"
         onSubmit={submit}
         aria-label="Sign in"
         noValidate
         className="grid gap-4"
       >
-        <Field label="Email">
-          {(props) => (
-            <Input
-              {...props}
-              name="email"
-              type="email"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          )}
-        </Field>
-        <Field
-          label="Password"
-          error={problem?.kind === "credentials" ? problem.text : undefined}
-        >
-          {(props) => (
-            <Input
-              {...props}
-              ref={passwordInput}
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          )}
-        </Field>
+        {passed ? (
+          <Field
+            label={byRecovery ? "Recovery code" : "Code from your app"}
+            error={
+              problem?.kind === "code" ? codeProblem(byRecovery) : undefined
+            }
+          >
+            {(props) =>
+              byRecovery ? (
+                <Input
+                  {...props}
+                  key="recovery"
+                  name="code"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={20}
+                  autoFocus
+                  value={code}
+                  onChange={(event) => setCode(event.target.value)}
+                />
+              ) : (
+                <InputOTP
+                  {...props}
+                  name="code"
+                  maxLength={6}
+                  inputMode="numeric"
+                  pattern={REGEXP_ONLY_DIGITS}
+                  autoComplete="one-time-code"
+                  autoFocus
+                  value={code}
+                  onChange={setCode}
+                  // The sixth digit sends the form: nothing else is asked.
+                  onComplete={() => form.current?.requestSubmit()}
+                >
+                  <InputOTPGroup>
+                    {[0, 1, 2, 3, 4, 5].map((slot) => (
+                      <InputOTPSlot
+                        key={slot}
+                        index={slot}
+                        aria-invalid={props["aria-invalid"]}
+                        className="bg-card size-11 text-lg font-semibold"
+                      />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+              )
+            }
+          </Field>
+        ) : null}
+        <div className={passed ? "hidden" : "contents"}>
+          <Field label="Email">
+            {(props) => (
+              <Input
+                {...props}
+                name="email"
+                type="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            )}
+          </Field>
+          <Field
+            label="Password"
+            error={problem?.kind === "credentials" ? problem.text : undefined}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                ref={passwordInput}
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            )}
+          </Field>
+        </div>
         {needsBot ? (
           <div className="grid gap-1.5">
             <p
@@ -211,12 +306,36 @@ export function SignIn({
           {busy ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      <LinkButton
-        className="-my-2.5 justify-self-start"
-        onClick={() => setStep("forgot")}
-      >
-        Forgot your password?
-      </LinkButton>
+      {passed ? (
+        <div className="-my-2.5 flex flex-wrap gap-x-5">
+          <LinkButton
+            onClick={() => {
+              setByRecovery(!byRecovery);
+              setCode("");
+              setProblem(undefined);
+            }}
+          >
+            {byRecovery
+              ? "Use the code from your app"
+              : "Use a recovery code instead"}
+          </LinkButton>
+          <LinkButton
+            onClick={() => {
+              leaveSecondStep();
+              setProblem(undefined);
+            }}
+          >
+            Back to sign in
+          </LinkButton>
+        </div>
+      ) : (
+        <LinkButton
+          className="-my-2.5 justify-self-start"
+          onClick={() => setStep("forgot")}
+        >
+          Forgot your password?
+        </LinkButton>
+      )}
     </>
   );
 }
