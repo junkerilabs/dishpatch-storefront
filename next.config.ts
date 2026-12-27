@@ -87,7 +87,7 @@ const nextConfig: NextConfig = {
       },
       {
         // The dish preview is shown in a frame by this site's own admin.
-        source: "/preview/dish",
+        source: "/preview/:kind(dish|announcement)",
         headers: [
           {
             key: "Content-Security-Policy",

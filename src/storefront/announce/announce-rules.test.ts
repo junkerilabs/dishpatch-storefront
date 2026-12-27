@@ -128,6 +128,8 @@ test("a button opens only a page of the same site", () => {
     "https://evil.example/",
     "//evil.example",
     "/\\evil.example",
+    "/.//evil.example",
+    "/x/..//evil.example",
     "javascript:alert(1)",
     "menu",
     undefined,

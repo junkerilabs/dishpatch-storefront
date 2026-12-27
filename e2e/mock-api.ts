@@ -15,6 +15,10 @@ const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
 const { paymentsRoutes, resetPayments, setAccountState } = (await import(
   new URL("./mock-payments.ts", import.meta.url).href
 )) as typeof import("./mock-payments");
+const { fillAnnouncements, publicAnnouncements, resetWebsite, websiteRoutes } =
+  (await import(
+    new URL("./mock-website.ts", import.meta.url).href
+  )) as typeof import("./mock-website");
 
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
@@ -922,6 +926,7 @@ createServer(async (request, response) => {
     pictureStorage = true;
     printerProblems = [];
     resetSettings();
+    resetWebsite();
     resetCustomers();
     resetPayments();
     bookings.clear();
@@ -1000,6 +1005,11 @@ createServer(async (request, response) => {
   }
   // Not in the contract: lets a test see what the backend was sent.
   // Not in the contract: the owner publishes announcements.
+  // Not in the contract: a location with as many announcements as it holds.
+  if (route === "POST /test/announcements-full") {
+    fillAnnouncements(JSON.parse(body).locationId);
+    return send(204);
+  }
   if (route === "POST /test/announcements") {
     announcements = JSON.parse(body);
     return send(204);
@@ -1280,7 +1290,11 @@ createServer(async (request, response) => {
     return refuse(403, "ACCESS_DENIED");
 
   if (/^GET \/locations\/[^/]+\/announcements$/.test(route))
-    return send(200, announcements);
+    return send(200, [
+      ...announcements,
+      // What an owner or a manager published on the Website screen.
+      ...publicAnnouncements(route.split("/")[2]),
+    ]);
   // Only Lotus takes table bookings.
   if (route === `GET /locations/${uuid(9)}/reservation-options`)
     return send(
@@ -1894,6 +1908,24 @@ createServer(async (request, response) => {
       send,
       refuse,
     })
+  )
+    return;
+  // Website: the brand, and each location's pop-ups and bar.
+  if (
+    websiteRoutes(
+      {
+        route,
+        method: request.method,
+        body,
+        slug: who.slug,
+        role: who.role,
+        search: new URL(request.url ?? "", "http://mock").searchParams,
+        header,
+        send,
+        refuse,
+      },
+      { available: () => pictureStorage, uploads: () => uploads },
+    )
   )
     return;
   // Settings: order emails, fees, plans, the team's names, the activity log.

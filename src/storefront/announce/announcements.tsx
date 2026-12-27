@@ -3,7 +3,7 @@
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useState } from "react";
 import { listAnnouncements } from "@/api/generated/endpoints/public-announcement-controller/public-announcement-controller";
 import type { AnnouncementResponse } from "@/api/generated/model";
 import {
@@ -53,6 +53,101 @@ function PromoCode({ code }: { code: string }) {
   );
 }
 
+type Words = ComponentType<{ className?: string; children?: ReactNode }>;
+
+/** The popup's sizes and surface, shared with the admin's preview. */
+export const popupClass =
+  "flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-0 overflow-hidden rounded-(--sf-r) bg-card p-0 text-[17px] text-ink sm:max-w-[460px]";
+
+/**
+ * What a pop-up holds. The heading and the words are the dialog's own parts
+ * on the site; the admin's preview, which is no dialog, passes plain ones.
+ */
+export function PopupBody({
+  announcement,
+  onClose,
+  Title,
+  Words,
+}: {
+  announcement: AnnouncementResponse;
+  onClose: () => void;
+  Title: Words;
+  Words: Words;
+}) {
+  const { button } = announcement;
+  const href = sitePath(button?.path);
+  const offer = announcement.type === "OFFER";
+  return (
+    <div className="grid gap-4 overflow-y-auto p-[26px]">
+      {announcement.imageUrl && (
+        <div className="sf-slot -mx-[26px] -mt-[26px] aspect-[16/9]">
+          {/* biome-ignore lint/performance/noImgElement: the picture's host is the backend's storage, which this app does not resize */}
+          <img
+            src={announcement.imageUrl}
+            alt=""
+            className="absolute inset-0 size-full object-cover"
+          />
+        </div>
+      )}
+      <div className="flex items-start gap-3.5">
+        {!offer && (
+          <span
+            aria-hidden
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-band text-brand"
+          >
+            <Bell className="size-5" />
+          </span>
+        )}
+        <div className="grid min-w-0 gap-2">
+          <Title className="sf-h m-0 pr-8 text-[28px] leading-tight">
+            {announcement.title}
+          </Title>
+          {announcement.body ? (
+            <Words className="m-0 text-[17px] text-quiet">
+              {announcement.body}
+            </Words>
+          ) : (
+            <Words className="sr-only">
+              {offer ? "An offer" : "A notice"} from the restaurant.
+            </Words>
+          )}
+        </div>
+      </div>
+      {announcement.promoCode && <PromoCode code={announcement.promoCode} />}
+      <div
+        className={
+          offer
+            ? "grid gap-2 pt-1"
+            : "grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3 pt-1"
+        }
+      >
+        {href && button?.label && (
+          <Link
+            href={href}
+            onClick={onClose}
+            className="sf-btn justify-center bg-brand text-on-brand no-underline"
+          >
+            {button.label}
+          </Link>
+        )}
+        <button
+          type="button"
+          className={
+            offer && href && button?.label
+              ? "min-h-[44px] cursor-pointer justify-self-center border-0 bg-transparent p-0 font-bold text-ink underline"
+              : href && button?.label
+                ? "sf-btn sf-btn-o cursor-pointer justify-center"
+                : "sf-btn cursor-pointer justify-center border-0 bg-brand text-on-brand"
+          }
+          onClick={onClose}
+        >
+          {offer ? "No thanks" : "Got it"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Popup({
   announcement,
   onClose,
@@ -60,90 +155,24 @@ function Popup({
   announcement: AnnouncementResponse;
   onClose: () => void;
 }) {
-  const { button } = announcement;
-  const href = sitePath(button?.path);
-  const offer = announcement.type === "OFFER";
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         data-announcement={announcement.type}
-        className="flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-0 overflow-hidden rounded-(--sf-r) bg-card p-0 text-[17px] text-ink sm:max-w-[460px]"
+        className={popupClass}
       >
-        <div className="grid gap-4 overflow-y-auto p-[26px]">
-          {announcement.imageUrl && (
-            <div className="sf-slot -mx-[26px] -mt-[26px] aspect-[16/9]">
-              {/* biome-ignore lint/performance/noImgElement: the picture's host is the backend's storage, which this app does not resize */}
-              <img
-                src={announcement.imageUrl}
-                alt=""
-                className="absolute inset-0 size-full object-cover"
-              />
-            </div>
-          )}
-          <div className="flex items-start gap-3.5">
-            {!offer && (
-              <span
-                aria-hidden
-                className="flex size-11 shrink-0 items-center justify-center rounded-full bg-band text-brand"
-              >
-                <Bell className="size-5" />
-              </span>
-            )}
-            <div className="grid min-w-0 gap-2">
-              <DialogTitle className="sf-h m-0 pr-8 text-[28px] leading-tight">
-                {announcement.title}
-              </DialogTitle>
-              {announcement.body ? (
-                <DialogDescription className="m-0 text-[17px] text-quiet">
-                  {announcement.body}
-                </DialogDescription>
-              ) : (
-                <DialogDescription className="sr-only">
-                  {offer ? "An offer" : "A notice"} from the restaurant.
-                </DialogDescription>
-              )}
-            </div>
-          </div>
-          {announcement.promoCode && (
-            <PromoCode code={announcement.promoCode} />
-          )}
-          <div
-            className={
-              offer
-                ? "grid gap-2 pt-1"
-                : "grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3 pt-1"
-            }
-          >
-            {href && button?.label && (
-              <Link
-                href={href}
-                onClick={onClose}
-                className="sf-btn justify-center bg-brand text-on-brand no-underline"
-              >
-                {button.label}
-              </Link>
-            )}
-            <button
-              type="button"
-              className={
-                offer && href && button?.label
-                  ? "min-h-[44px] cursor-pointer justify-self-center border-0 bg-transparent p-0 font-bold text-ink underline"
-                  : href && button?.label
-                    ? "sf-btn sf-btn-o cursor-pointer justify-center"
-                    : "sf-btn cursor-pointer justify-center border-0 bg-brand text-on-brand"
-              }
-              onClick={onClose}
-            >
-              {offer ? "No thanks" : "Got it"}
-            </button>
-          </div>
-        </div>
+        <PopupBody
+          announcement={announcement}
+          onClose={onClose}
+          Title={DialogTitle}
+          Words={DialogDescription}
+        />
       </DialogContent>
     </Dialog>
   );
 }
 
-function Bar({
+export function Bar({
   announcement,
   onClose,
 }: {
