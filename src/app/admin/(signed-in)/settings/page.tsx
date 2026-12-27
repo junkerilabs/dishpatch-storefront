@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default function SettingsPage() {
   return (
     <Suspense fallback={null}>
-      <SettingsScreen />
+      <SettingsScreen uploadOrigin={process.env.MEDIA_UPLOAD_ORIGIN ?? ""} />
     </Suspense>
   );
 }

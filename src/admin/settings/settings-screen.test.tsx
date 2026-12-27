@@ -67,6 +67,9 @@ beforeEach(() => {
         content: [{ id: "loc-maple", name: "Maple Avenue" }],
       }),
     ),
+    http.get("*/api/v1/locations/:id", () =>
+      HttpResponse.json({ id: "loc-maple", name: "Maple Avenue" }),
+    ),
     http.get("*/api/v1/admin/locations/:id", () =>
       HttpResponse.json({
         id: "loc-maple",
@@ -165,7 +168,7 @@ const open = (tab: string) => {
 
 describe("order emails", () => {
   it("shows what is saved, and that two emails are always sent", async () => {
-    show();
+    open("emails");
     expect(
       await screen.findByRole("switch", { name: "Order accepted" }),
     ).toBeChecked();
@@ -186,7 +189,7 @@ describe("order emails", () => {
 
   it("turns an email off and saves it with the version it read", async () => {
     const user = userEvent.setup();
-    show();
+    open("emails");
     await user.click(
       await screen.findByRole("switch", { name: "Ready for pickup" }),
     );
@@ -207,7 +210,7 @@ describe("order emails", () => {
 
   it("an empty reply address is left out, and a wrong one is not sent", async () => {
     const user = userEvent.setup();
-    show();
+    open("emails");
     const reply = await screen.findByLabelText("Reply-to address");
     await user.clear(reply);
     await user.type(reply, "not an address");
@@ -231,7 +234,7 @@ describe("order emails", () => {
       ),
     );
     const user = userEvent.setup();
-    show();
+    open("emails");
     await screen.findByRole("switch", { name: "Order accepted" });
     await user.click(screen.getByRole("button", { name: "Save order emails" }));
     expect(
@@ -241,7 +244,7 @@ describe("order emails", () => {
 
   it("when someone else changed it, keeps the switches and saves on the second try", async () => {
     const user = userEvent.setup();
-    show();
+    open("emails");
     await user.click(
       await screen.findByRole("switch", { name: "Order accepted" }),
     );
@@ -266,14 +269,14 @@ describe("order emails", () => {
 
   it("says that the accepted email arrives beside the confirmation when orders accept themselves", async () => {
     autoAccept = true;
-    show();
+    open("emails");
     expect(
       await screen.findByText(/arrives right beside the “order placed” one/),
     ).toBeVisible();
   });
 
   it("does not say so when staff accept orders by hand", async () => {
-    show();
+    open("emails");
     await screen.findByRole("switch", { name: "Order accepted" });
     expect(screen.queryByText(/arrives right beside/)).toBeNull();
   });

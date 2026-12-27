@@ -21,7 +21,11 @@ test("an owner turns an order email off, and it stays off", async ({
   page,
 }) => {
   const problems = watch(page);
-  await signIn(page, "owner", `/admin/settings?location=${downtown}`);
+  await signIn(
+    page,
+    "owner",
+    `/admin/settings?location=${downtown}&tab=emails`,
+  );
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   const ready = page.getByRole("switch", { name: "Ready for pickup" });
   await expect(ready).toHaveAttribute("aria-checked", "true");
@@ -85,7 +89,11 @@ test("a manager sets order emails and sees the tax, but not the fees or the acti
   page,
 }) => {
   const problems = watch(page);
-  await signIn(page, "manager", `/admin/settings?location=${downtown}`);
+  await signIn(
+    page,
+    "manager",
+    `/admin/settings?location=${downtown}&tab=emails`,
+  );
   await expect(
     page.getByRole("switch", { name: "Order accepted" }),
   ).toBeVisible();

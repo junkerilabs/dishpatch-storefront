@@ -8,6 +8,10 @@ import { createServer } from "node:http";
 const { customerRoutes, resetCustomers } = (await import(
   new URL("./mock-customers.ts", import.meta.url).href
 )) as typeof import("./mock-customers");
+const { guestView, locationRoutes, openedLocations, resetLocations } =
+  (await import(
+    new URL("./mock-locations.ts", import.meta.url).href
+  )) as typeof import("./mock-locations");
 const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
   (await import(
     new URL("./mock-settings.ts", import.meta.url).href
@@ -943,6 +947,7 @@ createServer(async (request, response) => {
     resetSettings();
     resetWebsite();
     designs.demo = firstDemoDesign;
+    resetLocations();
     resetCustomers();
     resetPayments();
     bookings.clear();
@@ -1122,13 +1127,18 @@ createServer(async (request, response) => {
             countryCode: "US",
           },
           timeZone: "America/Chicago",
-          // A paused location is closed until the pause ends.
+          // A paused location is closed until the pause ends, and so is one
+          // whose day is closed specially.
           ...(pauses.has(slug)
             ? { openNow: false, nextOpening: pauses.get(slug) }
-            : { openNow: true, nextClosing: "2026-12-26T04:00:00.000Z" }),
+            : (guestView(slug, uuid(9)).closed ?? {
+                openNow: true,
+                nextClosing: "2026-12-26T04:00:00.000Z",
+              })),
         },
-        // Only the demo restaurant has a second location.
-        ...(slug === "demo"
+        ...openedLocations(slug),
+        // Only the demo restaurant has a second location, until archived.
+        ...(slug === "demo" && !guestView(slug, uuid(10)).gone
           ? [
               {
                 id: uuid(10),
@@ -1223,11 +1233,8 @@ createServer(async (request, response) => {
         : {}),
       tips: { enabled: true, percentages: [10, 15, 20] },
       socialLinks: { instagram: "https://instagram.example.test/demo" },
-      weeklyHours: ["SATURDAY", "SUNDAY"].map((day) => ({
-        day,
-        opensAt: "10:00:00",
-        closesAt: "21:30:00",
-      })),
+      weeklyHours: guestView(slug, uuid(9)).weeklyHours,
+      specialHours: guestView(slug, uuid(9)).specialHours,
     });
   if (route === "GET /loyalty/program")
     return send(200, {
@@ -2377,31 +2384,24 @@ createServer(async (request, response) => {
     });
   if (route === `GET /locations/${uuid(9)}/printer-settings`)
     return send(200, { autoPrint: "ON_PLACED" });
+  // A location's own settings: details, hours, special days, the pause.
   if (
-    route === `GET /admin/locations/${uuid(9)}` ||
-    route.endsWith(` /admin/locations/${uuid(9)}/closure`)
-  ) {
-    // Staff neither read a location's settings nor pause it.
-    if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
-    if (request.method === "POST") {
-      const until = Date.parse(JSON.parse(body).until);
-      if (!(until > Date.now()) || until > Date.now() + 7 * 86_400_000)
-        return refuse(422, "CLOSURE_TOO_LONG");
-      pauses.set(who.slug, new Date(until).toISOString());
-    }
-    if (request.method === "DELETE") pauses.delete(who.slug);
-    const closedUntil = pauses.get(who.slug);
-    return send(200, {
-      id: uuid(9),
-      name: "Downtown",
-      timeZone: "America/Chicago",
-      currency: "USD",
-      taxRate: "0.0825",
-      acceptingOrders: true,
-      autoAcceptOrders: true,
-      ...(closedUntil ? { closedUntil } : {}),
-    });
-  }
+    locationRoutes(
+      {
+        route,
+        method: request.method,
+        body,
+        slug: who.slug,
+        role: who.role,
+        search: new URL(request.url ?? "", "http://mock").searchParams,
+        header,
+        send,
+        refuse,
+      },
+      pauses,
+    )
+  )
+    return;
   if (route === "GET /orders") {
     const asked = new URL(request.url ?? "", "http://mock").searchParams;
     const statuses = asked.getAll("statuses");
