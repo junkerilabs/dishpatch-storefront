@@ -34,6 +34,7 @@ import { formatMoney } from "@/lib/money";
 import { adminHref } from "../locations";
 import { atLeast } from "../permissions";
 import { useListParams } from "../use-list-params";
+import { OrderDisputes } from "./order-disputes";
 import {
   cancelMoneyWords,
   cannotCancelWords,
@@ -247,6 +248,9 @@ export function OrderPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <div className="grid min-w-0 gap-4">
+          {/* Managers and owners answer disputes; others are not told. */}
+          {mayRefund && <OrderDisputes orderId={id} />}
+
           <Card aria-labelledby="order-next">
             <CardHead id="order-next" title="Next step" />
             <div className="flex flex-wrap items-center gap-3 px-4 pb-4">

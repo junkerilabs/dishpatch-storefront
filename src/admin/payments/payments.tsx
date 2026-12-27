@@ -574,6 +574,14 @@ function NeedsYou({
             ) : null}
           </div>
         ))}
+        {here?.length ? (
+          <Link
+            href={adminHref("/payments/flagged", locationId)}
+            className={buttonClass("outline")}
+          >
+            Clear flagged payments
+          </Link>
+        ) : null}
       </div>
     </Card>
   );

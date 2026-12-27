@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   accountWords,
+  answerBy,
   arrivalWords,
   bankWords,
   dayWords,
+  disputeReason,
+  disputeState,
   exampleFor,
   flagWords,
   payoutStatusOf,
   requirementWords,
+  waitedWords,
 } from "./payments-rules";
 
 describe("a Stripe account", () => {
@@ -146,5 +150,91 @@ describe("the worked example", () => {
       exampleFor([debit, credit], "CUSTOMER_PLATFORM_FEE"),
     ).toBeUndefined();
     expect(exampleFor(undefined, "RESTAURANT")).toBeUndefined();
+  });
+});
+
+describe("how long a flag has waited", () => {
+  it.each([
+    [20, "Flagged just now"],
+    [60, "Waiting 1 minute"],
+    [5400, "Waiting 1 hour"],
+    [7200, "Waiting 2 hours"],
+    [111600, "Waiting 1 day"],
+    [400000, "Waiting 4 days"],
+  ])("%i seconds reads as %s", (seconds, words) => {
+    expect(waitedWords(seconds)).toBe(words);
+  });
+
+  it("says nothing without an age", () => {
+    expect(waitedWords(undefined)).toBe("");
+  });
+});
+
+describe("a dispute", () => {
+  it("says Stripe's reason as a restaurant would", () => {
+    expect(disputeReason("product_not_received")).toBe(
+      "The guest says the order never arrived",
+    );
+    expect(disputeReason("fraudulent")).toBe(
+      "The guest says they did not make this payment",
+    );
+    // A code added later is still readable.
+    expect(disputeReason("something_new")).toBe("Something new");
+    expect(disputeReason(undefined)).toBe("The bank gave no reason");
+  });
+
+  it("says where it stands, and how it ended once it has", () => {
+    expect(disputeState({ status: "NEEDS_RESPONSE" })).toEqual({
+      label: "Needs your answer",
+      tone: "bad",
+    });
+    expect(disputeState({ status: "UNDER_REVIEW" }).label).toBe(
+      "The bank is deciding",
+    );
+    expect(disputeState({ status: "WON", outcome: "WON" }).tone).toBe("ok");
+    expect(disputeState({ status: "LOST", outcome: "LOST" }).label).toBe(
+      "Lost",
+    );
+    expect(disputeState({}).label).toBe("Open");
+  });
+
+  const now = Date.parse("2026-12-26T15:00:00Z");
+  const waits = (evidenceDueBy?: string) =>
+    answerBy(
+      { status: "NEEDS_RESPONSE", evidenceDueBy },
+      "America/Chicago",
+      now,
+    );
+  it("gives the last day to answer in the restaurant's own time", () => {
+    // 03:00 UTC on the 2nd is still the 1st in Chicago.
+    expect(waits("2027-01-02T03:00:00Z")).toEqual({
+      day: "Friday, January 1, 2027",
+      left: "6 days left",
+      late: false,
+    });
+  });
+
+  it("warns as the day comes near, and after it", () => {
+    expect(waits("2026-12-28T16:00:00Z")).toMatchObject({
+      left: "2 days left",
+      late: true,
+    });
+    expect(waits("2026-12-27T16:00:00Z")?.left).toBe("1 day left");
+    expect(waits("2026-12-26T20:00:00Z")?.left).toBe("Less than a day left");
+    expect(waits("2026-12-25T20:00:00Z")).toMatchObject({
+      left: "The time to answer has passed",
+      late: true,
+    });
+    expect(waits(undefined)?.left).toBe("Stripe has not said by when");
+  });
+
+  it("has no last day once nothing is asked of the restaurant", () => {
+    expect(
+      answerBy(
+        { status: "UNDER_REVIEW", evidenceDueBy: "2027-01-02T03:00:00Z" },
+        undefined,
+        now,
+      ),
+    ).toBeUndefined();
   });
 });

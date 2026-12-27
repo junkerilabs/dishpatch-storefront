@@ -39,6 +39,7 @@ const browserTests = [
   "admin-team.spec.ts",
   "admin-payments.spec.ts",
   "admin-stripe.spec.ts",
+  "admin-flags.spec.ts",
 ];
 
 export default defineConfig({
