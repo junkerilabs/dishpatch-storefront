@@ -24,6 +24,7 @@ const browserTests = [
   "card-payment.spec.ts",
   "card-first.spec.ts",
   "track.spec.ts",
+  "scheduled-order.spec.ts",
   "admin-kit.spec.ts",
   "admin-sign-in.spec.ts",
   "admin-shell.spec.ts",

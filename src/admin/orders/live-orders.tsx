@@ -2,6 +2,7 @@
 
 import { MonitorIcon, ShoppingBagIcon, TruckIcon } from "lucide-react";
 import Link from "next/link";
+import { Fragment } from "react";
 import type { OrderSummaryResponse } from "@/api/generated/model";
 import { Button, buttonClass } from "@/components/admin/button";
 import { Card, Mono } from "@/components/admin/card";
@@ -9,6 +10,7 @@ import { Chip } from "@/components/admin/chip";
 import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
+import { askedForLine } from "@/lib/asked-for";
 import { formatMoney } from "@/lib/money";
 import { adminHref } from "../locations";
 import { useListParams } from "../use-list-params";
@@ -17,6 +19,7 @@ import {
   fulfillmentWords,
   isUnpaid,
   nextStep,
+  nowThenLater,
   paymentWords,
   type Step,
   stageNames,
@@ -80,6 +83,18 @@ function StageChip({ order }: { order: OrderSummaryResponse }) {
   return <Chip tone={stageTones[stage]}>{stageNames[stage]}</Chip>;
 }
 
+/** "For tomorrow at 6:30 PM": only on an order asked for a set time. */
+function AskedFor({ words }: { words: string | undefined }) {
+  if (!words) return null;
+  return (
+    <span className="text-ink block text-[13px] font-bold">
+      For {words[0].toLowerCase() + words.slice(1)}
+    </span>
+  );
+}
+
+const laterHeading = "For later · not to start yet";
+
 /** The row's one button, or why it has none. */
 function Next({
   order,
@@ -131,6 +146,10 @@ export function LiveOrders() {
   const now = useNow();
   const count = latest.length;
   const { loading } = list;
+  // Orders asked for a later time stand apart, under their own heading.
+  const grouped = nowThenLater(rows, now);
+  const askedWords = (order: OrderSummaryResponse) =>
+    askedForLine(order.requestedTime, list.zoneOf(order), now);
 
   return (
     <PageMain>
@@ -256,58 +275,68 @@ export function LiveOrders() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((order) => (
-                  <tr
-                    key={order.id}
-                    data-order={order.id}
-                    className="[&>td]:align-top"
-                  >
-                    <td>
-                      <Link
-                        href={adminHref(`/orders/${order.id}`, keptLocation)}
-                        className="text-base underline underline-offset-[3px]"
-                      >
-                        <Mono className="text-base font-bold">
-                          #{order.orderNumber}
-                        </Mono>
-                      </Link>
-                      <span className="text-mut block text-[13px]">
-                        <Kind order={order} />
-                      </span>
-                      <span className="text-mut block text-[13px] whitespace-nowrap">
-                        {ago(order.placedAt, now)}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap">
-                      <b className="text-[15px]">{order.guestName}</b>
-                    </td>
-                    <td>
-                      <Items order={order} />
-                    </td>
-                    <td className="num">
-                      <b className="text-[15px]">
-                        {formatMoney({
-                          amount: order.total,
-                          currency: order.currency,
-                        })}
-                      </b>
-                      <span className="text-mut block text-[13px]">
-                        {paymentWords(order)}
-                      </span>
-                    </td>
-                    <td>
-                      <StageChip order={order} />
-                    </td>
-                    <td className="w-px">
-                      <div className="flex justify-end gap-1.5">
-                        <Next
-                          order={order}
-                          busy={busyId === order.id}
-                          onStep={step}
-                        />
-                      </div>
-                    </td>
-                  </tr>
+                {grouped.rows.map((order, index) => (
+                  <Fragment key={order.id}>
+                    {index === grouped.laterFrom && (
+                      <tr>
+                        <th
+                          scope="colgroup"
+                          colSpan={6}
+                          className="bg-soft text-left text-[13px]"
+                        >
+                          {laterHeading}
+                        </th>
+                      </tr>
+                    )}
+                    <tr data-order={order.id} className="[&>td]:align-top">
+                      <td>
+                        <Link
+                          href={adminHref(`/orders/${order.id}`, keptLocation)}
+                          className="text-base underline underline-offset-[3px]"
+                        >
+                          <Mono className="text-base font-bold">
+                            #{order.orderNumber}
+                          </Mono>
+                        </Link>
+                        <span className="text-mut block text-[13px]">
+                          <Kind order={order} />
+                        </span>
+                        <span className="text-mut block text-[13px] whitespace-nowrap">
+                          {ago(order.placedAt, now)}
+                        </span>
+                        <AskedFor words={askedWords(order)} />
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <b className="text-[15px]">{order.guestName}</b>
+                      </td>
+                      <td>
+                        <Items order={order} />
+                      </td>
+                      <td className="num">
+                        <b className="text-[15px]">
+                          {formatMoney({
+                            amount: order.total,
+                            currency: order.currency,
+                          })}
+                        </b>
+                        <span className="text-mut block text-[13px]">
+                          {paymentWords(order)}
+                        </span>
+                      </td>
+                      <td>
+                        <StageChip order={order} />
+                      </td>
+                      <td className="w-px">
+                        <div className="flex justify-end gap-1.5">
+                          <Next
+                            order={order}
+                            busy={busyId === order.id}
+                            onStep={step}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>
@@ -316,53 +345,60 @@ export function LiveOrders() {
               aria-label="Open orders"
               className="m-0 list-none p-0 text-sm md:hidden"
             >
-              {rows.map((order) => (
-                <li
-                  key={order.id}
-                  data-order={order.id}
-                  className="border-line grid gap-2 border-t px-4 py-3.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <Link
-                      href={adminHref(`/orders/${order.id}`, keptLocation)}
-                      className="inline-flex min-h-11 items-center underline underline-offset-[3px]"
-                    >
-                      <Mono className="text-[17px] font-bold">
-                        #{order.orderNumber}
-                      </Mono>
-                    </Link>
-                    <StageChip order={order} />
-                  </div>
-                  <p>
-                    <b className="text-[15px]">{order.guestName}</b>
-                    <span className="text-mut flex flex-wrap gap-x-2.5 gap-y-0.5 text-[13px]">
-                      <Kind order={order} />
-                      <span className="whitespace-nowrap">
-                        {ago(order.placedAt, now)}
+              {grouped.rows.map((order, index) => (
+                <Fragment key={order.id}>
+                  {index === grouped.laterFrom && (
+                    <li className="bg-soft border-line border-t px-4 py-2 text-[13px] font-bold">
+                      {laterHeading}
+                    </li>
+                  )}
+                  <li
+                    data-order={order.id}
+                    className="border-line grid gap-2 border-t px-4 py-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        href={adminHref(`/orders/${order.id}`, keptLocation)}
+                        className="inline-flex min-h-11 items-center underline underline-offset-[3px]"
+                      >
+                        <Mono className="text-[17px] font-bold">
+                          #{order.orderNumber}
+                        </Mono>
+                      </Link>
+                      <StageChip order={order} />
+                    </div>
+                    <p>
+                      <b className="text-[15px]">{order.guestName}</b>
+                      <span className="text-mut flex flex-wrap gap-x-2.5 gap-y-0.5 text-[13px]">
+                        <Kind order={order} />
+                        <span className="whitespace-nowrap">
+                          {ago(order.placedAt, now)}
+                        </span>
                       </span>
-                    </span>
-                  </p>
-                  <div>
-                    <Items order={order} />
-                  </div>
-                  <p className="flex justify-between gap-2">
-                    <b>
-                      {formatMoney({
-                        amount: order.total,
-                        currency: order.currency,
-                      })}
-                    </b>
-                    <span className="text-mut">{paymentWords(order)}</span>
-                  </p>
-                  <div className="flex gap-1.5">
-                    <Next
-                      order={order}
-                      busy={busyId === order.id}
-                      grow
-                      onStep={step}
-                    />
-                  </div>
-                </li>
+                      <AskedFor words={askedWords(order)} />
+                    </p>
+                    <div>
+                      <Items order={order} />
+                    </div>
+                    <p className="flex justify-between gap-2">
+                      <b>
+                        {formatMoney({
+                          amount: order.total,
+                          currency: order.currency,
+                        })}
+                      </b>
+                      <span className="text-mut">{paymentWords(order)}</span>
+                    </p>
+                    <div className="flex gap-1.5">
+                      <Next
+                        order={order}
+                        busy={busyId === order.id}
+                        grow
+                        onStep={step}
+                      />
+                    </div>
+                  </li>
+                </Fragment>
               ))}
             </ul>
           </>

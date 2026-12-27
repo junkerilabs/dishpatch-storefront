@@ -109,6 +109,8 @@ export function useScreenLocation() {
   return {
     locationId: chosen.location?.id,
     location: chosen.location,
+    /** Every location the person works at, for an order's own time zone. */
+    locations,
     all: chosen.all,
     ready: !loading,
   };

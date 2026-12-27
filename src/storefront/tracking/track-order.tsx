@@ -9,6 +9,7 @@ import { getOrder } from "@/api/generated/endpoints/order-controller/order-contr
 import type { Location, OrderResponse } from "@/api/generated/model";
 import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
+import { askedFor } from "@/lib/asked-for";
 import { formatMoney } from "@/lib/money";
 import { CardPayment } from "@/storefront/ordering/card-payment";
 import { phoneLabel } from "@/storefront/site/location-lines";
@@ -168,6 +169,8 @@ export function TrackOrder({
     ],
   ];
   const isDelivery = order.fulfillment === "DELIVERY";
+  // An order asked for a set time says so, in the restaurant's own time.
+  const askedTime = askedFor(order.requestedTime, timeZone, new Date());
   const address = isDelivery ? order.deliveryAddress : location?.address;
   const placed = time(order.placedAt);
   const toPay =
@@ -187,6 +190,12 @@ export function TrackOrder({
               {tracking.headline}
             </h1>
           </div>
+          {askedTime && !tracking.finished && (
+            <p className="m-0 font-semibold" data-asked-for="">
+              {isDelivery ? "Scheduled for delivery " : "Scheduled for pickup "}
+              {askedTime}.
+            </p>
+          )}
           {tracking.detail && <p className="m-0">{tracking.detail}</p>}
           {tracking.cancellation && (
             <p className="m-0">
