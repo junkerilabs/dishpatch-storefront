@@ -32,6 +32,7 @@ const browserTests = [
   "admin-dashboard.spec.ts",
   "admin-menu.spec.ts",
   "admin-customers.spec.ts",
+  "admin-reviews.spec.ts",
   "admin-settings.spec.ts",
   "admin-promos.spec.ts",
   "admin-reports.spec.ts",
