@@ -8,6 +8,10 @@ import { createServer } from "node:http";
 const { customerRoutes, resetCustomers } = (await import(
   new URL("./mock-customers.ts", import.meta.url).href
 )) as typeof import("./mock-customers");
+const { guestProgram, guestRewards, resetRewards, rewardRoutes } =
+  (await import(
+    new URL("./mock-rewards.ts", import.meta.url).href
+  )) as typeof import("./mock-rewards");
 const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
   (await import(
     new URL("./mock-settings.ts", import.meta.url).href
@@ -925,6 +929,7 @@ createServer(async (request, response) => {
     soldOutAtFirst = new Set();
     pictureStorage = true;
     printerProblems = [];
+    resetRewards();
     resetSettings();
     resetWebsite();
     resetCustomers();
@@ -1202,15 +1207,7 @@ createServer(async (request, response) => {
         closesAt: "21:30:00",
       })),
     });
-  if (route === "GET /loyalty/program")
-    return send(200, {
-      enabled: slug === "lotus",
-      pointsPerDollar: "2.00",
-      pointsDiscountEnabled: true,
-      redeemPoints: 200,
-      redeemValue: "10.00",
-      locationIds: [],
-    });
+  if (route === "GET /loyalty/program") return send(200, guestProgram(slug));
   // Reviews of the first location: anyone reads those on the site; owners
   // and managers read the hidden ones too, add, hide, show and remove.
   if (pathname.startsWith(`/api/v1/locations/${uuid(9)}/reviews`)) {
@@ -1722,7 +1719,7 @@ createServer(async (request, response) => {
     account.orderUpdates = JSON.parse(body).orderUpdates;
     return send(200, { orderUpdates: account.orderUpdates });
   }
-  const programOn = slug === "lotus";
+  const programOn = guestProgram(slug).enabled;
   const standing = () => ({
     programEnabled: programOn,
     status: account.loyalty,
@@ -1753,40 +1750,7 @@ createServer(async (request, response) => {
       programEnabled: programOn,
       status: account.loyalty,
       balance: 175,
-      rewards:
-        account.loyalty === "JOINED"
-          ? [
-              {
-                id: uuid(811),
-                name: "Free masala chiya",
-                type: "FREE_ITEM",
-                pointsCost: 100,
-                unlocked: true,
-                pointsNeeded: 0,
-              },
-              {
-                id: uuid(812),
-                name: "$10 off",
-                type: "AMOUNT_OFF",
-                amountOff: "10.00",
-                pointsCost: 200,
-                unlocked: false,
-                reason: "NOT_ENOUGH_POINTS",
-                pointsNeeded: 25,
-              },
-              {
-                id: uuid(813),
-                name: "Chef's table",
-                description: "A tasting plate, for Gold members.",
-                type: "PERCENT_OFF",
-                percentOff: 20,
-                pointsCost: 150,
-                unlocked: false,
-                reason: "TIER_REQUIRED",
-                minTierName: "Gold",
-              },
-            ]
-          : [],
+      rewards: account.loyalty === "JOINED" ? guestRewards(slug, 175) : [],
     });
   if (route === "GET /loyalty/me/transactions") {
     const older =
@@ -1895,6 +1859,21 @@ createServer(async (request, response) => {
       });
   }
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
+  // The rewards program: its settings, numbers, rewards and tiers.
+  if (
+    rewardRoutes({
+      route,
+      method: request.method,
+      body,
+      slug: who.slug,
+      role: who.role,
+      search: new URL(request.url ?? "", "http://mock").searchParams,
+      header,
+      send,
+      refuse,
+    })
+  )
+    return;
   // Customers: the list, one guest, the export and a guest's account.
   if (
     customerRoutes({
