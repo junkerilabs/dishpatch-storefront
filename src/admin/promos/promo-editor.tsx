@@ -194,7 +194,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
         </Link>
         <span className="text-mut"> / {title}</span>
       </nav>
-      {done || (justMade && !dirty) ? (
+      {done || (justMade && id && !dirty) ? (
         <Notice tone="ok">
           <p>{done ?? "Saved. Guests can use the code at checkout now."}</p>
         </Notice>
