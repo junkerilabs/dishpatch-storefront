@@ -23,6 +23,7 @@ describe("the parts of Settings", () => {
     const names = (role: string) =>
       settingsTabsFor(person(role)).map((tab) => tab.label);
     expect(names("OWNER")).toEqual([
+      "Location and hours",
       "Order emails",
       "Fees and tax",
       "Plan",
@@ -36,8 +37,8 @@ describe("the parts of Settings", () => {
   it("opens the tab the address names, or the first", () => {
     const tabs = settingsTabsFor(person("OWNER"));
     expect(chosenTab(tabs, "plan")?.id).toBe("plan");
-    expect(chosenTab(tabs, undefined)?.id).toBe("emails");
-    expect(chosenTab(tabs, "no-such-tab")?.id).toBe("emails");
+    expect(chosenTab(tabs, undefined)?.id).toBe("location");
+    expect(chosenTab(tabs, "no-such-tab")?.id).toBe("location");
     expect(chosenTab([], "plan")).toBeUndefined();
   });
 });
