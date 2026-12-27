@@ -26,7 +26,27 @@ export type Tracking = {
   /** No more changes will come: the page can stop asking. */
   finished: boolean;
   cancelled: boolean;
+  /** Who cancelled it, why, and what happens to the money. */
+  cancellation?: Cancellation;
 };
+export type Cancellation = {
+  /**
+   * The restaurant's staff, the customer who placed it, or nobody the
+   * backend names (it cancels an order by itself, for instance one whose
+   * card payment never arrived).
+   */
+  by: "restaurant" | "customer" | undefined;
+  at?: string;
+  reason?: string;
+  money: CancelledMoney;
+};
+/**
+ * What a cancelled order means for the guest's money, from what the server
+ * reports: a refund of an amount, nothing paid, or paid with no refund yet.
+ */
+export type CancelledMoney =
+  | { kind: "refunded" | "partly"; amount: string | undefined }
+  | { kind: "unpaid" | "cash" | "paid" };
 
 type Flow = { key: string; label: string; statuses: string[] }[];
 const pickup: Flow = [
@@ -82,14 +102,48 @@ export function trackingOf(order: OrderResponse): Tracking {
   const reached = (statuses: string[]) =>
     history.find((entry) => entry.to && statuses.includes(entry.to))?.changedAt;
 
-  if (status === "CANCELLED")
+  if (status === "CANCELLED") {
+    const end = history.findLast((entry) => entry.to === "CANCELLED");
+    // What the order had reached before it was cancelled, then the end.
+    const before = flow
+      .map((step) => ({
+        key: step.key,
+        label: step.label,
+        state: "done" as const,
+        at: step.key === "received" ? order.placedAt : reached(step.statuses),
+      }))
+      .filter((step) => step.key === "received" || step.at);
+    const by = !end?.changedBy
+      ? undefined
+      : end.changedBy === order.customerId
+        ? ("customer" as const)
+        : ("restaurant" as const);
     return {
       headline: "This order was cancelled",
-      detail: history.find((entry) => entry.to === "CANCELLED")?.reason,
-      steps: [],
+      steps: [
+        ...before,
+        {
+          key: "cancelled",
+          label:
+            by === "restaurant"
+              ? "Cancelled by the restaurant"
+              : by === "customer"
+                ? "Cancelled by you"
+                : "Cancelled",
+          state: "now",
+          at: end?.changedAt,
+        },
+      ],
       finished: true,
       cancelled: true,
+      cancellation: {
+        by,
+        at: end?.changedAt,
+        reason: end?.reason?.trim() || undefined,
+        money: cancelledMoney(order),
+      },
     };
+  }
 
   const current = flow.findIndex((step) => step.statuses.includes(status));
   // A status this version does not know: say so, and keep the page whole.
@@ -160,6 +214,22 @@ export function trackingOf(order: OrderResponse): Tracking {
   };
 }
 
+function cancelledMoney(order: OrderResponse): CancelledMoney {
+  const totals = order.totals;
+  switch (order.payment as string | undefined) {
+    case "REFUNDED":
+      return { kind: "refunded", amount: totals?.refunded ?? totals?.total };
+    case "PARTIALLY_REFUNDED":
+      return { kind: "partly", amount: totals?.refunded };
+    case "PAID":
+      return { kind: "paid" };
+    case "CASH_DUE":
+      return { kind: "cash" };
+    default:
+      return { kind: "unpaid" };
+  }
+}
+
 /** "Order received" and "Confirmed" as one step. */
 function merged(steps: Step[]): Step[] {
   const [received, confirmed, ...rest] = steps;
@@ -209,3 +279,35 @@ export const orderLinkFrom = (value: string | null) =>
   value && linkShape.test(value) ? value : undefined;
 export const orderIdFrom = (value: string | null) =>
   value && idShape.test(value) ? value : undefined;
+
+/** A guest types "#A-200" or "a-200 ": the number itself is sent. */
+export const orderNumberFrom = (typed: string) =>
+  typed.trim().replace(/^#\s*/, "").slice(0, 40);
+
+/**
+ * What the form says when no order was opened. A wrong number, a wrong email
+ * and an order that is not this restaurant's all get the same words, so the
+ * form cannot be used to learn which orders or addresses exist.
+ */
+export function lookupProblem(problem: {
+  status: number;
+  code?: string;
+  retryAfter?: number;
+}): string {
+  if (problem.status === 429) {
+    const minutes = Math.ceil((problem.retryAfter ?? 0) / 60);
+    return minutes > 1
+      ? `Too many tries. Please try again in ${minutes} minutes.`
+      : problem.retryAfter
+        ? "Too many tries. Please try again in a minute."
+        : "Too many tries. Please wait a while, then try again.";
+  }
+  if (
+    problem.code === "TURNSTILE_REQUIRED" ||
+    problem.code === "TURNSTILE_FAILED"
+  )
+    return "Please complete the check below, then try again.";
+  if (problem.status >= 500 || problem.status === 0)
+    return "We could not look for your order just now. Please try again in a moment.";
+  return "We could not find an order with that number and email. Check both and try again.";
+}

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getGuestOrderByLink } from "@/api/generated/endpoints/guest-order-controller/guest-order-controller";
 import { getOrder } from "@/api/generated/endpoints/order-controller/order-controller";
@@ -11,9 +11,12 @@ import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import { CardPayment } from "@/storefront/ordering/card-payment";
+import { phoneLabel } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
+import { FindOrder } from "./find-order";
 import {
   askEveryMs,
+  type Cancellation,
   orderIdFrom,
   orderLinkFrom,
   paymentLine,
@@ -43,8 +46,21 @@ const card = "grid gap-3 rounded-panel border border-line bg-card p-[22px]";
  * for changes while it is open and stops at the last step. There is no map,
  * arrival time or card number: the backend has none.
  */
-export function TrackOrder({ location }: { location: Location | undefined }) {
+export function TrackOrder({
+  location,
+  restaurant,
+  turnstileSiteKey,
+}: {
+  location: Location | undefined;
+  /** The restaurant's name, for "… cancelled it". */
+  restaurant?: string;
+  turnstileSiteKey?: string;
+}) {
   const asked = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  // An order the form found that came without a link of its own.
+  const [looked, setLooked] = useState<OrderResponse>();
   const token = orderLinkFrom(asked.get("token"));
   const orderId = orderIdFrom(asked.get("order"));
   const session = useSession();
@@ -95,15 +111,31 @@ export function TrackOrder({ location }: { location: Location | undefined }) {
     "the restaurant"
   );
 
-  if (!token && !orderId)
-    return (
-      <Missing>
-        Open this page with the link in your order confirmation email.
-      </Missing>
-    );
-  if (!token && session.status === "signedOut")
+  const find = (note?: string) => (
+    <FindOrder
+      note={note}
+      turnstileSiteKey={turnstileSiteKey}
+      onFound={(order) => {
+        // With its link the page is the same one the email opens: it can be
+        // reloaded, it follows the order, and an unpaid order can be paid.
+        if (order.guestToken && orderLinkFrom(order.guestToken))
+          router.replace(
+            `${pathname}?token=${encodeURIComponent(order.guestToken)}`,
+          );
+        else setLooked(order);
+      }}
+    />
+  );
+  if (!token && !orderId && !looked) return find();
+  if (!token && orderId && session.status === "signedOut")
     return <Missing>Sign in to see this order.</Missing>;
-  if (found.isError && !found.data)
+  if (found.isError && !found.data) {
+    // A link that opens nothing leads to the form, which finds the order
+    // another way.
+    if (token && found.error.status === 404)
+      return find(
+        "We could not find this order. The link may be old or mistyped.",
+      );
     return (
       <Missing>
         {found.error.status === 404
@@ -113,7 +145,8 @@ export function TrackOrder({ location }: { location: Location | undefined }) {
             : "We could not load your order just now. Please reload this page in a moment."}
       </Missing>
     );
-  const order = found.data;
+  }
+  const order = found.data ?? looked;
   if (!order) return <p className="m-0 text-quiet">Finding your order…</p>;
 
   const tracking = trackingOf(order);
@@ -155,6 +188,11 @@ export function TrackOrder({ location }: { location: Location | undefined }) {
             </h1>
           </div>
           {tracking.detail && <p className="m-0">{tracking.detail}</p>}
+          {tracking.cancellation && (
+            <p className="m-0">
+              {cancelledLine(tracking.cancellation, restaurant, time)}
+            </p>
+          )}
           {!tracking.cancelled && address?.line1 && (
             <p className="m-0 text-quiet">
               {isDelivery
@@ -201,10 +239,44 @@ export function TrackOrder({ location }: { location: Location | undefined }) {
           </section>
         )}
 
+        {tracking.cancellation && (
+          <>
+            <Money
+              money={tracking.cancellation.money}
+              amount={money}
+              total={totals?.total}
+              call={call}
+            />
+            {tracking.cancellation.reason && (
+              <section aria-labelledby="track-why" className={card}>
+                <h2 id="track-why" className="sf-h m-0 text-[24px]">
+                  Why it was cancelled
+                </h2>
+                <p className="m-0 border-brand border-l-[3px] pl-4">
+                  {tracking.cancellation.reason}
+                </p>
+              </section>
+            )}
+            <div className="flex flex-wrap gap-3 print:hidden">
+              <Link className="sf-btn sf-btn-p" href={pages.menu}>
+                Order something else
+              </Link>
+              {phone && (
+                <a
+                  className="sf-btn sf-btn-o"
+                  href={`tel:${phone.replace(/[^+\d]/g, "")}`}
+                >
+                  Call {phoneLabel(phone)}
+                </a>
+              )}
+            </div>
+          </>
+        )}
+
         {tracking.steps.length > 0 && (
           <section aria-labelledby="track-steps" className={card}>
             <h2 id="track-steps" className="sf-h m-0 text-[24px]">
-              Order progress
+              {tracking.cancelled ? "What happened" : "Order progress"}
             </h2>
             <ol className="m-0 grid list-none gap-0 p-0">
               {tracking.steps.map((step, index) => (
@@ -218,10 +290,16 @@ export function TrackOrder({ location }: { location: Location | undefined }) {
                       className={`grid size-[22px] place-items-center rounded-full border-2 text-[13px] font-bold ${
                         step.state === "later"
                           ? "border-line text-transparent"
-                          : "border-brand bg-brand text-on-brand"
+                          : step.key === "cancelled"
+                            ? "border-ink bg-ink text-page"
+                            : "border-brand bg-brand text-on-brand"
                       }`}
                     >
-                      {step.state === "done" ? "✓" : "•"}
+                      {step.key === "cancelled"
+                        ? "×"
+                        : step.state === "done"
+                          ? "✓"
+                          : "•"}
                     </span>
                     {index < tracking.steps.length - 1 && (
                       <span
@@ -240,11 +318,13 @@ export function TrackOrder({ location }: { location: Location | undefined }) {
                   >
                     {step.label}
                     <span className="sr-only">
-                      {step.state === "done"
-                        ? ", done"
-                        : step.state === "now"
-                          ? ", now"
-                          : ", not yet"}
+                      {step.key === "cancelled"
+                        ? ""
+                        : step.state === "done"
+                          ? ", done"
+                          : step.state === "now"
+                            ? ", now"
+                            : ", not yet"}
                     </span>
                   </span>
                   <span className="text-[14px] text-quiet">
@@ -350,5 +430,76 @@ function Missing({ children }: { children: React.ReactNode }) {
         See the menu
       </Link>
     </div>
+  );
+}
+
+/** "Namche Kitchen cancelled it at 6:31 pm." Only what the server says. */
+function cancelledLine(
+  cancellation: Cancellation,
+  restaurant: string | undefined,
+  time: (at: string | undefined) => string | undefined,
+) {
+  const at = time(cancellation.at);
+  const when = at ? ` at ${at}` : "";
+  if (cancellation.by === "restaurant")
+    return `${restaurant || "The restaurant"} cancelled it${when}.`;
+  if (cancellation.by === "customer") return `You cancelled it${when}.`;
+  return at ? `It was cancelled${when}.` : "";
+}
+
+/** What the cancellation means for the guest's money, as the server reports it. */
+function Money({
+  money,
+  amount,
+  total,
+  call,
+}: {
+  money: Cancellation["money"];
+  amount: (value: string | undefined) => string;
+  total: string | undefined;
+  call: React.ReactNode;
+}) {
+  const refund =
+    money.kind === "refunded" || money.kind === "partly"
+      ? amount(money.amount)
+      : "";
+  return (
+    <section
+      aria-labelledby="track-money"
+      className="grid gap-2 rounded-panel border-2 border-ink bg-card p-[22px]"
+    >
+      <h2 id="track-money" className="sf-eb">
+        {money.kind === "refunded"
+          ? "Refund on its way"
+          : money.kind === "partly"
+            ? "Part refund on its way"
+            : money.kind === "paid"
+              ? "About your payment"
+              : "Nothing to pay"}
+      </h2>
+      {refund && <p className="sf-h m-0 text-[36px] leading-none">{refund}</p>}
+      <p className="m-0 text-quiet">
+        {money.kind === "refunded" &&
+          "Going back to the card you paid with. Banks usually show it within 3 to 5 working days."}
+        {money.kind === "partly" && (
+          <>
+            Going back to the card you paid with, out of the {amount(total)} you
+            paid. Banks usually show it within 3 to 5 working days. If you
+            expected more, call {call}.
+          </>
+        )}
+        {money.kind === "paid" && (
+          <>
+            You paid {amount(total)} for this order, and no refund shows here
+            yet. It can take a little while to appear. If it does not, call{" "}
+            {call}.
+          </>
+        )}
+        {money.kind === "cash" &&
+          "You were going to pay in cash, so you have not been charged."}
+        {money.kind === "unpaid" &&
+          "This order was not paid for, so you have not been charged."}
+      </p>
+    </section>
   );
 }
