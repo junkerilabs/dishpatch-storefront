@@ -38,6 +38,7 @@ const browserTests = [
   "admin-locations.spec.ts",
   "admin-delivery-zones.spec.ts",
   "admin-promos.spec.ts",
+  "admin-rewards.spec.ts",
   "admin-reports.spec.ts",
   "admin-team.spec.ts",
   "admin-payments.spec.ts",
