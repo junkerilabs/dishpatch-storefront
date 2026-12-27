@@ -104,13 +104,23 @@ test("an owner connects a Stripe account they already have", async ({
   // A link that Stripe no longer takes says so and offers a new start.
   await connect.click();
   await stripePage(page);
+  const second = new URL(page.url()).searchParams.get("state");
   await page.goto(
-    `${shared}/settings/payments/connected?code=old-code&state=${state}`,
+    `${shared}/settings/payments/connected?code=old-code&state=${second}`,
   );
   await expect(page.getByText("That link no longer works")).toBeVisible();
   await expect(page.getByText(/works once, for 15 minutes/)).toBeVisible();
   // Stripe's answer is taken out of the address.
   await expect(page).toHaveURL(/back=connected$/);
+
+  // An answer to some other link is not passed on at all.
+  await connect.click();
+  await stripePage(page);
+  await page.goto(
+    `${shared}/settings/payments/connected?code=good-code&state=${second}`,
+  );
+  await expect(page.getByText("The account was not connected")).toBeVisible();
+  expect(page.url()).not.toContain("good-code");
 
   // Accepted.
   await connect.click();

@@ -92,6 +92,9 @@ describe("what may be trusted", () => {
       "https://momo.example/path",
       "https://user@momo.example",
       "ftp://momo.example",
+      // Plain http is for a machine's own address only.
+      "http://momo.example",
+      "http://localhost.evil.example",
     ])
       expect(siteOf(bad)).toBeUndefined();
   });
@@ -104,6 +107,12 @@ describe("what may be trusted", () => {
     };
     expect(decodeNoted(encodeNoted(noted))).toEqual(noted);
     expect(decodeNoted("not-a-note")).toBeUndefined();
+    expect(
+      decodeNoted(encodeNoted({ ...noted, scheme: "http" })),
+    ).toBeUndefined();
+    expect(decodeNoted(encodeNoted({ ...noted, state: "st_1" }))?.state).toBe(
+      "st_1",
+    );
     expect(
       decodeNoted(encodeNoted({ ...noted, host: "evil.example/x?" })),
     ).toBeUndefined();
@@ -139,6 +148,14 @@ describe("leaving for Stripe", () => {
       locationId: location,
     });
     expect(asked).toEqual(["momo.example"]);
+  });
+
+  it("notes the one-time word of a link to connect an account", async () => {
+    const response = await leave({
+      to: "https://connect.stripe.com/oauth/authorize?state=st_9",
+      location,
+    });
+    expect(decodeNoted(cookieOf(response).split("=")[1])?.state).toBe("st_9");
   });
 
   it("goes nowhere but Stripe", async () => {
@@ -186,8 +203,8 @@ describe("leaving for Stripe", () => {
 });
 
 describe("coming back from Stripe", () => {
-  const noted = (host = "momo.example") =>
-    `pay_return=${encodeNoted({ host, scheme: "https", locationId: location })}`;
+  const noted = (host = "momo.example", state?: string) =>
+    `pay_return=${encodeNoted({ host, scheme: "https", locationId: location, ...(state ? { state } : {}) })}`;
 
   it.each([
     ["/settings/payments", "return"],
@@ -206,7 +223,7 @@ describe("coming back from Stripe", () => {
   it("passes Stripe's answer on, and nothing else from the address", async () => {
     const response = await comeBack(
       "/settings/payments/connected?code=ac_1&state=st_1&to=https://evil.example&location=other",
-      noted(),
+      noted("momo.example", "st_1"),
     );
     const to = new URL(response.headers.get("location") ?? "");
     expect(to.origin).toBe("https://momo.example");
@@ -221,9 +238,25 @@ describe("coming back from Stripe", () => {
   it("passes a refusal on", async () => {
     const response = await comeBack(
       "/settings/payments/connected?error=access_denied&state=st_1",
-      noted(),
+      noted("momo.example", "st_1"),
     );
     expect(response.headers.get("location")).toContain("error=access_denied");
+  });
+
+  it.each([
+    ["another link's", noted("momo.example", "st_2")],
+    ["a set-up link's, which has none", noted()],
+  ])("keeps Stripe's code from a site whose note is %s", async (_, cookie) => {
+    const response = await comeBack(
+      "/settings/payments/connected?code=ac_1&state=st_1",
+      cookie,
+    );
+    const to = new URL(response.headers.get("location") ?? "");
+    expect(Object.fromEntries(to.searchParams)).toEqual({
+      location,
+      back: "connected",
+      error: "not_this_link",
+    });
   });
 
   it("sends nobody anywhere without a note", async () => {

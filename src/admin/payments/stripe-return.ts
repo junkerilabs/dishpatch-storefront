@@ -25,10 +25,20 @@ export type Noted = {
   host: string;
   scheme: "http" | "https";
   locationId: string;
+  /** The one-time word of a "connect an account you have" link, if any. */
+  state?: string;
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const hostShape = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/i;
+
+/** A machine's own address, where development and the tests run. */
+const isLocal = (host: string) =>
+  /^([a-z0-9-]+\.)*localhost(:\d{1,5})?$/i.test(host);
+/** Plain http is for a machine's own address only: an answer from Stripe never travels unprotected. */
+const schemeFits = (scheme: string, host: string) =>
+  scheme === "https" || (scheme === "http" && isLocal(host));
+const stateShape = /^[\w.~-]{1,200}$/;
 
 /** Only Stripe's own Connect pages are a place to send an owner. */
 export function stripeAddress(value: unknown): string | undefined {
@@ -51,7 +61,8 @@ export function siteOf(
   origin: string | null,
 ): Omit<Noted, "locationId"> | undefined {
   const match = /^(https?):\/\/([^/?#@]+)$/.exec(origin ?? "");
-  if (!match || !hostShape.test(match[2])) return undefined;
+  if (!match || !hostShape.test(match[2]) || !schemeFits(match[1], match[2]))
+    return undefined;
   return { scheme: match[1] as Noted["scheme"], host: match[2].toLowerCase() };
 }
 
@@ -63,12 +74,20 @@ export function decodeNoted(value: string | undefined): Noted | undefined {
   if (!value) return undefined;
   try {
     const read = JSON.parse(Buffer.from(value, "base64url").toString("utf8"));
-    return (read.scheme === "http" || read.scheme === "https") &&
-      typeof read.host === "string" &&
+    return typeof read.host === "string" &&
       hostShape.test(read.host) &&
+      typeof read.scheme === "string" &&
+      schemeFits(read.scheme, read.host) &&
       typeof read.locationId === "string" &&
       uuid.test(read.locationId)
-      ? { host: read.host, scheme: read.scheme, locationId: read.locationId }
+      ? {
+          host: read.host,
+          scheme: read.scheme as Noted["scheme"],
+          locationId: read.locationId,
+          ...(typeof read.state === "string" && stateShape.test(read.state)
+            ? { state: read.state }
+            : {}),
+        }
       : undefined;
   } catch {
     return undefined;
@@ -153,11 +172,14 @@ export async function sendBack(request: Request, back: Back) {
   to.searchParams.set("back", back);
   if (back === "connected") {
     const sent = new URL(request.url).searchParams;
-    // Stripe's answer for the backend, passed on as it came.
-    for (const name of ["code", "state", "error"]) {
-      const value = sent.get(name);
-      if (value && value.length <= 200) to.searchParams.set(name, value);
-    }
+    // Stripe's answer goes on only to the site that started this very
+    // link: its one-time word must be the one noted on the way out.
+    if (noted.state && sent.get("state") === noted.state) {
+      for (const name of ["code", "state", "error"]) {
+        const value = sent.get(name);
+        if (value && value.length <= 200) to.searchParams.set(name, value);
+      }
+    } else to.searchParams.set("error", "not_this_link");
   }
   return new Response(null, {
     status: 303,
@@ -204,6 +226,9 @@ export async function leaveForStripe(request: Request) {
     return refuse(
       "The address you came from is not a restaurant’s site we know. Open Payments in your restaurant’s admin and start again.",
     );
+  // A "connect an account you have" link carries a one-time word.
+  const word = new URL(to).searchParams.get("state");
+  const state = word && stateShape.test(word) ? { state: word } : {};
   const safe = escapeHtml(to);
   return new Response(
     `<!doctype html>
@@ -229,7 +254,10 @@ a{color:inherit;font-weight:700}
       status: 200,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Set-Cookie": notedCookie({ ...site, locationId }, isSecure(request)),
+        "Set-Cookie": notedCookie(
+          { ...site, locationId, ...state },
+          isSecure(request),
+        ),
         "Cache-Control": "no-store",
         "Referrer-Policy": "no-referrer",
       },
