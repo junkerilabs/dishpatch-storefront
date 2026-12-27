@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/admin/card";
 import { Logo } from "@/components/admin/logo";
 
-/** The page around sign-in: the Dishpatch name, one card, a way back to the site. */
+/** The page around sign-in: the platform's name, one card, a way back to the site. */
 export function SignInFrame({
   restaurant,
   children,

@@ -4,7 +4,10 @@ import { CheckoutPage } from "@/storefront/ordering/checkout-page";
 import { getCategories } from "@/storefront/site/dishes";
 import { getSite } from "@/storefront/site/get-site";
 
-export const metadata: Metadata = { robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Checkout",
+  robots: { index: false },
+};
 
 export default function Checkout() {
   return (

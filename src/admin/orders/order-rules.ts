@@ -86,6 +86,20 @@ export function nextStep(order: OrderSummaryResponse): Step | undefined {
   }
 }
 
+/**
+ * A step that takes the order off the list for good. An order never moves
+ * back, so the kitchen's tablet asks before these.
+ */
+export const isLastStep = (step: Step) =>
+  step.to === "PICKED_UP" || step.to === "DELIVERED";
+
+/**
+ * Whether a guest's note speaks of an allergy. The backend has no field for
+ * one, so a guest can only write it in a note.
+ */
+export const mentionsAllergy = (note: string | undefined) =>
+  /allerg|anaphyla|intoleran|c(o)?eliac|epi-?pen/i.test(note ?? "");
+
 const placed = (order: OrderSummaryResponse) =>
   Date.parse(order.placedAt ?? "") || 0;
 

@@ -40,6 +40,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { platformName, platformWordmark } from "@/lib/platform";
 import {
   adminHref,
   type Chosen,
@@ -348,11 +349,11 @@ export function AdminShell({
       >
         <Link
           href={adminHref(mine[0]?.path ?? "", kept)}
-          aria-label="Dishpatch admin home"
+          aria-label={`${platformName} admin home`}
           className="font-heading text-paper inline-flex items-center gap-2 px-1.5 text-[21px] leading-[1.08] font-extrabold tracking-[-0.03em] no-underline"
         >
           <Mark size={24} />
-          dishpatch
+          {platformWordmark}
         </Link>
         {switcher}
         <Sections mine={mine} current={current} locationId={kept} />

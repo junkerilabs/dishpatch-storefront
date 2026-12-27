@@ -15,7 +15,9 @@ test("a restaurant that takes no bookings has no booking page or link", async ({
 }) => {
   await page.goto("/reserve");
   await expect(
-    page.getByText(/could not be found|not found/i).first(),
+    page
+      .getByText(/could not be found|not found|can’t find that page/i)
+      .first(),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Book a table" })).toHaveCount(
     0,

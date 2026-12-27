@@ -128,7 +128,8 @@ test("the bank's extra check finishes the payment", async () => {
   expect(stripe.handleNextAction).toHaveBeenCalledWith({
     clientSecret: "pi_1_secret_1",
   });
-  expect(onPaid).toHaveBeenCalled();
+  // The thanks can be on screen a moment before the page is told.
+  await waitFor(() => expect(onPaid).toHaveBeenCalled());
 });
 
 test("a bank check that fails says nothing was charged and lets the guest pay again", async () => {

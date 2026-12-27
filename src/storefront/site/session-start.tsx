@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { restoreSession, useSession } from "@/api/session";
+import { forgetPlaces } from "@/storefront/ordering/delivery-place";
 
 /**
  * A note that this browser has signed in to this storefront. It is not a
@@ -16,7 +17,15 @@ const hint = "dishpatch-signed-in";
  */
 export function SessionStart() {
   const { status } = useSession();
+  const wasSignedIn = useRef(false);
   useEffect(() => {
+    // What was kept for a customer's order does not outlive their session,
+    // however it ended: here, in another tab, or by running out.
+    if (status === "signedIn") wasSignedIn.current = true;
+    else if (status === "signedOut" && wasSignedIn.current) {
+      wasSignedIn.current = false;
+      forgetPlaces();
+    }
     try {
       if (status === "loading")
         void restoreSession(localStorage.getItem(hint) === "1");

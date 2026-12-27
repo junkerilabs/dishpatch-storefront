@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney } from "@/lib/money";
 import { CheckoutForm } from "@/storefront/checkout-form";
 import { CardPayment } from "@/storefront/ordering/card-payment";
+import { botCheckKey } from "@/storefront/site/bot-check";
 
 type Props = {
   config: ClientConfigResponse;
@@ -111,11 +112,7 @@ export function OrderPage({ config, location, menu }: Props) {
                 locationId={locationId}
                 lines={lines}
                 popupContainer={main}
-                turnstileSiteKey={
-                  config.features?.botProtection
-                    ? config.publicKeys?.turnstile
-                    : undefined
-                }
+                turnstileSiteKey={botCheckKey(config)}
                 onPlaced={setOrder}
               />
             </>

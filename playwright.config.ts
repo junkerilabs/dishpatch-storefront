@@ -18,6 +18,7 @@ const browserTests = [
   "guest-announcements.spec.ts",
   "guest-locations.spec.ts",
   "guest-problems.spec.ts",
+  "guest-order-details.spec.ts",
   "card-payment.spec.ts",
   "card-first.spec.ts",
   "track.spec.ts",
@@ -26,6 +27,7 @@ const browserTests = [
   "admin-shell.spec.ts",
   "admin-orders.spec.ts",
   "admin-order.spec.ts",
+  "admin-kitchen.spec.ts",
   "admin-dashboard.spec.ts",
   "admin-menu.spec.ts",
 ];

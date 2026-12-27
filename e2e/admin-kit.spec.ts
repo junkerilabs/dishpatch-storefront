@@ -29,10 +29,7 @@ const style = (page: import("@playwright/test").Page, selector: string) =>
       };
     });
 
-test("every admin component, in the Dishpatch look", async ({
-  page,
-  isMobile,
-}) => {
+test("every admin component, in the admin look", async ({ page, isMobile }) => {
   const problems = watch(page);
   await page.goto("/admin/kit");
   await expect(
@@ -213,7 +210,7 @@ test("the admin's styles and a restaurant's theme never touch", async ({
     .locator(".sf")
     .evaluate((element) => getComputedStyle(element).backgroundColor);
 
-  // The admin on the same restaurant's address: the Dishpatch look, and
+  // The admin on the same restaurant's address: the admin look, and
   // nothing of the theme, whatever the restaurant chose.
   await page.goto("/admin/kit");
   await expect(

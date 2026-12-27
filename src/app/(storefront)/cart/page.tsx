@@ -5,7 +5,10 @@ import { getCategories } from "@/storefront/site/dishes";
 import { getSite } from "@/storefront/site/get-site";
 
 // A guest's own order is not a page for search engines.
-export const metadata: Metadata = { robots: { index: false } };
+export const metadata: Metadata = {
+  title: "Your order",
+  robots: { index: false },
+};
 
 export default function Cart() {
   return (

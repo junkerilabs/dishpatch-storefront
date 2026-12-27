@@ -7,7 +7,7 @@ const signIn = async (page: Page, email: string, password = "right") => {
   await page.getByRole("button", { name: "Sign in" }).click();
 };
 
-test("the sign-in page names its restaurant, in the Dishpatch look", async ({
+test("the sign-in page names its restaurant, in the admin look", async ({
   page,
 }) => {
   const problems = watch(page);
@@ -16,6 +16,9 @@ test("the sign-in page names its restaurant, in the Dishpatch look", async ({
     page.getByRole("heading", { name: "Sign in to Namche Kitchen" }),
   ).toBeVisible();
   await expect(page.getByText("Restaurant admin")).toBeVisible();
+  // The platform's name, and nowhere its old one.
+  await expect(page.getByRole("banner")).toHaveText("coneeko");
+  await expect(page.locator("body")).not.toContainText(/dishpatch/i);
   await expect(
     page.getByRole("link", { name: "Go to Namche Kitchen’s site" }),
   ).toHaveAttribute("href", "/");

@@ -1,6 +1,7 @@
 import type { Location } from "@/api/generated/model";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
+import { botCheckKey } from "@/storefront/site/bot-check";
 import {
   addressLine,
   countryOf,
@@ -55,11 +56,7 @@ export function ContactPage({
               <ContactForm
                 restaurant={site.name}
                 locations={locations}
-                turnstileSiteKey={
-                  restaurant.features?.botProtection
-                    ? restaurant.publicKeys?.turnstile
-                    : undefined
-                }
+                turnstileSiteKey={botCheckKey(restaurant)}
               />
             ) : (
               <p className="m-0">

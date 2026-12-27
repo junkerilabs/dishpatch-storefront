@@ -479,6 +479,52 @@ type MenuDish = MenuRow & {
 // Pictures: uploads the stand-in signed, and the ones that arrived.
 let uploads = new Map<string, { type: string; arrived: boolean }>();
 let pictureStorage = true;
+// Option groups as the admin changes them, and choices sold out at the
+// first location only.
+type MockChoice = {
+  id: string;
+  name: string;
+  priceDelta: string;
+  available: boolean;
+  archived?: boolean;
+};
+type MockGroup = {
+  id: string;
+  locationId?: string;
+  name: string;
+  minChoices: number;
+  maxChoices?: number | null;
+  choices: MockChoice[];
+  archived: boolean;
+  version: number;
+};
+const seedGroups = (): MockGroup[] =>
+  modifierGroups.map((group) => ({
+    ...group,
+    choices: group.choices.map((choice) => ({ ...choice })),
+    archived: false,
+    version: 1,
+  }));
+let groupList = seedGroups();
+let soldOutAtFirst = new Set<string>();
+/** The groups as a guest's menu lists them. */
+const liveGroups = () =>
+  menu.touched
+    ? groupList
+        .filter((group) => !group.archived)
+        .map(({ id, name, minChoices, maxChoices, choices }) => ({
+          id,
+          name,
+          minChoices,
+          ...(maxChoices == null ? {} : { maxChoices }),
+          choices: choices
+            .filter((choice) => !choice.archived)
+            .map(({ archived: _gone, ...choice }) => ({
+              ...choice,
+              available: choice.available && !soldOutAtFirst.has(choice.id),
+            })),
+        }))
+    : modifierGroups;
 const seedMenu = () => ({
   touched: false,
   next: 9000,
@@ -713,6 +759,8 @@ createServer(async (request, response) => {
     pauses.clear();
     menu = seedMenu();
     uploads = new Map();
+    groupList = seedGroups();
+    soldOutAtFirst = new Set();
     pictureStorage = true;
     printerProblems = [];
     bookings.clear();
@@ -738,7 +786,8 @@ createServer(async (request, response) => {
       orderNumber: `A-${150 + orders.length}`,
       guestName: "Priya",
       placedAt: new Date().toISOString(),
-      specialInstructions: undefined,
+      // A guest's note, when the test gives one.
+      specialInstructions: body ? JSON.parse(body).note : undefined,
       // At the first location when the test says so.
       ...(body && JSON.parse(body).downtown ? { locationId: uuid(9) } : {}),
     });
@@ -807,7 +856,15 @@ createServer(async (request, response) => {
   // "cards" and "cardsonly" are Lotus on a backend with KAN-338: the
   // location says how to start Stripe, so the card form is on checkout.
   const cardsFirst = asked === "cards" || asked === "cardsonly";
-  const slug = cardsFirst ? "lotus" : themed ? themed[2] : asked;
+  // "maps" is the demo restaurant with a Google Maps key in its settings.
+  const withMaps = asked === "maps";
+  const slug = cardsFirst
+    ? "lotus"
+    : withMaps
+      ? "demo"
+      : themed
+        ? themed[2]
+        : asked;
   const photo = (file: string) =>
     themed ? { imageUrl: `https://photos.test/${themed[1]}-${file}.jpg` } : {};
   if (!slug) return refuse(400, "TENANT_REQUIRED");
@@ -820,6 +877,7 @@ createServer(async (request, response) => {
       name: tenant.name,
       branding: themed ? {} : { brandColor: "#c2380f" },
       features: { botProtection: false },
+      ...(withMaps ? { publicKeys: { mapsBrowserKey: "test-maps-key" } } : {}),
     });
   if (route === "GET /site-design" && themed)
     return send(200, themedDesign(themed[1], slug));
@@ -998,7 +1056,7 @@ createServer(async (request, response) => {
         },
         { id: uuid(7), name: "Sets", items: [{ ...thali, ...photo("d2") }] },
       ]),
-      modifierGroups,
+      modifierGroups: liveGroups(),
     });
   if (route === "GET /auth/csrf")
     return send(204, undefined, { "Set-Cookie": "XSRF-TOKEN=csrf-1; Path=/" });
@@ -1558,13 +1616,108 @@ createServer(async (request, response) => {
     const mayChange = (locationId: string | undefined) =>
       who.role === "OWNER" || Boolean(locationId);
     const [, , kind, id, action] = route.split(" ")[1].split("/");
-    if (kind === "modifier-groups")
-      return send(
-        200,
-        asked.get("locationId")
-          ? []
-          : modifierGroups.map((group) => ({ ...group, version: 1 })),
-      );
+    if (kind === "modifier-groups") {
+      const [, , , , , choiceId, , placeId] = route.split(" ")[1].split("/");
+      if (request.method === "GET" && !id)
+        return send(
+          200,
+          groupList.filter(
+            (group) => (group.locationId ?? null) === asked.get("locationId"),
+          ),
+        );
+      if (request.method === "POST" && !id) {
+        if (!mayChange(sent.locationId)) return refuse(403, "FORBIDDEN");
+        const offered = (sent.choices ?? []).length;
+        if (
+          sent.minChoices > offered ||
+          (sent.maxChoices != null &&
+            (sent.maxChoices < sent.minChoices || sent.maxChoices > offered))
+        )
+          return refuse(422, "MODIFIER_LIMITS_INVALID");
+        menu.next += 1;
+        const made: MockGroup = {
+          id: uuid(menu.next),
+          locationId: sent.locationId,
+          name: sent.name,
+          minChoices: sent.minChoices,
+          maxChoices: sent.maxChoices,
+          choices: (sent.choices as MockChoice[]).map((choice, index) => ({
+            id: uuid(menu.next * 10 + index),
+            name: choice.name,
+            priceDelta: choice.priceDelta ?? "0.00",
+            available: true,
+          })),
+          archived: false,
+          version: 1,
+        };
+        groupList.push(made);
+        menu.touched = true;
+        return send(201, made, { ETag: '"1"' });
+      }
+      const group = groupList.find((one) => one.id === id);
+      if (!group) return refuse(404, "NOT_FOUND");
+      if (action === "locations")
+        return send(
+          200,
+          group.choices
+            .filter((choice) => soldOutAtFirst.has(choice.id))
+            .map((choice) => ({
+              choiceId: choice.id,
+              locationId: uuid(9),
+              available: false,
+            })),
+        );
+      if (placeId) {
+        if (group.locationId) return refuse(422, "MODIFIER_GROUP_NOT_SHARED");
+        if (request.method === "DELETE") soldOutAtFirst.delete(choiceId);
+        else if (sent.available === false) soldOutAtFirst.add(choiceId);
+        else soldOutAtFirst.delete(choiceId);
+        menu.touched = true;
+        return request.method === "DELETE"
+          ? send(204)
+          : send(200, {
+              choiceId,
+              locationId: placeId,
+              available: sent.available,
+            });
+      }
+      if (!mayChange(group.locationId)) return refuse(403, "FORBIDDEN");
+      if (header("if-match") !== `"${group.version}"`)
+        return refuse(412, "PRECONDITION_FAILED");
+      const live = () => group.choices.filter((choice) => !choice.archived);
+      const met = (min: number, max: number | null | undefined, n: number) =>
+        min <= n && (max == null || (max >= min && max <= n));
+      const choice = group.choices.find((one) => one.id === choiceId);
+      if (action === "choices" && !choiceId) {
+        menu.next += 1;
+        group.choices.push({
+          id: uuid(menu.next),
+          name: sent.name,
+          priceDelta: sent.priceDelta ?? "0.00",
+          available: true,
+        });
+      } else if (action === "choices" && choice) {
+        if (request.method === "PATCH") Object.assign(choice, sent);
+        else {
+          if (!met(group.minChoices, group.maxChoices, live().length - 1))
+            return refuse(422, "MODIFIER_LIMITS_INVALID");
+          choice.archived = true;
+        }
+      } else if (request.method === "PATCH") {
+        const next = { ...group, ...sent };
+        if (!met(next.minChoices, next.maxChoices, live().length))
+          return refuse(422, "MODIFIER_LIMITS_INVALID");
+        Object.assign(group, sent);
+      } else if (action === "archive") {
+        group.archived = true;
+        for (const dish of menu.dishes)
+          dish.groupIds = dish.groupIds?.filter((one) => one !== group.id);
+      } else if (action === "restore") group.archived = false;
+      else return refuse(404, "NOT_FOUND");
+      group.version += 1;
+      menu.touched = true;
+      return send(200, group, { ETag: `"${group.version}"` });
+    }
     if (kind === "items" && action === "image-uploads") {
       if (!pictureStorage) return refuse(503, "MEDIA_NOT_CONFIGURED");
       if (

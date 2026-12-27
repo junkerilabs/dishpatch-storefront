@@ -4,6 +4,7 @@ import type { ReservationOptionsResponse } from "@/api/generated/model";
 import { Fact } from "@/storefront/ordering/checkout-frame";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
+import { botCheckKey } from "@/storefront/site/bot-check";
 import {
   addressLine,
   countryOf,
@@ -59,11 +60,7 @@ export function ReservePage({
                 lastDate={options.lastDate}
                 timeZone={options.timeZone ?? location.timeZone}
                 linkPath={bookingPath}
-                turnstileSiteKey={
-                  restaurant.features?.botProtection
-                    ? restaurant.publicKeys?.turnstile
-                    : undefined
-                }
+                turnstileSiteKey={botCheckKey(restaurant)}
               />
             ) : (
               <p className="m-0">There are no days to book right now.</p>

@@ -236,3 +236,18 @@
     }
   }
 }
+
+/*
+ * The kitchen's tablet (DS-76): read from a metre away, pressed with wet
+ * hands. Everything that can be pressed is at least 60 px high.
+ */
+.dp-kitchen {
+  font-size: 18px;
+}
+.dp-kitchen :is(button:not([role="switch"]), select, a[href]) {
+  min-height: 60px;
+  font-size: 18px;
+}
+.dp-kitchen [role="switch"] {
+  zoom: 1.4;
+}

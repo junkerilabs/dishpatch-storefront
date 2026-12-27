@@ -1,86 +1,36 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { ShoppingBagIcon, TruckIcon } from "lucide-react";
+import { MonitorIcon, ShoppingBagIcon, TruckIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { etagOf, ifMatch } from "@/api/etag";
-import {
-  changeOrderStatus,
-  getListOrdersQueryKey,
-  getOrder,
-  useListOrders,
-} from "@/api/generated/endpoints/order-controller/order-controller";
 import type { OrderSummaryResponse } from "@/api/generated/model";
-import { ApiProblem } from "@/api/http";
-import { Button } from "@/components/admin/button";
+import { Button, buttonClass } from "@/components/admin/button";
 import { Card, Mono } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
-import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
-import { adminHref, useScreenLocation } from "../locations";
+import { adminHref } from "../locations";
 import { useListParams } from "../use-list-params";
 import {
   ago,
   fulfillmentWords,
-  heldRows,
   isUnpaid,
   nextStep,
-  openStatuses,
   paymentWords,
-  type Stage,
   type Step,
-  sortOpen,
   stageNames,
   stageOf,
-  stages,
   stageTones,
 } from "./order-rules";
 import { OrdersBar } from "./orders-bar";
-
-/** How often the list asks the backend again. Live updates come later. */
-export const refreshEveryMs = 5000;
-/** How long after the last touch the rows stay where they are. */
-export const holdForMs = 3000;
-
-type Filter = "all" | Stage;
-const filters: readonly Filter[] = ["all", ...stages];
-const filterNames: Record<Filter, string> = { all: "All open", ...stageNames };
-
-/** The time, ticking, so "9 min ago" stays true without a reload. */
-function useNow(everyMs = 30_000) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), everyMs);
-    return () => clearInterval(timer);
-  }, [everyMs]);
-  return now;
-}
-
-/**
- * True from a touch, a press or a key on the list until a short while after
- * the last one. While it is true the rows do not change places.
- */
-function useHold() {
-  const [holding, setHolding] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const touch = () => {
-    setHolding(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setHolding(false), holdForMs);
-  };
-  useEffect(() => {
-    // The list is kept, hidden, while an order's page is open, and its
-    // timer is cleared then. Coming back starts with nothing held, or the
-    // rows would stay frozen as they were when the order was opened.
-    setHolding(false);
-    return () => clearTimeout(timer.current);
-  }, []);
-  return { holding, touch };
-}
+import {
+  type Filter,
+  filterNames,
+  filters,
+  useNow,
+  useOpenOrders,
+} from "./use-open-orders";
 
 function Items({ order }: { order: OrderSummaryResponse }) {
   return (
@@ -172,97 +122,15 @@ export function LiveOrders() {
   // shell shows, which for someone with a single location is not in the
   // address at all.
   const keptLocation = params.filters.location;
-  const { locationId, ready } = useScreenLocation();
   const show: Filter = filters.includes(params.filters.show as Filter)
     ? (params.filters.show as Filter)
     : "all";
 
-  const query = { statuses: [...openStatuses], locationId, size: 100 };
-  const orders = useListOrders(query, {
-    query: {
-      enabled: ready,
-      refetchInterval: refreshEveryMs,
-      // Yesterday's answer is better than an empty list while it reloads.
-      placeholderData: (previous) => previous,
-    },
-  });
-  const queries = useQueryClient();
-  const refresh = () =>
-    queries.invalidateQueries({ queryKey: getListOrdersQueryKey(query) });
-
+  const list = useOpenOrders(show);
+  const { latest, rows, counts, busyId, moved, failure, step, touch } = list;
   const now = useNow();
-  const { holding, touch } = useHold();
-  const latest = sortOpen(orders.data?.data.orders ?? []);
-  const [shown, setShown] = useState(latest);
-  const held = holding ? heldRows(shown, latest) : undefined;
-  const all = held ? held.rows : latest;
-  // Remember what is on screen, to hold it still at the next touch.
-  const key = all.map((order) => `${order.id}:${order.status}`).join(",");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the rows
-  useEffect(() => {
-    if (!holding) setShown(latest);
-  }, [key, holding]);
-
-  const counts = Object.fromEntries(
-    filters.map((filter) => [
-      filter,
-      filter === "all"
-        ? latest.length
-        : latest.filter((order) => stageOf(order) === filter).length,
-    ]),
-  ) as Record<Filter, number>;
-  const rows =
-    show === "all"
-      ? all
-      : all.filter((order) => (stageOf(order) ?? show) === show);
-
-  const [busyId, setBusyId] = useState<string>();
-  const [moved, setMoved] = useState<string>();
-  const [failure, setFailure] = useState<unknown>();
-
-  async function step(order: OrderSummaryResponse, next: Step) {
-    if (!order.id || busyId) return;
-    setBusyId(order.id);
-    setMoved(undefined);
-    setFailure(undefined);
-    const already = (current: OrderSummaryResponse["status"]) => {
-      const stage = stageOf({ status: current });
-      setMoved(
-        `Order ${order.orderNumber} was already moved on by someone else${stage ? `: it is now ${stageNames[stage].toLowerCase()}` : ""}.`,
-      );
-    };
-    try {
-      // The version the change must carry. It also shows whether someone
-      // else moved the order since this list was drawn.
-      const fresh = await getOrder(order.id);
-      if (fresh.data.status !== order.status) already(fresh.data.status);
-      else
-        await changeOrderStatus(
-          order.id,
-          { status: next.to },
-          ifMatch(etagOf(fresh)),
-        );
-    } catch (error) {
-      // Someone pressed at the same moment: show what the order is now.
-      const beaten =
-        error instanceof ApiProblem &&
-        (error.status === 412 ||
-          error.status === 409 ||
-          error.code === "ORDER_STATUS_NOT_ALLOWED");
-      if (beaten) {
-        const fresh = await getOrder(order.id).catch(() => undefined);
-        already(fresh?.data.status);
-      } else setFailure(error);
-    } finally {
-      await refresh();
-      setBusyId(undefined);
-    }
-  }
-
-  const lost = orders.isError || orders.fetchStatus === "paused";
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const count = latest.length;
-  const loading = orders.isPending && orders.fetchStatus !== "paused";
+  const { loading } = list;
 
   return (
     <PageMain>
@@ -273,18 +141,20 @@ export function LiveOrders() {
             ? "Loading…"
             : `${count} open ${count === 1 ? "order" : "orders"}`
         }
-      />
-      {lost ? (
+      >
+        <Link
+          href={adminHref("/orders/kitchen", keptLocation)}
+          className={buttonClass("outline", false, "max-md:hidden")}
+        >
+          <MonitorIcon aria-hidden="true" className="size-[18px]" />
+          Kitchen view
+        </Link>
+      </PageHeader>
+      {list.lost ? (
         <Notice tone="warn" title="Connection lost">
           <p>
             This list may be out of date
-            {orders.dataUpdatedAt
-              ? `: it was last updated at ${formatDate(
-                  new Date(orders.dataUpdatedAt).toISOString(),
-                  zone,
-                  { hour: "numeric", minute: "2-digit", second: "2-digit" },
-                )}`
-              : ""}
+            {list.updatedAt ? `: it was last updated at ${list.updatedAt}` : ""}
             . It will catch up by itself when the connection is back.
           </p>
         </Notice>
@@ -293,7 +163,7 @@ export function LiveOrders() {
         <ProblemNotice
           title="The order was not changed"
           error={failure}
-          onRetry={() => setFailure(undefined)}
+          onRetry={list.clearFailure}
         />
       ) : null}
       {moved ? (
@@ -303,9 +173,9 @@ export function LiveOrders() {
       ) : null}
 
       <OrdersBar
-        key={locationId ?? "all"}
+        key={list.locationId ?? "all"}
         orders={latest}
-        loaded={orders.isSuccess && !orders.isPlaceholderData}
+        loaded={list.loaded}
       />
       <Card
         aria-label="Open orders"
@@ -343,9 +213,9 @@ export function LiveOrders() {
           </span>
         </div>
 
-        {held && held.waiting > 0 ? (
+        {list.waiting > 0 ? (
           <p role="status" className="bg-soft px-4 py-2 text-sm font-semibold">
-            {held.waiting} new {held.waiting === 1 ? "order" : "orders"} will
+            {list.waiting} new {list.waiting === 1 ? "order" : "orders"} will
             show in a moment.
           </p>
         ) : null}
@@ -354,12 +224,12 @@ export function LiveOrders() {
           <p role="status" className="text-mut px-4 py-8 text-center">
             Loading open orders…
           </p>
-        ) : orders.isError && !orders.data ? (
+        ) : list.loadError ? (
           <div className="px-4 pb-4">
             <ProblemNotice
               title="The orders could not be loaded"
-              error={orders.error}
-              onRetry={() => void orders.refetch()}
+              error={list.loadError}
+              onRetry={list.retry}
             />
           </div>
         ) : rows.length === 0 ? (

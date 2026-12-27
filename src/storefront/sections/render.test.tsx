@@ -185,7 +185,7 @@ describe("the page frame", () => {
     expect(screen.getByRole("banner")).toHaveTextContent("Test Kitchen");
     expect(screen.getByRole("main")).toHaveTextContent("Any page");
     expect(screen.getByRole("contentinfo")).toHaveTextContent(
-      "Powered by Dishpatch",
+      "Powered by Coneeko",
     );
     expect(
       screen.getByRole("link", { name: "Skip to the page" }),

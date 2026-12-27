@@ -3,7 +3,11 @@
 import { useEffect, useId, useState } from "react";
 import { listOrderTimes } from "@/api/generated/endpoints/order-times-controller/order-times-controller";
 import type { Location } from "@/api/generated/model";
-import { fittingPlan, useOrderPlan } from "@/storefront/ordering/order-plan";
+import {
+  fittingPlan,
+  type OrderPlan,
+  useOrderPlan,
+} from "@/storefront/ordering/order-plan";
 import { orderDays, takesLaterOrders } from "@/storefront/ordering/order-times";
 import {
   dayLabel,
@@ -16,18 +20,21 @@ type Day = { day: string; times: string[] };
 const mostDays = 3;
 
 /**
- * Above the menu: pickup or delivery, and when. The choice is the order's
- * plan, which the cart and checkout read. Every time offered comes from the
- * backend. A delivery's address is asked for at checkout.
+ * When the order is wanted: as soon as possible, or a time the backend
+ * offers for this way of getting it. Nothing shows where the location takes
+ * no orders for later.
  */
-export function MenuPlan({ location }: { location: Location | undefined }) {
-  const id = useId();
-  const stored = useOrderPlan(location?.id);
-  const offers = {
-    pickup: location?.acceptsPickup !== false,
-    delivery: location?.acceptsDelivery === true,
-  };
-  const plan = fittingPlan(stored.plan, offers);
+export function PlanTime({
+  location,
+  plan,
+  onPlan,
+  className = "",
+}: {
+  location: Location | undefined;
+  plan: OrderPlan;
+  onPlan: (plan: OrderPlan) => void;
+  className?: string;
+}) {
   const { fulfillment, requestedTime } = plan;
   const later = takesLaterOrders(location);
   const [now] = useState(() => new Date());
@@ -60,13 +67,72 @@ export function MenuPlan({ location }: { location: Location | undefined }) {
     };
   }, [later, locationId, fulfillment, zone, ahead, now]);
 
+  if (!later) return null;
+  const minutes = readyMinutes(location, fulfillment);
+  const known = days.some((one) => one.times.includes(requestedTime ?? ""));
+  return (
+    <label
+      className={`flex min-h-[52px] items-center gap-3 rounded-button border border-line bg-card pl-4 font-bold ${className}`}
+    >
+      {fulfillment === "DELIVERY" ? "Delivery time" : "Pickup time"}
+      <select
+        className="min-h-[50px] min-w-0 flex-1 cursor-pointer rounded-button border-0 bg-transparent pr-3 font-bold text-[16px] text-ink"
+        value={requestedTime && known ? requestedTime : ""}
+        onChange={(event) =>
+          onPlan({
+            fulfillment,
+            couponCode: plan.couponCode,
+            ...(event.target.value
+              ? { requestedTime: event.target.value }
+              : {}),
+          })
+        }
+      >
+        <option value="">
+          As soon as possible
+          {minutes && minutes > 0 ? ` · ${minutes} min` : ""}
+        </option>
+        {days.map(({ day, times }) => (
+          <optgroup key={day} label={dayLabel(day, today)}>
+            {times.map((time) => (
+              <option key={time} value={time}>
+                {dayLabel(day, today)}, {timeLabel(time, zone)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** How long the kitchen needs for this way of getting the order. */
+export const readyMinutes = (
+  location: Location | undefined,
+  fulfillment: OrderPlan["fulfillment"],
+) =>
+  (fulfillment === "DELIVERY"
+    ? location?.deliveryPreparationMinutes
+    : location?.pickupPreparationMinutes) ?? location?.preparationMinutes;
+
+/**
+ * Above the menu: pickup or delivery, and when. The choice is the order's
+ * plan, which the cart and checkout read. Every time offered comes from the
+ * backend. A delivery's address is asked for in the order details pop-up,
+ * and again at checkout.
+ */
+export function MenuPlan({ location }: { location: Location | undefined }) {
+  const id = useId();
+  const stored = useOrderPlan(location?.id);
+  const offers = {
+    pickup: location?.acceptsPickup !== false,
+    delivery: location?.acceptsDelivery === true,
+  };
+  const plan = fittingPlan(stored.plan, offers);
+  const { fulfillment } = plan;
+  const later = takesLaterOrders(location);
   const both = offers.pickup && offers.delivery;
   if (!both && !later) return null;
-  const minutes =
-    (fulfillment === "DELIVERY"
-      ? location?.deliveryPreparationMinutes
-      : location?.pickupPreparationMinutes) ?? location?.preparationMinutes;
-  const known = days.some((one) => one.times.includes(requestedTime ?? ""));
   return (
     <div className="mt-5 flex flex-wrap items-stretch gap-2.5">
       {both && (
@@ -92,38 +158,7 @@ export function MenuPlan({ location }: { location: Location | undefined }) {
           ))}
         </fieldset>
       )}
-      {later && (
-        <label className="flex min-h-[52px] items-center gap-3 rounded-button border border-line bg-card pl-4 font-bold">
-          {fulfillment === "DELIVERY" ? "Delivery time" : "Pickup time"}
-          <select
-            className="min-h-[50px] cursor-pointer rounded-button border-0 bg-transparent pr-3 font-bold text-[16px] text-ink"
-            value={requestedTime && known ? requestedTime : ""}
-            onChange={(event) =>
-              stored.set({
-                fulfillment,
-                couponCode: plan.couponCode,
-                ...(event.target.value
-                  ? { requestedTime: event.target.value }
-                  : {}),
-              })
-            }
-          >
-            <option value="">
-              As soon as possible
-              {minutes && minutes > 0 ? ` · ${minutes} min` : ""}
-            </option>
-            {days.map(({ day, times }) => (
-              <optgroup key={day} label={dayLabel(day, today)}>
-                {times.map((time) => (
-                  <option key={time} value={time}>
-                    {dayLabel(day, today)}, {timeLabel(time, zone)}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-      )}
+      <PlanTime location={location} plan={plan} onPlan={stored.set} />
     </div>
   );
 }

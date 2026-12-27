@@ -3,6 +3,8 @@ import type { OrderSummaryResponse } from "@/api/generated/model";
 import {
   ago,
   heldRows,
+  isLastStep,
+  mentionsAllergy,
   nextStep,
   paymentWords,
   sortOpen,
@@ -80,6 +82,31 @@ describe("the next step", () => {
 
   it("lets a cash order go ahead", () => {
     expect(nextStep(order({ payment: "CASH_DUE" }))?.to).toBe("PREPARING");
+  });
+});
+
+describe("the kitchen's tablet", () => {
+  it("asks before the steps that take an order off the list, and no others", () => {
+    const last = (over: Partial<OrderSummaryResponse>) => {
+      const step = nextStep(order(over));
+      return step ? isLastStep(step) : undefined;
+    };
+    expect(last({ status: "CONFIRMED" })).toBe(false);
+    expect(last({ status: "PREPARING" })).toBe(false);
+    expect(last({ status: "READY_FOR_PICKUP" })).toBe(true);
+    expect(last({ status: "READY", fulfillment: "DELIVERY" })).toBe(false);
+    expect(last({ status: "OUT_FOR_DELIVERY", fulfillment: "DELIVERY" })).toBe(
+      true,
+    );
+  });
+
+  it("hears an allergy in a guest's note", () => {
+    expect(mentionsAllergy("Peanut ALLERGY, please be careful")).toBe(true);
+    expect(mentionsAllergy("I am allergic to shellfish")).toBe(true);
+    expect(mentionsAllergy("coeliac")).toBe(true);
+    expect(mentionsAllergy("lactose intolerant")).toBe(true);
+    expect(mentionsAllergy("No peanuts, please")).toBe(false);
+    expect(mentionsAllergy(undefined)).toBe(false);
   });
 });
 

@@ -1,6 +1,13 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import {
+  Fragment,
+  type KeyboardEvent,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { listAddresses } from "@/api/generated/endpoints/address-controller/address-controller";
 import { checkDelivery } from "@/api/generated/endpoints/delivery-check-controller/delivery-check-controller";
 import type {
@@ -10,6 +17,12 @@ import type {
 } from "@/api/generated/model";
 import { formatMoney } from "@/lib/money";
 import { addressLines } from "@/storefront/account/addresses";
+import {
+  readSuggestion,
+  type Suggestion,
+  type SuggestSession,
+  suggestAddresses,
+} from "./address-suggest";
 import {
   coChoice,
   coError,
@@ -73,6 +86,8 @@ export function DeliveryAddress({
   onPlace,
   onInstructions,
   onPickup,
+  mapsKey,
+  start,
 }: {
   locationId: string | undefined;
   countryCode: string | undefined;
@@ -83,6 +98,10 @@ export function DeliveryAddress({
   onInstructions: (text: string) => void;
   /** Offered when the location also hands orders over. */
   onPickup?: () => void;
+  /** Google Maps' browser key, where the restaurant's settings hold one. */
+  mapsKey?: string;
+  /** The address the guest had checked earlier in this visit. */
+  start?: OrderAddressRequest;
 }) {
   const id = useId();
   const [saved, setSaved] = useState<SavedAddress[]>([]);
@@ -90,9 +109,11 @@ export function DeliveryAddress({
   const [typed, setTyped] = useState<Typed>(empty);
   const [checked, setChecked] = useState<Checked>({ status: "none" });
   const turn = useRef(0);
+  const started = useRef(false);
 
   async function check(address: OrderAddressRequest) {
     if (!locationId) return;
+    started.current = true;
     const mine = ++turn.current;
     onPlace(undefined);
     setChecked({ status: "asking" });
@@ -117,6 +138,21 @@ export function DeliveryAddress({
   const noteNow = useRef(onInstructions);
   noteNow.current = onInstructions;
 
+  // An address checked earlier in the visit fills the fields and is checked
+  // again, once: the fee or the area may have changed since. Not after the
+  // guest has checked one here.
+  useEffect(() => {
+    if (!start || started.current) return;
+    setTyped({
+      line1: start.line1,
+      line2: start.line2 ?? "",
+      city: start.city,
+      region: start.region,
+      postalCode: start.postalCode,
+    });
+    checkNow.current(start);
+  }, [start]);
+
   useEffect(() => {
     if (!signedIn) {
       setSaved([]);
@@ -133,7 +169,8 @@ export function DeliveryAddress({
         // The customer's usual address is checked without a press.
         const first = usable.find((one) => one.isDefault) ?? usable[0];
         const address = first && complete(first);
-        if (first?.id && address) {
+        // Unless the guest already gave an address on this visit.
+        if (first?.id && address && !started.current) {
           setChoice(first.id);
           noteNow.current(first.instructions ?? "");
           checkNow.current(address);
@@ -172,8 +209,81 @@ export function DeliveryAddress({
     checkTyped();
   };
 
+  // Suggestions under the street field, where the restaurant has a map key.
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [active, setActive] = useState(-1);
+  const session = useRef<SuggestSession>({});
+  const asked = useRef(0);
+  const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(wait.current), []);
+  function closeSuggestions() {
+    asked.current++;
+    clearTimeout(wait.current);
+    setSuggestions([]);
+    setActive(-1);
+  }
+  function suggest(text: string) {
+    if (!mapsKey) return;
+    closeSuggestions();
+    if (text.trim().length < 3) return;
+    const mine = asked.current;
+    // Not on every keystroke: Google is asked when the typing pauses.
+    wait.current = setTimeout(async () => {
+      const found = await suggestAddresses(
+        mapsKey,
+        text,
+        countryCode,
+        session.current,
+      );
+      if (mine === asked.current) setSuggestions(found.slice(0, 5));
+    }, 250);
+  }
+  async function pick(suggestion: Suggestion) {
+    closeSuggestions();
+    const found = await readSuggestion(suggestion, session.current);
+    // An address Google cannot split stays as typed, for the guest to finish.
+    if (!found) return;
+    const next = { ...typed, ...found };
+    turn.current++;
+    setTyped(next);
+    setIncomplete(false);
+    check({
+      ...found,
+      ...(next.line2.trim() ? { line2: next.line2.trim() } : {}),
+      countryCode: countryCode ?? "",
+    });
+  }
+  const listed = suggestions.length > 0;
+  function onStreetKey(event: KeyboardEvent) {
+    if (!listed) return onEnter(event);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActive(
+        (active +
+          step +
+          suggestions.length +
+          (active < 0 && step < 0 ? 1 : 0)) %
+          suggestions.length,
+      );
+    } else if (event.key === "Escape") {
+      // Closes the list, not the pop-up the fields may be in.
+      event.preventDefault();
+      event.stopPropagation();
+      closeSuggestions();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const chosen = suggestions[active];
+      if (chosen) pick(chosen);
+      else {
+        closeSuggestions();
+        checkTyped();
+      }
+    }
+  }
+
   return (
-    <div className="grid gap-3">
+    <div className="grid min-w-0 gap-3">
       <p id={`${id}-to`} className="m-0 font-bold text-[14px]">
         Deliver to
       </p>
@@ -226,34 +336,87 @@ export function DeliveryAddress({
         </div>
       )}
       {choice === "new" && (
-        <fieldset className="m-0 grid grid-cols-2 gap-3 border-0 p-0">
+        <fieldset className="m-0 grid min-w-0 grid-cols-2 gap-3 border-0 p-0">
           <legend className="sr-only">Delivery address</legend>
-          {fields.map(([name, words, auto, needed]) => (
-            <label
-              key={name}
-              className={`${coLabel} ${name === "line1" || name === "line2" ? "col-span-2" : name === "city" ? "col-span-2 @min-[560px]:col-span-1" : ""}`}
-            >
-              {words}
-              <input
-                className={coInput}
-                autoComplete={auto}
-                maxLength={name === "postalCode" ? 20 : 120}
-                value={typed[name]}
-                aria-required={needed || undefined}
-                aria-invalid={
-                  incomplete && needed && !typed[name].trim() ? true : undefined
-                }
-                onKeyDown={onEnter}
-                onChange={(event) => {
-                  // A changed address is a new one: it is checked again.
-                  turn.current++;
-                  setTyped({ ...typed, [name]: event.target.value });
-                  setChecked({ status: "none" });
-                  if (place) onPlace(undefined);
-                }}
-              />
-            </label>
-          ))}
+          {fields.map(([name, words, auto, needed]) => {
+            const street = name === "line1" && Boolean(mapsKey);
+            return (
+              <Fragment key={name}>
+                <label
+                  className={`${coLabel} ${name === "line1" || name === "line2" ? "col-span-2" : name === "city" ? "col-span-2 @min-[560px]:col-span-1" : ""}`}
+                >
+                  {words}
+                  <input
+                    className={coInput}
+                    // With suggestions under the field, the browser's own
+                    // list would lie on top of them.
+                    autoComplete={street ? "off" : auto}
+                    maxLength={name === "postalCode" ? 20 : 120}
+                    value={typed[name]}
+                    aria-required={needed || undefined}
+                    aria-invalid={
+                      incomplete && needed && !typed[name].trim()
+                        ? true
+                        : undefined
+                    }
+                    {...(street
+                      ? {
+                          role: "combobox",
+                          "aria-autocomplete": "list" as const,
+                          "aria-expanded": listed,
+                          "aria-controls": `${id}-suggestions`,
+                          "aria-activedescendant":
+                            active >= 0
+                              ? `${id}-suggestion-${active}`
+                              : undefined,
+                          onBlur: closeSuggestions,
+                        }
+                      : {})}
+                    onKeyDown={street ? onStreetKey : onEnter}
+                    onChange={(event) => {
+                      // A changed address is a new one: it is checked again.
+                      turn.current++;
+                      setTyped({ ...typed, [name]: event.target.value });
+                      setChecked({ status: "none" });
+                      if (place) onPlace(undefined);
+                      if (street) suggest(event.target.value);
+                    }}
+                  />
+                </label>
+                {street && (
+                  <div
+                    className={`col-span-2 -mt-1.5 overflow-hidden rounded-[calc(var(--sf-r)*0.5)] border border-line bg-card ${listed ? "" : "hidden"}`}
+                  >
+                    <div
+                      id={`${id}-suggestions`}
+                      role="listbox"
+                      aria-label="Suggested addresses"
+                    >
+                      {suggestions.map((suggestion, index) => (
+                        <div
+                          key={suggestion.id}
+                          id={`${id}-suggestion-${index}`}
+                          role="option"
+                          tabIndex={-1}
+                          aria-selected={index === active}
+                          className="min-h-11 cursor-pointer px-3.5 py-2.5 text-[15px] aria-selected:bg-band hover:bg-band"
+                          // Keeps the field focused, so the press is not lost to its blur.
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => pick(suggestion)}
+                          onKeyDown={() => {}}
+                        >
+                          {suggestion.text}
+                        </div>
+                      ))}
+                    </div>
+                    <p className="m-0 border-line border-t px-3.5 py-1.5 text-[12px] text-quiet">
+                      Suggestions by Google
+                    </p>
+                  </div>
+                )}
+              </Fragment>
+            );
+          })}
           <div className="col-span-2 flex flex-wrap items-center gap-3">
             <button
               type="button"
