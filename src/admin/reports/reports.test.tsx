@@ -41,7 +41,9 @@ const refuse = (status: number, code: string) =>
 const usd = {
   currency: "USD",
   totals: {
+    // The sales hold tax and tips; the food and drink does not.
     sales: "49250.00",
+    foodSales: "42830.40",
     orders: 1718,
     averageOrder: "28.66",
     returningGuestOrders: 996,
@@ -50,6 +52,7 @@ const usd = {
   },
   previous: {
     sales: "45183.49",
+    foodSales: "39310.00",
     orders: 1621,
     averageOrder: "27.92",
     returningGuestOrders: 875,
@@ -253,6 +256,51 @@ describe("the periods", () => {
 });
 
 describe("the numbers", () => {
+  it("says of each money figure whether tax and tips are in it", async () => {
+    const user = userEvent.setup();
+    show();
+    const band = await totals();
+    // Sales and food and drink differ by the tax, tips and fees, so both
+    // are shown and each says what it holds.
+    const tile = (label: string) =>
+      within(band).getByText(label, { exact: true }).closest("div");
+    expect(tile("Sales")).toHaveTextContent(
+      "$49,250.00With tax, tips and fees, before refunds",
+    );
+    expect(tile("Food and drink")).toHaveTextContent(
+      "$42,830.40After discounts, before tax, tips and fees",
+    );
+    expect(tile("Average order")).toHaveTextContent(
+      "Food and drink, before tax and tips",
+    );
+    const perDay = screen.getByRole("region", {
+      name: "Food and drink per day",
+    });
+    expect(perDay).toHaveTextContent(
+      "After discounts, before tax, tips and fees",
+    );
+    expect(
+      screen.getByRole("columnheader", { name: "Share of food and drink" }),
+    ).toBeVisible();
+    const pay = screen.getByRole("region", { name: "Ways to pay" });
+    expect(
+      within(pay).getByRole("columnheader", {
+        name: "Sales with tax and tips",
+      }),
+    ).toBeVisible();
+    const how = screen.getByRole("region", { name: "How guests order" });
+    await user.click(within(how).getByRole("button", { name: /table/i }));
+    expect(
+      within(how).getByRole("columnheader", {
+        name: "Average order, food and drink",
+      }),
+    ).toBeVisible();
+    // No money column is left called just "Sales".
+    expect(
+      screen.queryByRole("columnheader", { name: "Sales" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows the totals with the change from the server's earlier totals", async () => {
     show();
     const band = await totals();
@@ -321,11 +369,13 @@ describe("the numbers", () => {
     const user = userEvent.setup();
     show();
     await totals();
-    const card = screen.getByRole("region", { name: "Sales per day" });
+    const card = screen.getByRole("region", { name: "Food and drink per day" });
     await user.click(
       await within(card).findByRole("button", { name: "View as table" }),
     );
-    const table = within(card).getByRole("table", { name: "Sales per day" });
+    const table = within(card).getByRole("table", {
+      name: "Food and drink per day",
+    });
     expect(within(table).getAllByRole("row")).toHaveLength(31);
     const last = within(table).getAllByRole("row").at(-1) as HTMLElement;
     expect(last).toHaveTextContent("14");
@@ -396,8 +446,12 @@ describe("the numbers", () => {
         name: "Pickup 61 percent of orders, Delivery 39 percent of orders.",
       }),
     ).toBeVisible();
-    expect(card).toHaveTextContent("Average pickup order$24.10");
-    expect(card).toHaveTextContent("Average delivery order$35.80");
+    expect(card).toHaveTextContent(
+      "Average pickup order, food and drink$24.10",
+    );
+    expect(card).toHaveTextContent(
+      "Average delivery order, food and drink$35.80",
+    );
     expect(card).toHaveTextContent("Orders with a promo code21%");
     expect(card).toHaveTextContent("Refunded$412.60 · 0.8% of sales");
     await user.click(
@@ -430,7 +484,9 @@ describe("the numbers", () => {
     await user.click(button);
     expect(click).toHaveBeenCalled();
     const text = await made[0].text();
-    expect(text).toContain("Sales,49250.00,45183.49");
+    expect(text).toContain(
+      '"Sales (with tax, tips and fees, before refunds)",49250.00,45183.49',
+    );
     expect(text).toContain("Example dumplings,812,9338.00,0.19");
     expect(text).toContain(`${today},14,280.30`);
     click.mockRestore();

@@ -3,7 +3,7 @@
 import { ArrowLeftIcon, TriangleAlertIcon, WifiOffIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { OrderSummaryResponse } from "@/api/generated/model";
 import { useSession } from "@/api/session";
 import { Button } from "@/components/admin/button";
@@ -19,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { askedForLine } from "@/lib/asked-for";
 import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { adminHref, useMyLocations } from "../locations";
@@ -30,6 +31,7 @@ import {
   isUnpaid,
   mentionsAllergy,
   nextStep,
+  nowThenLater,
   paymentWords,
   type Step,
   stageNames,
@@ -128,6 +130,8 @@ export function KitchenView() {
   const list = useOpenOrders(show);
   const { latest, rows, counts, busyId, step } = list;
   const now = useNow();
+  // The kitchen goes by when it should start: later orders stand apart.
+  const grouped = nowThenLater(rows, now);
 
   const session = useSession();
   const profile = session.status === "signedIn" ? session.profile : undefined;
@@ -286,74 +290,90 @@ export function KitchenView() {
             onKeyDown={list.touch}
             onFocus={list.touch}
           >
-            {rows.map((order) => {
+            {grouped.rows.map((order, index) => {
               const stage = stageOf(order);
               const next = nextStep(order);
+              const asked = askedForLine(
+                order.requestedTime,
+                list.zoneOf(order),
+                now,
+              );
               return (
-                <li
-                  key={order.id}
-                  data-order={order.id}
-                  className="border-line grid items-start gap-x-5 gap-y-2 border-t px-5 py-4 first:border-t-0 lg:grid-cols-[13rem_minmax(0,1fr)_15rem]"
-                >
-                  <div>
-                    <Link
-                      href={adminHref(`/orders/${order.id}`, keptLocation)}
-                      className="inline-flex items-center underline underline-offset-4"
-                    >
-                      <Mono className="text-[30px] leading-none font-extrabold">
-                        #{order.orderNumber}
-                      </Mono>
-                    </Link>
-                    <p className="text-[21px] leading-[1.2] font-bold">
-                      {order.guestName}
-                    </p>
-                    <p className="text-ink2 text-[17px]">
-                      {fulfillmentWords(order)} · {ago(order.placedAt, now)}
-                    </p>
-                  </div>
-                  <div className="min-w-0">
-                    <Items order={order} />
-                  </div>
-                  <div className="grid gap-2">
-                    <p className="flex flex-wrap items-center justify-between gap-2">
-                      {stage ? (
-                        <Chip
-                          tone={stageTones[stage]}
-                          className="min-h-8 px-3 text-[17px] font-bold"
-                        >
-                          {stageNames[stage]}
-                        </Chip>
-                      ) : (
-                        <Chip className="text-[17px]">No longer open</Chip>
-                      )}
-                      <span className="text-ink2 text-[17px]">
-                        {paymentWords(order)}
-                        {order.payment === "CASH_DUE"
-                          ? ` ${formatMoney({ amount: order.total, currency: order.currency })}`
-                          : ""}
-                      </span>
-                    </p>
-                    {next ? (
-                      <Button
-                        variant={stage === "new" ? "primary" : "dark"}
-                        busy={busyId === order.id}
-                        className="w-full px-5"
-                        onClick={() => press(order, next)}
+                <Fragment key={order.id}>
+                  {index === grouped.laterFrom && (
+                    <li className="bg-soft border-line border-t px-5 py-2.5 text-[17px] font-bold first:border-t-0">
+                      For later · not to start yet
+                    </li>
+                  )}
+                  <li
+                    data-order={order.id}
+                    className="border-line grid items-start gap-x-5 gap-y-2 border-t px-5 py-4 first:border-t-0 lg:grid-cols-[13rem_minmax(0,1fr)_15rem]"
+                  >
+                    <div>
+                      <Link
+                        href={adminHref(`/orders/${order.id}`, keptLocation)}
+                        className="inline-flex items-center underline underline-offset-4"
                       >
-                        {next.label}
-                        <span className="sr-only">
-                          {" "}
-                          for order {order.orderNumber}
-                        </span>
-                      </Button>
-                    ) : isUnpaid(order) ? (
-                      <p className="text-ink2 text-[17px]">
-                        Waiting for the card payment. It can only wait or be
-                        cancelled.
+                        <Mono className="text-[30px] leading-none font-extrabold">
+                          #{order.orderNumber}
+                        </Mono>
+                      </Link>
+                      <p className="text-[21px] leading-[1.2] font-bold">
+                        {order.guestName}
                       </p>
-                    ) : null}
-                  </div>
-                </li>
+                      <p className="text-ink2 text-[17px]">
+                        {fulfillmentWords(order)} · {ago(order.placedAt, now)}
+                      </p>
+                      {asked && (
+                        <p className="text-[19px] leading-[1.25] font-extrabold">
+                          For {asked[0].toLowerCase() + asked.slice(1)}
+                        </p>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <Items order={order} />
+                    </div>
+                    <div className="grid gap-2">
+                      <p className="flex flex-wrap items-center justify-between gap-2">
+                        {stage ? (
+                          <Chip
+                            tone={stageTones[stage]}
+                            className="min-h-8 px-3 text-[17px] font-bold"
+                          >
+                            {stageNames[stage]}
+                          </Chip>
+                        ) : (
+                          <Chip className="text-[17px]">No longer open</Chip>
+                        )}
+                        <span className="text-ink2 text-[17px]">
+                          {paymentWords(order)}
+                          {order.payment === "CASH_DUE"
+                            ? ` ${formatMoney({ amount: order.total, currency: order.currency })}`
+                            : ""}
+                        </span>
+                      </p>
+                      {next ? (
+                        <Button
+                          variant={stage === "new" ? "primary" : "dark"}
+                          busy={busyId === order.id}
+                          className="w-full px-5"
+                          onClick={() => press(order, next)}
+                        >
+                          {next.label}
+                          <span className="sr-only">
+                            {" "}
+                            for order {order.orderNumber}
+                          </span>
+                        </Button>
+                      ) : isUnpaid(order) ? (
+                        <p className="text-ink2 text-[17px]">
+                          Waiting for the card payment. It can only wait or be
+                          cancelled.
+                        </p>
+                      ) : null}
+                    </div>
+                  </li>
+                </Fragment>
               );
             })}
           </ul>

@@ -225,7 +225,22 @@ describe("the CSV", () => {
     );
     const lines = csv.split("\r\n");
     expect(lines[0]).toBe("Report,2026-12-21 to 2026-12-22,Downtown");
-    expect(lines).toContain("Sales,2890.75,2610.20");
+    // Each money column says whether tax and tips are in it. A name with
+    // commas is quoted, as CSV asks.
+    expect(lines).toContain(
+      '"Sales (with tax, tips and fees, before refunds)",2890.75,2610.20',
+    );
+    expect(
+      lines.some((line) =>
+        line.startsWith(
+          '"Average order (food and drink, before tax and tips)",',
+        ),
+      ),
+    ).toBe(true);
+    expect(csv).toContain(
+      '"Food and drink (after discounts, before tax, tips and fees)"',
+    );
+    expect(csv).not.toMatch(/(^|,)Sales(,|\r)/m);
     expect(lines).toContain("Orders,131,120");
     expect(lines).toContain("2026-12-21,0,0.00");
     expect(lines).toContain("2026-12-22,3,60.30");

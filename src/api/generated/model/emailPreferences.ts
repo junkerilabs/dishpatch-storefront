@@ -7,5 +7,6 @@
  */
 
 export interface EmailPreferences {
+  marketingEmails?: boolean;
   orderUpdates: boolean;
 }

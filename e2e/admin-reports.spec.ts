@@ -39,9 +39,9 @@ test("an owner reads how the last 30 days went at one location", async ({
   await expect(totals.getByText("vs the 30 days before").first()).toBeVisible();
 
   // The chart can be read as a table, with a day's pickup and delivery added.
-  const perDay = page.getByRole("region", { name: "Sales per day" });
+  const perDay = page.getByRole("region", { name: "Food and drink per day" });
   await perDay.getByRole("button", { name: "View as table" }).click();
-  const days = perDay.getByRole("table", { name: "Sales per day" });
+  const days = perDay.getByRole("table", { name: "Food and drink per day" });
   await expect(days.getByRole("row")).toHaveCount(31);
   await expect(days.getByRole("row").last()).toContainText("21");
   await expect(days.getByRole("row").last()).toContainText("$420.20");

@@ -103,15 +103,59 @@ export const mentionsAllergy = (note: string | undefined) =>
 const placed = (order: OrderSummaryResponse) =>
   Date.parse(order.placedAt ?? "") || 0;
 
-/** New orders first, then the longest wait. */
-export function sortOpen(orders: readonly OrderSummaryResponse[]) {
+/**
+ * When the kitchen should start an order that was asked for a set time: the
+ * backend's `kitchenAt`, or the asked-for time itself where it sends none.
+ * Undefined for an order for as soon as possible.
+ */
+export function startsAt(
+  order: Pick<OrderSummaryResponse, "requestedTime" | "kitchenAt">,
+): number | undefined {
+  if (!order.requestedTime) return undefined;
+  const at = Date.parse(order.kitchenAt ?? order.requestedTime);
+  return Number.isNaN(at) ? undefined : at;
+}
+
+/** An order for a set time that the kitchen need not start yet. */
+export function isLater(
+  order: Pick<OrderSummaryResponse, "requestedTime" | "kitchenAt">,
+  now: number,
+) {
+  const at = startsAt(order);
+  return at !== undefined && at > now;
+}
+
+/**
+ * New orders first, then the longest wait. Orders for later come last, the
+ * soonest to start first.
+ */
+export function sortOpen(
+  orders: readonly OrderSummaryResponse[],
+  now = Date.now(),
+) {
   return orders
     .filter((order) => stageOf(order))
     .sort(
       (a, b) =>
-        Number(stageOf(b) === "new") - Number(stageOf(a) === "new") ||
+        Number(isLater(a, now)) - Number(isLater(b, now)) ||
+        (isLater(a, now)
+          ? (startsAt(a) ?? 0) - (startsAt(b) ?? 0)
+          : Number(stageOf(b) === "new") - Number(stageOf(a) === "new")) ||
         placed(a) - placed(b),
     );
+}
+
+/** The rows for now, then the rows for later, each in the order given. */
+export function nowThenLater<T extends OrderSummaryResponse>(
+  rows: readonly T[],
+  now: number,
+) {
+  const later = rows.filter((order) => isLater(order, now));
+  return {
+    rows: [...rows.filter((order) => !isLater(order, now)), ...later],
+    laterFrom: rows.length - later.length,
+    later: later.length,
+  };
 }
 
 /** "Just now", "9 min ago", "1 hr 5 min ago". */

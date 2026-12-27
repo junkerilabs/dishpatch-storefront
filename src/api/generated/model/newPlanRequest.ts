@@ -11,4 +11,5 @@ export interface NewPlanRequest {
   /** @pattern [a-z0-9]([a-z0-9-]{0,38}[a-z0-9])? */
   code: string;
   terms: TermsRequest;
+  waivesDishpatchFee?: boolean;
 }

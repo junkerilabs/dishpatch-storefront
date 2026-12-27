@@ -16,6 +16,7 @@ export interface LocationSummary {
   id?: string;
   imageUrl?: string;
   name?: string;
+  /** When the doors next close. Left out when the location does not open within a month, and when it is open and does not close within one, as when it is open around the clock */
   nextClosing?: string;
   nextOpening?: string;
   openNow?: boolean;

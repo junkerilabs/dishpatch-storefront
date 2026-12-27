@@ -67,11 +67,14 @@ const dayAndTime = (instant: string | undefined, zone: string | undefined) =>
     minute: "2-digit",
   });
 
-/** "Open now · closes 10:00 PM", in the location's own time. */
+/**
+ * "Open now · closes 10:00 PM", in the location's own time. Open with no
+ * closing time is the backend's way of saying the location does not close.
+ */
 export function openLine(location: LocationSummary): string {
   if (location.openNow) {
     const closes = time(location.nextClosing, location.timeZone);
-    return closes ? `Open now · closes ${closes}` : "Open now";
+    return closes ? `Open now · closes ${closes}` : "Open 24 hours";
   }
   const opens = dayAndTime(location.nextOpening, location.timeZone);
   return opens ? `Closed · opens ${opens}` : "Closed";
@@ -106,6 +109,8 @@ export function useScreenLocation() {
   return {
     locationId: chosen.location?.id,
     location: chosen.location,
+    /** Every location the person works at, for an order's own time zone. */
+    locations,
     all: chosen.all,
     ready: !loading,
   };

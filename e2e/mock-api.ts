@@ -1079,6 +1079,13 @@ createServer(async (request, response) => {
       specialInstructions: body ? JSON.parse(body).note : undefined,
       // At the first location when the test says so.
       ...(body && JSON.parse(body).downtown ? { locationId: uuid(9) } : {}),
+      // Asked for a set time, and when the kitchen should start it.
+      ...(body && JSON.parse(body).requestedTime
+        ? {
+            requestedTime: JSON.parse(body).requestedTime,
+            kitchenAt: JSON.parse(body).kitchenAt,
+          }
+        : {}),
     });
     return send(204);
   }
@@ -1088,6 +1095,12 @@ createServer(async (request, response) => {
     return send(204);
   }
   // Not in the contract: the kitchen moves the guest's order on.
+  // Not in the contract: the guest's order was asked for a set time.
+  if (route === "POST /test/guest-order-time") {
+    if (!tracked) return refuse(404, "ORDER_NOT_FOUND");
+    Object.assign(tracked, { requestedTime: JSON.parse(body).requestedTime });
+    return send(204);
+  }
   if (route === "POST /test/guest-order") {
     if (!tracked) return refuse(404, "ORDER_NOT_FOUND");
     // A cancellation can say who did it and why, and what was refunded.
@@ -1758,6 +1771,14 @@ createServer(async (request, response) => {
     const invited = teamSignIn(slug, email, password);
     if (invited === "REFUSED" || (!invited && password !== "right"))
       return refuse(401, "INVALID_CREDENTIALS");
+    // This account has a second step: its app shows 123456, and it kept one
+    // recovery code.
+    if (String(email).startsWith("twostep@")) {
+      const { code } = JSON.parse(body);
+      if (!code) return refuse(403, "SECOND_FACTOR_REQUIRED");
+      if (code !== "123456" && code !== "k7m2-p9xq-4tzw")
+        return refuse(422, "INVALID_SECOND_FACTOR_CODE");
+    }
     return issue({ slug, role: invited ?? roleOf(email) });
   }
   if (route === "POST /auth/register") {

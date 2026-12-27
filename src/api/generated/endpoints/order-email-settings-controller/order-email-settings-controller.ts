@@ -330,7 +330,7 @@ export const getGetEmailPreferencesUrl = () => {
 }
 
 /**
- * @summary Read whether the signed-in customer gets order updates
+ * @summary Read which optional emails the signed-in customer gets
  */
 export const getEmailPreferences = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getEmailPreferencesResponseSuccess> => {
 
@@ -377,7 +377,7 @@ export type GetEmailPreferencesQueryResult = NonNullable<Awaited<ReturnType<type
 export type GetEmailPreferencesQueryError = Problem
 
 
-/** @summary Read whether the signed-in customer gets order updates */
+/** @summary Read which optional emails the signed-in customer gets */
 export function useGetEmailPreferences<TData = Awaited<ReturnType<typeof getEmailPreferences>>, TError = Problem>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmailPreferences>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -388,7 +388,7 @@ export function useGetEmailPreferences<TData = Awaited<ReturnType<typeof getEmai
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailPreferences>>, TError> }
-/** @summary Read whether the signed-in customer gets order updates */
+/** @summary Read which optional emails the signed-in customer gets */
 export function useGetEmailPreferences<TData = Awaited<ReturnType<typeof getEmailPreferences>>, TError = Problem>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmailPreferences>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -399,12 +399,12 @@ export function useGetEmailPreferences<TData = Awaited<ReturnType<typeof getEmai
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailPreferences>>, TError> }
-/** @summary Read whether the signed-in customer gets order updates */
+/** @summary Read which optional emails the signed-in customer gets */
 export function useGetEmailPreferences<TData = Awaited<ReturnType<typeof getEmailPreferences>>, TError = Problem>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmailPreferences>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getEmailPreferences>>, TError> }
-/** @summary Read whether the signed-in customer gets order updates */
+/** @summary Read which optional emails the signed-in customer gets */
 export function useGetEmailPreferences<TData = Awaited<ReturnType<typeof getEmailPreferences>>, TError = Problem>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getEmailPreferences>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
@@ -453,7 +453,7 @@ export const getChangeEmailPreferencesUrl = () => {
 }
 
 /**
- * @summary Turn the signed-in customer's order updates on or off
+ * @summary Turn the signed-in customer's order updates and offers on or off
  */
 export const changeEmailPreferences = async (emailPreferences: EmailPreferences, options?: Parameters<typeof apiFetch>[1]): Promise<changeEmailPreferencesResponseSuccess> => {
 
@@ -504,7 +504,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeEmailPreferencesMutationError = Problem
     export type ChangeEmailPreferencesMutationVariables = {data: EmailPreferences}
 
-    /** @summary Turn the signed-in customer's order updates on or off */
+    /** @summary Turn the signed-in customer's order updates and offers on or off */
 export const useChangeEmailPreferences = <TError = Problem,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeEmailPreferences>>, TError,ChangeEmailPreferencesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<

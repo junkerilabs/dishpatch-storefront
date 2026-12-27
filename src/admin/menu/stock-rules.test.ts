@@ -46,6 +46,15 @@ describe("sold out for today ends when the location next opens", () => {
     weeklyHours: daily("10:00:00", "21:30:00"),
   };
 
+  it("open with no closing time: the next opening on the weekly hours", () => {
+    // Saturday 6 PM in Chicago. The backend sends no closing time for a
+    // location that does not close within a month.
+    const now = new Date("2026-12-27T00:00:00Z");
+    expect(
+      nextOpeningAfter(now, { ...chicago, openNow: true })?.toISOString(),
+    ).toBe("2026-12-27T16:00:00.000Z");
+  });
+
   it("open now: tomorrow's opening, in the location's own time", () => {
     // Saturday 6 PM in Chicago.
     const now = new Date("2026-12-27T00:00:00Z");

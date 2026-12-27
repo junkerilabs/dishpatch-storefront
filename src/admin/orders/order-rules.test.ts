@@ -4,11 +4,14 @@ import {
   ago,
   heldRows,
   isLastStep,
+  isLater,
   mentionsAllergy,
   nextStep,
+  nowThenLater,
   paymentWords,
   sortOpen,
   stageOf,
+  startsAt,
 } from "./order-rules";
 
 const order = (over: Partial<OrderSummaryResponse>): OrderSummaryResponse => ({
@@ -271,5 +274,65 @@ describe("one order's page", () => {
     expect(printOutcomeWords("AN_OUTCOME_ADDED_LATER").words).toBe("Other");
     expect(printDocumentWords("KITCHEN_TICKET")).toBe("Kitchen ticket");
     expect(printDocumentWords("CUSTOMER_RECEIPT")).toBe("Receipt");
+  });
+});
+
+describe("orders asked for a set time", () => {
+  const now = Date.parse("2026-12-25T18:00:00Z");
+  const tomorrow = order({
+    id: "tomorrow",
+    requestedTime: "2026-12-26T18:30:00Z",
+    kitchenAt: "2026-12-26T18:10:00Z",
+  });
+  const tonight = order({
+    id: "tonight",
+    requestedTime: "2026-12-25T23:00:00Z",
+    kitchenAt: "2026-12-25T22:40:00Z",
+  });
+  // Asked for a little later, but the kitchen should already have started.
+  const due = order({
+    id: "due",
+    requestedTime: "2026-12-25T18:15:00Z",
+    kitchenAt: "2026-12-25T17:55:00Z",
+  });
+  const asap = order({ id: "asap", placedAt: "2026-12-25T17:50:00Z" });
+
+  it("goes by when the kitchen should start, and by the asked-for time without one", () => {
+    expect(startsAt(tomorrow)).toBe(Date.parse("2026-12-26T18:10:00Z"));
+    expect(startsAt({ requestedTime: "2026-12-26T18:30:00Z" })).toBe(
+      Date.parse("2026-12-26T18:30:00Z"),
+    );
+    expect(isLater(tomorrow, now)).toBe(true);
+    expect(isLater(due, now)).toBe(false);
+  });
+
+  it("leaves an order for as soon as possible as it was", () => {
+    expect(startsAt(asap)).toBeUndefined();
+    expect(isLater(asap, now)).toBe(false);
+    // A start time alone does not make an order a scheduled one.
+    expect(isLater({ kitchenAt: "2026-12-26T18:10:00Z" }, now)).toBe(false);
+    expect(isLater({ requestedTime: "not a time" }, now)).toBe(false);
+  });
+
+  it("lists later orders last, the soonest to start first", () => {
+    expect(
+      sortOpen([tomorrow, asap, tonight, due], now).map((one) => one.id),
+    ).toEqual(["asap", "due", "tonight", "tomorrow"]);
+  });
+
+  it("sets the later rows apart without moving the others", () => {
+    const grouped = nowThenLater([tomorrow, asap, due, tonight], now);
+    expect(grouped.rows.map((one) => one.id)).toEqual([
+      "asap",
+      "due",
+      "tomorrow",
+      "tonight",
+    ]);
+    expect(grouped.laterFrom).toBe(2);
+    expect(grouped.later).toBe(2);
+    expect(nowThenLater([asap, due], now)).toMatchObject({
+      laterFrom: 2,
+      later: 0,
+    });
   });
 });

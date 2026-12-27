@@ -451,7 +451,104 @@ export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError =
 
 
 
-export type changeUserRoleResponse200 = {
+export type resetUserAuthenticatorResponse204 = {
+  data: void
+  status: 204
+}
+
+export type resetUserAuthenticatorResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type resetUserAuthenticatorResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 500>
+}
+
+export type resetUserAuthenticatorResponseSuccess = (resetUserAuthenticatorResponse204) & {
+  headers: Headers;
+};
+export type resetUserAuthenticatorResponseError = (resetUserAuthenticatorResponse500 | resetUserAuthenticatorResponseDefault) & {
+  headers: Headers;
+};
+
+export const getResetUserAuthenticatorUrl = (userId: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${userId}/authenticator`
+}
+
+/**
+ * The same people may do this as may disable the person. Someone without an authenticator app answers 409 SECOND_FACTOR_NOT_SET_UP.
+ * @summary Reset a person's authenticator app
+ */
+export const resetUserAuthenticator = async (userId: string, options?: Parameters<typeof apiFetch>[1]): Promise<resetUserAuthenticatorResponseSuccess> => {
+
+  return apiFetch<resetUserAuthenticatorResponseSuccess>(getResetUserAuthenticatorUrl(userId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getResetUserAuthenticatorMutationKey = () => ['resetUserAuthenticator'] as const;
+
+export const getResetUserAuthenticatorMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetUserAuthenticator>>, TError,ResetUserAuthenticatorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetUserAuthenticator>>, TError,ResetUserAuthenticatorMutationVariables, TContext> => {
+
+const mutationKey = getResetUserAuthenticatorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetUserAuthenticator>>, ResetUserAuthenticatorMutationVariables> = (props) => {
+          const {userId} = props ?? {};
+
+          return  resetUserAuthenticator(userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetUserAuthenticatorMutationResult = NonNullable<Awaited<ReturnType<typeof resetUserAuthenticator>>>
+
+    export type ResetUserAuthenticatorMutationError = Problem
+    export type ResetUserAuthenticatorMutationVariables = {userId: string}
+
+    /**
+ * The same people may do this as may disable the person. Someone without an authenticator app answers 409 SECOND_FACTOR_NOT_SET_UP.
+ * @summary Reset a person's authenticator app
+ */
+export const useResetUserAuthenticator = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetUserAuthenticator>>, TError,ResetUserAuthenticatorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetUserAuthenticator>>,
+        TError,
+        ResetUserAuthenticatorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetUserAuthenticatorMutationOptions(options), queryClient);
+    }
+    export type changeUserRoleResponse200 = {
   data: AdminUserResponse
   status: 200
 }

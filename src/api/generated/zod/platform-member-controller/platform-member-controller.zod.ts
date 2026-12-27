@@ -59,6 +59,16 @@ export const InviteTenantMemberBody = zod.object({
 export const InviteTenantMemberResponse = zod.void()
 
 /**
+ * @summary Reset a person's authenticator app
+ */
+export const ResetTenantMemberAuthenticatorParams = zod.object({
+  "tenantId": zod.uuid(),
+  "userId": zod.uuid()
+})
+
+export const ResetTenantMemberAuthenticatorResponse = zod.void()
+
+/**
  * @summary Withdraw an invitation
  */
 export const RevokeTenantInvitationParams = zod.object({
