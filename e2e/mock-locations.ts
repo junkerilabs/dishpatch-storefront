@@ -30,6 +30,8 @@ const seed = (slug: string): Place[] => [
     name: "Downtown",
     timeZone: zone,
     currency: "USD",
+    latitude: "39.8017",
+    longitude: "-89.6436",
     orderPrefix: "DT-",
     phone: "+12175550142",
     address: {
@@ -110,6 +112,39 @@ const seed = (slug: string): Place[] => [
     : []),
 ];
 
+type Zone = Record<string, unknown> & {
+  id: string;
+  name: string;
+  version: number;
+  deliveryFee?: string;
+  minOrderAmount?: string;
+};
+const seedZones = (): Zone[] => [
+  {
+    id: uuid(801),
+    version: 1,
+    name: "Zone A",
+    kind: "RADIUS",
+    radiusMeters: 3219,
+    deliveryFee: "3.99",
+    minOrderAmount: "10.00",
+  },
+  {
+    id: uuid(802),
+    version: 1,
+    name: "Zone B",
+    kind: "RADIUS",
+    radiusMeters: 6437,
+    deliveryFee: "5.99",
+    minOrderAmount: "25.00",
+  },
+];
+/** Delivery zones by restaurant and location, once a test has asked. */
+let zones = new Map<string, Zone[]>();
+let zonesMade = 0;
+/** The restaurants whose zones a test has changed. */
+let zonesChanged = new Set<string>();
+
 let places = new Map<string, Place[]>();
 let special = new Map<string, Special[]>();
 let archived = new Set<string>();
@@ -120,6 +155,46 @@ export function resetLocations() {
   special = new Map();
   archived = new Set();
   made = 0;
+  zones = new Map();
+  zonesMade = 0;
+  zonesChanged = new Set();
+}
+
+function zonesOf(slug: string, id: string) {
+  const key = `${slug}:${id}`;
+  let list = zones.get(key);
+  if (!list) {
+    list = id === uuid(9) ? seedZones() : [];
+    zones.set(key, list);
+  }
+  return list;
+}
+
+/**
+ * What a guest's address gets at the first location once a test has changed
+ * its zones: the cheapest zone, or no delivery when there is none. The
+ * stand-in has no map, so every address is inside every zone.
+ */
+export function zoneQuote(slug: string) {
+  if (!zonesChanged.has(slug)) return undefined;
+  const place = placesOf(slug).find((one) => one.id === uuid(9));
+  const cheapest = [...zonesOf(slug, uuid(9))].sort(
+    (a, b) =>
+      Number(a.deliveryFee ?? place?.deliveryFee) -
+      Number(b.deliveryFee ?? place?.deliveryFee),
+  )[0];
+  if (!cheapest)
+    return { deliverable: false, reason: "OUTSIDE_DELIVERY_ZONES" };
+  const usd = (amount: unknown) => ({
+    amount: String(amount),
+    currency: "USD",
+  });
+  return {
+    deliverable: true,
+    zone: { id: cheapest.id, name: cheapest.name },
+    deliveryFee: usd(cheapest.deliveryFee ?? place?.deliveryFee),
+    minOrderAmount: usd(cheapest.minOrderAmount ?? place?.minOrderAmount),
+  };
 }
 
 function placesOf(slug: string) {
@@ -393,6 +468,75 @@ export function locationRoutes(
       pauses.delete(slug);
       place.version += 1;
       return answer(place);
+    }
+    return false;
+  }
+
+  if (part === "maps-config" && method === "GET") {
+    // The stand-in has no Google key, so zones are set without the map.
+    send(200, {});
+    return true;
+  }
+
+  if (part === "delivery-zones") {
+    const list = zonesOf(slug, place.id);
+    const zoneId = date;
+    const shown = ({ version: _version, ...rest }: Zone) => rest;
+    if (!zoneId && method === "GET") {
+      // An array, as the backend answers.
+      send(200, list.map(shown) as unknown as object);
+      return true;
+    }
+    const request = method === "DELETE" ? {} : asked();
+    const nameTaken = list.some(
+      (zone) => zone.name === request.name && zone.id !== zoneId,
+    );
+    if (!zoneId && method === "POST") {
+      if (list.length >= 20) {
+        refuse(409, "DELIVERY_ZONE_LIMIT_REACHED");
+        return true;
+      }
+      if (nameTaken) {
+        refuse(409, "DELIVERY_ZONE_NAME_TAKEN");
+        return true;
+      }
+      zonesMade += 1;
+      const zone: Zone = { ...request, id: uuid(810 + zonesMade), version: 1 };
+      list.push(zone);
+      zonesChanged.add(slug);
+      send(201, shown(zone), { ETag: '"1"' });
+      return true;
+    }
+    const zone = list.find((one) => one.id === zoneId);
+    if (!zone) {
+      refuse(404, "NOT_FOUND");
+      return true;
+    }
+    if (method === "PUT") {
+      const sent = header("if-match");
+      if (!sent) {
+        refuse(428, "PRECONDITION_REQUIRED");
+        return true;
+      }
+      if (sent !== "*" && sent !== `"${zone.version}"`) {
+        refuse(412, "STALE_VERSION");
+        return true;
+      }
+      if (nameTaken) {
+        refuse(409, "DELIVERY_ZONE_NAME_TAKEN");
+        return true;
+      }
+      const next: Zone = { ...request, id: zone.id, version: zone.version + 1 };
+      list[list.indexOf(zone)] = next;
+      zonesChanged.add(slug);
+      send(200, shown(next), { ETag: `"${next.version}"` });
+      return true;
+    }
+    if (method === "DELETE") {
+      list.splice(list.indexOf(zone), 1);
+      zonesChanged.add(slug);
+      send(204);
+      return true;
     }
     return false;
   }

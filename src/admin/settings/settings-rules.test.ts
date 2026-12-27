@@ -24,6 +24,7 @@ describe("the parts of Settings", () => {
       settingsTabsFor(person(role)).map((tab) => tab.label);
     expect(names("OWNER")).toEqual([
       "Location and hours",
+      "Delivery zones",
       "Order emails",
       "Fees and tax",
       "Plan",
