@@ -95,6 +95,7 @@ describe("what each role sees", () => {
       "Rewards and promos",
       "Reviews",
       "Reports",
+      "Payments",
       "Settings",
     ]);
   });
@@ -127,7 +128,7 @@ describe("what each role sees", () => {
   });
 
   it("refuses a screen the role does not have, even by its address", () => {
-    address.pathname = "/admin/payments";
+    address.pathname = "/admin/website";
     show(person("MANAGER", ["loc-maple"]));
     expect(screen.queryByText("The screen")).toBeNull();
     expect(
