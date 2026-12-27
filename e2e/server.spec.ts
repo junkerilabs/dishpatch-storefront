@@ -142,14 +142,48 @@ test("neither part loads the other's code", async ({ request }) => {
     );
     return (await Promise.all(bodies)).join();
   };
-  // The checkout form is still on the ordering proof page.
-  const [storefront, admin] = [
-    await scripts("/order-proof"),
-    await scripts("/admin"),
+  // Words that only one part's code holds: a guest's forms and dish sheet,
+  // and the admin's "someone else changed this" notice and its shell.
+  const guestWords = ["Enter your name", "Add to order"];
+  const ownerWords = ["Someone else changed", "View my site"];
+  const guestPages = ["/", "/menu", "/cart", "/checkout", "/track", "/sign-in"];
+  const adminPages = [
+    "/admin",
+    "/admin/orders",
+    "/admin/menu",
+    "/admin/customers",
+    "/admin/promos",
+    "/admin/settings",
   ];
-  const [guestText, ownerText] = ["Enter your name", "Someone else changed"];
-  expect(storefront).toContain(guestText);
-  expect(storefront).not.toContain(ownerText);
-  expect(admin).toContain(ownerText);
-  expect(admin).not.toContain(guestText);
+  // The checkout form is still on the ordering proof page.
+  const guestCode = await Promise.all(
+    ["/order-proof", ...guestPages].map(scripts),
+  );
+  const adminCode = await Promise.all(adminPages.map(scripts));
+  // Each word is really in its own part, so its absence means something.
+  // (Asked as yes or no: a failure then names the page, not a file of code.)
+  const holds = (code: string, word: string) => code.includes(word);
+  for (const word of guestWords)
+    expect(holds(guestCode.join(), word), `guest code has "${word}"`).toBe(
+      true,
+    );
+  for (const word of ownerWords)
+    expect(holds(adminCode.join(), word), `admin code has "${word}"`).toBe(
+      true,
+    );
+  const guestNames = ["/order-proof", ...guestPages];
+  guestCode.forEach((code, index) => {
+    for (const word of ownerWords)
+      expect(
+        holds(code, word),
+        `${guestNames[index]} holds admin code ("${word}")`,
+      ).toBe(false);
+  });
+  adminCode.forEach((code, index) => {
+    for (const word of guestWords)
+      expect(
+        holds(code, word),
+        `${adminPages[index]} holds storefront code ("${word}")`,
+      ).toBe(false);
+  });
 });

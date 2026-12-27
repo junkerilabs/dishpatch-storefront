@@ -106,6 +106,25 @@ This downloads Playwright's Chromium and runs the storefront and the admin in it
 at desktop and phone size, with accessibility checks and screenshots
 (`npx playwright show-report`).
 
+### The speed budget
+
+Both checks run on every pull request.
+
+- `e2e/speed.spec.ts` opens home and the menu as a mid-range phone on a 4G
+  line would: a processor four times slower than the machine running the
+  test, 1.6 Mbit/s down and 150 ms there and back (the settings Lighthouse
+  uses for a phone). The main content has to show within 2.5 seconds, the
+  page has to react within 200 ms, and what is on screen may move by no more
+  than 0.1 (Google's "good" limits). Each page also has a most it may send as
+  scripts. The same file checks that pages that take no payment ask Stripe,
+  Cloudflare and Google for nothing.
+- `e2e/server.spec.ts` reads the scripts of the guest's pages and of the
+  admin's, and fails when one holds the other's code.
+
+A page's first fonts are asked for at once (`scripts/theme-fonts.ts` lists
+them for each theme), so text does not move when its font arrives. Pages are
+built for each request, so a menu change shows on the next visit.
+
 ## Test against the real backend
 
 CI runs the browser tests against `e2e/mock-api.ts`. On your own computer, one
