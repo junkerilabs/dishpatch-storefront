@@ -48,7 +48,7 @@ function AccountChip({
   href: string | undefined;
   children: React.ReactNode;
 }) {
-  const className = `${outline} phone:hidden min-h-[46px] gap-2 rounded-full py-0 pr-3.5 pl-1.5 font-semibold text-[15px] no-underline`;
+  const className = `${outline} tight:hidden min-h-[46px] gap-2 rounded-full py-0 pr-3.5 pl-1.5 font-semibold text-[15px] no-underline`;
   return href ? (
     <a href={href} data-signed-in className={className}>
       <span className="sr-only">Your account: </span>
@@ -89,7 +89,7 @@ export function HeaderActions(props: ActionsProps) {
         props.signInHref && (
           <a
             href={props.signInHref}
-            className="phone:hidden inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap px-3 font-semibold text-[15px] no-underline"
+            className="tight:hidden inline-flex min-h-[46px] items-center gap-2 whitespace-nowrap px-3 font-semibold text-[15px] no-underline"
           >
             <Icon name="user" size={20} />
             Sign in
@@ -116,7 +116,7 @@ export function HeaderActions(props: ActionsProps) {
       {!props.noOrderButton && (
         <a
           href={props.menuHref}
-          className="sf-btn sf-btn-p phone:hidden min-h-[46px]"
+          className="sf-btn sf-btn-p tight:hidden min-h-[46px]"
         >
           Order online
         </a>
@@ -149,7 +149,7 @@ function PhoneMenu({
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         aria-label="Open navigation"
-        className={`${outline} ${menuAlways ? "" : "desk:hidden"} size-[46px] cursor-pointer rounded-button bg-transparent text-inherit`}
+        className={`${outline} ${menuAlways ? "" : "roomy:hidden"} size-[46px] cursor-pointer rounded-button bg-transparent text-inherit`}
       >
         <Icon name="menu" />
       </SheetTrigger>

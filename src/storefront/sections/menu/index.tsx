@@ -352,6 +352,7 @@ export function MovingStripSection({ section, site }: SectionProps) {
     >
       <StripMotion
         className={site.theme.layout.tiltStrip ? "-mx-5 -rotate-[1.5deg]" : ""}
+        wide={site.theme.layout.tiltStrip}
       >
         <div
           aria-hidden="true"

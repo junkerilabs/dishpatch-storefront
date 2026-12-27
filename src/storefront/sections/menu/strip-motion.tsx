@@ -10,9 +10,12 @@ import { Icon } from "../icons";
 export function StripMotion({
   className = "",
   children,
+  wide = false,
 }: {
   className?: string;
   children: ReactNode;
+  /** The strip reaches past both sides of the page, as a tilted one does. */
+  wide?: boolean;
 }) {
   const [paused, setPaused] = useState(false);
   return (
@@ -22,7 +25,8 @@ export function StripMotion({
         type="button"
         aria-pressed={paused}
         onClick={() => setPaused((now) => !now)}
-        className="absolute inset-y-0 right-0 flex w-14 cursor-pointer items-center justify-center border-0 bg-second text-on-second motion-reduce:hidden"
+        // On a strip wider than the page the button stays on the page.
+        className={`absolute inset-y-0 ${wide ? "right-5" : "right-0"} flex w-14 cursor-pointer items-center justify-center border-0 bg-second text-on-second motion-reduce:hidden`}
       >
         <Icon name={paused ? "play" : "pause"} size={18} />
         <span className="sr-only">Pause the moving text</span>

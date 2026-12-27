@@ -22,6 +22,19 @@
   }
 }
 
+/* The header keeps its row of links only where there is room for them: a
+   tablet held upright gets the menu button, as a phone does. */
+@custom-variant tight {
+  @container (max-width: 960px) {
+    @slot;
+  }
+}
+@custom-variant roomy {
+  @container (min-width: 961px) {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-page: var(--sf-bg);
   --color-band: var(--sf-alt);
@@ -124,6 +137,14 @@
     line-height: 1;
     text-decoration: none;
     white-space: nowrap;
+    /* A very long name gives way to the buttons beside it, and ends in "…".
+       The padding keeps tall letters from being cut with it. */
+    min-width: min(100%, 7ch);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-block: 0.25em;
+    margin-block: -0.25em;
   }
 
   /* The small capital line above a heading. */

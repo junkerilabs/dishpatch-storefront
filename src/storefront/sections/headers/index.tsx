@@ -41,7 +41,7 @@ function Nav({ site, className = "" }: { site: Site; className?: string }) {
   return (
     <nav
       aria-label="Main"
-      className={`phone:hidden flex gap-[26px] font-semibold text-[15px] ${className}`}
+      className={`tight:hidden flex gap-[26px] font-semibold text-[15px] ${className}`}
     >
       {navLinks(site).map(({ label, href }) => (
         <a key={href} href={href} className="no-underline">
@@ -126,7 +126,7 @@ export function InfoStripHeader(props: HeaderProps) {
           ) : (
             <span />
           )}
-          <span className="phone:hidden flex items-center gap-6">
+          <span className="tight:hidden flex items-center gap-6">
             {address && map && (
               <a
                 href={map}
@@ -167,7 +167,7 @@ export function MinimalHeader({ site, overPhoto, inner }: HeaderProps) {
       <div className="flex items-center gap-2">
         <a
           href={pages.menu}
-          className="phone:hidden inline-flex min-h-[46px] items-center rounded-full border border-[color:var(--nl,var(--sf-line))] px-5 font-semibold text-[15px] no-underline"
+          className="tight:hidden inline-flex min-h-[46px] items-center rounded-full border border-[color:var(--nl,var(--sf-line))] px-5 font-semibold text-[15px] no-underline"
         >
           Menu
         </a>

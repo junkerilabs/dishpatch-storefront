@@ -489,7 +489,83 @@ const accentedDishes: Record<string, string> = {
 };
 // Not in the contract: a test restaurant in one of the themes, with the
 // header and footer left to the theme, every kind of section and photos.
-function themedDesign(theme: string, slug: string) {
+const longName =
+  "The Old Himalayan Dumpling House and Mountain Kitchen of Springfield";
+const longDish =
+  "Slow-braised Kathmandu-style buffalo momo with roasted tomato and timur pepper achar";
+const longText =
+  "Folded by hand each morning by the same four people who have made them since the kitchen opened, steamed only when you order, and served with three sauces made in house from tomatoes, sesame and timur pepper.";
+/** Sixty dishes in eight categories, some with long names and notes. */
+const largeMenu = () =>
+  [
+    "Momo and dumplings",
+    "Soups and thukpa",
+    "Rice plates and thali sets",
+    "From the tandoor",
+    "Vegetarian and vegan favourites",
+    "Sides",
+    "Sweets",
+    "Drinks, lassi and chiya",
+  ].map((name, category) => ({
+    id: uuid(700 + category),
+    name,
+    items: Array.from({ length: category === 0 ? 11 : 7 }, (_, index) => ({
+      id: uuid(1000 + category * 20 + index),
+      name:
+        index % 4 === 0
+          ? `${longDish} ${category + 1}.${index + 1}`
+          : `${name.split(" ")[0]} dish ${index + 1}`,
+      description: index % 3 === 0 ? longText : undefined,
+      price: `${8 + ((category * 7 + index * 3) % 19)}.${index % 2 ? "50" : "00"}`,
+      available: index % 9 !== 5,
+      tags: index % 5 === 0 ? ["Vegetarian", "Spicy", "Gluten free"] : [],
+    })),
+  }));
+function themedDesign(
+  theme: string,
+  slug: string,
+  { long = false, bare = false } = {},
+) {
+  const whole = themedDesignWith(theme, slug);
+  if (!long && !bare) return whole;
+  // Without photos, every image a section could carry is left out. With
+  // long names, every heading and text runs long.
+  const reshape = (value: unknown, key = ""): unknown => {
+    if (Array.isArray(value))
+      return key === "imageUrls" && bare
+        ? []
+        : value
+            .map((one) => reshape(one))
+            .filter(
+              (one) =>
+                !(
+                  bare &&
+                  one &&
+                  typeof one === "object" &&
+                  Object.keys(one).length === 0
+                ),
+            );
+    if (value && typeof value === "object")
+      return Object.fromEntries(
+        Object.entries(value)
+          .filter(([name]) => !(bare && name === "imageUrl"))
+          .map(([name, one]) => [name, reshape(one, name)]),
+      );
+    if (long && typeof value === "string" && key === "heading")
+      return `${value}, and everything else we would like you to know about it`;
+    // As long as the backend lets an owner write them, and no longer.
+    if (long && typeof value === "string" && key === "title")
+      return `${value}, made the same way since the day the kitchen first opened its doors`.slice(
+        0,
+        200,
+      );
+    if (long && typeof value === "string" && key === "text")
+      return `${value} ${longText}`;
+    return value;
+  };
+  return reshape(whole) as typeof whole;
+}
+function themedDesignWith(theme: string, slug: string) {
   const design = designs[slug] as { content: { top: object } };
   const photo = (file: string) => `https://photos.test/${theme}-${file}.jpg`;
   return {
@@ -1081,7 +1157,12 @@ createServer(async (request, response) => {
     domains[(header("x-forwarded-host") ?? "").replace(/:\d+$/, "")];
   // Not in the contract: "marquee-demo" is the demo restaurant in the Marquee
   // theme, with photos and no colour of its own, to set beside the boards.
-  const themed = /^([a-z]+)-(demo|lotus)$/.exec(asked ?? "");
+  // "-long" is the demo restaurant with long names and a large menu, and
+  // "-bare" is it with no photo anywhere and a single location: the two ends
+  // a theme has to hold together at (DS-83).
+  const themed = /^([a-z]+)-(demo|lotus|long|bare)$/.exec(asked ?? "");
+  const long = themed?.[2] === "long";
+  const bare = themed?.[2] === "bare";
   // "cards" and "cardsonly" are Lotus on a backend with KAN-338: the
   // location says how to start Stripe, so the card form is on checkout.
   const cardsFirst = asked === "cards" || asked === "cardsonly";
@@ -1094,10 +1175,14 @@ createServer(async (request, response) => {
     : withMaps || noPay
       ? "demo"
       : themed
-        ? themed[2]
+        ? themed[2] === "lotus"
+          ? "lotus"
+          : "demo"
         : asked;
   const photo = (file: string) =>
-    themed ? { imageUrl: `https://photos.test/${themed[1]}-${file}.jpg` } : {};
+    themed && !bare
+      ? { imageUrl: `https://photos.test/${themed[1]}-${file}.jpg` }
+      : {};
   if (!slug) return refuse(400, "TENANT_REQUIRED");
   if (slug === "closed") return refuse(403, "TENANT_SUSPENDED");
   const tenant = tenants[slug];
@@ -1105,13 +1190,13 @@ createServer(async (request, response) => {
 
   if (route === "GET /client-config")
     return send(200, {
-      name: tenant.name,
+      name: long ? longName : tenant.name,
       branding: themed ? {} : { brandColor: "#c2380f" },
       features: { botProtection: false },
       ...(withMaps ? { publicKeys: { mapsBrowserKey: "test-maps-key" } } : {}),
     });
   if (route === "GET /site-design" && themed)
-    return send(200, themedDesign(themed[1], slug));
+    return send(200, themedDesign(themed[1], slug, { long, bare }));
   if (route === "GET /site-design")
     return send(200, designs[slug], { "Cache-Control": "max-age=60, public" });
   // A preview an owner or a manager made on the Website screen.
@@ -1129,7 +1214,9 @@ createServer(async (request, response) => {
       content: [
         {
           id: uuid(9),
-          name: "Downtown",
+          name: long
+            ? "Downtown, beside the old courthouse and the farmers' market"
+            : "Downtown",
           coordinates: { latitude: "39.8017", longitude: "-89.6436" },
           address: {
             line1: "214 Alder Street",
@@ -1150,7 +1237,7 @@ createServer(async (request, response) => {
         },
         ...openedLocations(slug),
         // Only the demo restaurant has a second location, until archived.
-        ...(slug === "demo" && !guestView(slug, uuid(10)).gone
+        ...(slug === "demo" && !bare && !guestView(slug, uuid(10)).gone
           ? [
               {
                 id: uuid(10),
@@ -1301,6 +1388,8 @@ createServer(async (request, response) => {
     }
     return send(200, review, { ETag: `"${review.version}"` });
   }
+  if (route === `GET /locations/${uuid(9)}/menu` && long)
+    return send(200, { categories: largeMenu(), modifierGroups: [] });
   if (route === `GET /locations/${uuid(9)}/menu`)
     return send(200, {
       categories: liveMenu([

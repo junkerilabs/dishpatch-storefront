@@ -731,7 +731,7 @@ export function Checkout({
             onSubmit={submit}
             noValidate
             aria-label="Checkout"
-            className="grid items-start gap-[clamp(16px,2.6cqi,36px)] @min-[900px]:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)]"
+            className="grid items-start gap-[clamp(16px,2.6cqi,36px)] *:min-w-0 @min-[900px]:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)]"
           >
             <div className="grid min-w-0 gap-[clamp(14px,1.4cqi,18px)]">
               <Step
@@ -740,7 +740,7 @@ export function Checkout({
                 title={delivery ? "Delivery details" : "Pickup details"}
               >
                 {offersPickup && offersDelivery && (
-                  <fieldset className="m-0 grid grid-cols-2 gap-1 rounded-button border-0 bg-band p-1">
+                  <fieldset className="m-0 grid min-w-0 grid-cols-2 gap-1 rounded-button border-0 bg-band p-1">
                     <legend className="sr-only">Pickup or delivery</legend>
                     {(["PICKUP", "DELIVERY"] as const).map((way) => (
                       <label
@@ -1255,7 +1255,7 @@ export function Checkout({
                   cardBusy ||
                   offered.length === 0
                 }
-                className="sf-btn w-full cursor-pointer justify-between border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
+                className="sf-btn w-full cursor-pointer flex-wrap justify-between gap-x-3 gap-y-0 whitespace-normal border-0 bg-brand py-2 text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <span>
                   {cardBusy
