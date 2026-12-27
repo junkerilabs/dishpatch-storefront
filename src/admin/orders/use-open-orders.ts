@@ -76,7 +76,11 @@ function useHold() {
  * move an order along. `show` narrows the rows to one stage.
  */
 export function useOpenOrders(show: Filter) {
-  const { locationId, location, ready } = useScreenLocation();
+  const { locationId, location, locations, ready } = useScreenLocation();
+  /** The time zone an order's times are said in: its own location's. */
+  const zoneOf = (order: { locationId?: string }) =>
+    locations.find((one) => one.id === order.locationId)?.timeZone ??
+    location?.timeZone;
   const query = { statuses: [...openStatuses], locationId, size: 100 };
   const orders = useListOrders(query, {
     query: {
@@ -163,6 +167,7 @@ export function useOpenOrders(show: Filter) {
   return {
     locationId,
     location,
+    zoneOf,
     /** Every open order, sorted, as the backend last gave them. */
     latest,
     /** The rows to draw: filtered, and held still under a finger. */

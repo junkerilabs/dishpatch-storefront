@@ -256,3 +256,52 @@ describe("the kitchen's tablet", () => {
     };
   });
 });
+
+describe("orders asked for a set time, on the kitchen's tablet", () => {
+  const hoursAhead = (hours: number) =>
+    new Date(Date.now() + hours * 3600_000).toISOString();
+
+  it("puts an order for later under its own heading, with its day and time", async () => {
+    list = [
+      order({
+        id: "later",
+        orderNumber: "1050",
+        requestedTime: hoursAhead(26),
+        kitchenAt: hoursAhead(25.5),
+      }),
+      ...list,
+    ];
+    show();
+    const numbers = (await rows()).map(
+      (row) => /#(\d+)/.exec(row.textContent ?? "")?.[1],
+    );
+    expect(numbers.at(-1)).toBe("1050");
+    // The heading stands just before the later order's row.
+    const row = await rowOf("1050");
+    expect(row.previousElementSibling).toHaveTextContent(
+      "For later · not to start yet",
+    );
+    expect(await rowOf("1050")).toHaveTextContent(/For .+ at \d+:\d\d [AP]M/);
+  });
+
+  it("goes by when the kitchen should start, not by the asked-for time", async () => {
+    list = [
+      order({
+        id: "due",
+        orderNumber: "1051",
+        requestedTime: hoursAhead(0.25),
+        kitchenAt: minutesAgo(5),
+      }),
+    ];
+    show();
+    expect(await rowOf("1051")).toHaveTextContent(/For (today|tomorrow) at/);
+    expect(screen.queryByText("For later · not to start yet")).toBeNull();
+  });
+
+  it("shows no such line for an order for as soon as possible", async () => {
+    show();
+    await rows();
+    expect(screen.queryByText("For later · not to start yet")).toBeNull();
+    expect(screen.queryByText(/^For (today|tomorrow)/)).toBeNull();
+  });
+});

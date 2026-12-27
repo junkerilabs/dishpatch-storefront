@@ -30,8 +30,9 @@ import { Field, Textarea } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
+import { askedFor } from "@/lib/asked-for";
 import { formatMoney } from "@/lib/money";
-import { adminHref } from "../locations";
+import { adminHref, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
 import { useListParams } from "../use-list-params";
 import { OrderDisputes } from "./order-disputes";
@@ -51,6 +52,7 @@ import {
   statusWords,
 } from "./order-rules";
 import { RefundPanel } from "./refund-panel";
+import { useNow } from "./use-open-orders";
 
 const refreshEveryMs = 10_000;
 /** A part of the price that is there and is not zero. */
@@ -98,6 +100,8 @@ export function OrderPage() {
     { query: { enabled: locationId !== "" && id !== "", retry: false } },
   );
   const queries = useQueryClient();
+  const { locations } = useScreenLocation();
+  const now = useNow();
 
   const [busy, setBusy] = useState<string>();
   const [failure, setFailure] = useState<unknown>();
@@ -193,6 +197,12 @@ export function OrderPage() {
     );
 
   const summary = order as OrderSummaryResponse;
+  // Said in the order's own location's time, wherever it is read.
+  const askedWords = askedFor(
+    order.requestedTime,
+    locations.find((one) => one.id === order.locationId)?.timeZone,
+    now,
+  );
   const stage = stageOf(summary);
   const next = nextStep(summary);
   const finished = isFinished(order.status);
@@ -234,6 +244,13 @@ export function OrderPage() {
       {note && (
         <Notice tone="info">
           <p>{note}</p>
+        </Notice>
+      )}
+      {askedWords && (
+        <Notice tone="info" title="Scheduled order">
+          <p>
+            The guest asked for this order for <b>{askedWords}</b>, not for now.
+          </p>
         </Notice>
       )}
       {failure ? <ProblemNotice error={failure} /> : null}

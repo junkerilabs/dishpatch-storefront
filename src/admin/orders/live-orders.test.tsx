@@ -366,3 +366,52 @@ describe("keeping up", () => {
     expect(screen.getByText("Connection lost")).toBeVisible();
   });
 });
+
+describe("orders asked for a set time", () => {
+  const hoursAhead = (hours: number) =>
+    new Date(Date.now() + hours * 3600_000).toISOString();
+
+  it("says when the order is for and sets later orders apart", async () => {
+    list = [
+      order({
+        id: "later",
+        orderNumber: "1050",
+        placedAt: minutesAgo(30),
+        requestedTime: hoursAhead(26),
+        kitchenAt: hoursAhead(25.5),
+      }),
+      ...list,
+    ];
+    show();
+    const all = within(await table()).getAllByRole("row");
+    const heading = all.findIndex((row) =>
+      row.textContent?.includes("For later · not to start yet"),
+    );
+    // Every order for now comes before the heading, the later one after it.
+    expect(heading).toBe(all.length - 2);
+    expect(all[all.length - 1]).toHaveTextContent("#1050");
+    expect(all[all.length - 1]).toHaveTextContent(/For .+ at \d+:\d\d [AP]M/);
+  });
+
+  it("keeps an order the kitchen should already start with the ones for now", async () => {
+    list = [
+      order({
+        id: "due",
+        orderNumber: "1051",
+        requestedTime: hoursAhead(0.25),
+        kitchenAt: minutesAgo(5),
+      }),
+    ];
+    show();
+    const row = await rowOf("1051");
+    expect(row).toHaveTextContent(/For today at|For tomorrow at/);
+    expect(screen.queryByText("For later · not to start yet")).toBeNull();
+  });
+
+  it("leaves a list of orders for now as it was", async () => {
+    show();
+    await table();
+    expect(screen.queryByText("For later · not to start yet")).toBeNull();
+    expect(screen.queryByText(/^For (today|tomorrow)/)).toBeNull();
+  });
+});
