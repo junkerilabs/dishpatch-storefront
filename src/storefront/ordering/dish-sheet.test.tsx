@@ -223,3 +223,13 @@ describe("the dish sheet", () => {
     expect(close).toHaveBeenCalled();
   });
 });
+
+it("with nothing to order, the pop-up shows the reason in place of the add button", () => {
+  show({ closed: <p>This location is not taking online orders right now.</p> });
+  expect(
+    screen.getByText("This location is not taking online orders right now."),
+  ).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Add to order/ })).toBeNull();
+  // The dish can still be read.
+  expect(screen.getByRole("dialog")).toHaveTextContent(thali.name);
+});

@@ -79,7 +79,9 @@ export function sitePath(path: string | undefined) {
     return undefined;
   try {
     const url = new URL(path, "http://site.invalid");
-    return url.origin === "http://site.invalid"
+    // "/.//elsewhere.example" tidies to "//elsewhere.example": another site.
+    return url.origin === "http://site.invalid" &&
+      !url.pathname.startsWith("//")
       ? `${url.pathname}${url.search}${url.hash}`
       : undefined;
   } catch {

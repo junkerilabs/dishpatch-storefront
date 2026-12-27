@@ -8,6 +8,15 @@ import { createServer } from "node:http";
 const { customerRoutes, resetCustomers } = (await import(
   new URL("./mock-customers.ts", import.meta.url).href
 )) as typeof import("./mock-customers");
+const {
+  guestView,
+  locationRoutes,
+  openedLocations,
+  resetLocations,
+  zoneQuote,
+} = (await import(
+  new URL("./mock-locations.ts", import.meta.url).href
+)) as typeof import("./mock-locations");
 const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
   (await import(
     new URL("./mock-settings.ts", import.meta.url).href
@@ -15,6 +24,16 @@ const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
 const { paymentsRoutes, resetPayments, setAccountState } = (await import(
   new URL("./mock-payments.ts", import.meta.url).href
 )) as typeof import("./mock-payments");
+const {
+  fillAnnouncements,
+  lookChanged,
+  previewOf,
+  publicAnnouncements,
+  resetWebsite,
+  websiteRoutes,
+} = (await import(
+  new URL("./mock-website.ts", import.meta.url).href
+)) as typeof import("./mock-website");
 
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
@@ -539,6 +558,15 @@ function themedDesign(theme: string, slug: string) {
     publishedAt: "2026-12-24T15:00:00Z",
   };
 }
+// What the demo restaurant has published, as each test starts. An owner
+// publishes another on the Website screen.
+const firstDemoDesign = designs.demo;
+const demoDesigns = {
+  get: () => designs.demo as { look: object; content: object },
+  set: (design: object) => {
+    designs.demo = design;
+  },
+};
 // The draft behind the one preview link that still works.
 const previewToken = "preview-token-that-still-works";
 const draft = {
@@ -922,6 +950,9 @@ createServer(async (request, response) => {
     pictureStorage = true;
     printerProblems = [];
     resetSettings();
+    resetWebsite();
+    designs.demo = firstDemoDesign;
+    resetLocations();
     resetCustomers();
     resetPayments();
     bookings.clear();
@@ -1000,6 +1031,16 @@ createServer(async (request, response) => {
   }
   // Not in the contract: lets a test see what the backend was sent.
   // Not in the contract: the owner publishes announcements.
+  // Not in the contract: a location with as many announcements as it holds.
+  // Not in the contract: the operator changes the site's look meanwhile.
+  if (route === "POST /test/site-look-changed") {
+    lookChanged();
+    return send(204);
+  }
+  if (route === "POST /test/announcements-full") {
+    fillAnnouncements(JSON.parse(body).locationId);
+    return send(204);
+  }
   if (route === "POST /test/announcements") {
     announcements = JSON.parse(body);
     return send(204);
@@ -1041,9 +1082,11 @@ createServer(async (request, response) => {
   const cardsFirst = asked === "cards" || asked === "cardsonly";
   // "maps" is the demo restaurant with a Google Maps key in its settings.
   const withMaps = asked === "maps";
+  // "nopay" is the demo restaurant taking neither cards nor cash.
+  const noPay = asked === "nopay";
   const slug = cardsFirst
     ? "lotus"
-    : withMaps
+    : withMaps || noPay
       ? "demo"
       : themed
         ? themed[2]
@@ -1066,6 +1109,12 @@ createServer(async (request, response) => {
     return send(200, themedDesign(themed[1], slug));
   if (route === "GET /site-design")
     return send(200, designs[slug], { "Cache-Control": "max-age=60, public" });
+  // A preview an owner or a manager made on the Website screen.
+  const madeHere =
+    slug === "demo" && route.startsWith("GET /site-design/previews/")
+      ? previewOf(route.split("/").at(-1) ?? "", demoDesigns)
+      : undefined;
+  if (madeHere) return send(200, madeHere, { "Cache-Control": "no-store" });
   if (route.startsWith("GET /site-design/previews/"))
     return slug === "demo" && route.endsWith(`/${previewToken}`)
       ? send(200, draft, { "Cache-Control": "no-store" })
@@ -1085,13 +1134,18 @@ createServer(async (request, response) => {
             countryCode: "US",
           },
           timeZone: "America/Chicago",
-          // A paused location is closed until the pause ends.
+          // A paused location is closed until the pause ends, and so is one
+          // whose day is closed specially.
           ...(pauses.has(slug)
             ? { openNow: false, nextOpening: pauses.get(slug) }
-            : { openNow: true, nextClosing: "2026-12-26T04:00:00.000Z" }),
+            : (guestView(slug, uuid(9)).closed ?? {
+                openNow: true,
+                nextClosing: "2026-12-26T04:00:00.000Z",
+              })),
         },
-        // Only the demo restaurant has a second location.
-        ...(slug === "demo"
+        ...openedLocations(slug),
+        // Only the demo restaurant has a second location, until archived.
+        ...(slug === "demo" && !guestView(slug, uuid(10)).gone
           ? [
               {
                 id: uuid(10),
@@ -1170,8 +1224,8 @@ createServer(async (request, response) => {
       // Lotus takes cards too, with a surcharge on credit cards.
       paymentMethods: {
         online: slug === "lotus",
-        cashOnPickup: true,
-        cashOnDelivery: true,
+        cashOnPickup: !noPay,
+        cashOnDelivery: !noPay,
       },
       ...(cardsFirst
         ? {
@@ -1186,11 +1240,8 @@ createServer(async (request, response) => {
         : {}),
       tips: { enabled: true, percentages: [10, 15, 20] },
       socialLinks: { instagram: "https://instagram.example.test/demo" },
-      weeklyHours: ["SATURDAY", "SUNDAY"].map((day) => ({
-        day,
-        opensAt: "10:00:00",
-        closesAt: "21:30:00",
-      })),
+      weeklyHours: guestView(slug, uuid(9)).weeklyHours,
+      specialHours: guestView(slug, uuid(9)).specialHours,
     });
   if (route === "GET /loyalty/program")
     return send(200, {
@@ -1280,7 +1331,11 @@ createServer(async (request, response) => {
     return refuse(403, "ACCESS_DENIED");
 
   if (/^GET \/locations\/[^/]+\/announcements$/.test(route))
-    return send(200, announcements);
+    return send(200, [
+      ...announcements,
+      // What an owner or a manager published on the Website screen.
+      ...publicAnnouncements(route.split("/")[2]),
+    ]);
   // Only Lotus takes table bookings.
   if (route === `GET /locations/${uuid(9)}/reservation-options`)
     return send(
@@ -1422,13 +1477,15 @@ createServer(async (request, response) => {
   if (route === `POST /locations/${uuid(9)}/delivery-check`)
     return send(
       200,
-      JSON.parse(body).address?.postalCode === outsideZip
-        ? { deliverable: false, reason: "OUTSIDE_DELIVERY_ZONES" }
-        : {
-            deliverable: true,
-            deliveryFee: usd("3.99"),
-            minOrderAmount: usd("10.00"),
-          },
+      // Zones a test has changed answer for themselves.
+      zoneQuote(slug) ??
+        (JSON.parse(body).address?.postalCode === outsideZip
+          ? { deliverable: false, reason: "OUTSIDE_DELIVERY_ZONES" }
+          : {
+              deliverable: true,
+              deliveryFee: usd("3.99"),
+              minOrderAmount: usd("10.00"),
+            }),
     );
   // Two times a day, the same on every day asked for.
   if (route === `GET /locations/${uuid(9)}/order-times`) {
@@ -1896,6 +1953,25 @@ createServer(async (request, response) => {
     })
   )
     return;
+  // Website: the brand, and each location's pop-ups and bar.
+  if (
+    websiteRoutes(
+      {
+        route,
+        method: request.method,
+        body,
+        slug: who.slug,
+        role: who.role,
+        search: new URL(request.url ?? "", "http://mock").searchParams,
+        header,
+        send,
+        refuse,
+      },
+      { available: () => pictureStorage, uploads: () => uploads },
+      demoDesigns,
+    )
+  )
+    return;
   // Settings: order emails, fees, plans, the team's names, the activity log.
   const call = {
     route,
@@ -2317,31 +2393,24 @@ createServer(async (request, response) => {
     });
   if (route === `GET /locations/${uuid(9)}/printer-settings`)
     return send(200, { autoPrint: "ON_PLACED" });
+  // A location's own settings: details, hours, special days, the pause.
   if (
-    route === `GET /admin/locations/${uuid(9)}` ||
-    route.endsWith(` /admin/locations/${uuid(9)}/closure`)
-  ) {
-    // Staff neither read a location's settings nor pause it.
-    if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
-    if (request.method === "POST") {
-      const until = Date.parse(JSON.parse(body).until);
-      if (!(until > Date.now()) || until > Date.now() + 7 * 86_400_000)
-        return refuse(422, "CLOSURE_TOO_LONG");
-      pauses.set(who.slug, new Date(until).toISOString());
-    }
-    if (request.method === "DELETE") pauses.delete(who.slug);
-    const closedUntil = pauses.get(who.slug);
-    return send(200, {
-      id: uuid(9),
-      name: "Downtown",
-      timeZone: "America/Chicago",
-      currency: "USD",
-      taxRate: "0.0825",
-      acceptingOrders: true,
-      autoAcceptOrders: true,
-      ...(closedUntil ? { closedUntil } : {}),
-    });
-  }
+    locationRoutes(
+      {
+        route,
+        method: request.method,
+        body,
+        slug: who.slug,
+        role: who.role,
+        search: new URL(request.url ?? "", "http://mock").searchParams,
+        header,
+        send,
+        refuse,
+      },
+      pauses,
+    )
+  )
+    return;
   if (route === "GET /orders") {
     const asked = new URL(request.url ?? "", "http://mock").searchParams;
     const statuses = asked.getAll("statuses");

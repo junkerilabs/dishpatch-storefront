@@ -421,3 +421,60 @@ describe("what no longer fits", () => {
     expect(read("A_CODE_ADDED_LATER").message).toMatch(/no longer fits/);
   });
 });
+
+describe("a location with no way to pay", () => {
+  const message =
+    "This location is not taking online orders right now. You can still read the menu, or call (217) 555-0123 to order.";
+  const closed = {
+    id: "loc",
+    name: "Downtown",
+    currency: "USD",
+    phone: "+12175550123",
+    paymentMethods: { online: false, cashOnPickup: false },
+  };
+  const quotes = () =>
+    server.use(
+      http.post("*/api/v1/locations/loc/order-quotes", () =>
+        HttpResponse.json({
+          currency: "USD",
+          subtotal: "911.07",
+          tax: "7.13",
+          total: "918.20",
+        }),
+      ),
+    );
+  const showAt = (location: object) =>
+    render(
+      <CartView
+        dishes={dishes}
+        locationId="loc"
+        currency="USD"
+        location={location}
+      />,
+    );
+
+  it("says so once, and checkout stays closed", async () => {
+    saved([line("a", "momo")]);
+    priceWith();
+    quotes();
+    showAt(closed);
+    expect(await screen.findByRole("status")).toHaveTextContent(message);
+    expect(screen.getAllByText(/not taking online orders/)).toHaveLength(1);
+    const checkout = screen.getByRole("link", { name: /Go to checkout/ });
+    await waitFor(() =>
+      expect(checkout).toHaveAttribute("aria-disabled", "true"),
+    );
+    expect(
+      screen.getByRole("link", { name: "(217) 555-0123" }),
+    ).toHaveAttribute("href", "tel:+12175550123");
+  });
+
+  it("says nothing when there is one way to pay", async () => {
+    saved([line("a", "momo")]);
+    priceWith();
+    quotes();
+    showAt({ ...closed, paymentMethods: { cashOnPickup: true } });
+    await screen.findByRole("link", { name: /Go to checkout/ });
+    expect(screen.queryByText(/not taking online orders/)).toBeNull();
+  });
+});

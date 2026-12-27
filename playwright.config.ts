@@ -20,6 +20,7 @@ const browserTests = [
   "guest-locations.spec.ts",
   "guest-problems.spec.ts",
   "guest-order-details.spec.ts",
+  "guest-no-orders.spec.ts",
   "card-payment.spec.ts",
   "card-first.spec.ts",
   "track.spec.ts",
@@ -34,12 +35,16 @@ const browserTests = [
   "admin-customers.spec.ts",
   "admin-reviews.spec.ts",
   "admin-settings.spec.ts",
+  "admin-locations.spec.ts",
+  "admin-delivery-zones.spec.ts",
   "admin-promos.spec.ts",
   "admin-reports.spec.ts",
   "admin-team.spec.ts",
   "admin-payments.spec.ts",
   "admin-stripe.spec.ts",
   "admin-flags.spec.ts",
+  "admin-website.spec.ts",
+  "admin-site-design.spec.ts",
 ];
 
 export default defineConfig({

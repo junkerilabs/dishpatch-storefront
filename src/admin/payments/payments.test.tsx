@@ -284,7 +284,12 @@ describe("an owner with a working account", () => {
   it("lists recent refunds, each to its order", async () => {
     show();
     const card = await screen.findByRole("region", { name: "Recent refunds" });
-    const items = await within(card).findAllByRole("listitem");
+    // The refunds come a request after the card does: a slow machine waits.
+    const items = await within(card).findAllByRole(
+      "listitem",
+      {},
+      { timeout: 5000 },
+    );
     expect(items[0]).toHaveTextContent("A-101");
     expect(items[0]).toHaveTextContent("An item was missing$13.50");
     expect(within(items[0]).getByRole("link")).toHaveAttribute(

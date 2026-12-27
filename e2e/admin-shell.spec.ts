@@ -35,6 +35,7 @@ const menus = {
     "Reviews",
     "Reports",
     "Payments",
+    "Website",
     "Settings",
   ],
   owner: [
@@ -80,11 +81,13 @@ for (const [role, menu] of Object.entries(menus))
 test("a screen that is not the role's is refused by its address too", async ({
   page,
 }) => {
-  await signIn(page, "manager", "/admin/website");
+  await signIn(page, "manager", "/admin/activity");
   await expect(
     page.getByText("This screen is not for your role"),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Website" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Activity log" })).toHaveCount(
+    0,
+  );
 });
 
 test("the owner's dashboard shows in the shell, with the way to the site", async ({

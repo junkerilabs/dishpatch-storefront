@@ -1,14 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useSession } from "@/api/session";
+import { linkClass } from "@/components/admin/button";
 import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/admin/tabs";
-import { useScreenLocation } from "../locations";
+import { useMyLocations, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
 import { Team } from "../team/team";
 import { useListParams } from "../use-list-params";
+import { DeliveryZones } from "./delivery/delivery-zones";
 import { FeesAndTax } from "./fees";
+import { LocationSettings } from "./location/location-settings";
 import { OrderEmails } from "./order-emails";
 import { Plan } from "./plan";
 import { Security } from "./security";
@@ -18,12 +22,18 @@ import { chosenTab, settingsTabsFor } from "./settings-rules";
  * A location's settings, one part at a time. The part is in the address
  * (`?tab=`), beside the location, so a link opens the same view.
  */
-export function SettingsScreen() {
+export function SettingsScreen({
+  uploadOrigin = "",
+}: {
+  /** The picture storage this site may send photos to, or "" for none. */
+  uploadOrigin?: string;
+}) {
   const session = useSession();
   const profile = session.status === "signedIn" ? session.profile : undefined;
   const owner = atLeast(profile, "OWNER");
   const { params, go } = useListParams({ filters: ["tab"] });
   const { locationId, location, ready } = useScreenLocation();
+  const { locations } = useMyLocations(profile);
   const tabs = settingsTabsFor(profile);
   const tab = chosenTab(tabs, params.filters.tab);
 
@@ -49,6 +59,25 @@ export function SettingsScreen() {
               </Tab>
             ))}
           </TabList>
+          <TabPanel value="location">
+            {locationId ? (
+              <LocationSettings
+                locationId={locationId}
+                locations={locations}
+                owner={owner}
+                uploadOrigin={uploadOrigin}
+              />
+            ) : (
+              <NoLocation ready={ready} owner={owner} />
+            )}
+          </TabPanel>
+          <TabPanel value="delivery">
+            {locationId ? (
+              <DeliveryZones key={locationId} locationId={locationId} />
+            ) : (
+              <NoLocation ready={ready} />
+            )}
+          </TabPanel>
           <TabPanel value="emails">
             {locationId ? (
               <OrderEmails
@@ -86,7 +115,7 @@ export function SettingsScreen() {
   );
 }
 
-function NoLocation({ ready }: { ready: boolean }) {
+function NoLocation({ ready, owner }: { ready: boolean; owner?: boolean }) {
   if (!ready)
     return (
       <p role="status" className="text-mut">
@@ -96,6 +125,13 @@ function NoLocation({ ready }: { ready: boolean }) {
   return (
     <Notice tone="info" quiet>
       <p>There is no location to show settings for.</p>
+      {owner ? (
+        <p className="mt-1">
+          <Link href="/admin/settings/locations/new" className={linkClass}>
+            Add a location
+          </Link>
+        </p>
+      ) : null}
     </Notice>
   );
 }
