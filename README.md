@@ -72,6 +72,22 @@ running server the same value. Without it everything else works, and the
 admin says that photos are not available. `npm run build:e2e` builds with the
 browser tests' stand-in storage.
 
+**Stripe sends every owner back to one address.** The backend has one return
+address for all restaurants (`STRIPE_ONBOARDING_RETURN_URL`,
+`STRIPE_ONBOARDING_REFRESH_URL` and `STRIPE_OAUTH_REDIRECT_URL`, at
+`/settings/payments`, `/settings/payments/refresh` and
+`/settings/payments/connected`), while each admin lives on its restaurant's
+own site. Point that address at this app and set `PAYMENTS_RETURN_ORIGIN` to
+its origin, such as `https://app.example.com`, when the app is built and when
+it runs. On the way out to Stripe an owner's admin sends a form to
+`/settings/payments/leave` there, which notes the owner's site in a cookie.
+When Stripe sends the owner back, the same address sends them on to
+`/admin/payments/stripe` on their own site. The site is taken from the
+browser's `Origin` header, never from a link, and the backend must know it as
+a restaurant's site. Without the setting each restaurant's own site does
+this for itself, which only works when the backend's return address is that
+site. The code is `src/admin/payments/stripe-return.ts`.
+
 ## Check it
 
 ```sh

@@ -14,6 +14,15 @@ if (uploads && !/^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(uploads))
   throw new Error(
     "MEDIA_UPLOAD_ORIGIN must be one origin, such as https://bucket.example.com",
   );
+// The one address Stripe sends every owner back to, such as
+// "https://app.example.com", when it is not each restaurant's own site. Read
+// when the app is built and when it runs. An owner's admin sends a form
+// there on the way out to Stripe.
+const payments = process.env.PAYMENTS_RETURN_ORIGIN ?? "";
+if (payments && !/^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(payments))
+  throw new Error(
+    "PAYMENTS_RETURN_ORIGIN must be one origin, such as https://app.example.com",
+  );
 const policy = (change: Record<string, string> = {}) =>
   basePolicy
     .map((rule) => {
@@ -40,6 +49,8 @@ const contentSecurityPolicy = policy();
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["demo.localhost"],
+  // The admin's pages need it in the browser, to know where to send the form.
+  env: { NEXT_PUBLIC_PAYMENTS_RETURN_ORIGIN: payments },
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {
@@ -67,6 +78,9 @@ const nextConfig: NextConfig = {
             value: policy({
               "frame-src": "frame-src 'self'",
               "connect-src": uploads ? `${connect} ${uploads}` : connect,
+              ...(payments
+                ? { "form-action": `form-action 'self' ${payments}` }
+                : {}),
             }),
           },
         ],

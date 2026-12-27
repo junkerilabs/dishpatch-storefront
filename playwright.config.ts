@@ -38,6 +38,7 @@ const browserTests = [
   "admin-reports.spec.ts",
   "admin-team.spec.ts",
   "admin-payments.spec.ts",
+  "admin-stripe.spec.ts",
 ];
 
 export default defineConfig({
@@ -76,6 +77,8 @@ export default defineConfig({
         THEME_TOKENS_PAGE: "1",
         // The stand-in picture storage. The build needs the same value.
         MEDIA_UPLOAD_ORIGIN: "http://localhost:4010",
+        // The one address Stripe returns to. The build needs the same value.
+        PAYMENTS_RETURN_ORIGIN: "http://pay.localhost:3100",
       },
       reuseExistingServer: false,
     },
