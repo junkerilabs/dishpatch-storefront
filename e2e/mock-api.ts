@@ -336,6 +336,7 @@ let tracked:
     })
   | undefined;
 
+let failing: { host: string; how: "broken" | "silent" } | undefined;
 let wrongLookups = 0;
 // Two restaurants, one of them also on its own domain, and a suspended one.
 const tenants: Record<string, { name: string; dish: string }> = {
@@ -869,7 +870,15 @@ createServer(async (request, response) => {
     return send(204);
   }
   // Not in the contract: each browser test starts from the same orders.
+  // Not in the contract: the backend fails for one restaurant. "broken"
+  // answers 500 with a request id; "silent" drops every connection.
+  if (route === "POST /test/failing") {
+    const asked = JSON.parse(body);
+    failing = asked.how ? { host: asked.host, how: asked.how } : undefined;
+    return send(200, {});
+  }
   if (route === "POST /test/reset") {
+    failing = undefined;
     orders = seedOrders();
     registered.length = 0;
     messages.length = 0;
@@ -972,6 +981,18 @@ createServer(async (request, response) => {
   if (route === "GET /test/seen")
     return send(200, { ...lastHeaders, refreshes });
   lastHeaders = request.headers;
+
+  if (failing && header("x-tenant") === failing.host) {
+    if (failing.how === "silent") return void request.socket.destroy();
+    return send(
+      500,
+      { code: "INTERNAL_ERROR", status: 500, requestId: "req-e2e-500" },
+      {
+        "Content-Type": "application/problem+json",
+        "X-Request-Id": "req-e2e-500",
+      },
+    );
+  }
 
   // As the backend does: the header first, then the site's own domain.
   const asked =
