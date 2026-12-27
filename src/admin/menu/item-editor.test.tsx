@@ -29,6 +29,7 @@ let calls: { what: string; body?: unknown; ifMatch?: string | null }[];
 let onMenu: { id: string; modifierGroupIds?: string[] }[];
 let signStatus: number;
 let storageStatus: number;
+let placeSettings: Record<string, unknown>[] = [];
 let stale: boolean;
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -44,6 +45,7 @@ beforeEach(() => {
   signStatus = 200;
   storageStatus = 200;
   stale = false;
+  placeSettings = [];
   items = [
     {
       id: "i1",
@@ -97,7 +99,14 @@ beforeEach(() => {
       HttpResponse.json({ content: [{ id: "loc", name: "Downtown" }] }),
     ),
     http.get("*/api/v1/locations/loc", () =>
-      HttpResponse.json({ id: "loc", name: "Downtown", currency: "USD" }),
+      HttpResponse.json({
+        id: "loc",
+        name: "Downtown",
+        currency: "USD",
+        timeZone: "America/Chicago",
+        openNow: false,
+        nextOpening: "2099-01-01T16:00:00Z",
+      }),
     ),
     http.get("*/api/v1/locations/loc/menu", () =>
       HttpResponse.json({ categories: [{ id: "c1", items: onMenu }] }),
@@ -144,6 +153,38 @@ beforeEach(() => {
               { id: "g3", name: "Old group", archived: true, version: 1 },
             ],
       ),
+    ),
+    http.get("*/api/v1/menu/items/:id/locations", ({ params }) =>
+      HttpResponse.json(
+        placeSettings.filter((one) => one.itemId === params.id),
+      ),
+    ),
+    http.put(
+      "*/api/v1/menu/items/:id/locations/:place",
+      async ({ request, params }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        calls.push({ what: `place ${params.id} ${params.place}`, body });
+        placeSettings = [
+          ...placeSettings.filter((one) => one.itemId !== params.id),
+          { ...body, itemId: `${params.id}`, locationId: `${params.place}` },
+        ];
+        return HttpResponse.json(placeSettings.at(-1));
+      },
+    ),
+    http.delete("*/api/v1/menu/items/:id/locations/:place", ({ params }) => {
+      calls.push({ what: `clear ${params.id} ${params.place}` });
+      placeSettings = placeSettings.filter((one) => one.itemId !== params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.put(
+      "*/api/v1/menu/items/:id/availability",
+      async ({ request, params }) => {
+        const body = await note(`stock ${params.id}`, request);
+        const row = items.find(({ id }) => id === params.id) as Row;
+        if (!versioned(row, request)) return refused();
+        Object.assign(row, body, { version: row.version + 1 });
+        return HttpResponse.json(row);
+      },
     ),
     http.post("*/api/v1/menu/items", async ({ request }) => {
       const body = await note("create", request);
@@ -497,4 +538,93 @@ it("shows the preview in a frame of the storefront, which takes only a dish card
     readPreviewDish({ imageUrl: "https://pictures.example/a.jpg" })?.imageUrl,
   ).toBe("https://pictures.example/a.jpg");
   expect(readPreviewDish("nope")).toBeUndefined();
+});
+
+it("gives a location its own price, marks it, and takes it away again", async () => {
+  await show("i1");
+  const card = screen.getByRole("region", {
+    name: "Where and when it is sold",
+  });
+  await userEvent.type(
+    within(card).getByLabelText("Own price at Downtown"),
+    "13",
+  );
+  await userEvent.click(
+    within(card).getByRole("button", { name: "Set Downtown’s price" }),
+  );
+  expect(
+    await within(card).findByText(/\$13\.00 \(its own price\)/),
+  ).toBeVisible();
+  expect(calls[0]).toMatchObject({
+    what: "place i1 loc",
+    body: { price: "13.00" },
+  });
+  await userEvent.click(
+    within(card).getByRole("button", {
+      name: "Use the menu price at Downtown",
+    }),
+  );
+  await waitFor(() => expect(calls[1]).toMatchObject({ what: "clear i1 loc" }));
+  await waitFor(() =>
+    expect(within(card).queryByText(/its own price/)).toBeNull(),
+  );
+});
+
+it("sells out at one location until it next opens, or everywhere", async () => {
+  await show("i1");
+  const card = screen.getByRole("region", {
+    name: "Where and when it is sold",
+  });
+  await userEvent.selectOptions(
+    within(card).getByLabelText("Stock at Downtown"),
+    "today",
+  );
+  await waitFor(() =>
+    expect(calls[0]).toMatchObject({
+      what: "place i1 loc",
+      body: {
+        availability: "SOLD_OUT",
+        soldOutUntil: "2099-01-01T16:00:00.000Z",
+      },
+    }),
+  );
+  expect(
+    await within(card).findByText(/Sold out until .*· \$12\.50/),
+  ).toBeVisible();
+  await userEvent.selectOptions(
+    within(card).getByLabelText("Stock at Downtown"),
+    "same",
+  );
+  await waitFor(() => expect(calls[1]).toMatchObject({ what: "clear i1 loc" }));
+  await userEvent.selectOptions(
+    within(card).getByLabelText("Stock at every location"),
+    "hidden",
+  );
+  await waitFor(() =>
+    expect(calls[2]).toMatchObject({
+      what: "stock i1",
+      body: { availability: "HIDDEN" },
+      ifMatch: '"3"',
+    }),
+  );
+});
+
+it("lets a manager set their location's stock and price on a shared item", async () => {
+  roles = ["MANAGER"];
+  await show("i1");
+  const card = screen.getByRole("region", {
+    name: "Where and when it is sold",
+  });
+  expect(within(card).queryByLabelText("Stock at every location")).toBeNull();
+  await userEvent.selectOptions(
+    within(card).getByLabelText("Stock at Downtown"),
+    "out",
+  );
+  await waitFor(() =>
+    expect(calls[0]).toMatchObject({
+      what: "place i1 loc",
+      body: { availability: "SOLD_OUT" },
+    }),
+  );
+  expect(calls[0]?.body).not.toHaveProperty("soldOutUntil");
 });
