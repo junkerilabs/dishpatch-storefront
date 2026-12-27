@@ -18,6 +18,7 @@ export interface StatsResponse {
   issued?: number;
   membersWithPoints?: number;
   outstandingPoints?: number;
+  /** What all those points are worth at the block value, parts of a block included, two places: what the program could still cost, not what members can use today. Absent when paying with points is off */
   outstandingValue?: string;
   redeemed?: number;
   redemptionRate?: string;

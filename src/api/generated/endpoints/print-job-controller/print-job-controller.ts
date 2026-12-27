@@ -259,6 +259,11 @@ export type reprintOrderResponse404 = {
   status: 404
 }
 
+export type reprintOrderResponse409 = {
+  data: Problem
+  status: 409
+}
+
 export type reprintOrderResponse500 = {
   data: Problem
   status: 500
@@ -266,13 +271,13 @@ export type reprintOrderResponse500 = {
 
 export type reprintOrderResponseDefault = {
   data: Problem
-  status: Exclude<HTTPStatusCodes, 202 | 400 | 403 | 404 | 500>
+  status: Exclude<HTTPStatusCodes, 202 | 400 | 403 | 404 | 409 | 500>
 }
 
 export type reprintOrderResponseSuccess = (reprintOrderResponse202) & {
   headers: Headers;
 };
-export type reprintOrderResponseError = (reprintOrderResponse400 | reprintOrderResponse403 | reprintOrderResponse404 | reprintOrderResponse500 | reprintOrderResponseDefault) & {
+export type reprintOrderResponseError = (reprintOrderResponse400 | reprintOrderResponse403 | reprintOrderResponse404 | reprintOrderResponse409 | reprintOrderResponse500 | reprintOrderResponseDefault) & {
   headers: Headers;
 };
 

@@ -22,6 +22,7 @@ import type {
   AddPrinterRequest,
   ClaimPrinterRequest,
   PagedModelPrinterResponse,
+  PrinterBrokerLogin,
   PrinterResponse
 } from '../../model';
 
@@ -31,6 +32,8 @@ export const getListPrintersResponseMock = (overrideResponse: Partial<Extract<Pa
 export const getAddPrinterResponseMock = (overrideResponse: Partial<Extract<PrinterResponse, object>> = {}): PrinterResponse => ({claimed: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), connection: faker.helpers.arrayElement([faker.helpers.arrayElement(['UNKNOWN','ETHERNET','WIFI','CELLULAR'] as const), undefined]), cpuId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), lastSeenAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), online: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), problems: faker.helpers.arrayElement([faker.helpers.arrayElements(['OUT_OF_PAPER','COVER_OPEN','CUTTER_ERROR','OVERHEATED','OTHER_ERROR'] as const), undefined]), role: faker.helpers.arrayElement([faker.helpers.arrayElement(['KITCHEN','RECEIPT'] as const), undefined]), ...overrideResponse})
 
 export const getGetPrinterResponseMock = (overrideResponse: Partial<Extract<PrinterResponse, object>> = {}): PrinterResponse => ({claimed: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), connection: faker.helpers.arrayElement([faker.helpers.arrayElement(['UNKNOWN','ETHERNET','WIFI','CELLULAR'] as const), undefined]), cpuId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), lastSeenAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), online: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), problems: faker.helpers.arrayElement([faker.helpers.arrayElements(['OUT_OF_PAPER','COVER_OPEN','CUTTER_ERROR','OVERHEATED','OTHER_ERROR'] as const), undefined]), role: faker.helpers.arrayElement([faker.helpers.arrayElement(['KITCHEN','RECEIPT'] as const), undefined]), ...overrideResponse})
+
+export const getIssueBrokerLoginResponseMock = (overrideResponse: Partial<Extract<PrinterBrokerLogin, object>> = {}): PrinterBrokerLogin => ({host: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), password: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), port: faker.helpers.arrayElement([faker.number.int(), undefined]), tls: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), username: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
 
 export const getClaimPrinterResponseMock = (overrideResponse: Partial<Extract<PrinterResponse, object>> = {}): PrinterResponse => ({claimed: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), connection: faker.helpers.arrayElement([faker.helpers.arrayElement(['UNKNOWN','ETHERNET','WIFI','CELLULAR'] as const), undefined]), cpuId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), lastSeenAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), online: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), problems: faker.helpers.arrayElement([faker.helpers.arrayElements(['OUT_OF_PAPER','COVER_OPEN','CUTTER_ERROR','OVERHEATED','OTHER_ERROR'] as const), undefined]), role: faker.helpers.arrayElement([faker.helpers.arrayElement(['KITCHEN','RECEIPT'] as const), undefined]), ...overrideResponse})
 
@@ -81,6 +84,18 @@ export const getGetPrinterMockHandler = (overrideResponse?: PrinterResponse | ((
   }, options)
 }
 
+export const getIssueBrokerLoginMockHandler = (overrideResponse?: PrinterBrokerLogin | ((info: Parameters<HttpResponseResolver<{ locationId: string; printerId: string }>>[0]) => Promise<PrinterBrokerLogin> | PrinterBrokerLogin), options?: RequestHandlerOptions) => {
+  return http.post<{ locationId: string; printerId: string }>('*/api/v1/locations/:locationId/printers/:printerId/broker-login', async (info: Parameters<HttpResponseResolver<{ locationId: string; printerId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getIssueBrokerLoginResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
 export const getClaimPrinterMockHandler = (overrideResponse?: PrinterResponse | ((info: Parameters<HttpResponseResolver<{ locationId: string; printerId: string }, ClaimPrinterRequest>>[0]) => Promise<PrinterResponse> | PrinterResponse), options?: RequestHandlerOptions) => {
   return http.post<{ locationId: string; printerId: string }, ClaimPrinterRequest>('*/api/v1/locations/:locationId/printers/:printerId/claim', async (info: Parameters<HttpResponseResolver<{ locationId: string; printerId: string }, ClaimPrinterRequest>>[0]) => {
 
@@ -107,6 +122,7 @@ export const getPrinterControllerMock = () => [
   getAddPrinterMockHandler(),
   getRemovePrinterMockHandler(),
   getGetPrinterMockHandler(),
+  getIssueBrokerLoginMockHandler(),
   getClaimPrinterMockHandler(),
   getPrintClaimCodeMockHandler()
 ]
