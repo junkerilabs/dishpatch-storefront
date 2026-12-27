@@ -5,6 +5,9 @@ import { createServer } from "node:http";
 // The Settings screen's endpoints live in their own file. Node needs the
 // file's full name to load it, which the type checker does not take in an
 // import line, so it is loaded by its address and given its type here.
+const { customerRoutes, resetCustomers } = (await import(
+  new URL("./mock-customers.ts", import.meta.url).href
+)) as typeof import("./mock-customers");
 const { resetSettings, settingsRoutes } = (await import(
   new URL("./mock-settings.ts", import.meta.url).href
 )) as typeof import("./mock-settings");
@@ -882,6 +885,7 @@ createServer(async (request, response) => {
     pictureStorage = true;
     printerProblems = [];
     resetSettings();
+    resetCustomers();
     bookings.clear();
     bookingKeys.clear();
     takenTimes.clear();
@@ -1785,6 +1789,21 @@ createServer(async (request, response) => {
       });
   }
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
+  // Customers: the list, one guest, the export and a guest's account.
+  if (
+    customerRoutes({
+      route,
+      method: request.method,
+      body,
+      slug: who.slug,
+      role: who.role,
+      search: new URL(request.url ?? "", "http://mock").searchParams,
+      header,
+      send,
+      refuse,
+    })
+  )
+    return;
   // Settings: order emails, fees, plans, the team's names, the activity log.
   if (
     settingsRoutes({
