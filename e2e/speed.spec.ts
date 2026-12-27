@@ -19,7 +19,7 @@ test.beforeEach(async ({ request }) => {
   await request.post("http://localhost:4010/test/reset");
 });
 
-type Vitals = { shown: number; jumps: number; slowest: number };
+type Vitals = { shown: number; jumps: number; slowest: number; moved: string };
 declare global {
   interface Window {
     vitals: Vitals;
@@ -35,9 +35,12 @@ async function onAPhone(page: Page) {
     downloadThroughput: (1.6 * 1024 * 1024) / 8,
     uploadThroughput: (750 * 1024) / 8,
   });
-  await session.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  // SPEED_CPU makes the phone slower still, to try a page on a slow machine.
+  await session.send("Emulation.setCPUThrottlingRate", {
+    rate: Number(process.env.SPEED_CPU ?? 4),
+  });
   await page.addInitScript(() => {
-    window.vitals = { shown: 0, jumps: 0, slowest: 0 };
+    window.vitals = { shown: 0, jumps: 0, slowest: 0, moved: "" };
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries())
         window.vitals.shown = Math.max(window.vitals.shown, entry.startTime);
@@ -46,8 +49,21 @@ async function onAPhone(page: Page) {
       for (const entry of list.getEntries() as (PerformanceEntry & {
         value: number;
         hadRecentInput: boolean;
-      })[])
-        if (!entry.hadRecentInput) window.vitals.jumps += entry.value;
+        sources: { node: Node | null }[];
+      })[]) {
+        if (entry.hadRecentInput) continue;
+        window.vitals.jumps += entry.value;
+        // What moved and when, so a failure says where to look.
+        if (entry.value >= 0.01)
+          window.vitals.moved += ` [${Math.round(entry.startTime)} ms, ${entry.value.toFixed(3)}: ${entry.sources
+            .slice(0, 3)
+            .map(({ node }) =>
+              node instanceof Element
+                ? `${node.tagName.toLowerCase()} "${(node.textContent ?? "").trim().slice(0, 30)}"`
+                : `text "${(node?.textContent ?? "").trim().slice(0, 30)}"`,
+            )
+            .join(", ")}]`;
+      }
     }).observe({ type: "layout-shift", buffered: true });
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as (PerformanceEntry & {
@@ -87,13 +103,15 @@ for (const path of ["/", "/menu"]) {
       path === "/menu"
         ? page.getByRole("link", { name: "Add Chicken momo" })
         : page.getByRole("link", { name: /menu/i }).first();
+    // The browser has said what the main content was before the guest acts.
+    await page.waitForFunction(() => window.vitals.shown > 0);
     await first.click();
     await page.waitForTimeout(600);
     const vitals = await page.evaluate(() => window.vitals);
     const kb = await scriptsKb(page);
     testInfo.annotations.push({
       type: "speed",
-      description: `${path}: shown ${Math.round(vitals.shown)} ms, slowest reaction ${vitals.slowest} ms, jumps ${vitals.jumps.toFixed(3)}, scripts ${kb} kB`,
+      description: `${path}: shown ${Math.round(vitals.shown)} ms, slowest reaction ${vitals.slowest} ms, jumps ${vitals.jumps.toFixed(3)}${vitals.moved}, scripts ${kb} kB`,
     });
     console.log(testInfo.annotations.at(-1)?.description);
     expect(vitals.shown, "main content shown").toBeGreaterThan(0);
