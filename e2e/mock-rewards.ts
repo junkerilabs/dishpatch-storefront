@@ -171,6 +171,22 @@ export function guestProgram(slug: string) {
   };
 }
 
+/**
+ * What a balance can take off an order now, as the backend works it out
+ * (KAN-342): whole blocks only, nothing below the fewest points one order
+ * may use, and absent when paying with points is off.
+ */
+export function usableValue(slug: string, balance: number) {
+  const { program } = shop(slug);
+  if (!program.pointsDiscountEnabled || program.redeemPoints <= 0)
+    return undefined;
+  if (balance < Math.max(program.minRedeemPoints, program.redeemPoints))
+    return "0.00";
+  return (
+    Math.floor(balance / program.redeemPoints) * Number(program.redeemValue)
+  ).toFixed(2);
+}
+
 /** The rewards a member with this balance can see. */
 export function guestRewards(slug: string, balance: number) {
   const { rewards, tiers } = shop(slug);

@@ -44,7 +44,12 @@ test("a customer joins, sees their points and rewards, and leaves", async ({
 
   const standing = page.getByRole("region", { name: /rewards$/ });
   await expect(standing).toContainText("175 points");
-  await expect(standing).toContainText("Worth $5.00 off an order");
+  // Lotus takes points in steps of 200, each worth $10.00. 175 is below one
+  // step, so no money value is shown.
+  await expect(standing).toContainText(
+    "Not enough yet to take money off an order",
+  );
+  await expect(standing).not.toContainText("$");
   await expect(standing).toContainText("Silver member");
   await expect(standing).toContainText("25 points to go for Gold");
 
@@ -93,5 +98,59 @@ test("a customer joins, sees their points and rewards, and leaves", async ({
     page.getByText(/Your 175 points and history are kept/),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Join again" })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+// DS-95: points are used in steps (200 at Lotus, each worth $10.00), so the
+// money shown is what whole steps take off, never the balance times a rate.
+test("the value shown is only what the points can take off now", async ({
+  page,
+  request,
+  browser,
+}) => {
+  const problems = watch(page);
+  await signIn(page, lotus, "/account/rewards");
+  await page.getByRole("button", { name: "Join rewards" }).click();
+  const standing = page.getByRole("region", { name: /rewards$/ });
+
+  // Between steps: 462 points are two steps, $20.00, not $23.10.
+  await request.post(`${mock}/test/member-points`, { data: { points: 462 } });
+  await page.reload();
+  await expect(standing).toContainText("462 points");
+  await expect(standing).toContainText("Up to $20.00 off an order now");
+  await expect(standing).not.toContainText("23.10");
+  await checkPage(page, "guest-rewards-usable-value");
+  if (boardsDir())
+    await besideBoard(
+      browser,
+      page,
+      "ThemeBakehouseAccount",
+      "guest-rewards-usable",
+    );
+
+  // At checkout, the same figure.
+  await page.goto(`${lotus}/menu`);
+  await page.getByRole("link", { name: "Add Pad see ew" }).click();
+  const sheet = page.getByRole("dialog", { name: "Pad see ew" });
+  await sheet.getByRole("button", { name: /Add to order/ }).click();
+  await expect(sheet).toBeHidden();
+  await page.goto(`${lotus}/checkout`);
+  await expect(page.getByText("462 points")).toBeVisible();
+  await expect(page.getByText(/up to \$20\.00 off now/)).toBeVisible();
+
+  // At exactly one step: that step's value.
+  await request.post(`${mock}/test/member-points`, { data: { points: 200 } });
+  await page.goto(`${lotus}/account/rewards`);
+  await expect(standing).toContainText("200 points");
+  await expect(standing).toContainText("Up to $10.00 off an order now");
+
+  // Below one step: no money value, on the account or at checkout.
+  await request.post(`${mock}/test/member-points`, { data: { points: 162 } });
+  await page.reload();
+  await expect(standing).toContainText("162 points");
+  await expect(standing).not.toContainText("$");
+  await page.goto(`${lotus}/checkout`);
+  await expect(page.getByText("162 points")).toBeVisible();
+  await expect(page.getByText(/off now|worth \$/)).toHaveCount(0);
   expect(problems).toEqual([]);
 });
