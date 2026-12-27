@@ -128,7 +128,8 @@ export const sections: readonly Section[] = [
     label: "Payments",
     path: "/payments",
     group: "Business",
-    needs: "OWNER",
+    // A manager sees refunds and flagged payments; payouts are the owner's.
+    needs: "MANAGER",
     allLocations: false,
   },
   {

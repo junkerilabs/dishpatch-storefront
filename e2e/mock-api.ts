@@ -12,6 +12,9 @@ const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
   (await import(
     new URL("./mock-settings.ts", import.meta.url).href
   )) as typeof import("./mock-settings");
+const { paymentsRoutes, resetPayments, setAccountState } = (await import(
+  new URL("./mock-payments.ts", import.meta.url).href
+)) as typeof import("./mock-payments");
 
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
@@ -920,6 +923,7 @@ createServer(async (request, response) => {
     printerProblems = [];
     resetSettings();
     resetCustomers();
+    resetPayments();
     bookings.clear();
     bookingKeys.clear();
     takenTimes.clear();
@@ -939,6 +943,12 @@ createServer(async (request, response) => {
     return send(204);
   }
   // Not in the contract: the customer who signs in next has an unconfirmed email.
+  // Not in the contract: a location's Stripe account is put in a state.
+  if (route === "POST /test/payment-account") {
+    const { locationId, state } = JSON.parse(body);
+    setAccountState(locationId, state);
+    return send(204);
+  }
   if (route === "POST /test/unverified") {
     emailUnverified = true;
     return send(204);
@@ -1887,20 +1897,20 @@ createServer(async (request, response) => {
   )
     return;
   // Settings: order emails, fees, plans, the team's names, the activity log.
-  if (
-    settingsRoutes({
-      route,
-      method: request.method,
-      body,
-      slug: who.slug,
-      role: who.role,
-      search: new URL(request.url ?? "", "http://mock").searchParams,
-      header,
-      send,
-      refuse,
-    })
-  )
-    return;
+  const call = {
+    route,
+    method: request.method,
+    body,
+    slug: who.slug,
+    role: who.role,
+    search: new URL(request.url ?? "", "http://mock").searchParams,
+    header,
+    send,
+    refuse,
+  };
+  if (settingsRoutes(call)) return;
+  // Payments: the Stripe account, payouts, refunds and flagged payments.
+  if (paymentsRoutes(call)) return;
   // Promo codes, for owners only.
   if (pathname.replace("/api/v1", "").startsWith("/coupons")) {
     if (who.role !== "OWNER") return refuse(403, "FORBIDDEN");

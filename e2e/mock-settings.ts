@@ -196,9 +196,14 @@ export function settingsRoutes(call: Call): boolean {
     const id = location[2];
     if (location[1] === "POST")
       acknowledged.set(id, acknowledged.get(id) ?? new Date().toISOString());
+    // Riverside has the surcharge option, so the server's example is its own.
+    const payer =
+      id === uuid(10)
+        ? "CUSTOMER_SERVICE_FEE_AND_SURCHARGE"
+        : "CUSTOMER_PLATFORM_FEE";
     send(200, {
-      feePayer: "CUSTOMER_PLATFORM_FEE",
-      effectiveFeePayer: "CUSTOMER_PLATFORM_FEE",
+      feePayer: payer,
+      effectiveFeePayer: payer,
       dishpatchFeeTiers: {
         locationOwn: false,
         tiers: [
