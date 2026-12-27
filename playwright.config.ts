@@ -29,6 +29,7 @@ const browserTests = [
   "admin-kitchen.spec.ts",
   "admin-dashboard.spec.ts",
   "admin-menu.spec.ts",
+  "admin-settings.spec.ts",
 ];
 
 export default defineConfig({
