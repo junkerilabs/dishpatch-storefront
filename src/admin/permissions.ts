@@ -137,7 +137,8 @@ export const sections: readonly Section[] = [
     label: "Website",
     path: "/website",
     group: "Setup",
-    needs: "OWNER",
+    // A manager changes pop-ups and the bar; the brand is the owner's.
+    needs: "MANAGER",
     allLocations: true,
   },
   {
