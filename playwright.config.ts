@@ -20,6 +20,7 @@ const browserTests = [
   "guest-locations.spec.ts",
   "guest-problems.spec.ts",
   "guest-order-details.spec.ts",
+  "guest-no-orders.spec.ts",
   "card-payment.spec.ts",
   "card-first.spec.ts",
   "track.spec.ts",

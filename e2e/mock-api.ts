@@ -1041,9 +1041,11 @@ createServer(async (request, response) => {
   const cardsFirst = asked === "cards" || asked === "cardsonly";
   // "maps" is the demo restaurant with a Google Maps key in its settings.
   const withMaps = asked === "maps";
+  // "nopay" is the demo restaurant taking neither cards nor cash.
+  const noPay = asked === "nopay";
   const slug = cardsFirst
     ? "lotus"
-    : withMaps
+    : withMaps || noPay
       ? "demo"
       : themed
         ? themed[2]
@@ -1170,8 +1172,8 @@ createServer(async (request, response) => {
       // Lotus takes cards too, with a surcharge on credit cards.
       paymentMethods: {
         online: slug === "lotus",
-        cashOnPickup: true,
-        cashOnDelivery: true,
+        cashOnPickup: !noPay,
+        cashOnDelivery: !noPay,
       },
       ...(cardsFirst
         ? {

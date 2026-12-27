@@ -1214,3 +1214,30 @@ describe("checkout with the card form on the page", () => {
     expect(elements.submit).not.toHaveBeenCalled();
   });
 });
+
+describe("a location with no way to pay", () => {
+  it("shows the one message and no form to fill in", () => {
+    backend();
+    show({
+      location: {
+        ...location,
+        phone: "+12175550123",
+        paymentMethods: { online: false, cashOnPickup: false },
+      },
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "This location is not taking online orders right now. You can still read the menu, or call (217) 555-0123 to order.",
+    );
+    expect(screen.getAllByText(/not taking online orders/)).toHaveLength(1);
+    expect(screen.queryByLabelText("Full name")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("link", { name: "See the menu" })).toBeVisible();
+  });
+
+  it("is unchanged with one way to pay", async () => {
+    backend();
+    show({ location: { ...location, paymentMethods: { cashOnPickup: true } } });
+    expect(await screen.findByLabelText("Full name")).toBeVisible();
+    expect(screen.queryByText(/not taking online orders/)).toBeNull();
+  });
+});

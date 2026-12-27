@@ -10,6 +10,8 @@ import { type CartCheck, useCartCheck } from "./cart-check";
 import { CartPrice, cartTotal, PlanStrip, useCartPrice } from "./cart-price";
 import { cartProblem, goneLines } from "./cart-problems";
 import { type CartLine, cartKeptForMs, useCart } from "./cart-store";
+import { NoOrders } from "./no-orders";
+import { noWayToPay } from "./payment-rules";
 
 type Props = {
   dishes: Dish[];
@@ -232,9 +234,12 @@ export function CartView({
       </div>
     );
 
+  const closed = noWayToPay(location);
   return (
     <div className="grid gap-5">
-      {location && <PlanStrip location={location} />}
+      {/* Beside the menu, the menu page itself has said it. */}
+      {!compact && <NoOrders location={location} />}
+      {location && !closed && <PlanStrip location={location} />}
       {old && (
         <p className="m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band px-3.5 py-2.5 text-[15px]">
           You started this order a while ago. The menu and prices below are
@@ -337,9 +342,9 @@ export function CartView({
         // Checkout stays closed while the order does not pass.
         <Link
           href={pages.checkout}
-          aria-disabled={check.status !== "priced" || gone.length > 0}
+          aria-disabled={closed || check.status !== "priced" || gone.length > 0}
           onClick={(event) => {
-            if (check.status !== "priced" || gone.length > 0)
+            if (closed || check.status !== "priced" || gone.length > 0)
               event.preventDefault();
           }}
           className={`sf-btn sf-btn-p aria-disabled:cursor-not-allowed aria-disabled:opacity-60 ${total ? "justify-between" : "justify-center"}`}

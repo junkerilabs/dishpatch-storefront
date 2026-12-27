@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   cardSetupOf,
   minorUnits,
+  noWayToPay,
   paymentChoices,
   paymentRefusal,
   phaseOf,
@@ -122,4 +123,42 @@ test("the card choice points to the next step only when the card is entered ther
   const takes = { online: true };
   expect(paymentChoices(takes, "PICKUP")[0]?.detail).toMatch(/next step/);
   expect(paymentChoices(takes, "PICKUP", true)[0]?.detail).toBe("");
+});
+
+test("a location with no way to pay for any order it offers takes no orders", () => {
+  const none = { online: false, cashOnPickup: false, cashOnDelivery: false };
+  expect(noWayToPay({ paymentMethods: none })).toBe(true);
+  expect(noWayToPay({ paymentMethods: {} })).toBe(true);
+  expect(noWayToPay({})).toBe(true);
+  expect(noWayToPay({ paymentMethods: none, acceptsDelivery: true })).toBe(
+    true,
+  );
+  // Cash at the door only, and the location does not deliver.
+  expect(
+    noWayToPay({
+      paymentMethods: { cashOnDelivery: true },
+      acceptsPickup: true,
+      acceptsDelivery: false,
+    }),
+  ).toBe(true);
+});
+
+test("one way to pay for one kind of order is enough", () => {
+  expect(noWayToPay({ paymentMethods: { online: true } })).toBe(false);
+  expect(noWayToPay({ paymentMethods: { cashOnPickup: true } })).toBe(false);
+  expect(
+    noWayToPay({
+      paymentMethods: { cashOnDelivery: true },
+      acceptsDelivery: true,
+    }),
+  ).toBe(false);
+  expect(
+    noWayToPay({
+      paymentMethods: { cashOnDelivery: true },
+      acceptsPickup: false,
+      acceptsDelivery: true,
+    }),
+  ).toBe(false);
+  // A location that is not known yet: nothing is said about it.
+  expect(noWayToPay(undefined)).toBe(false);
 });

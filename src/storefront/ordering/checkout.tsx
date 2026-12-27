@@ -60,6 +60,7 @@ import {
 import { CheckoutLoyalty, type LoyaltyChoice } from "./checkout-loyalty";
 import { OrderTime } from "./checkout-time";
 import { forgetPlaces, useDeliveryPlace } from "./delivery-place";
+import { NoOrders } from "./no-orders";
 import {
   dropPlacedOrderLink,
   forgetAttempt,
@@ -77,7 +78,12 @@ import {
   useOrderQuote,
 } from "./order-quote";
 import { charged, money, OrderTotals as Totals } from "./order-totals";
-import { cardSetupOf, minorUnits, paymentChoices } from "./payment-rules";
+import {
+  cardSetupOf,
+  minorUnits,
+  noWayToPay,
+  paymentChoices,
+} from "./payment-rules";
 import { tipFor, tipPercentages } from "./tip-rules";
 
 const schema = z.object({
@@ -613,6 +619,18 @@ export function Checkout({
         <p className="m-0 text-quiet">
           Your order is empty, so there is nothing to check out yet.
         </p>
+        <Link className="sf-btn sf-btn-o" href={pages.menu}>
+          See the menu
+        </Link>
+      </div>
+    );
+
+  // No way to pay at all: the one message, and no form to fill in for nothing.
+  if (noWayToPay(location))
+    return (
+      <div className={`${frame} grid justify-items-start gap-4`}>
+        <h1 className={title}>Checkout</h1>
+        <NoOrders location={location} />
         <Link className="sf-btn sf-btn-o" href={pages.menu}>
           See the menu
         </Link>
