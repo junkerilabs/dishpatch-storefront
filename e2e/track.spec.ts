@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { besideBoard, hasBoard } from "./boards";
 import { checkPage, watch } from "./check-page";
 
 const mock = "http://localhost:4010";
@@ -95,11 +96,24 @@ test("a status added later shows Other, and a cancelled order says so", async ({
   });
 });
 
-test("a link that opens no order says so", async ({ page }) => {
+const findForm = (page: Page) =>
+  page.getByRole("form", { name: "Find your order" });
+const find = async (page: Page, number: string, email: string) => {
+  await findForm(page).getByLabel("Order number").fill(number);
+  await findForm(page).getByLabel("Email").fill(email);
+  await findForm(page).getByRole("button", { name: "Find my order" }).click();
+};
+
+test("a link that opens no order leads to the form that finds it", async ({
+  page,
+}) => {
   await page.goto("/orders/lookup?token=nope");
-  await expect(page.getByRole("alert").first()).toContainText(
-    "We could not find this order.",
-  );
+  await expect(
+    page.getByText(
+      "We could not find this order. The link may be old or mistyped.",
+    ),
+  ).toBeVisible();
+  await expect(findForm(page)).toBeVisible();
   // A crafted address is no link at all, and asks the backend nothing.
   const asked: string[] = [];
   page.on("request", (request) => {
@@ -107,15 +121,117 @@ test("a link that opens no order says so", async ({ page }) => {
   });
   await page.goto("/orders/lookup?token=..%2F..%2Fme");
   await expect(
-    page.getByText(
-      "Open this page with the link in your order confirmation email.",
-    ),
+    page.getByRole("heading", { level: 1, name: "Find your order" }),
   ).toBeVisible();
   expect(asked.filter((url) => /lookup|\/me/.test(url))).toEqual([]);
+});
+
+test("a guest finds their order by its number and email, and can pay or follow it", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await placeCashOrder(page);
+  // Later, without the link: the page on its own, as the header's link or a
+  // typed address opens it.
   await page.goto("/orders/lookup");
   await expect(
-    page.getByText(
-      "Open this page with the link in your order confirmation email.",
-    ),
+    page.getByRole("heading", { level: 1, name: "Find your order" }),
   ).toBeVisible();
+  await checkPage(page, "find-order");
+  await find(page, "#A-200", "Asha@Example.test");
+  await expect(page).toHaveURL(/\/orders\/lookup\?token=link-200$/);
+  await expect(headline(page)).toHaveText("Your order is confirmed");
+  await expect(page.getByText("1 × Chicken momo")).toBeVisible();
+  // The page it opened is the link's own page: it follows the order.
+  await moveTo(page, "PREPARING");
+  await expect(headline(page)).toHaveText("Your order is in the kitchen", {
+    timeout: 12_000,
+  });
+  expect(problems).toEqual([]);
+});
+
+test("a wrong number or email gets one answer, and too many tries says when to come back", async ({
+  page,
+}) => {
+  await placeCashOrder(page);
+  await page.goto("/orders/lookup");
+  const answer =
+    "We could not find an order with that number and email. Check both and try again.";
+  // A right number with a wrong email, a wrong number with the right email,
+  // and a pair that matches nothing all read the same.
+  for (const [number, email] of [
+    ["A-200", "someone@else.test"],
+    ["A-999", "asha@example.test"],
+    ["Z-1", "nobody@nowhere.test"],
+  ]) {
+    await find(page, number, email);
+    await expect(findForm(page).getByRole("alert")).toHaveText(answer);
+    await expect(page).toHaveURL(/\/orders\/lookup$/);
+  }
+  await find(page, "A-200", "someone@else.test");
+  await expect(findForm(page).getByRole("alert")).toHaveText(
+    "Too many tries. Please try again in 2 minutes.",
+  );
+  await checkPage(page, "find-order-too-many");
+});
+
+test("a cancelled order says who cancelled it, why, and what happens to the money", async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  await placeCashOrder(page);
+  const cancelled = await page.request.post(`${mock}/test/guest-order`, {
+    data: {
+      status: "CANCELLED",
+      changedBy: "00000000-0000-4000-8000-000000000777",
+      reason: "We ran out of chicken momo before we could start your order.",
+      payment: "REFUNDED",
+      refunded: "13.50",
+    },
+  });
+  expect(cancelled.status()).toBe(204);
+  await expect(headline(page)).toHaveText("This order was cancelled", {
+    timeout: 12_000,
+  });
+  await expect(
+    page.getByText(/^Namche Kitchen cancelled it at /),
+  ).toBeVisible();
+  const refund = page.getByRole("region", { name: "Refund on its way" });
+  await expect(refund).toContainText("$13.50");
+  await expect(refund).toContainText("Going back to the card you paid with.");
+  await expect(
+    page.getByRole("region", { name: "Why it was cancelled" }),
+  ).toContainText("We ran out of chicken momo");
+  await expect(step(page, "Order received")).toBeVisible();
+  await expect(step(page, "Cancelled by the restaurant")).toBeVisible();
+  // Nothing more to pay, and no way to pay shown.
+  await expect(page.getByRole("button", { name: "Pay by card" })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("link", { name: "Order something else" }),
+  ).toHaveAttribute("href", "/menu");
+  // The pointer still rests where the order button was, which is where a
+  // link now is. Measure the page as it looks with nothing pointed at.
+  await page.mouse.move(0, 0);
+  await checkPage(page, "order-cancelled");
+  if (
+    test.info().project.name === "phone" &&
+    hasBoard("ThemeHimalCancelledPhone")
+  )
+    await besideBoard(browser, page, "ThemeHimalCancelled", "order-cancelled");
+  expect(problems).toEqual([]);
+});
+
+test("the link's token is not sent on to other sites", async ({ page }) => {
+  await placeCashOrder(page);
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute(
+    "content",
+    "no-referrer",
+  );
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
 });

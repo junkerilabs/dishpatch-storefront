@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { besideBoard, hasBoard } from "./boards";
 import { checkPage, watch } from "./check-page";
 
 test("a restaurant's site opens in its published theme and brand colour", async ({
@@ -148,6 +149,73 @@ test("one restaurant's preview link does not open on another's site", async ({
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "This preview has ended",
   );
+});
+
+test("the Table theme lays the over-photo header on the top photo", async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  // A photo that is almost white, the hardest one to read a header on.
+  await page.route("https://photos.test/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 12"><rect width="16" height="12" fill="#F6F1E7"/><circle cx="11" cy="6" r="3" fill="#FFF"/></svg>',
+    }),
+  );
+  await page.goto("http://pasta.localhost:3100/");
+  await expect(page.locator(".sf")).toHaveAttribute("data-theme", "TABLE");
+  const header = page.locator("header");
+  const photo = page.locator("main section").first().locator("img");
+  await expect(photo).toHaveAttribute("src", /light\.svg$/);
+  // The header starts where the photo starts and lies wholly on it.
+  await expect(async () => {
+    const bar = await header.boundingBox();
+    const picture = await photo.boundingBox();
+    if (!bar || !picture) throw new Error("Not drawn yet.");
+    expect(Math.abs(bar.y - picture.y)).toBeLessThanOrEqual(1);
+    expect(bar.y + bar.height).toBeLessThan(picture.y + picture.height);
+    expect(picture.width).toBeGreaterThanOrEqual(bar.width);
+  }).toPass();
+  // White text, with a dark fade behind it that a light photo cannot wash out.
+  await expect(header).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(header).toHaveCSS("background-image", /linear-gradient/);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Dinner worth dressing up for",
+    }),
+  ).toBeVisible();
+  await checkPage(page, "home-table-over-photo");
+  if (hasBoard("ThemeTable"))
+    await besideBoard(browser, page, "ThemeTable", "table-over-photo");
+  expect(problems).toEqual([]);
+
+  // Another page of the same site has no photo: the classic header.
+  await page.goto("http://pasta.localhost:3100/contact");
+  await expect(page.locator("header")).not.toHaveCSS(
+    "color",
+    "rgb(255, 255, 255)",
+  );
+});
+
+test("with no top photo yet, the over-photo header is a readable bar", async ({
+  page,
+}) => {
+  await page.goto("http://pastabare.localhost:3100/");
+  const header = page.locator("header");
+  // The page arrives in parts: wait for the one the guest reads first.
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Dinner worth dressing up for",
+    }),
+  ).toBeVisible();
+  await expect(page.locator("main img")).toHaveCount(0);
+  // The Table theme's own ink on its own page colour.
+  await expect(header).toHaveCSS("color", "rgb(239, 231, 218)");
+  await expect(header).toHaveCSS("background-image", "none");
+  await checkPage(page, "home-table-no-photo");
 });
 
 test("each restaurant's site tells search engines about itself alone", async ({

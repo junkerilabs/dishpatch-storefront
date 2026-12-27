@@ -10,6 +10,7 @@ const browserTests = [
   "checkout.spec.ts",
   "guest-sign-in.spec.ts",
   "guest-password.spec.ts",
+  "guest-email-links.spec.ts",
   "guest-account.spec.ts",
   "guest-orders.spec.ts",
   "guest-rewards.spec.ts",
@@ -30,6 +31,8 @@ const browserTests = [
   "admin-kitchen.spec.ts",
   "admin-dashboard.spec.ts",
   "admin-menu.spec.ts",
+  "admin-settings.spec.ts",
+  "admin-promos.spec.ts",
 ];
 
 export default defineConfig({

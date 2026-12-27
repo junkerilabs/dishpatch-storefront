@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { OrderResponse } from "@/api/generated/model";
 import {
   askEveryMs,
+  lookupProblem,
   orderIdFrom,
   orderLinkFrom,
+  orderNumberFrom,
   paymentLine,
   trackHref,
   trackingOf,
@@ -171,19 +173,130 @@ it("skipped steps read as done", () => {
   expect(found.steps.at(-1)?.at).toBe("2026-12-25T18:40:00Z");
 });
 
-it("a cancelled order has no steps and gives the reason", () => {
-  const found = trackingOf(
-    order({
-      status: "CANCELLED",
-      history: [{ to: "CANCELLED", reason: "Out of momo" }],
-    }),
+describe("a cancelled order", () => {
+  const cancelled = (over: Partial<OrderResponse> = {}) =>
+    trackingOf(
+      order({
+        status: "CANCELLED",
+        customerId: "customer-1",
+        totals: { total: "40.84", currency: "USD" },
+        history: [
+          { to: "CONFIRMED", changedAt: "2026-12-25T18:22:05Z" },
+          {
+            to: "CANCELLED",
+            changedAt: "2026-12-25T18:31:00Z",
+            changedBy: "staff-7",
+            reason: " We ran out of momo. ",
+          },
+        ],
+        ...over,
+      }),
+    );
+
+  it("says who cancelled it, when and why, and stops asking", () => {
+    const found = cancelled();
+    expect(found).toMatchObject({
+      headline: "This order was cancelled",
+      finished: true,
+      cancelled: true,
+      cancellation: {
+        by: "restaurant",
+        at: "2026-12-25T18:31:00Z",
+        reason: "We ran out of momo.",
+      },
+    });
+    // What it had reached, then the end.
+    expect(found.steps.map((step) => step.label)).toEqual([
+      "Order received",
+      "Confirmed",
+      "Cancelled by the restaurant",
+    ]);
+  });
+
+  it("knows the customer's own cancellation from the restaurant's", () => {
+    const own = cancelled({
+      history: [{ to: "CANCELLED", changedBy: "customer-1" }],
+    });
+    expect(own.cancellation?.by).toBe("customer");
+    expect(own.steps.at(-1)?.label).toBe("Cancelled by you");
+  });
+
+  it("names nobody when the server names nobody, and gives no reason it was not given", () => {
+    const found = cancelled({ history: [{ to: "CANCELLED", reason: "  " }] });
+    expect(found.cancellation).toMatchObject({ by: undefined });
+    expect(found.cancellation?.reason).toBeUndefined();
+    expect(found.steps.map((step) => step.label)).toEqual([
+      "Order received",
+      "Cancelled",
+    ]);
+    // No history at all still reads as cancelled.
+    expect(cancelled({ history: undefined }).cancelled).toBe(true);
+  });
+
+  it.each([
+    ["REFUNDED", { total: "40.84", refunded: "40.84" }, "refunded", "40.84"],
+    // A refund in full that the totals do not spell out is the total.
+    ["REFUNDED", { total: "40.84" }, "refunded", "40.84"],
+    [
+      "PARTIALLY_REFUNDED",
+      { total: "40.84", refunded: "11.50" },
+      "partly",
+      "11.50",
+    ],
+    ["PAID", { total: "40.84" }, "paid", undefined],
+    ["CASH_DUE", { total: "40.84" }, "cash", undefined],
+    ["AWAITING_CARD_PAYMENT", { total: "40.84" }, "unpaid", undefined],
+  ] as const)(
+    "reports the money as the server has it: %s %o",
+    (payment, totals, kind, amount) => {
+      const { money } = cancelled({ payment, totals }).cancellation ?? {};
+      expect(money).toEqual(amount ? { kind, amount } : { kind });
+    },
   );
-  expect(found).toMatchObject({
-    headline: "This order was cancelled",
-    detail: "Out of momo",
-    steps: [],
-    finished: true,
-    cancelled: true,
+});
+
+describe("finding an order by its number and email", () => {
+  it("sends the number without the sign a guest may type", () => {
+    expect(orderNumberFrom("  #A-1042 ")).toBe("A-1042");
+    expect(orderNumberFrom("# 77")).toBe("77");
+    expect(orderNumberFrom("   ")).toBe("");
+  });
+
+  it("gives one answer for every wrong pair", () => {
+    const answer = lookupProblem({ status: 404, code: "ORDER_NOT_FOUND" });
+    expect(answer).toBe(
+      "We could not find an order with that number and email. Check both and try again.",
+    );
+    for (const problem of [
+      { status: 400, code: "VALIDATION_FAILED" },
+      { status: 403, code: "TENANT_MISMATCH" },
+      { status: 404 },
+      { status: 422, code: "EMAIL_MISMATCH" },
+    ])
+      expect(lookupProblem(problem)).toBe(answer);
+  });
+
+  it("says when to try again after too many tries", () => {
+    expect(lookupProblem({ status: 429, retryAfter: 120 })).toBe(
+      "Too many tries. Please try again in 2 minutes.",
+    );
+    expect(lookupProblem({ status: 429, retryAfter: 61 })).toBe(
+      "Too many tries. Please try again in 2 minutes.",
+    );
+    expect(lookupProblem({ status: 429, retryAfter: 30 })).toBe(
+      "Too many tries. Please try again in a minute.",
+    );
+    expect(lookupProblem({ status: 429 })).toBe(
+      "Too many tries. Please wait a while, then try again.",
+    );
+  });
+
+  it("tells a failed check and a failing server apart from a wrong pair", () => {
+    expect(lookupProblem({ status: 400, code: "TURNSTILE_FAILED" })).toMatch(
+      /complete the check/,
+    );
+    expect(lookupProblem({ status: 503 })).toMatch(/just now/);
+    expect(lookupProblem({ status: 0 })).toMatch(/just now/);
   });
 });
 

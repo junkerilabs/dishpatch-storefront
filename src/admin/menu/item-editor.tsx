@@ -43,7 +43,7 @@ import {
   DISH_PREVIEW,
   DISH_PREVIEW_READY,
 } from "@/storefront/menu/dish-preview";
-import { adminHref, useScreenLocation } from "../locations";
+import { adminHref, useMyLocations, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
 import { isEditConflict } from "../problems";
 import {
@@ -67,6 +67,7 @@ import {
   maxTags,
   tagSuggestions,
 } from "./item-rules";
+import { ItemStock } from "./item-stock";
 import { active, menuProblem, typedPrice, versionTag } from "./menu-rules";
 
 const sameSet = (a: readonly string[], b: readonly string[]) =>
@@ -91,6 +92,7 @@ export function ItemEditor({
   const session = useSession();
   const profile = session.status === "signedIn" ? session.profile : undefined;
   const { locationId, location, ready } = useScreenLocation();
+  const { locations } = useMyLocations(profile);
   const currency = useGetLocation(locationId ?? "", {
     query: { enabled: Boolean(locationId) },
   }).data?.data.currency;
@@ -464,273 +466,288 @@ export function ItemEditor({
       ) : null}
 
       <div className="flex flex-wrap items-start gap-[clamp(10px,1.4vw,16px)]">
-        <fieldset
-          disabled={!mayChange || busy}
-          className="m-0 grid min-w-0 flex-[3_1_480px] gap-[clamp(10px,1.4vw,16px)] border-0 p-0"
-        >
-          <Card aria-label="The basics" className="p-4">
-            <h2 className="mb-3 text-[17px] font-bold">The basics</h2>
-            <div className="flex flex-wrap items-start gap-4">
-              <div className="grid w-[148px] flex-none gap-2">
-                <span className="bg-soft text-mut flex size-[148px] items-center justify-center overflow-hidden rounded-md">
-                  {photoUrl ? (
-                    // biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize
-                    <img
-                      src={photoUrl}
-                      alt={values.name || "The item as it looks now"}
-                      width={148}
-                      height={148}
-                      decoding="async"
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <ImageIcon aria-hidden="true" className="size-7" />
-                  )}
-                </span>
-                <input
-                  ref={picker}
-                  type="file"
-                  accept={pictureAccept}
-                  className="sr-only"
-                  aria-label="Photo file"
-                  tabIndex={-1}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    void pick(file);
-                  }}
-                />
-                <Button
-                  small
-                  busy={photoBusy}
-                  disabled={noStorage}
-                  onClick={() => picker.current?.click()}
-                >
-                  <CameraIcon aria-hidden="true" className="size-4" />
-                  {photoBusy
-                    ? "Sending…"
-                    : photoUrl
-                      ? "Change photo"
-                      : "Add a photo"}
-                </Button>
-                {waiting && !id ? (
-                  <p className="text-mut text-[13px]">
-                    Sent when the item is saved.
-                  </p>
-                ) : null}
-              </div>
-              <div className="grid min-w-0 flex-[1_1_260px] gap-3">
-                {photoProblem ? (
-                  <Notice title="The photo was not saved">
-                    <p>{photoProblem}</p>
-                  </Notice>
-                ) : null}
-                <Field label="Name" error={errors.name}>
-                  {(props) => (
-                    <Input
-                      {...props}
-                      value={values.name}
-                      maxLength={150}
-                      autoComplete="off"
-                      onChange={(event) => set({ name: event.target.value })}
-                    />
-                  )}
-                </Field>
-                <Field label="Description">
-                  {(props) => (
-                    <Textarea
-                      {...props}
-                      rows={2}
-                      value={values.description}
-                      maxLength={1000}
-                      onChange={(event) =>
-                        set({ description: event.target.value })
-                      }
-                    />
-                  )}
-                </Field>
-                <div className="grid items-start gap-3 sm:grid-cols-2">
-                  <Field label="Price" error={errors.price}>
-                    {(props) => (
-                      <Input
-                        {...props}
-                        type="text"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        value={values.price}
-                        onChange={(event) => set({ price: event.target.value })}
+        <div className="grid min-w-0 flex-[3_1_480px] gap-[clamp(10px,1.4vw,16px)]">
+          <fieldset
+            disabled={!mayChange || busy}
+            className="m-0 grid min-w-0 gap-[clamp(10px,1.4vw,16px)] border-0 p-0"
+          >
+            <Card aria-label="The basics" className="p-4">
+              <h2 className="mb-3 text-[17px] font-bold">The basics</h2>
+              <div className="flex flex-wrap items-start gap-4">
+                <div className="grid w-[148px] flex-none gap-2">
+                  <span className="bg-soft text-mut flex size-[148px] items-center justify-center overflow-hidden rounded-md">
+                    {photoUrl ? (
+                      // biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize
+                      <img
+                        src={photoUrl}
+                        alt={values.name || "The item as it looks now"}
+                        width={148}
+                        height={148}
+                        decoding="async"
+                        className="size-full object-cover"
                       />
+                    ) : (
+                      <ImageIcon aria-hidden="true" className="size-7" />
                     )}
-                  </Field>
-                  <Field
-                    label="Category"
-                    error={errors.categoryId}
-                    hint={
-                      id
-                        ? "An item stays in the category it was added to."
-                        : undefined
-                    }
+                  </span>
+                  <input
+                    ref={picker}
+                    type="file"
+                    accept={pictureAccept}
+                    className="sr-only"
+                    aria-label="Photo file"
+                    tabIndex={-1}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      void pick(file);
+                    }}
+                  />
+                  <Button
+                    small
+                    busy={photoBusy}
+                    disabled={noStorage}
+                    onClick={() => picker.current?.click()}
                   >
-                    {(props) =>
-                      id ? (
-                        <Input
-                          {...props}
-                          value={category?.name ?? ""}
-                          disabled
-                        />
-                      ) : (
-                        <Select
-                          {...props}
-                          value={values.categoryId}
-                          onChange={(event) =>
-                            set({ categoryId: event.target.value })
-                          }
-                        >
-                          <option value="">Choose a category</option>
-                          {choosable.map((one) => (
-                            <option key={one.id} value={one.id}>
-                              {one.name}
-                            </option>
-                          ))}
-                        </Select>
-                      )
-                    }
-                  </Field>
-                </div>
-                <div className="grid gap-1.5">
-                  <label
-                    htmlFor={`${tagList}-input`}
-                    className="text-[13px] font-bold"
-                  >
-                    Labels
-                  </label>
-                  {values.tags.length > 0 ? (
-                    <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-                      {values.tags.map((tag) => (
-                        <li
-                          key={tag}
-                          className="bg-soft inline-flex items-center gap-1 rounded py-0.5 pr-0.5 pl-2 text-sm font-semibold"
-                        >
-                          {tag}
-                          <button
-                            type="button"
-                            aria-label={`Remove the label ${tag}`}
-                            className="inline-flex size-7 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-inherit hover:bg-card"
-                            onClick={() =>
-                              set({
-                                tags: values.tags.filter((one) => one !== tag),
-                              })
-                            }
-                          >
-                            <XIcon aria-hidden="true" className="size-4" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <div className="flex gap-2">
-                    <Input
-                      id={`${tagList}-input`}
-                      list={tagList}
-                      value={typedTag}
-                      maxLength={maxTagLength}
-                      autoComplete="off"
-                      placeholder="Such as Vegan or Contains nuts"
-                      disabled={values.tags.length >= maxTags}
-                      onChange={(event) => setTypedTag(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key !== "Enter") return;
-                        event.preventDefault();
-                        putTag(typedTag);
-                      }}
-                    />
-                    <Button
-                      disabled={!typedTag.trim()}
-                      onClick={() => putTag(typedTag)}
-                    >
-                      Add label
-                    </Button>
-                  </div>
-                  <datalist id={tagList}>
-                    {suggestions.map((tag) => (
-                      <option key={tag} value={tag} />
-                    ))}
-                  </datalist>
-                  {suggestions.length > 0 ? (
-                    <p className="text-mut flex flex-wrap items-center gap-x-2 text-[13px]">
-                      Already in use:
-                      {suggestions.slice(0, 6).map((tag) => (
-                        <button
-                          key={tag}
-                          type="button"
-                          className="cursor-pointer border-0 bg-transparent p-0 py-1 font-semibold text-inherit underline underline-offset-[3px]"
-                          onClick={() => putTag(tag)}
-                        >
-                          {tag}
-                        </button>
-                      ))}
+                    <CameraIcon aria-hidden="true" className="size-4" />
+                    {photoBusy
+                      ? "Sending…"
+                      : photoUrl
+                        ? "Change photo"
+                        : "Add a photo"}
+                  </Button>
+                  {waiting && !id ? (
+                    <p className="text-mut text-[13px]">
+                      Sent when the item is saved.
                     </p>
                   ) : null}
                 </div>
-              </div>
-            </div>
-          </Card>
-
-          <Card aria-label="Options guests choose" className="p-4">
-            <h2 className="text-[17px] font-bold">Options guests choose</h2>
-            <p className="text-mut mb-2 text-sm">
-              Tick the option groups this item offers. A group changes
-              everywhere it is used.{" "}
-              <Link
-                href={`${back}${locationId ? "&" : "?"}view=groups`}
-                className="font-semibold underline underline-offset-[3px]"
-              >
-                Manage option groups
-              </Link>
-            </p>
-            {offered === undefined && !publicMenu.isPending ? (
-              <Notice quiet tone="info">
-                <p>
-                  The groups this item offers can only be read while guests can
-                  see it on {location?.name ?? "this location"}'s menu. They are
-                  left as they are.
-                </p>
-              </Notice>
-            ) : groups.length === 0 ? (
-              <p className="text-mut text-sm">
-                There are no option groups for this part of the menu yet.
-              </p>
-            ) : (
-              <ul className="m-0 grid list-none gap-0 p-0">
-                {groups.map((group) => (
-                  <li
-                    key={group.id}
-                    className="border-line flex flex-wrap items-center justify-between gap-x-3 border-t"
-                  >
-                    <Check
-                      label={<b>{group.name}</b>}
-                      checked={chosenGroups.includes(group.id ?? "")}
-                      onChange={(event) =>
-                        setGroupIds(
-                          event.target.checked
-                            ? [...chosenGroups, group.id ?? ""]
-                            : chosenGroups.filter((one) => one !== group.id),
+                <div className="grid min-w-0 flex-[1_1_260px] gap-3">
+                  {photoProblem ? (
+                    <Notice title="The photo was not saved">
+                      <p>{photoProblem}</p>
+                    </Notice>
+                  ) : null}
+                  <Field label="Name" error={errors.name}>
+                    {(props) => (
+                      <Input
+                        {...props}
+                        value={values.name}
+                        maxLength={150}
+                        autoComplete="off"
+                        onChange={(event) => set({ name: event.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Field label="Description">
+                    {(props) => (
+                      <Textarea
+                        {...props}
+                        rows={2}
+                        value={values.description}
+                        maxLength={1000}
+                        onChange={(event) =>
+                          set({ description: event.target.value })
+                        }
+                      />
+                    )}
+                  </Field>
+                  <div className="grid items-start gap-3 sm:grid-cols-2">
+                    <Field label="Price" error={errors.price}>
+                      {(props) => (
+                        <Input
+                          {...props}
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          value={values.price}
+                          onChange={(event) =>
+                            set({ price: event.target.value })
+                          }
+                        />
+                      )}
+                    </Field>
+                    <Field
+                      label="Category"
+                      error={errors.categoryId}
+                      hint={
+                        id
+                          ? "An item stays in the category it was added to."
+                          : undefined
+                      }
+                    >
+                      {(props) =>
+                        id ? (
+                          <Input
+                            {...props}
+                            value={category?.name ?? ""}
+                            disabled
+                          />
+                        ) : (
+                          <Select
+                            {...props}
+                            value={values.categoryId}
+                            onChange={(event) =>
+                              set({ categoryId: event.target.value })
+                            }
+                          >
+                            <option value="">Choose a category</option>
+                            {choosable.map((one) => (
+                              <option key={one.id} value={one.id}>
+                                {one.name}
+                              </option>
+                            ))}
+                          </Select>
                         )
                       }
-                    />
-                    <span className="text-mut text-[13px]">
-                      {groupRule(group)} ·{" "}
-                      {active(group.choices ?? [])
-                        .map((choice) => choice.name)
-                        .join(", ") || "no choices yet"}
-                      {group.locationId ? "" : " · shared"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        </fieldset>
+                    </Field>
+                  </div>
+                  <div className="grid gap-1.5">
+                    <label
+                      htmlFor={`${tagList}-input`}
+                      className="text-[13px] font-bold"
+                    >
+                      Labels
+                    </label>
+                    {values.tags.length > 0 ? (
+                      <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                        {values.tags.map((tag) => (
+                          <li
+                            key={tag}
+                            className="bg-soft inline-flex items-center gap-1 rounded py-0.5 pr-0.5 pl-2 text-sm font-semibold"
+                          >
+                            {tag}
+                            <button
+                              type="button"
+                              aria-label={`Remove the label ${tag}`}
+                              className="inline-flex size-7 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-inherit hover:bg-card"
+                              onClick={() =>
+                                set({
+                                  tags: values.tags.filter(
+                                    (one) => one !== tag,
+                                  ),
+                                })
+                              }
+                            >
+                              <XIcon aria-hidden="true" className="size-4" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <div className="flex gap-2">
+                      <Input
+                        id={`${tagList}-input`}
+                        list={tagList}
+                        value={typedTag}
+                        maxLength={maxTagLength}
+                        autoComplete="off"
+                        placeholder="Such as Vegan or Contains nuts"
+                        disabled={values.tags.length >= maxTags}
+                        onChange={(event) => setTypedTag(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Enter") return;
+                          event.preventDefault();
+                          putTag(typedTag);
+                        }}
+                      />
+                      <Button
+                        disabled={!typedTag.trim()}
+                        onClick={() => putTag(typedTag)}
+                      >
+                        Add label
+                      </Button>
+                    </div>
+                    <datalist id={tagList}>
+                      {suggestions.map((tag) => (
+                        <option key={tag} value={tag} />
+                      ))}
+                    </datalist>
+                    {suggestions.length > 0 ? (
+                      <p className="text-mut flex flex-wrap items-center gap-x-2 text-[13px]">
+                        Already in use:
+                        {suggestions.slice(0, 6).map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            className="cursor-pointer border-0 bg-transparent p-0 py-1 font-semibold text-inherit underline underline-offset-[3px]"
+                            onClick={() => putTag(tag)}
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            </Card>
+
+            <Card aria-label="Options guests choose" className="p-4">
+              <h2 className="text-[17px] font-bold">Options guests choose</h2>
+              <p className="text-mut mb-2 text-sm">
+                Tick the option groups this item offers. A group changes
+                everywhere it is used.{" "}
+                <Link
+                  href={`${back}${locationId ? "&" : "?"}view=groups`}
+                  className="font-semibold underline underline-offset-[3px]"
+                >
+                  Manage option groups
+                </Link>
+              </p>
+              {offered === undefined && !publicMenu.isPending ? (
+                <Notice quiet tone="info">
+                  <p>
+                    The groups this item offers can only be read while guests
+                    can see it on {location?.name ?? "this location"}'s menu.
+                    They are left as they are.
+                  </p>
+                </Notice>
+              ) : groups.length === 0 ? (
+                <p className="text-mut text-sm">
+                  There are no option groups for this part of the menu yet.
+                </p>
+              ) : (
+                <ul className="m-0 grid list-none gap-0 p-0">
+                  {groups.map((group) => (
+                    <li
+                      key={group.id}
+                      className="border-line flex flex-wrap items-center justify-between gap-x-3 border-t"
+                    >
+                      <Check
+                        label={<b>{group.name}</b>}
+                        checked={chosenGroups.includes(group.id ?? "")}
+                        onChange={(event) =>
+                          setGroupIds(
+                            event.target.checked
+                              ? [...chosenGroups, group.id ?? ""]
+                              : chosenGroups.filter((one) => one !== group.id),
+                          )
+                        }
+                      />
+                      <span className="text-mut text-[13px]">
+                        {groupRule(group)} ·{" "}
+                        {active(group.choices ?? [])
+                          .map((choice) => choice.name)
+                          .join(", ") || "no choices yet"}
+                        {group.locationId ? "" : " · shared"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </fieldset>
+          {item ? (
+            <ItemStock
+              item={item}
+              locations={locations}
+              currency={currency}
+              mayChange={mayChange}
+              onChanged={setCurrent}
+            />
+          ) : null}
+        </div>
 
         <aside
           aria-label="Preview"

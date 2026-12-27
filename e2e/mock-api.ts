@@ -2,6 +2,13 @@
 // token, Idempotency-Key, ETag and If-Match. Node 26 runs this file as it is.
 import { createServer } from "node:http";
 
+// The Settings screen's endpoints live in their own file. Node needs the
+// file's full name to load it, which the type checker does not take in an
+// import line, so it is loaded by its address and given its type here.
+const { resetSettings, settingsRoutes } = (await import(
+  new URL("./mock-settings.ts", import.meta.url).href
+)) as typeof import("./mock-settings");
+
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
 const fullPhone = /^\+[1-9][0-9]{6,14}$/;
@@ -97,6 +104,57 @@ const quotes: Record<string, Record<string, string>> = {
     total: "10.26",
   },
 };
+// Promo codes an owner made in the admin. MOMO10 is always there besides.
+type MockCoupon = {
+  id: string;
+  code: string;
+  type: string;
+  percentOff?: string;
+  amountOff?: string;
+  minimumSpend?: string;
+  minimumOrder?: string;
+  maximumDiscount?: string;
+  validFrom: string;
+  validUntil?: string;
+  maxUses?: number;
+  usesCount: number;
+  archivedAt?: string;
+  version: number;
+};
+let coupons: MockCoupon[] = [];
+let couponUses: {
+  couponId: string;
+  orderId: string;
+  status: string;
+  discount: { amount: number; currency: string };
+  usedAt: string;
+}[] = [];
+const couponFor = (code: string | undefined) =>
+  coupons.find((one) => one.code.toUpperCase() === code?.toUpperCase());
+/** What a code takes off a subtotal, or why it cannot be used. */
+function couponDiscount(coupon: MockCoupon, subtotal: number) {
+  const now = Date.now();
+  if (
+    coupon.archivedAt ||
+    now < Date.parse(coupon.validFrom) ||
+    (coupon.validUntil && now > Date.parse(coupon.validUntil)) ||
+    (coupon.maxUses && coupon.usesCount >= coupon.maxUses)
+  )
+    return "COUPON_NOT_VALID";
+  if (coupon.minimumOrder && subtotal < Number(coupon.minimumOrder))
+    return "COUPON_MINIMUM_ORDER";
+  let off =
+    coupon.type === "PERCENTAGE"
+      ? Math.floor(subtotal * Number(coupon.percentOff)) / 100
+      : coupon.type === "FIXED_AMOUNT" ||
+          subtotal >= Number(coupon.minimumSpend ?? 0)
+        ? Number(coupon.amountOff ?? 0)
+        : 0;
+  if (coupon.maximumDiscount)
+    off = Math.min(off, Number(coupon.maximumDiscount));
+  off = Math.min(off, subtotal);
+  return off > 0 ? off : "COUPON_NO_DISCOUNT";
+}
 function quoteFor(order: {
   lines: { quantity?: number }[];
   couponCode?: string;
@@ -107,7 +165,8 @@ function quoteFor(order: {
   requestedTime?: string;
   rewardId?: string;
 }) {
-  if (order.couponCode && order.couponCode !== "MOMO10")
+  const made = couponFor(order.couponCode);
+  if (order.couponCode && order.couponCode !== "MOMO10" && !made)
     return "COUPON_NOT_FOUND";
   if (order.fulfillment === "DELIVERY") {
     if (!order.delivery?.address) return "DELIVERY_PLACE_MISSING";
@@ -123,7 +182,18 @@ function quoteFor(order: {
     ...(order.fulfillment === "DELIVERY" ? ["delivery"] : []),
     ...(order.rewardId ? ["reward"] : []),
   ].join("|");
-  const parts = quotes[key] ?? quotes["1"];
+  let parts = quotes[key] ?? quotes["1"];
+  if (made) {
+    // An owner's own code: taken off the food, the tax left as it was.
+    const base = quotes[String(order.lines[0]?.quantity ?? 1)] ?? quotes["1"];
+    const off = couponDiscount(made, Number(base.subtotal));
+    if (typeof off === "string") return off;
+    parts = {
+      ...base,
+      discount: off.toFixed(2),
+      total: (Number(base.total) - off).toFixed(2),
+    };
+  }
   return {
     ...(order.paymentMethod === "ONLINE"
       ? {
@@ -253,15 +323,26 @@ function settle() {
 let tracked:
   | (Record<string, unknown> & {
       status: string;
-      history: { from: string; to: string; changedAt: string }[];
+      history: {
+        from: string;
+        to: string;
+        changedAt: string;
+        changedBy?: string;
+        reason?: string;
+      }[];
     })
   | undefined;
 
 let failing: { host: string; how: "broken" | "silent" } | undefined;
+let wrongLookups = 0;
 // Two restaurants, one of them also on its own domain, and a suspended one.
 const tenants: Record<string, { name: string; dish: string }> = {
   demo: { name: "Namche Kitchen", dish: "Chicken momo" },
   lotus: { name: "Lotus Thai", dish: "Pad see ew" },
+  // The Table theme with the header that lies over the top photo, once with
+  // a photo and once before the owner has added one.
+  pasta: { name: "Pasta House", dish: "Tagliatelle al ragù" },
+  pastabare: { name: "Pasta House", dish: "Tagliatelle al ragù" },
 };
 
 // Each restaurant's published design. Lotus holds things this version of the
@@ -328,6 +409,22 @@ const designs: Record<string, object> = {
     },
   },
 };
+for (const [slug, imageUrls] of [
+  ["pasta", ["https://photos.test/light.svg"]],
+  ["pastabare", []],
+] as const)
+  designs[slug] = {
+    look: {
+      theme: "TABLE",
+      header: "OVER_PHOTO",
+      top: "STILL_PHOTO",
+      footer: "SIMPLE",
+    },
+    content: {
+      top: { heading: "Dinner worth dressing up for", imageUrls },
+      sections: [section("STORY", "A dining room built around the fire")],
+    },
+  };
 // Dish names with the letters a kitchen needs, to show a theme's fonts have them.
 const accentedDishes: Record<string, string> = {
   forno: "Prosciutto e rúcola",
@@ -475,7 +572,16 @@ type MenuDish = MenuRow & {
   tags?: string[];
   imageUrl?: string;
   groupIds?: string[];
+  availability?: string;
+  soldOutUntil?: string;
 };
+// One location's own price and stock for a shared item, by "item:location".
+type PlaceSettings = {
+  price?: string;
+  availability?: string;
+  soldOutUntil?: string;
+};
+let placeSettings = new Map<string, PlaceSettings>();
 // Pictures: uploads the stand-in signed, and the ones that arrived.
 let uploads = new Map<string, { type: string; arrived: boolean }>();
 let pictureStorage = true;
@@ -548,6 +654,7 @@ const seedMenu = () => ({
       categoryId: uuid(8),
       name: "Thukpa",
       price: "14.00",
+      availability: "SOLD_OUT",
       position: 1,
       archived: false,
       version: 1,
@@ -584,6 +691,11 @@ const renumber = (rows: MenuRow[]) =>
   inOrder(rows.filter((row) => !row.archived)).forEach((row, index) => {
     row.position = index;
   });
+/** What the first location's guests get for a dish. */
+const stockAtFirst = (dish: MenuDish) =>
+  placeSettings.get(`${dish.id}:${uuid(9)}`)?.availability ??
+  dish.availability ??
+  "AVAILABLE";
 /** The public menu of the first location, after the admin's changes. */
 function liveMenu<T extends { id: string; items: { id: string }[] }>(
   written: T[],
@@ -606,11 +718,17 @@ function liveMenu<T extends { id: string; items: { id: string }[] }>(
     description: category.description,
     items: inOrder(
       menu.dishes.filter(
-        (dish) => dish.categoryId === category.id && !dish.archived,
+        (dish) =>
+          dish.categoryId === category.id &&
+          !dish.archived &&
+          stockAtFirst(dish) !== "HIDDEN",
       ),
     ).map((dish) => ({
-      available: true,
       ...known.get(dish.id),
+      available: stockAtFirst(dish) !== "SOLD_OUT",
+      ...(placeSettings.get(`${dish.id}:${uuid(9)}`)?.price
+        ? { price: placeSettings.get(`${dish.id}:${uuid(9)}`)?.price }
+        : {}),
       id: dish.id,
       ...(dish.version > 1 || !known.has(dish.id)
         ? {
@@ -622,6 +740,9 @@ function liveMenu<T extends { id: string; items: { id: string }[] }>(
             ...(dish.groupIds ? { modifierGroupIds: dish.groupIds } : {}),
           }
         : {}),
+      ...(placeSettings.get(`${dish.id}:${uuid(9)}`)?.price
+        ? { price: placeSettings.get(`${dish.id}:${uuid(9)}`)?.price }
+        : {}),
     })),
   }));
 }
@@ -631,6 +752,9 @@ let printerProblems: string[] = [];
 /** Messages sent from the contact page, with the location each went to. */
 const messages: object[] = [];
 const resetsAsked: string[] = [];
+// The signed-in customer has not confirmed their email, and the links sent.
+let emailUnverified = false;
+let verificationsSent = 0;
 
 // The signed-in customer's own orders, newest first: one on its way, two
 // past ones, and an older one on the next page.
@@ -759,10 +883,14 @@ createServer(async (request, response) => {
     pauses.clear();
     menu = seedMenu();
     uploads = new Map();
+    placeSettings = new Map();
+    coupons = [];
+    couponUses = [];
     groupList = seedGroups();
     soldOutAtFirst = new Set();
     pictureStorage = true;
     printerProblems = [];
+    resetSettings();
     bookings.clear();
     bookingKeys.clear();
     takenTimes.clear();
@@ -774,10 +902,20 @@ createServer(async (request, response) => {
     placed.clear();
     card = newCard();
     tracked = undefined;
+    wrongLookups = 0;
     account = newAccount();
     valid = seedTokens();
+    emailUnverified = false;
+    verificationsSent = 0;
     return send(204);
   }
+  // Not in the contract: the customer who signs in next has an unconfirmed email.
+  if (route === "POST /test/unverified") {
+    emailUnverified = true;
+    return send(204);
+  }
+  if (route === "GET /test/verifications-sent")
+    return send(200, { sent: verificationsSent });
   // Not in the contract: a guest places an order while the kitchen watches.
   if (route === "POST /test/new-order") {
     orders.push({
@@ -801,13 +939,19 @@ createServer(async (request, response) => {
   // Not in the contract: the kitchen moves the guest's order on.
   if (route === "POST /test/guest-order") {
     if (!tracked) return refuse(404, "ORDER_NOT_FOUND");
-    const { status } = JSON.parse(body);
+    // A cancellation can say who did it and why, and what was refunded.
+    const { status, changedBy, reason, payment, refunded } = JSON.parse(body);
     tracked.history.push({
       from: tracked.status,
       to: status,
       changedAt: new Date().toISOString(),
+      ...(changedBy ? { changedBy } : {}),
+      ...(reason ? { reason } : {}),
     });
     tracked.status = status;
+    if (payment) tracked.payment = payment;
+    if (refunded && tracked.totals)
+      tracked.totals = { ...(tracked.totals as object), refunded };
     return send(204);
   }
   // Not in the contract: every access token runs out at once.
@@ -1272,12 +1416,24 @@ createServer(async (request, response) => {
                 : totals,
           }),
     };
+    const usedCode = couponFor(sent.couponCode);
+    if (usedCode && typeof totals !== "string") {
+      usedCode.usesCount += 1;
+      couponUses.unshift({
+        couponId: usedCode.id,
+        orderId: order.id,
+        status: online ? "RESERVED" : "USED",
+        discount: { amount: Number(totals.discount), currency: "USD" },
+        usedAt: new Date().toISOString(),
+      });
+    }
     placed.set(key, { body, order });
     tracked = {
       ...order,
       guestToken: undefined,
       status: online ? "PENDING" : "CONFIRMED",
       fulfillment: sent.fulfillment ?? "PICKUP",
+      ...(sent.guest ? { guest: sent.guest } : {}),
       placedAt: new Date().toISOString(),
       lines: [
         {
@@ -1294,6 +1450,27 @@ createServer(async (request, response) => {
     return send(201, order);
   }
 
+  // A guest's order, by its number and email. Any wrong pair gets the same
+  // answer, and the fourth wrong try in a row is told to wait.
+  if (route === "POST /orders/lookup") {
+    const sent = JSON.parse(body);
+    const guest = tracked?.guest as { email?: string } | undefined;
+    const right =
+      tracked &&
+      sent.orderNumber === tracked.orderNumber &&
+      sent.email?.toLowerCase() === guest?.email?.toLowerCase();
+    if (right) {
+      wrongLookups = 0;
+      return send(200, { ...tracked, guestToken: "link-200" });
+    }
+    if (++wrongLookups > 3)
+      return send(
+        429,
+        { code: "RATE_LIMITED", status: 429, requestId: "req-e2e" },
+        { "Content-Type": "application/problem+json", "Retry-After": "120" },
+      );
+    return refuse(404, "ORDER_NOT_FOUND");
+  }
   // A guest's order, by its link. Not in the contract: a test moves it on.
   if (route === "GET /orders/lookup/link-200") {
     // By now the bank has approved the extra check, as Stripe would report.
@@ -1385,6 +1562,23 @@ createServer(async (request, response) => {
       ? send(204, undefined)
       : refuse(422, "INVALID_RESET_TOKEN");
   }
+  // The link in a confirmation email: for a new account, or a changed email.
+  if (
+    route === "POST /auth/email/verify" ||
+    route === "POST /auth/email/confirm"
+  ) {
+    if (!csrfOk) return refuse(403, "FORBIDDEN");
+    const { token } = JSON.parse(body);
+    if (token === "busy")
+      return send(
+        429,
+        { code: "RATE_LIMITED", status: 429, title: "RATE_LIMITED" },
+        { "Content-Type": "application/problem+json", "Retry-After": "120" },
+      );
+    if (token !== "good-token") return refuse(422, "INVALID_TOKEN");
+    if (route.endsWith("verify")) emailUnverified = false;
+    return send(204, undefined);
+  }
   if (route === "POST /auth/refresh") {
     if (!csrfOk) return refuse(403, "FORBIDDEN");
     const [cookieSlug, role] = (cookie ?? "").split(":");
@@ -1407,7 +1601,7 @@ createServer(async (request, response) => {
     name:
       account.name ?? `Demo ${who.role[0]}${who.role.slice(1).toLowerCase()}`,
     email: `${who.role.toLowerCase()}@${slug}.example`,
-    emailVerified: true,
+    emailVerified: !emailUnverified,
     roles: [who.role],
   });
   if (route === "PATCH /me") {
@@ -1416,6 +1610,10 @@ createServer(async (request, response) => {
     account.name = JSON.parse(body).name;
     account.version += 1;
     return send(200, me(), { ETag: `"${account.version}"` });
+  }
+  if (route === "POST /me/email/verification") {
+    verificationsSent += 1;
+    return send(202);
   }
   if (route === "POST /me/email")
     return JSON.parse(body).currentPassword === "right"
@@ -1608,6 +1806,117 @@ createServer(async (request, response) => {
       });
   }
   if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
+  // Settings: order emails, fees, plans, the team's names, the activity log.
+  if (
+    settingsRoutes({
+      route,
+      method: request.method,
+      body,
+      slug: who.slug,
+      role: who.role,
+      search: new URL(request.url ?? "", "http://mock").searchParams,
+      header,
+      send,
+      refuse,
+    })
+  )
+    return;
+  // Promo codes, for owners only.
+  if (pathname.replace("/api/v1", "").startsWith("/coupons")) {
+    if (who.role !== "OWNER") return refuse(403, "FORBIDDEN");
+    const asked = new URL(request.url ?? "", "http://mock").searchParams;
+    const sent = body ? JSON.parse(body) : {};
+    const [, , id, action, more] = route.split(" ")[1].split("/");
+    if (!id && request.method === "GET") {
+      const archived = asked.get("archived") === "true";
+      const content = coupons
+        .filter((one) => Boolean(one.archivedAt) === archived)
+        .sort((a, b) => a.code.localeCompare(b.code));
+      return send(200, {
+        content,
+        page: {
+          number: 0,
+          size: 20,
+          totalElements: content.length,
+          totalPages: 1,
+        },
+      });
+    }
+    const taken = (code: string, but?: string) =>
+      coupons.some(
+        (one) =>
+          one.id !== but && one.code.toUpperCase() === code.toUpperCase(),
+      ) || code.toUpperCase() === "MOMO10";
+    if (!id && request.method === "POST") {
+      if (taken(sent.code)) return refuse(409, "COUPON_CODE_TAKEN");
+      const coupon = {
+        ...sent,
+        id: uuid(700 + coupons.length),
+        usesCount: 0,
+        version: 0,
+      };
+      coupons.push(coupon);
+      return send(201, coupon, { ETag: `"${coupon.version}"` });
+    }
+    const coupon = coupons.find((one) => one.id === id);
+    if (!coupon) return refuse(404, "NOT_FOUND");
+    const mine = couponUses.filter((use) => use.couponId === id);
+    if (action === "stats") {
+      const used = mine.filter((use) => use.status === "USED");
+      return send(200, {
+        held: mine.filter((use) => use.status === "RESERVED").length,
+        used: used.length,
+        released: 0,
+        discounts: used.length
+          ? [
+              {
+                amount: used.reduce((sum, use) => sum + use.discount.amount, 0),
+                currency: "USD",
+              },
+            ]
+          : [],
+      });
+    }
+    if (action === "uses" && more === "export")
+      return response
+        .writeHead(200, {
+          "Content-Type": "text/csv",
+          "Content-Disposition": `attachment; filename="coupon-${id}-uses.csv"`,
+        })
+        .end(
+          [
+            "used_at,order_id,customer_id,status,discount,currency",
+            ...mine.map((use) =>
+              [
+                use.usedAt,
+                use.orderId,
+                "",
+                use.status,
+                use.discount.amount.toFixed(2),
+                use.discount.currency,
+              ].join(","),
+            ),
+          ].join("\n"),
+        );
+    if (action === "uses") return send(200, { content: mine });
+    if (request.method === "GET")
+      return send(200, coupon, { ETag: `"${coupon.version}"` });
+    if (header("if-match") !== `"${coupon.version}"`)
+      return refuse(412, "PRECONDITION_FAILED");
+    if (request.method === "PUT") {
+      if (taken(sent.code, coupon.id)) return refuse(409, "COUPON_CODE_TAKEN");
+      // A replacement: what is left out is gone.
+      for (const key of Object.keys(coupon))
+        if (!["id", "usesCount", "version", "archivedAt"].includes(key))
+          delete (coupon as Record<string, unknown>)[key];
+      Object.assign(coupon, sent);
+    } else if (action === "archive")
+      coupon.archivedAt = new Date().toISOString();
+    else if (action === "restore") coupon.archivedAt = undefined;
+    else return refuse(404, "NOT_FOUND");
+    coupon.version += 1;
+    return send(200, coupon, { ETag: `"${coupon.version}"` });
+  }
   // The menu, for owners and managers. Only an owner changes the shared part.
   if (pathname.replace("/api/v1", "").startsWith("/menu/")) {
     if (who.role === "STAFF") return refuse(403, "FORBIDDEN");
@@ -1717,6 +2026,45 @@ createServer(async (request, response) => {
       group.version += 1;
       menu.touched = true;
       return send(200, group, { ETag: `"${group.version}"` });
+    }
+    if (kind === "items" && action === "locations") {
+      const placeId = route.split(" ")[1].split("/")[5];
+      const dish = menu.dishes.find((one) => one.id === id);
+      if (!dish) return refuse(404, "NOT_FOUND");
+      if (request.method === "GET")
+        return send(
+          200,
+          [...placeSettings]
+            .filter(([key]) => key.startsWith(`${id}:`))
+            .map(([key, value]) => ({
+              itemId: id,
+              locationId: key.split(":")[1],
+              ...value,
+            })),
+        );
+      if (dish.locationId) return refuse(422, "ITEM_NOT_SHARED");
+      if (sent.soldOutUntil && sent.availability !== "SOLD_OUT")
+        return refuse(422, "INVALID_AVAILABILITY");
+      menu.touched = true;
+      if (request.method === "DELETE") {
+        placeSettings.delete(`${id}:${placeId}`);
+        return send(204);
+      }
+      placeSettings.set(`${id}:${placeId}`, sent);
+      return send(200, { itemId: id, locationId: placeId, ...sent });
+    }
+    if (kind === "items" && action === "availability") {
+      const dish = menu.dishes.find((one) => one.id === id);
+      if (!dish) return refuse(404, "NOT_FOUND");
+      if (who.role !== "OWNER" && !dish.locationId)
+        return refuse(403, "FORBIDDEN");
+      if (header("if-match") !== `"${dish.version}"`)
+        return refuse(412, "PRECONDITION_FAILED");
+      dish.availability = sent.availability;
+      dish.soldOutUntil = sent.soldOutUntil;
+      dish.version += 1;
+      menu.touched = true;
+      return send(200, dish, { ETag: `"${dish.version}"` });
     }
     if (kind === "items" && action === "image-uploads") {
       if (!pictureStorage) return refuse(503, "MEDIA_NOT_CONFIGURED");
@@ -1897,6 +2245,8 @@ createServer(async (request, response) => {
       id: uuid(9),
       name: "Downtown",
       timeZone: "America/Chicago",
+      currency: "USD",
+      taxRate: "0.0825",
       acceptingOrders: true,
       autoAcceptOrders: true,
       ...(closedUntil ? { closedUntil } : {}),

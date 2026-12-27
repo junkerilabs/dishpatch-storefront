@@ -21,9 +21,13 @@ import {
 } from "@/api/generated/endpoints/menu-category-controller/menu-category-controller";
 import {
   archiveMenuItem,
+  clearMenuItemLocationSettings,
+  getListMenuItemLocationSettingsQueryOptions,
   getListMenuItemsQueryOptions,
   reorderMenuItems,
   restoreMenuItem,
+  setMenuItemAvailability,
+  setMenuItemLocationSettings,
 } from "@/api/generated/endpoints/menu-item-controller/menu-item-controller";
 import { useGetLocation } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import type { CategoryResponse, ItemResponse } from "@/api/generated/model";
@@ -42,6 +46,7 @@ import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Segmented } from "@/components/admin/segmented";
+import { Switch } from "@/components/admin/switch";
 import { formatMoney } from "@/lib/money";
 import { adminHref, useMyLocations, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
@@ -59,6 +64,7 @@ import {
   versionTag,
 } from "./menu-rules";
 import { OptionGroups } from "./option-groups";
+import { atLocation, soldOutRequest, stockWords } from "./stock-rules";
 import { useReorder } from "./use-reorder";
 
 type Asking =
@@ -75,9 +81,10 @@ export function MenuScreen() {
   const profile = session.status === "signedIn" ? session.profile : undefined;
   const { locationId, location, ready } = useScreenLocation();
   const { locations } = useMyLocations(profile);
-  const currency = useGetLocation(locationId ?? "", {
+  const place = useGetLocation(locationId ?? "", {
     query: { enabled: Boolean(locationId) },
-  }).data?.data.currency;
+  }).data?.data;
+  const currency = place?.currency;
   const queries = useQueryClient();
 
   const [part, setPart] = useState<Part>("shared");
@@ -192,6 +199,57 @@ export function MenuScreen() {
       )
     : undefined;
 
+  // What this location's guests get for each shared item on screen: its own
+  // price and stock where it has them.
+  const onScreen = (
+    found ? found.map(({ item }) => item) : currentItems
+  ).filter((item) => !item.locationId && item.id);
+  const ownSettings = useQueries({
+    queries: (locationId && view === "items" ? onScreen : []).map((item) =>
+      getListMenuItemLocationSettingsQueryOptions(item.id ?? ""),
+    ),
+  });
+  const settingsOf = (item: ItemResponse) =>
+    item.locationId
+      ? undefined
+      : ownSettings[
+          onScreen.findIndex(({ id }) => id === item.id)
+        ]?.data?.data.find((one) => one.locationId === locationId);
+  /** In stock or sold out, for the location on screen, in one press. */
+  const setStock = (item: ItemResponse, inStock: boolean) => {
+    const id = item.id ?? "";
+    if (!locationId) return Promise.resolve();
+    if (item.locationId)
+      return act(() =>
+        setMenuItemAvailability(
+          id,
+          inStock
+            ? { availability: "AVAILABLE" }
+            : soldOutRequest(new Date(), place),
+          ifMatch(versionTag(item)),
+        ),
+      );
+    const price = settingsOf(item)?.price;
+    return act(() => {
+      if (!inStock)
+        return setMenuItemLocationSettings(id, locationId, {
+          price,
+          ...soldOutRequest(new Date(), place),
+        });
+      // Back to what every location has, unless the item itself is off.
+      if ((item.availability ?? "AVAILABLE") !== "AVAILABLE")
+        return setMenuItemLocationSettings(id, locationId, {
+          price,
+          availability: "AVAILABLE",
+        });
+      return price
+        ? setMenuItemLocationSettings(id, locationId, { price })
+        : clearMenuItemLocationSettings(id, locationId);
+    });
+  };
+
+  const stockOf = (item: ItemResponse) => atLocation(item, settingsOf(item));
+
   const itemRow = (
     item: ItemResponse,
     category: CategoryResponse,
@@ -245,19 +303,41 @@ export function MenuScreen() {
         {only(item) ? (
           <span className="block text-[13px] font-semibold">{only(item)}</span>
         ) : null}
-        {item.availability === "SOLD_OUT" ? (
-          <Chip tone="bad" className="mt-1">
-            Sold out
+        {stockOf(item).availability === "AVAILABLE" ? null : (
+          <Chip
+            tone={stockOf(item).availability === "HIDDEN" ? "warn" : "bad"}
+            className="mt-1"
+          >
+            {stockWords(
+              stockOf(item).availability,
+              stockOf(item).soldOutUntil,
+              place?.timeZone,
+            )}
+            {stockOf(item).ownStock ? ` at ${location?.name}` : ""}
           </Chip>
-        ) : item.availability === "HIDDEN" ? (
-          <Chip tone="warn" className="mt-1">
-            Hidden
-          </Chip>
+        )}
+      </span>
+      <span className="ml-auto text-right font-bold tabular-nums">
+        {money(stockOf(item).price)}
+        {stockOf(item).ownPrice ? (
+          <span className="text-mut block text-[13px] font-semibold">
+            {location?.name} price
+          </span>
         ) : null}
       </span>
-      <span className="ml-auto font-bold tabular-nums">
-        {money(item.price)}
-      </span>
+      {locationId && (!item.locationId || item.locationId === locationId) ? (
+        <Switch
+          label={`${item.name} in stock at ${location?.name}`}
+          checked={stockOf(item).availability === "AVAILABLE"}
+          disabled={busy}
+          onClick={() =>
+            void setStock(
+              item,
+              stockOf(item).availability !== "AVAILABLE",
+            ).catch(() => {})
+          }
+        />
+      ) : null}
       {mayChange ? (
         <span className="flex gap-3">
           <Link href={itemHref(item)} className={linkClass}>
