@@ -20,6 +20,7 @@ import {
   isUnpaid,
   nextStep,
   nowThenLater,
+  orderName,
   paymentWords,
   type Step,
   stageNames,
@@ -307,7 +308,7 @@ export function LiveOrders() {
                         <AskedFor words={askedWords(order)} />
                       </td>
                       <td className="whitespace-nowrap">
-                        <b className="text-[15px]">{order.guestName}</b>
+                        <b className="text-[15px]">{orderName(order)}</b>
                       </td>
                       <td>
                         <Items order={order} />
@@ -368,7 +369,7 @@ export function LiveOrders() {
                       <StageChip order={order} />
                     </div>
                     <p>
-                      <b className="text-[15px]">{order.guestName}</b>
+                      <b className="text-[15px]">{orderName(order)}</b>
                       <span className="text-mut flex flex-wrap gap-x-2.5 gap-y-0.5 text-[13px]">
                         <Kind order={order} />
                         <span className="whitespace-nowrap">

@@ -6,8 +6,11 @@ import {
   isLastStep,
   isLater,
   mentionsAllergy,
+  NO_NAME,
   nextStep,
   nowThenLater,
+  orderContact,
+  orderName,
   paymentWords,
   sortOpen,
   stageOf,
@@ -334,5 +337,49 @@ describe("orders asked for a set time", () => {
       laterFrom: 2,
       later: 0,
     });
+  });
+});
+
+describe("who ordered", () => {
+  it("names a signed-in customer as it names a guest", () => {
+    // A guest's order carries both names; a signed-in customer's only one.
+    expect(orderName({ guestName: "Dev P.", customerName: "Dev P." })).toBe(
+      "Dev P.",
+    );
+    expect(orderName({ customerName: "Maya Tamang" })).toBe("Maya Tamang");
+    // An older backend sent a guest's name alone.
+    expect(orderName({ guestName: "Dev P." })).toBe("Dev P.");
+  });
+
+  it("says the account is gone when the backend sends no name", () => {
+    expect(orderName({})).toBe(NO_NAME);
+    expect(orderName({ customerName: "  " })).toBe(NO_NAME);
+  });
+
+  it("reaches a signed-in customer by the details the backend now sends", () => {
+    expect(
+      orderContact({
+        customer: {
+          name: "Maya Tamang",
+          phone: "+12175550188",
+          email: "maya@example.test",
+        },
+      }),
+    ).toEqual({
+      name: "Maya Tamang",
+      phone: "+12175550188",
+      email: "maya@example.test",
+    });
+  });
+
+  it("keeps a guest's details, from either field", () => {
+    const guest = { name: "Dev P.", phone: "+12175550123", email: "d@e.test" };
+    expect(orderContact({ guest, customer: guest })).toEqual(guest);
+    expect(orderContact({ guest })).toEqual(guest);
+  });
+
+  it("has nothing for a customer who deleted their account", () => {
+    expect(orderContact({})).toBeUndefined();
+    expect(orderContact({ customer: {} })).toBeUndefined();
   });
 });

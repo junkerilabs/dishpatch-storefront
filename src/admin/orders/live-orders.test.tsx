@@ -221,6 +221,36 @@ describe("the live orders list", () => {
     owner.profile = { id: "o", roles: ["OWNER"] };
   });
 
+  it("names a signed-in customer on the row, as it names a guest", async () => {
+    list = [
+      // The backend sends a signed-in customer's name in customerName only.
+      order({
+        id: "member",
+        orderNumber: "1050",
+        guestName: undefined,
+        customerName: "Maya Tamang",
+      }),
+      order({
+        id: "guest",
+        orderNumber: "1051",
+        guestName: "Dev P.",
+        customerName: "Dev P.",
+      }),
+      order({ id: "gone", orderNumber: "1052", guestName: undefined }),
+    ];
+    show();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("row", { name: /1050/ })).toHaveTextContent(
+      "Maya Tamang",
+    );
+    expect(within(table).getByRole("row", { name: /1051/ })).toHaveTextContent(
+      "Dev P.",
+    );
+    expect(within(table).getByRole("row", { name: /1052/ })).toHaveTextContent(
+      "Account deleted",
+    );
+  });
+
   it("says so when nothing is open", async () => {
     list = [];
     show();
