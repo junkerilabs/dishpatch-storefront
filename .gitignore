@@ -51,3 +51,6 @@ next-env.d.ts
 # the staging settings example holds no secret
 !deploy/.env.example
 /deploy/deploys.log
+
+# written by scripts/theme-fonts.ts after every install
+/src/storefront/theme/font-preloads.json

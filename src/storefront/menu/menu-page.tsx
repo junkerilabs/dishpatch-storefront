@@ -44,8 +44,11 @@ export function MenuPage({
                 </a>
               )}
               {open && (
+                // On a phone the hours have a line of their own. Beside the
+                // address they fit in one font and not in another, and the
+                // page moved when the theme's font arrived.
                 <span
-                  className={`text-ink ${open.open ? "sf-open" : "sf-open sf-closed"}`}
+                  className={`text-ink max-sm:basis-full ${open.open ? "sf-open" : "sf-open sf-closed"}`}
                 >
                   {open.text}
                 </span>
