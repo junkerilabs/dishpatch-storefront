@@ -9,6 +9,11 @@
 export interface LoginRequest {
   /**
      * @minLength 0
+     * @maxLength 20
+     */
+  code?: string;
+  /**
+     * @minLength 0
      * @maxLength 254
      */
   email: string;

@@ -25,6 +25,10 @@ vi.mock("next/navigation", () => ({
 
 afterEach(() => vi.useRealTimers());
 
+// The code boxes look for a password manager's badge beside them. jsdom has
+// no layout to ask.
+document.elementFromPoint = () => null;
+
 const site = { restaurant: "Example Kitchen", turnstileSiteKey: "site-key" };
 
 // Each test is a freshly loaded page with no session in memory.
@@ -194,6 +198,113 @@ describe("the admin's sign-in page", () => {
       ).toBeVisible();
       unmount();
     }
+  });
+
+  // The backend's second step: the same request again, with the code in it.
+  const secondStep = (sent: unknown[]) => [
+    ...noSessionYet,
+    http.post("*/api/v1/auth/login", async ({ request }) => {
+      const body = (await request.json()) as { code?: string };
+      sent.push(body);
+      if (!body.code) return refuse(403, "SECOND_FACTOR_REQUIRED");
+      return body.code === "123456" || body.code === "k7m2-p9xq-4tzw"
+        ? HttpResponse.json({ accessToken: "t" })
+        : refuse(422, "INVALID_SECOND_FACTOR_CODE");
+    }),
+    http.get("*/api/v1/me", () =>
+      HttpResponse.json({ email: "a@example.test", roles: ["OWNER"] }),
+    ),
+  ];
+
+  it("asks an account with a second step for its code, and lets a right one in", async () => {
+    const sent: unknown[] = [];
+    server.use(...secondStep(sent));
+    const user = userEvent.setup();
+    await show();
+    await fill(user);
+    expect(
+      await screen.findByRole("heading", { name: "Enter your sign-in code" }),
+    ).toBeVisible();
+    // Nothing is said to be wrong: the password was right.
+    expect(screen.queryByRole("alert")).toBeNull();
+    const code = screen.getByLabelText("Code from your app");
+    expect(code).toHaveAttribute("autocomplete", "one-time-code");
+    expect(code).toHaveAttribute("inputmode", "numeric");
+    // The sixth digit sends the form, with the email and password again.
+    await user.type(code, "123456");
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
+    expect(sent).toEqual([
+      { email: "a@example.test", password: "pw" },
+      { email: "a@example.test", password: "pw", code: "123456" },
+    ]);
+  });
+
+  it("says in plain words that a code is wrong or too old, and takes another", async () => {
+    const sent: unknown[] = [];
+    server.use(...secondStep(sent));
+    const user = userEvent.setup();
+    await show();
+    await fill(user);
+    const code = await screen.findByLabelText("Code from your app");
+    await user.type(code, "000000");
+    await waitFor(() => expect(code).toBeInvalid());
+    expect(code).toHaveAccessibleDescription(
+      "That code is not right, or its time ran out. Enter the code your app shows now.",
+    );
+    expect(code).toHaveValue("");
+    expect(screen.queryByText("INVALID_SECOND_FACTOR_CODE")).toBeNull();
+    await user.type(code, "123456");
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
+  });
+
+  it("takes a recovery code instead of the app's code", async () => {
+    const sent: unknown[] = [];
+    server.use(...secondStep(sent));
+    const user = userEvent.setup();
+    await show();
+    await fill(user);
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Use a recovery code instead",
+      }),
+    );
+    const code = screen.getByLabelText("Recovery code");
+    // An empty code is not sent.
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(code).toBeInvalid());
+    expect(sent).toHaveLength(1);
+    await user.type(code, "nope");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() =>
+      expect(code).toHaveAccessibleDescription(
+        "That recovery code is not right, or it was used before. Check it and try again.",
+      ),
+    );
+    await user.type(code, " k7m2-p9xq-4tzw ");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
+    expect(sent.at(-1)).toMatchObject({ code: "k7m2-p9xq-4tzw" });
+  });
+
+  it("goes back to the password from the code step", async () => {
+    server.use(...secondStep([]));
+    const user = userEvent.setup();
+    await show();
+    await fill(user);
+    await user.click(
+      await screen.findByRole("button", { name: "Back to sign in" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Sign in to Example Kitchen" }),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Password")).toBeVisible();
+    expect(screen.queryByLabelText("Code from your app")).toBeNull();
   });
 
   it("says the session ended, when it ended while they were working", async () => {
@@ -415,6 +526,12 @@ describe("what a refused sign-in means", () => {
     ).toMatchObject({
       kind: "other",
       text: expect.stringContaining("Confirm your email"),
+    });
+    expect(signInProblem(problem(403, "SECOND_FACTOR_REQUIRED"))).toEqual({
+      kind: "secondStep",
+    });
+    expect(signInProblem(problem(422, "INVALID_SECOND_FACTOR_CODE"))).toEqual({
+      kind: "code",
     });
     expect(signInProblem(problem(503))).toMatchObject({
       kind: "other",

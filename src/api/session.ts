@@ -193,9 +193,12 @@ export async function restoreSession(ask = true) {
   await loadProfile().catch(() => drop(false));
 }
 
-/** Throws the backend's `ApiProblem` when the sign-in is refused. */
+/**
+ * Throws the backend's `ApiProblem` when the sign-in is refused. `code` is the
+ * second step: the authenticator app's code, or a recovery code.
+ */
 export async function signIn(
-  credentials: { email: string; password: string },
+  credentials: { email: string; password: string; code?: string },
   turnstileToken?: string,
 ) {
   // Under the renewal lock: a renewal for the earlier session, here or in
