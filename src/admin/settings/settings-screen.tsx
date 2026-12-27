@@ -15,6 +15,7 @@ import { FeesAndTax } from "./fees";
 import { LocationSettings } from "./location/location-settings";
 import { OrderEmails } from "./order-emails";
 import { Plan } from "./plan";
+import { Printers } from "./printers/printers";
 import { Security } from "./security";
 import { chosenTab, settingsTabsFor } from "./settings-rules";
 
@@ -74,6 +75,17 @@ export function SettingsScreen({
           <TabPanel value="delivery">
             {locationId ? (
               <DeliveryZones key={locationId} locationId={locationId} />
+            ) : (
+              <NoLocation ready={ready} />
+            )}
+          </TabPanel>
+          <TabPanel value="printers">
+            {locationId ? (
+              <Printers
+                key={locationId}
+                locationId={locationId}
+                locationName={location?.name ?? "this location"}
+              />
             ) : (
               <NoLocation ready={ready} />
             )}

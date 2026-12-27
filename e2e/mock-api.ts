@@ -25,6 +25,10 @@ const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
   (await import(
     new URL("./mock-settings.ts", import.meta.url).href
   )) as typeof import("./mock-settings");
+const { printerRoutes, printerTestRoutes, resetPrinters, setPrinterProblems } =
+  (await import(
+    new URL("./mock-printers.ts", import.meta.url).href
+  )) as typeof import("./mock-printers");
 const { paymentsRoutes, resetPayments, setAccountState } = (await import(
   new URL("./mock-payments.ts", import.meta.url).href
 )) as typeof import("./mock-payments");
@@ -885,8 +889,6 @@ function liveMenu<T extends { id: string; items: { id: string }[] }>(
   }));
 }
 const pauses = new Map<string, string>();
-// Not in the contract's examples: what the kitchen printer reports.
-let printerProblems: string[] = [];
 /** Messages sent from the contact page, with the location each went to. */
 const messages: object[] = [];
 const resetsAsked: string[] = [];
@@ -1028,7 +1030,7 @@ createServer(async (request, response) => {
     groupList = seedGroups();
     soldOutAtFirst = new Set();
     pictureStorage = true;
-    printerProblems = [];
+    resetPrinters();
     resetRewards();
     resetSettings();
     resetWebsite();
@@ -1089,9 +1091,10 @@ createServer(async (request, response) => {
     });
     return send(204);
   }
+  if (printerTestRoutes(route, body, send)) return;
   // Not in the contract: the kitchen printer runs out of paper, or is fixed.
   if (route === "POST /test/printer") {
-    printerProblems = JSON.parse(body).problems ?? [];
+    setPrinterProblems(JSON.parse(body).problems ?? []);
     return send(204);
   }
   // Not in the contract: the kitchen moves the guest's order on.
@@ -2074,6 +2077,8 @@ createServer(async (request, response) => {
     refuse,
   };
   if (settingsRoutes(call)) return;
+  // Printers: the list, adding one, its code, test pages and print settings.
+  if (printerRoutes(call)) return;
   // Payments: the Stripe account, payouts, refunds and flagged payments.
   if (paymentsRoutes(call)) return;
   // Promo codes, for owners only.
@@ -2466,22 +2471,6 @@ createServer(async (request, response) => {
     menu.touched = true;
     return reply(row);
   }
-  if (route === `GET /locations/${uuid(9)}/printers`)
-    return send(200, {
-      content: [
-        {
-          id: uuid(700),
-          name: "Kitchen printer",
-          role: "KITCHEN",
-          online: true,
-          claimed: true,
-          problems: printerProblems,
-        },
-        { id: uuid(701), name: "Counter", role: "RECEIPT", online: false },
-      ],
-    });
-  if (route === `GET /locations/${uuid(9)}/printer-settings`)
-    return send(200, { autoPrint: "ON_PLACED" });
   // A location's own settings: details, hours, special days, the pause.
   if (
     locationRoutes(
