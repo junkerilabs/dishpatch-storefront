@@ -72,7 +72,7 @@ export function PlanTime({
   const known = days.some((one) => one.times.includes(requestedTime ?? ""));
   return (
     <label
-      className={`flex min-h-[52px] items-center gap-3 rounded-button border border-line bg-card pl-4 font-bold ${className}`}
+      className={`flex min-h-[52px] min-w-0 max-w-full items-center gap-3 rounded-button border border-line bg-card pl-4 font-bold ${className}`}
     >
       {fulfillment === "DELIVERY" ? "Delivery time" : "Pickup time"}
       <select
@@ -136,7 +136,7 @@ export function MenuPlan({ location }: { location: Location | undefined }) {
   return (
     <div className="mt-5 flex flex-wrap items-stretch gap-2.5">
       {both && (
-        <fieldset className="m-0 grid grid-cols-2 gap-1 rounded-button border-0 bg-band p-1">
+        <fieldset className="m-0 grid min-w-0 grid-cols-2 gap-1 rounded-button border-0 bg-band p-1">
           <legend className="sr-only">Pickup or delivery</legend>
           {(["PICKUP", "DELIVERY"] as const).map((way) => (
             <label

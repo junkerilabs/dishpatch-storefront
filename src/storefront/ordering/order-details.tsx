@@ -150,14 +150,16 @@ export function OrderDetails({
               Choose pickup or delivery, and when you would like your order.
             </DialogDescription>
           </div>
-          <div className="@container grid gap-5 overflow-y-auto p-[22px]">
+          {/* Nothing in here may be wider than the pop-up: a field set is as
+              wide as its content unless told otherwise. */}
+          <div className="@container grid gap-5 overflow-y-auto p-[22px] *:min-w-0">
             {offers.pickup && offers.delivery && (
-              <fieldset className="m-0 grid grid-cols-2 gap-1 rounded-button border-0 bg-band p-1">
+              <fieldset className="m-0 grid min-w-0 grid-cols-2 gap-1 rounded-button border-0 bg-band p-1">
                 <legend className="sr-only">Pickup or delivery</legend>
                 {(["PICKUP", "DELIVERY"] as const).map((way) => (
                   <label
                     key={way}
-                    className="grid min-h-[46px] cursor-pointer place-items-center rounded-button px-5 font-bold has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:outline-offset-2"
+                    className="grid min-h-[46px] min-w-0 cursor-pointer place-items-center rounded-button px-2 font-bold has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:outline-offset-2"
                   >
                     <input
                       type="radio"
@@ -229,7 +231,7 @@ export function OrderDetails({
               )}
             </div>
           </div>
-          <div className="grid gap-2 border-line border-t px-[22px] py-3.5">
+          <div className="grid gap-2 border-line border-t px-[22px] py-3.5 *:min-w-0">
             <p role="alert" className={`${coError} empty:hidden`}>
               {missing
                 ? "Check your delivery address first, or switch to pickup."
@@ -238,7 +240,7 @@ export function OrderDetails({
             <button
               type="button"
               onClick={start}
-              className="sf-btn cursor-pointer justify-between gap-4 border-0 bg-brand text-on-brand"
+              className="sf-btn cursor-pointer flex-wrap justify-between gap-x-4 gap-y-0 whitespace-normal border-0 bg-brand py-2 text-on-brand"
             >
               <span>Start order</span>
               <span>{when}</span>

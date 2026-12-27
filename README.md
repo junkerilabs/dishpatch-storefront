@@ -125,6 +125,28 @@ A page's first fonts are asked for at once (`scripts/theme-fonts.ts` lists
 them for each theme), so text does not move when its font arrives. Pages are
 built for each request, so a menu change shows on the next visit.
 
+## Check every page in every theme
+
+One run opens every guest page in each of the 17 themes at 360, 390, 768, 1280
+and 1920 px, and has each theme place an order, pay by card and follow it. It
+fails when a page is wider than its screen, when a link, button or field is cut
+off at the side, when a script fails or when a page does not open. It also
+opens a restaurant with long names and a large menu, one with no photos and a
+single location, and every header, home page top and footer in each theme.
+
+```sh
+npm run build:e2e
+npm run test:themes                       # everything: about an hour
+THEME=olea npm run test:themes            # one theme, or a few: himal,olea
+WIDTHS=360,1280 npm run test:themes       # some widths
+```
+
+It writes each page's picture to `theme-gallery/`, which git ignores, and
+builds `theme-gallery/index.html`: every theme, every page, one picture per
+width, with what the run found at the top. It is too long to run with each
+pull request, so CI does not run it. It uses the mock backend and a stand-in
+for Stripe, as the other browser tests do.
+
 ## Test against the real backend
 
 CI runs the browser tests against `e2e/mock-api.ts`. On your own computer, one

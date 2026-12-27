@@ -106,7 +106,8 @@ export function LocationPicker({
     <form
       onSubmit={choose}
       aria-labelledby={`${id}-h`}
-      className="mx-auto grid w-full max-w-[560px] gap-5 rounded-panel border border-line bg-card p-[clamp(20px,3cqi,30px)]"
+      // A long location name wraps inside the card and never widens it.
+      className="mx-auto grid w-full max-w-[560px] gap-5 rounded-panel border border-line bg-card p-[clamp(20px,3cqi,30px)] *:min-w-0"
     >
       <h1 id={`${id}-h`} className="sf-h m-0 text-[32px]">
         Choose a location
@@ -241,7 +242,7 @@ export function LocationPicker({
       <button
         type="submit"
         disabled={!chosen}
-        className="sf-btn cursor-pointer justify-center border-0 bg-brand text-on-brand disabled:opacity-60"
+        className="sf-btn cursor-pointer justify-center whitespace-normal border-0 bg-brand py-3 text-center text-on-brand disabled:opacity-60"
       >
         Order from {chosen?.name ?? "this location"}
       </button>
