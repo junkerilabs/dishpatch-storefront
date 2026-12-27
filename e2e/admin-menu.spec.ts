@@ -476,6 +476,20 @@ test("the kitchen marks a dish sold out from the list, and a location gets its o
   expect(problems).toEqual([]);
 });
 
+test("two items added one after the other are two items", async ({ page }) => {
+  await signIn(page);
+  // The page for a new item can be kept as it was; it must start empty.
+  await addItem(page, "Aloo chop", "6.50", "every location");
+  await addItem(page, "Sel roti", "4.00", "every location");
+  const mains = page.getByRole("region", { name: "Items in Mains" });
+  await expect(
+    mains.getByRole("link", { name: "Aloo chop", exact: true }),
+  ).toBeVisible();
+  await expect(
+    mains.getByRole("link", { name: "Sel roti", exact: true }),
+  ).toBeVisible();
+});
+
 test("staff do not get the menu screen", async ({ page }) => {
   await page.goto("/admin/menu");
   await page.getByLabel("Email").fill("staff@demo.example");
