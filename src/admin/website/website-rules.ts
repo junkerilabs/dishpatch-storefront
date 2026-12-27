@@ -6,6 +6,7 @@ import type {
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { formatDate } from "@/lib/format";
+import { sitePath } from "@/storefront/announce/announce-rules";
 import {
   contrast,
   minimumContrast,
@@ -285,7 +286,11 @@ export function checkAnnouncement(
   else if (path && !label) errors.buttonLabel = "Say what the button reads.";
   if (label && !path)
     errors.buttonPath = "Say which page the button opens, such as /menu.";
-  else if (path && (!sitePathShape.test(path) || path.length > 500))
+  else if (
+    path &&
+    // The backend's shape, and the storefront's own rule for what it opens.
+    (!sitePathShape.test(path) || !sitePath(path) || path.length > 500)
+  )
     errors.buttonPath =
       "Use a page of your own site, starting with a slash, such as /menu.";
   return errors;

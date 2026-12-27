@@ -166,6 +166,18 @@ describe("an announcement's form", () => {
         zone,
       ).buttonPath,
     ).toBeDefined();
+    // A path that tidies to another site's address is not a page of this one.
+    for (const buttonPath of ["/.//evil.example", "/x/..//evil.example"])
+      expect(
+        checkAnnouncement({ ...good, buttonLabel: "Go", buttonPath }, zone)
+          .buttonPath,
+      ).toBeDefined();
+    expect(
+      checkAnnouncement(
+        { ...good, buttonLabel: "Go", buttonPath: "/menu?x=1#top" },
+        zone,
+      ),
+    ).toEqual({});
     expect(
       checkAnnouncement(
         { ...good, startTime: "09:00", promoCode: "TWO WORDS" },
