@@ -1,0 +1,414 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ProfileResponse } from "@/api/generated/model";
+import { server } from "@/api/mock-server";
+import { Providers } from "@/lib/providers";
+import { PersonPage } from "./person-page";
+import { Team } from "./team";
+
+const address = { id: "sam", search: "" };
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin/settings",
+  useParams: () => ({ id: address.id }),
+  useSearchParams: () => new URLSearchParams(address.search),
+  useRouter: () => ({ push, replace: vi.fn() }),
+}));
+
+const signedIn = {
+  status: "signedIn",
+  profile: { id: "olga", roles: ["OWNER"] } as ProfileResponse,
+};
+vi.mock("@/api/session", async (original) => ({
+  ...(await original<typeof import("@/api/session")>()),
+  useSession: () => signedIn,
+}));
+
+const refuse = (status: number, code: string) =>
+  HttpResponse.json(
+    { code, status, title: code },
+    { status, headers: { "Content-Type": "application/problem+json" } },
+  );
+
+type Person = {
+  id: string;
+  name: string;
+  email: string;
+  roles: string[];
+  status: string;
+  invitedAt?: string;
+};
+const person = (id: string, name: string, role: string): Person => ({
+  id,
+  name,
+  email: `${id}@example.test`,
+  roles: [role],
+  status: "ACTIVE",
+});
+
+let people: Person[];
+let waiting: string[];
+let places: string[];
+let calls: string[];
+let refusal: string | undefined;
+beforeEach(() => {
+  address.id = "sam";
+  address.search = "";
+  push.mockClear();
+  signedIn.profile = { id: "olga", roles: ["OWNER"] };
+  people = [
+    person("sam", "Sam Staff", "STAFF"),
+    person("gus", "Gus Guest", "CUSTOMER"),
+    person("olga", "Olga Owner", "OWNER"),
+    person("mia", "Mia Manager", "MANAGER"),
+    {
+      ...person("ned", "Ned New", "STAFF"),
+      invitedAt: "2026-12-20T18:00:00Z",
+    },
+  ];
+  waiting = ["ned"];
+  places = ["loc-maple"];
+  calls = [];
+  refusal = undefined;
+  server.use(
+    http.get("*/api/v1/admin/users", ({ request }) => {
+      const invited = new URL(request.url).searchParams.get("invited");
+      return HttpResponse.json({
+        content: people.filter(
+          (one) => invited === null || waiting.includes(one.id),
+        ),
+      });
+    }),
+    http.post("*/api/v1/admin/users/invitations", async ({ request }) => {
+      const body = (await request.json()) as Record<string, string>;
+      calls.push(`invite ${body.name} <${body.email}> as ${body.role}`);
+      if (refusal) return refuse(409, refusal);
+      const invited = { ...person("new", body.name, body.role) };
+      people.push(invited);
+      waiting.push("new");
+      return HttpResponse.json(invited, { status: 201 });
+    }),
+    http.put("*/api/v1/admin/users/:id/role", async ({ request, params }) => {
+      const { role } = (await request.json()) as { role: string };
+      calls.push(`role ${params.id} ${role}`);
+      if (refusal) return refuse(409, refusal);
+      const found = people.find((one) => one.id === params.id) as Person;
+      found.roles = [role];
+      return HttpResponse.json(found);
+    }),
+    http.put("*/api/v1/admin/users/:id/status", async ({ request, params }) => {
+      const { status } = (await request.json()) as { status: string };
+      calls.push(`status ${params.id} ${status}`);
+      if (refusal) return refuse(409, refusal);
+      const found = people.find((one) => one.id === params.id) as Person;
+      found.status = status;
+      return HttpResponse.json(found);
+    }),
+    http.get("*/api/v1/locations", () =>
+      HttpResponse.json({
+        content: [
+          { id: "loc-maple", name: "Maple Avenue" },
+          { id: "loc-river", name: "Riverside" },
+        ],
+      }),
+    ),
+    http.get("*/api/v1/users/:id/locations", () =>
+      HttpResponse.json({ locationIds: places }),
+    ),
+    http.put("*/api/v1/locations/:location/staff/:id", ({ params }) => {
+      calls.push(`give ${params.location} to ${params.id}`);
+      places = [...places, String(params.location)];
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.delete("*/api/v1/locations/:location/staff/:id", ({ params }) => {
+      calls.push(`take ${params.location} from ${params.id}`);
+      places = places.filter((one) => one !== params.location);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+});
+
+const showTeam = () =>
+  render(
+    <Providers>
+      <Team me={signedIn.profile} locationId="loc-maple" />
+    </Providers>,
+  );
+const showPerson = (id: string) => {
+  address.id = id;
+  return render(
+    <Providers>
+      <PersonPage />
+    </Providers>,
+  );
+};
+const asManager = () => {
+  signedIn.profile = { id: "mia", roles: ["MANAGER"] };
+};
+
+describe("the Team tab", () => {
+  it("lists the staff, owners first, without guests", async () => {
+    showTeam();
+    await screen.findByRole("link", { name: "Sam Staff" });
+    const table = screen.getByRole("table", { name: "Team" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/Olga Owner \(you\).*Owner.*Active/),
+      expect.stringMatching(/Mia Manager.*Manager.*Active/),
+      expect.stringMatching(/Ned New.*Staff.*Invited.*Waiting since/),
+      expect.stringMatching(/Sam Staff.*Staff.*Active/),
+    ]);
+    expect(screen.queryByText("Gus Guest")).toBeNull();
+    expect(screen.getByRole("link", { name: "Sam Staff" })).toHaveAttribute(
+      "href",
+      "/admin/settings/team/sam?location=loc-maple",
+    );
+  });
+
+  it("lets an owner invite a manager, and opens their page", async () => {
+    const user = userEvent.setup();
+    showTeam();
+    await user.click(
+      await screen.findByRole("button", { name: "Invite a person" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Invite a person" });
+    // Nothing is sent until the name and the address are there.
+    await user.click(
+      within(dialog).getByRole("button", { name: "Send invitation" }),
+    );
+    expect(within(dialog).getByText("Enter the person’s name.")).toBeVisible();
+    expect(
+      within(dialog).getByText("Enter the person’s email address."),
+    ).toBeVisible();
+    expect(calls).toEqual([]);
+
+    await user.type(within(dialog).getByLabelText("Name"), "Pat Cook");
+    await user.type(
+      within(dialog).getByLabelText("Email address"),
+      "pat@example.test",
+    );
+    await user.click(within(dialog).getByRole("radio", { name: "Manager" }));
+    expect(within(dialog).getByText(/Also the menu, guests/)).toBeVisible();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Send invitation" }),
+    );
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith(
+        "/admin/settings/team/new?location=loc-maple&invited=1",
+      ),
+    );
+    expect(calls).toEqual(["invite Pat Cook <pat@example.test> as MANAGER"]);
+  });
+
+  it("offers a manager only Staff to invite", async () => {
+    asManager();
+    const user = userEvent.setup();
+    showTeam();
+    await user.click(
+      await screen.findByRole("button", { name: "Invite a person" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).queryByRole("radio")).toBeNull();
+    expect(
+      within(dialog).getByText(/Only an owner invites a manager or an owner/),
+    ).toBeVisible();
+    await user.type(within(dialog).getByLabelText("Name"), "Pat Cook");
+    await user.type(
+      within(dialog).getByLabelText("Email address"),
+      "pat@example.test",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Send invitation" }),
+    );
+    await waitFor(() =>
+      expect(calls).toEqual(["invite Pat Cook <pat@example.test> as STAFF"]),
+    );
+  });
+
+  it("says so when the address already has an account", async () => {
+    refusal = "USER_ALREADY_EXISTS";
+    const user = userEvent.setup();
+    showTeam();
+    await user.click(
+      await screen.findByRole("button", { name: "Invite a person" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Name"), "Sam");
+    await user.type(
+      within(dialog).getByLabelText("Email address"),
+      "sam@example.test",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Send invitation" }),
+    );
+    expect(
+      await within(dialog).findByText(/already has an account with this email/),
+    ).toBeVisible();
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+describe("a person's page", () => {
+  it("lets an owner change a role, after saying it signs them out", async () => {
+    const user = userEvent.setup();
+    showPerson("sam");
+    await user.click(await screen.findByRole("radio", { name: "Manager" }));
+    const dialog = screen.getByRole("dialog", {
+      name: "Make Sam Staff manager?",
+    });
+    expect(
+      within(dialog).getByText(/signs them out on every device/),
+    ).toBeVisible();
+    expect(calls).toEqual([]);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Change role" }),
+    );
+    expect(await screen.findByText("Sam Staff is now manager.")).toBeVisible();
+    expect(calls).toEqual(["role sam MANAGER"]);
+    expect(screen.getByRole("radio", { name: "Manager" })).toBeChecked();
+  });
+
+  it("keeps the role when the question is turned down", async () => {
+    const user = userEvent.setup();
+    showPerson("sam");
+    await user.click(await screen.findByRole("radio", { name: "Owner" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(calls).toEqual([]);
+    expect(screen.getByRole("radio", { name: "Staff" })).toBeChecked();
+  });
+
+  it("shows why the backend refused a role", async () => {
+    refusal = "STAFF_EMAIL_NOT_VERIFIED";
+    const user = userEvent.setup();
+    showPerson("sam");
+    await user.click(await screen.findByRole("radio", { name: "Manager" }));
+    await user.click(screen.getByRole("button", { name: "Change role" }));
+    expect(
+      await screen.findByText(/has not confirmed their email address yet/),
+    ).toBeVisible();
+    // The page behind the question still shows the role they have.
+    expect(
+      screen.getByRole("radio", { name: "Staff", hidden: true }),
+    ).toBeChecked();
+  });
+
+  it("offers an owner nothing on their own page, the last owner least of all", async () => {
+    showPerson("olga");
+    expect(
+      await screen.findByText("Nobody changes their own role."),
+    ).toBeVisible();
+    expect(
+      screen.getByText("Nobody disables their own account."),
+    ).toBeVisible();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: /account/ })).toBeNull();
+    expect(screen.getByText(/An owner works at every location/)).toBeVisible();
+  });
+
+  it("keeps the only owner who can sign in, for a second owner too", async () => {
+    people.push({
+      ...person("otto", "Otto Owner", "OWNER"),
+      status: "DISABLED",
+    });
+    signedIn.profile = { id: "otto", roles: ["OWNER"] };
+    showPerson("olga");
+    expect(
+      await screen.findAllByText(/The restaurant must keep one/),
+    ).toHaveLength(2);
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
+
+  it("gives a manager Staff only, and no say over locations or owners", async () => {
+    asManager();
+    const view = showPerson("sam");
+    expect(await screen.findByRole("radio", { name: "Staff" })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: "Manager" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Locations" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Disable account" }),
+    ).toBeVisible();
+    view.unmount();
+
+    showPerson("olga");
+    expect(
+      await screen.findByText("Only an owner changes owners."),
+    ).toBeVisible();
+    expect(screen.getByText("Only an owner changes an owner.")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /account/ })).toBeNull();
+  });
+
+  it("lets an owner give and take away a location", async () => {
+    const user = userEvent.setup();
+    showPerson("sam");
+    const maple = await screen.findByRole("checkbox", { name: "Maple Avenue" });
+    expect(maple).toBeChecked();
+    await user.click(screen.getByRole("checkbox", { name: "Riverside" }));
+    await waitFor(() =>
+      expect(screen.getByRole("checkbox", { name: "Riverside" })).toBeChecked(),
+    );
+    await user.click(screen.getByRole("checkbox", { name: "Maple Avenue" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", { name: "Maple Avenue" }),
+      ).not.toBeChecked(),
+    );
+    expect(calls).toEqual(["give loc-river to sam", "take loc-maple from sam"]);
+  });
+
+  it("warns when a person has no location", async () => {
+    places = [];
+    showPerson("sam");
+    expect(
+      await screen.findByText(/has no location yet, so they see nothing/),
+    ).toBeVisible();
+  });
+
+  it("disables an account after a question, and enables it again", async () => {
+    const user = userEvent.setup();
+    showPerson("sam");
+    await user.click(
+      await screen.findByRole("button", { name: "Disable account" }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Disable Sam Staff’s account?",
+    });
+    expect(within(dialog).getByText(/can no longer sign in/)).toBeVisible();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Disable account" }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Enable account" }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Enable account",
+      }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Disable account" }),
+    ).toBeVisible();
+    expect(calls).toEqual(["status sam DISABLED", "status sam ACTIVE"]);
+  });
+
+  it("says a waiting invitation is waiting, and what was just sent", async () => {
+    address.search = "invited=1";
+    showPerson("ned");
+    expect(await screen.findByText("Invitation sent")).toBeVisible();
+    expect(screen.getByText(/Give them their locations below/)).toBeVisible();
+    expect(
+      screen.getByText(/They have not chosen a password yet/),
+    ).toBeVisible();
+    expect(screen.getByText("Invited")).toBeVisible();
+  });
+
+  it("says so when there is no such person", async () => {
+    showPerson("nobody");
+    expect(await screen.findByText("Person not found")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Team" })).toHaveAttribute(
+      "href",
+      "/admin/settings?tab=team",
+    );
+  });
+});

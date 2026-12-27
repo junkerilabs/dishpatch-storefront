@@ -13,7 +13,7 @@ import { atLeast, type Role } from "../permissions";
 // the backend: managers and owners set a location's order emails and read
 // its plan; only an owner reads the fees and the activity log.
 
-export type SettingsTabId = "emails" | "fees" | "plan" | "security";
+export type SettingsTabId = "emails" | "fees" | "plan" | "team" | "security";
 
 export type SettingsTab = {
   id: SettingsTabId;
@@ -27,6 +27,7 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: "emails", label: "Order emails", needs: "MANAGER" },
   { id: "fees", label: "Fees and tax", needs: "MANAGER" },
   { id: "plan", label: "Plan", needs: "MANAGER" },
+  { id: "team", label: "Team", needs: "MANAGER" },
   { id: "security", label: "Security", needs: "MANAGER" },
 ];
 

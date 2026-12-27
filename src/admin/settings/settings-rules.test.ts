@@ -26,6 +26,7 @@ describe("the parts of Settings", () => {
       "Order emails",
       "Fees and tax",
       "Plan",
+      "Team",
       "Security",
     ]);
     expect(names("MANAGER")).toEqual(names("OWNER"));

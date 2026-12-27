@@ -1,0 +1,179 @@
+import { expect, type Page, test } from "@playwright/test";
+import { checkPage, watch } from "./check-page";
+
+test.beforeEach(async ({ request }) => {
+  await request.post("http://localhost:4010/test/reset");
+});
+
+const downtown = "00000000-0000-4000-8000-000000000009";
+const team = `/admin/settings?location=${downtown}&tab=team`;
+const signIn = async (page: Page, email: string, password = "right") => {
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+};
+const fits = (page: Page) =>
+  page.evaluate(
+    () => document.documentElement.scrollWidth <= window.innerWidth,
+  );
+
+test("an owner invites a person, who accepts and signs in", async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  await page.goto(team);
+  await signIn(page, "owner@demo.example");
+  const table = page.getByRole("table", { name: "Team" });
+  await expect(
+    table.getByRole("link", { name: "Demo Manager", exact: true }),
+  ).toBeVisible();
+  // Someone invited earlier is still waiting, and a guest is not on the team.
+  await expect(table.getByRole("row", { name: /Waiting Cook/ })).toContainText(
+    "Invited",
+  );
+  await expect(table.getByText("A Guest")).toHaveCount(0);
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-team");
+
+  await page.getByRole("button", { name: "Invite a person" }).click();
+  const dialog = page.getByRole("dialog", { name: "Invite a person" });
+  await dialog.getByLabel("Name").fill("Pat Cook");
+  // The address of someone already here is refused in plain words.
+  await dialog.getByLabel("Email address").fill("staff@demo.example");
+  await dialog.getByRole("button", { name: "Send invitation" }).click();
+  await expect(dialog.getByText(/already has an account/)).toBeVisible();
+  await dialog.getByLabel("Email address").fill("pat@demo.example");
+  await dialog.getByRole("button", { name: "Send invitation" }).click();
+
+  // Their page opens, where the owner gives them a location.
+  await expect(page.getByRole("heading", { name: "Pat Cook" })).toBeVisible();
+  await expect(page.getByText("Invitation sent")).toBeVisible();
+  await expect(page.getByText(/has no location yet/)).toBeVisible();
+  // It is saved at once, and ticked when the backend has it.
+  await page.getByRole("checkbox", { name: "Downtown" }).click();
+  await expect(page.getByRole("checkbox", { name: "Downtown" })).toBeChecked();
+  await expect(page.getByText(/has no location yet/)).toHaveCount(0);
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-team-person");
+  const id = /team\/([^/?]+)/.exec(page.url())?.[1];
+
+  // The invited person, in a browser of their own, uses the emailed link.
+  const theirs = await browser.newContext();
+  const pat = await theirs.newPage();
+  const patProblems = watch(pat);
+  await pat.goto("/admin");
+  // Until they choose a password there is nothing to sign in with.
+  await signIn(pat, "pat@demo.example", "a long one of mine");
+  await expect(pat.getByRole("alert").first()).toBeVisible();
+  patProblems.length = 0;
+
+  await pat.goto(`/accept-invite?token=invite-${id}`);
+  await expect(
+    pat.getByRole("heading", { name: "Join Namche Kitchen" }),
+  ).toBeVisible();
+  expect(await fits(pat)).toBe(true);
+  await pat
+    .getByLabel("New password", { exact: true })
+    .fill("a long one of mine");
+  await pat.getByLabel("New password again").fill("a long one of mine");
+  await pat.getByRole("button", { name: "Save password and continue" }).click();
+  await expect(
+    pat.getByRole("heading", { name: "You are all set" }),
+  ).toBeVisible();
+  await pat.getByRole("link", { name: "Sign in to the admin" }).click();
+  await signIn(pat, "pat@demo.example", "a long one of mine");
+  // Staff land on the orders, and have no Settings to open.
+  await expect(pat.getByRole("heading", { name: "Orders" })).toBeVisible();
+  await expect(pat.getByRole("link", { name: "Settings" })).toHaveCount(0);
+  expect(patProblems).toEqual([]);
+
+  // The link worked once.
+  await pat.goto(`/accept-invite?token=invite-${id}`);
+  await pat
+    .getByLabel("New password", { exact: true })
+    .fill("another long one");
+  await pat.getByLabel("New password again").fill("another long one");
+  await pat.getByRole("button", { name: "Save password and continue" }).click();
+  await expect(
+    pat.getByRole("heading", { name: "This invitation no longer works" }),
+  ).toBeVisible();
+  await theirs.close();
+
+  // Back with the owner, they are no longer waiting.
+  await page.reload();
+  await expect(page.getByText("Active")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("an owner changes a role and disables an account", async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  await page.goto(team);
+  await signIn(page, "owner@demo.example");
+  await page.getByRole("link", { name: "Demo Staff", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Demo Staff" })).toBeVisible();
+
+  // The role changes only after the question is answered.
+  await page.getByRole("radio", { name: "Manager" }).click();
+  const ask = page.getByRole("dialog", { name: "Make Demo Staff manager?" });
+  await expect(ask.getByText(/signs them out on every device/)).toBeVisible();
+  await ask.getByRole("button", { name: "Change role" }).click();
+  await expect(page.getByText("Demo Staff is now manager.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Disable account" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Disable account" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Enable account" }),
+  ).toBeVisible();
+  await expect(page.getByText("Disabled").first()).toBeVisible();
+  expect(problems).toEqual([]);
+
+  // A disabled account cannot sign in.
+  const theirs = await browser.newContext();
+  const staff = await theirs.newPage();
+  await staff.goto("/admin");
+  await signIn(staff, "staff@demo.example");
+  await expect(staff.getByRole("alert").first()).toBeVisible();
+  await theirs.close();
+});
+
+test("the only owner keeps their role and their account", async ({ page }) => {
+  const problems = watch(page);
+  await page.goto(team);
+  await signIn(page, "owner@demo.example");
+  await page.getByRole("link", { name: "Demo Owner", exact: true }).click();
+  await expect(page.getByText("Nobody changes their own role.")).toBeVisible();
+  await expect(
+    page.getByText("Nobody disables their own account."),
+  ).toBeVisible();
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /account/ })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("a manager invites staff only, and cannot change an owner", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto(team);
+  await signIn(page, "manager@demo.example");
+  await page.getByRole("button", { name: "Invite a person" }).click();
+  const dialog = page.getByRole("dialog", { name: "Invite a person" });
+  await expect(dialog.getByRole("radio")).toHaveCount(0);
+  await expect(
+    dialog.getByText(/Only an owner invites a manager or an owner/),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  await page.getByRole("link", { name: "Demo Owner", exact: true }).click();
+  await expect(page.getByText("Only an owner changes owners.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Locations" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /account/ })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
