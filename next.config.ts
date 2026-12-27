@@ -44,7 +44,13 @@ const basePolicy = [
   "form-action 'self'",
   "frame-ancestors 'none'",
 ];
-const connect = basePolicy.find((rule) => rule.startsWith("connect-src")) ?? "";
+const ruleFor = (name: string) =>
+  basePolicy.find((one) => one.startsWith(name)) ?? "";
+const connect = ruleFor("connect-src");
+const script = ruleFor("script-src");
+const style = ruleFor("style-src");
+const font = ruleFor("font-src");
+const mapHosts = "https://maps.gstatic.com";
 const contentSecurityPolicy = policy();
 
 const nextConfig: NextConfig = {
@@ -70,14 +76,20 @@ const nextConfig: NextConfig = {
       },
       {
         // The admin frames the dish preview below, and sends photos to the
-        // picture storage. Nothing else may.
+        // picture storage. Nothing else may. Its delivery zones are set on
+        // Google's map, which brings its own scripts, fonts and styles.
         source: "/admin/:path*",
         headers: [
           {
             key: "Content-Security-Policy",
             value: policy({
               "frame-src": "frame-src 'self'",
-              "connect-src": uploads ? `${connect} ${uploads}` : connect,
+              "script-src": `${script} ${mapHosts}`,
+              "style-src": `${style} https://fonts.googleapis.com`,
+              "font-src": `${font} https://fonts.gstatic.com`,
+              "connect-src": uploads
+                ? `${connect} ${mapHosts} ${uploads}`
+                : `${connect} ${mapHosts}`,
               ...(payments
                 ? { "form-action": `form-action 'self' ${payments}` }
                 : {}),

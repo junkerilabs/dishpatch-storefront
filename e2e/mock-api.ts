@@ -8,10 +8,15 @@ import { createServer } from "node:http";
 const { customerRoutes, resetCustomers } = (await import(
   new URL("./mock-customers.ts", import.meta.url).href
 )) as typeof import("./mock-customers");
-const { guestView, locationRoutes, openedLocations, resetLocations } =
-  (await import(
-    new URL("./mock-locations.ts", import.meta.url).href
-  )) as typeof import("./mock-locations");
+const {
+  guestView,
+  locationRoutes,
+  openedLocations,
+  resetLocations,
+  zoneQuote,
+} = (await import(
+  new URL("./mock-locations.ts", import.meta.url).href
+)) as typeof import("./mock-locations");
 const { acceptInvitation, resetSettings, teamSignIn, settingsRoutes } =
   (await import(
     new URL("./mock-settings.ts", import.meta.url).href
@@ -1470,13 +1475,15 @@ createServer(async (request, response) => {
   if (route === `POST /locations/${uuid(9)}/delivery-check`)
     return send(
       200,
-      JSON.parse(body).address?.postalCode === outsideZip
-        ? { deliverable: false, reason: "OUTSIDE_DELIVERY_ZONES" }
-        : {
-            deliverable: true,
-            deliveryFee: usd("3.99"),
-            minOrderAmount: usd("10.00"),
-          },
+      // Zones a test has changed answer for themselves.
+      zoneQuote(slug) ??
+        (JSON.parse(body).address?.postalCode === outsideZip
+          ? { deliverable: false, reason: "OUTSIDE_DELIVERY_ZONES" }
+          : {
+              deliverable: true,
+              deliveryFee: usd("3.99"),
+              minOrderAmount: usd("10.00"),
+            }),
     );
   // Two times a day, the same on every day asked for.
   if (route === `GET /locations/${uuid(9)}/order-times`) {

@@ -10,6 +10,7 @@ import { useMyLocations, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
 import { Team } from "../team/team";
 import { useListParams } from "../use-list-params";
+import { DeliveryZones } from "./delivery/delivery-zones";
 import { FeesAndTax } from "./fees";
 import { LocationSettings } from "./location/location-settings";
 import { OrderEmails } from "./order-emails";
@@ -68,6 +69,13 @@ export function SettingsScreen({
               />
             ) : (
               <NoLocation ready={ready} owner={owner} />
+            )}
+          </TabPanel>
+          <TabPanel value="delivery">
+            {locationId ? (
+              <DeliveryZones key={locationId} locationId={locationId} />
+            ) : (
+              <NoLocation ready={ready} />
             )}
           </TabPanel>
           <TabPanel value="emails">
