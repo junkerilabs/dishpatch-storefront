@@ -136,6 +136,50 @@ export function paymentsRoutes(call: Call): boolean {
     });
     return true;
   }
+  // An order's disputes (DS-68). Nearly every order has none.
+  const disputed = /^GET \/orders\/([^/]+)\/disputes$/.exec(route);
+  if (disputed) {
+    if (staffOnly) return refuse(403, "FORBIDDEN");
+    const day = 24 * 60 * 60 * 1000;
+    const at = (days: number) =>
+      new Date(Date.now() + days * day).toISOString();
+    const dispute = {
+      providerId: "dp_example",
+      currency: "USD",
+    };
+    send(
+      200,
+      disputed[1] === uuid(100)
+        ? [
+            {
+              ...dispute,
+              id: uuid(7201),
+              amount: "186.40",
+              reason: "product_not_received",
+              status: "NEEDS_RESPONSE",
+              evidenceDueBy: at(5.5),
+              openedAt: at(-2),
+            },
+          ]
+        : disputed[1] === uuid(102)
+          ? [
+              {
+                ...dispute,
+                id: uuid(7202),
+                amount: "24.75",
+                reason: "fraudulent",
+                status: "LOST",
+                outcome: "LOST",
+                evidenceDueBy: at(-20),
+                openedAt: at(-40),
+                closedAt: at(-9),
+                feeReturned: "0.99",
+              },
+            ]
+          : [],
+    );
+    return true;
+  }
   const resolve = /^POST \/payments\/([^/]+)\/flag-resolution$/.exec(route);
   if (resolve) {
     if (staffOnly) return refuse(403, "FORBIDDEN");
