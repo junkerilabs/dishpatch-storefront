@@ -145,3 +145,22 @@ test("pages that take no payment load nothing from other companies", async ({
   ).toBeVisible();
   expect(asked).toEqual([]);
 });
+
+// A font that comes late is drawn over text that is already there. The page
+// may not move by more than the limit when that happens, on any machine.
+for (const path of ["/", "/menu"]) {
+  test(`${path} stays still when its fonts come late`, async ({ page }) => {
+    await onAPhone(page);
+    await page.route("**/*.woff2", async (route) => {
+      await new Promise((done) => setTimeout(done, 1500));
+      await route.continue();
+    });
+    await page.goto(path, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    const vitals = await page.evaluate(() => window.vitals);
+    expect(vitals.jumps, `layout jumps${vitals.moved}`).toBeLessThanOrEqual(
+      limits.jumps,
+    );
+  });
+}
