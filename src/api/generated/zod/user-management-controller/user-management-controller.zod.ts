@@ -61,6 +61,16 @@ export const GetUserParams = zod.object({
 export const GetUserResponse = zod.unknown()
 
 /**
+ * The same people may do this as may disable the person. Someone without an authenticator app answers 409 SECOND_FACTOR_NOT_SET_UP.
+ * @summary Reset a person's authenticator app
+ */
+export const ResetUserAuthenticatorParams = zod.object({
+  "userId": zod.uuid()
+})
+
+export const ResetUserAuthenticatorResponse = zod.void()
+
+/**
  * Only an owner makes someone a manager or an owner; anyone else gets 403 ROLE_CHANGE_NOT_ALLOWED.
  * @summary Change a user's staff role
  */

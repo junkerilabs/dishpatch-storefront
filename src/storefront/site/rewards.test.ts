@@ -34,8 +34,17 @@ describe("how rewards work, in the restaurant's own figures", () => {
     ).toEqual([
       "Earn 2.5 points for every $1 you spend.",
       "1,500 points take $7.25 off an order.",
-      "Join and start with 50 points.",
+      "Join and get a bonus of 50 points with your first order as a member.",
     ]);
+  });
+
+  it("never says that the bonus arrives on joining", () => {
+    const lines = rewardLines({ ...program, signupBonus: 150 }, "USD") ?? [];
+    const bonus = lines.find((line) => line.includes("150"));
+    expect(bonus).toBe(
+      "Join and get a bonus of 150 points with your first order as a member.",
+    );
+    expect(lines.join(" ")).not.toMatch(/start with|when you join|on joining/i);
   });
 
   it("leaves out spending when points cannot be spent on a discount", () => {

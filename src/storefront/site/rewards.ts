@@ -41,8 +41,12 @@ export function rewardLines(
   const off = formatMoney({ amount: program.redeemValue, currency });
   if (program.pointsDiscountEnabled && program.redeemPoints && off)
     lines.push(`${points(program.redeemPoints)} take ${off} off an order.`);
+  // The bonus is paid with a member's first order that earns points, not on
+  // joining, so the line does not promise points at the start.
   if (program.signupBonus)
-    lines.push(`Join and start with ${points(program.signupBonus)}.`);
+    lines.push(
+      `Join and get a bonus of ${points(program.signupBonus)} with your first order as a member.`,
+    );
   return lines;
 }
 

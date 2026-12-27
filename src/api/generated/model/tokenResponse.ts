@@ -9,5 +9,6 @@
 export interface TokenResponse {
   accessToken?: string;
   expiresAt?: string;
+  secondFactorSetupRequired?: boolean;
   tokenType?: string;
 }

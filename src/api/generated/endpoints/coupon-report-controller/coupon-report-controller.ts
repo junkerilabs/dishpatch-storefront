@@ -21,9 +21,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CouponStatsResponse,
   ListCouponUsesParams,
   Problem,
-  StatsResponse,
   UsePage
 } from '../../model';
 
@@ -57,7 +57,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 export type getCouponStatsResponse200 = {
-  data: StatsResponse
+  data: CouponStatsResponse
   status: 200
 }
 

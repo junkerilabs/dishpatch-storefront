@@ -75,6 +75,16 @@ export const getGetUserMockHandler = (overrideResponse?: AdminUserResponse | ((i
   }, options)
 }
 
+export const getResetUserAuthenticatorMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ userId: string }>('*/api/v1/admin/users/:userId/authenticator', async (info: Parameters<HttpResponseResolver<{ userId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
 export const getChangeUserRoleMockHandler = (overrideResponse?: AdminUserResponse | ((info: Parameters<HttpResponseResolver<{ userId: string }, ChangeUserRoleRequest>>[0]) => Promise<AdminUserResponse> | AdminUserResponse), options?: RequestHandlerOptions) => {
   return http.put<{ userId: string }, ChangeUserRoleRequest>('*/api/v1/admin/users/:userId/role', async (info: Parameters<HttpResponseResolver<{ userId: string }, ChangeUserRoleRequest>>[0]) => {
 
@@ -102,6 +112,7 @@ export const getUserManagementControllerMock = () => [
   getListUsersMockHandler(),
   getInviteUserMockHandler(),
   getGetUserMockHandler(),
+  getResetUserAuthenticatorMockHandler(),
   getChangeUserRoleMockHandler(),
   getChangeUserStatusMockHandler()
 ]

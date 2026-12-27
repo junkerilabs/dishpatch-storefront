@@ -48,7 +48,11 @@ test("a guest orders from the menu to a placed order, and the total is the one q
       style: "currency",
       currency: quote.currency,
     }).format(Number(amount));
-  await expect(page.getByTestId("total")).toHaveText(money(quote.total));
+  // The total is on the page twice, once for each screen size, and one is
+  // hidden: read the one the guest sees.
+  await expect(page.getByTestId("total").filter({ visible: true })).toHaveText(
+    money(quote.total),
+  );
   await checkPage(page, "checkout-live");
 
   const guest = `E2E ${test.info().project.name} ${Date.now()}`;

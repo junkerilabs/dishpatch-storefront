@@ -332,6 +332,101 @@ export const useInviteTenantMember = <TError = Problem,
       > => {
       return useMutation(getInviteTenantMemberMutationOptions(options), queryClient);
     }
+    export type resetTenantMemberAuthenticatorResponse204 = {
+  data: void
+  status: 204
+}
+
+export type resetTenantMemberAuthenticatorResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type resetTenantMemberAuthenticatorResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 500>
+}
+
+export type resetTenantMemberAuthenticatorResponseSuccess = (resetTenantMemberAuthenticatorResponse204) & {
+  headers: Headers;
+};
+export type resetTenantMemberAuthenticatorResponseError = (resetTenantMemberAuthenticatorResponse500 | resetTenantMemberAuthenticatorResponseDefault) & {
+  headers: Headers;
+};
+
+export const getResetTenantMemberAuthenticatorUrl = (tenantId: string,
+    userId: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${tenantId}/members/${userId}/authenticator`
+}
+
+/**
+ * @summary Reset a person's authenticator app
+ */
+export const resetTenantMemberAuthenticator = async (tenantId: string,
+    userId: string, options?: Parameters<typeof apiFetch>[1]): Promise<resetTenantMemberAuthenticatorResponseSuccess> => {
+
+  return apiFetch<resetTenantMemberAuthenticatorResponseSuccess>(getResetTenantMemberAuthenticatorUrl(tenantId,userId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getResetTenantMemberAuthenticatorMutationKey = () => ['resetTenantMemberAuthenticator'] as const;
+
+export const getResetTenantMemberAuthenticatorMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetTenantMemberAuthenticator>>, TError,ResetTenantMemberAuthenticatorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetTenantMemberAuthenticator>>, TError,ResetTenantMemberAuthenticatorMutationVariables, TContext> => {
+
+const mutationKey = getResetTenantMemberAuthenticatorMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetTenantMemberAuthenticator>>, ResetTenantMemberAuthenticatorMutationVariables> = (props) => {
+          const {tenantId,userId} = props ?? {};
+
+          return  resetTenantMemberAuthenticator(tenantId,userId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetTenantMemberAuthenticatorMutationResult = NonNullable<Awaited<ReturnType<typeof resetTenantMemberAuthenticator>>>
+
+    export type ResetTenantMemberAuthenticatorMutationError = Problem
+    export type ResetTenantMemberAuthenticatorMutationVariables = {tenantId: string;userId: string}
+
+    /** @summary Reset a person's authenticator app */
+export const useResetTenantMemberAuthenticator = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetTenantMemberAuthenticator>>, TError,ResetTenantMemberAuthenticatorMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetTenantMemberAuthenticator>>,
+        TError,
+        ResetTenantMemberAuthenticatorMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetTenantMemberAuthenticatorMutationOptions(options), queryClient);
+    }
     export type revokeTenantInvitationResponse204 = {
   data: void
   status: 204

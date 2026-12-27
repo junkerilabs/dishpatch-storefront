@@ -462,6 +462,7 @@ export const getLoginUrl = () => {
 }
 
 /**
+ * An account with an authenticator app answers 403 SECOND_FACTOR_REQUIRED; send the same request again with the app's code, or a recovery code, in code. A wrong code answers 422 INVALID_SECOND_FACTOR_CODE.
  * @summary Sign in with email and password
  */
 export const login = async (loginRequest: LoginRequest,
@@ -514,7 +515,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LoginMutationError = Problem
     export type LoginMutationVariables = {data: LoginRequest;headers?: LoginHeaders}
 
-    /** @summary Sign in with email and password */
+    /**
+ * An account with an authenticator app answers 403 SECOND_FACTOR_REQUIRED; send the same request again with the app's code, or a recovery code, in code. A wrong code answers 422 INVALID_SECOND_FACTOR_CODE.
+ * @summary Sign in with email and password
+ */
 export const useLogin = <TError = Problem,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<

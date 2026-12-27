@@ -99,6 +99,70 @@ test("a wrong email and a wrong password get the same message", async ({
   await expect(page.getByText("INVALID_CREDENTIALS")).toHaveCount(0);
 });
 
+test("an account with a second step is asked for its code: a wrong one, then the right one", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  const sent: { code?: string }[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/v1/auth/login"))
+      sent.push(request.postDataJSON());
+  });
+  await page.goto("/admin/orders");
+  await signIn(page, "twostep@demo.example");
+  await expect(
+    page.getByRole("heading", { name: "Enter your sign-in code" }),
+  ).toBeVisible();
+  const code = page.getByLabel("Code from your app");
+  await expect(code).toBeFocused();
+  await checkPage(page, "admin-sign-in-code");
+
+  // The sixth digit sends it.
+  await code.pressSequentially("000000");
+  await expect(
+    page.getByText(
+      "That code is not right, or its time ran out. Enter the code your app shows now.",
+    ),
+  ).toBeVisible();
+  await expect(code).toHaveValue("");
+  await expect(page.getByText("INVALID_SECOND_FACTOR_CODE")).toHaveCount(0);
+  await checkPage(page, "admin-sign-in-code-wrong");
+
+  await code.pressSequentially("123456");
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/orders$/);
+  expect(sent.map((body) => body.code)).toEqual([
+    undefined,
+    "000000",
+    "123456",
+  ]);
+  // Neither the password nor the code is kept where a script could read it.
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
+  expect(problems).toEqual([]);
+});
+
+test("a recovery code gets in when the phone is not at hand", async ({
+  page,
+}) => {
+  await page.goto("/admin");
+  await signIn(page, "twostep@demo.example");
+  await page
+    .getByRole("button", { name: "Use a recovery code instead" })
+    .click();
+  await checkPage(page, "admin-sign-in-recovery");
+  await page.getByLabel("Recovery code").fill("wrong-code");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    page.getByText(
+      "That recovery code is not right, or it was used before. Check it and try again.",
+    ),
+  ).toBeVisible();
+  await page.getByLabel("Recovery code").fill("k7m2-p9xq-4tzw");
+  await page.getByLabel("Recovery code").press("Enter");
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+});
+
 test("too many tries shows when to try again", async ({ page }) => {
   await page.goto("/admin");
   await signIn(page, "owner@demo.example", "too-many");

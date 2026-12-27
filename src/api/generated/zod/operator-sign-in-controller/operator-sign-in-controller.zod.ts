@@ -16,6 +16,9 @@ export const GetOperatorCsrfResponse = zod.void()
 /**
  * @summary Check an operator's password, the first of two sign-in steps
  */
+export const signInOperatorBodyCodeMin = 0;
+export const signInOperatorBodyCodeMax = 20;
+
 export const signInOperatorBodyEmailMin = 0;
 export const signInOperatorBodyEmailMax = 254;
 
@@ -25,6 +28,7 @@ export const signInOperatorBodyPasswordMax = 1000;
 
 
 export const SignInOperatorBody = zod.object({
+  "code": zod.string().min(signInOperatorBodyCodeMin).max(signInOperatorBodyCodeMax).optional(),
   "email": zod.string().min(signInOperatorBodyEmailMin).max(signInOperatorBodyEmailMax),
   "password": zod.string().min(signInOperatorBodyPasswordMin).max(signInOperatorBodyPasswordMax)
 })

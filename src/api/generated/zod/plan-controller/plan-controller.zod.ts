@@ -33,7 +33,8 @@ export const CreatePlanBody = zod.object({
   "name": zod.string().min(createPlanBodyTermsNameMin).max(createPlanBodyTermsNameMax),
   "price": zod.string(),
   "trialDays": zod.int().min(createPlanBodyTermsTrialDaysMin).max(createPlanBodyTermsTrialDaysMax).optional()
-})
+}),
+  "waivesDishpatchFee": zod.boolean().optional()
 })
 
 export const CreatePlanResponse = zod.void()

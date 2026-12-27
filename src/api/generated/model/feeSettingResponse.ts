@@ -14,6 +14,7 @@ import type { TiersResponse } from './tiersResponse';
 
 export interface FeeSettingResponse {
   dishpatchFeeTiers?: TiersResponse;
+  dishpatchFeeWaived?: boolean;
   effectiveFeePayer?: FeeSettingResponseEffectiveFeePayer;
   feePayer?: FeeSettingResponseFeePayer;
   options?: OptionResponse[];

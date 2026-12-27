@@ -154,6 +154,14 @@ const dayNames: Record<string, string> = {
 const clock = (time: string | undefined) =>
   /^\d{2}:\d{2}/.test(time ?? "") ? (time as string).slice(0, 5) : undefined;
 
+/**
+ * Open the whole day: from midnight to midnight. Google reads "00:00 to
+ * 00:00" as closed all day, and documents "00:00 to 23:59" for open all day.
+ */
+const allDay = (window: { opensAt?: string; closesAt?: string }) =>
+  clock(window.opensAt) === "00:00" &&
+  ["00:00", "24:00"].includes(clock(window.closesAt) ?? "");
+
 type Thing = Record<string, unknown>;
 /** Leaves out what the restaurant has not filled in. */
 const filled = (thing: Thing): Thing =>
@@ -215,7 +223,7 @@ function restaurantThing(
       (window) => {
         const day = dayNames[window.day ?? ""];
         const opens = clock(window.opensAt);
-        const closes = clock(window.closesAt);
+        const closes = allDay(window) ? "23:59" : clock(window.closesAt);
         return day && opens && closes
           ? [
               {
