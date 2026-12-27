@@ -124,6 +124,29 @@ type MockCoupon = {
   archivedAt?: string;
   version: number;
 };
+const seedReviews = () => [
+  {
+    id: uuid(70),
+    body: "The momo are worth the trip.",
+    reviewerName: "Pema",
+    rating: 5,
+    source: "GOOGLE",
+    reviewedAt: "2026-10-04T18:00:00Z",
+    hidden: false,
+    version: 0,
+  },
+  {
+    id: uuid(71),
+    body: "Quick pickup, hot food.",
+    reviewerName: "Sam",
+    rating: 4,
+    source: "YELP",
+    reviewedAt: "2026-12-01T18:00:00Z",
+    hidden: false,
+    version: 0,
+  },
+];
+let reviewList = seedReviews();
 let coupons: MockCoupon[] = [];
 let couponUses: {
   couponId: string;
@@ -879,6 +902,7 @@ createServer(async (request, response) => {
     uploads = new Map();
     placeSettings = new Map();
     coupons = [];
+    reviewList = seedReviews();
     couponUses = [];
     groupList = seedGroups();
     soldOutAtFirst = new Set();
@@ -1145,27 +1169,58 @@ createServer(async (request, response) => {
       redeemValue: "10.00",
       locationIds: [],
     });
-  if (route === `GET /locations/${uuid(9)}/reviews`)
-    return send(200, {
-      content: [
-        {
-          id: uuid(70),
-          body: "The momo are worth the trip.",
-          reviewerName: "Pema",
-          rating: 5,
-          source: "GOOGLE",
-          reviewedAt: "2026-10-04T18:00:00Z",
+  // Reviews of the first location: anyone reads those on the site; owners
+  // and managers read the hidden ones too, add, hide, show and remove.
+  if (pathname.startsWith(`/api/v1/locations/${uuid(9)}/reviews`)) {
+    const asked = new URL(request.url ?? "", "http://mock").searchParams;
+    const reviewId = pathname.split("/")[6];
+    const staff = valid.get(
+      header("authorization")?.replace("Bearer ", "") ?? "",
+    );
+    const mayManage = staff?.role === "OWNER" || staff?.role === "MANAGER";
+    if (request.method === "GET" && !reviewId) {
+      const wantsHidden = asked.get("includeHidden") === "true";
+      if (wantsHidden && !mayManage) return refuse(403, "FORBIDDEN");
+      const found = reviewList
+        .filter((review) => wantsHidden || !review.hidden)
+        .sort((a, b) => b.reviewedAt.localeCompare(a.reviewedAt));
+      const size = Number(asked.get("size") ?? 20);
+      const number = Number(asked.get("page") ?? 0);
+      return send(200, {
+        content: found.slice(number * size, (number + 1) * size),
+        page: {
+          number,
+          size,
+          totalElements: found.length,
+          totalPages: Math.max(1, Math.ceil(found.length / size)),
         },
-        {
-          id: uuid(71),
-          body: "Quick pickup, hot food.",
-          reviewerName: "Sam",
-          rating: 4,
-          source: "YELP",
-          reviewedAt: "2026-12-01T18:00:00Z",
-        },
-      ],
-    });
+      });
+    }
+    if (!mayManage) return refuse(403, "FORBIDDEN");
+    if (request.method === "POST" && !reviewId) {
+      const review = {
+        ...JSON.parse(body),
+        id: uuid(80 + reviewList.length),
+        hidden: false,
+        version: 0,
+      };
+      reviewList.push(review);
+      return send(201, review, { ETag: `"${review.version}"` });
+    }
+    const review = reviewList.find((one) => one.id === reviewId);
+    if (!review) return refuse(404, "NOT_FOUND");
+    if (request.method === "DELETE") {
+      reviewList = reviewList.filter((one) => one !== review);
+      return send(204);
+    }
+    if (request.method === "PATCH") {
+      if (header("if-match") !== `"${review.version}"`)
+        return refuse(412, "PRECONDITION_FAILED");
+      review.hidden = Boolean(JSON.parse(body).hidden);
+      review.version += 1;
+    }
+    return send(200, review, { ETag: `"${review.version}"` });
+  }
   if (route === `GET /locations/${uuid(9)}/menu`)
     return send(200, {
       categories: liveMenu([
