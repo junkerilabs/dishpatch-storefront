@@ -121,6 +121,27 @@ export function paymentChoices(
 }
 
 /**
+ * The location takes no payment for any kind of order it offers, so nothing
+ * can be ordered online. False while the location is not known: the pages
+ * then say nothing they cannot be sure of.
+ */
+export function noWayToPay(
+  location:
+    | Pick<Location, "paymentMethods" | "acceptsPickup" | "acceptsDelivery">
+    | undefined,
+): boolean {
+  if (!location) return false;
+  // The same reading of the two switches as checkout's.
+  const kinds = [
+    ...(location.acceptsPickup !== false ? (["PICKUP"] as const) : []),
+    ...(location.acceptsDelivery === true ? (["DELIVERY"] as const) : []),
+  ];
+  return (kinds.length > 0 ? kinds : (["PICKUP", "DELIVERY"] as const)).every(
+    (kind) => paymentChoices(location.paymentMethods, kind).length === 0,
+  );
+}
+
+/**
  * What Stripe's card form needs before an order exists: the platform's
  * public key and the restaurant's own Stripe account. Both are public values.
  */

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { DishSheetHost } from "@/storefront/ordering/dish-sheet";
+import { NoOrders } from "@/storefront/ordering/no-orders";
 import { OrderDetails } from "@/storefront/ordering/order-details";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
@@ -56,6 +57,7 @@ export function MenuPage({
               We are closed right now. You can still read the menu.
             </p>
           )}
+          <NoOrders location={site.details} className="mt-4" />
           {categories.length > 0 && (
             <>
               <Suspense fallback={null}>
@@ -86,7 +88,11 @@ export function MenuPage({
           location={site.details}
         />
         <Suspense fallback={null}>
-          <DishSheetHost dishes={dishes} locationId={location?.id} />
+          <DishSheetHost
+            dishes={dishes}
+            locationId={location?.id}
+            location={site.details}
+          />
         </Suspense>
       </div>
       <ViewOrderBar />

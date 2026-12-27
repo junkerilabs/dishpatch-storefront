@@ -1,8 +1,9 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useCheckCart } from "@/api/generated/endpoints/cart-controller/cart-controller";
+import type { Location } from "@/api/generated/model";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +13,7 @@ import {
 import { formatMoney } from "@/lib/money";
 import type { Dish, OptionGroup } from "@/storefront/site/dishes";
 import { type CartLine, type NewLine, useCart } from "./cart-store";
+import { NoOrders } from "./no-orders";
 import {
   firstMissing,
   missing,
@@ -20,6 +22,7 @@ import {
   stillValid,
   toggled,
 } from "./option-rules";
+import { noWayToPay } from "./payment-rules";
 
 const noteLength = 500;
 
@@ -145,9 +148,12 @@ export function DishSheet({
   line,
   onDone,
   onClose,
+  closed,
 }: {
   dish: Dish;
   locationId: string;
+  /** Shown in place of the add button when nothing can be ordered. */
+  closed?: ReactNode;
   /** The cart line being changed, when the sheet was opened from the cart. */
   line?: CartLine;
   onDone: (line: NewLine) => void;
@@ -237,44 +243,52 @@ export function DishSheet({
             ? `Still to choose: ${problems.map((group) => group.name).join(", ")}.`
             : ""}
         </p>
-        <div className="flex items-center gap-3 border-line border-t px-[22px] py-3.5">
-          {/* biome-ignore lint/a11y/useSemanticElements: a group of two buttons and a number, not a form field set */}
-          <div
-            role="group"
-            aria-label="Quantity"
-            className="flex items-center rounded-button border border-line"
-          >
+        {closed && (
+          <div className="border-line border-t px-[22px] py-3.5">{closed}</div>
+        )}
+        {!closed && (
+          <div className="flex items-center gap-3 border-line border-t px-[22px] py-3.5">
+            {/* biome-ignore lint/a11y/useSemanticElements: a group of two buttons and a number, not a form field set */}
+            <div
+              role="group"
+              aria-label="Quantity"
+              className="flex items-center rounded-button border border-line"
+            >
+              <button
+                type="button"
+                aria-label="One fewer"
+                disabled={quantity <= dish.minQuantity}
+                onClick={() => setQuantity(quantity - 1)}
+                className="h-[50px] w-[46px] cursor-pointer border-0 bg-transparent text-[22px] text-ink disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                −
+              </button>
+              <span
+                aria-live="polite"
+                className="min-w-6 text-center font-bold"
+              >
+                {quantity}
+              </span>
+              <button
+                type="button"
+                aria-label="One more"
+                disabled={quantity >= dish.maxQuantity}
+                onClick={() => setQuantity(quantity + 1)}
+                className="h-[50px] w-[46px] cursor-pointer border-0 bg-transparent text-[22px] text-ink disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                +
+              </button>
+            </div>
             <button
               type="button"
-              aria-label="One fewer"
-              disabled={quantity <= dish.minQuantity}
-              onClick={() => setQuantity(quantity - 1)}
-              className="h-[50px] w-[46px] cursor-pointer border-0 bg-transparent text-[22px] text-ink disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={add}
+              className="sf-btn flex-1 cursor-pointer justify-between border-0 bg-brand text-on-brand"
             >
-              −
-            </button>
-            <span aria-live="polite" className="min-w-6 text-center font-bold">
-              {quantity}
-            </span>
-            <button
-              type="button"
-              aria-label="One more"
-              disabled={quantity >= dish.maxQuantity}
-              onClick={() => setQuantity(quantity + 1)}
-              className="h-[50px] w-[46px] cursor-pointer border-0 bg-transparent text-[22px] text-ink disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              +
+              <span>{line ? "Update order" : "Add to order"}</span>
+              {price && <span>{price}</span>}
             </button>
           </div>
-          <button
-            type="button"
-            onClick={add}
-            className="sf-btn flex-1 cursor-pointer justify-between border-0 bg-brand text-on-brand"
-          >
-            <span>{line ? "Update order" : "Add to order"}</span>
-            {price && <span>{price}</span>}
-          </button>
-        </div>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -287,9 +301,12 @@ export function DishSheet({
 export function DishSheetHost({
   dishes,
   locationId,
+  location,
 }: {
   dishes: Dish[];
   locationId: string | undefined;
+  /** The location in full: says whether an order can be placed at all. */
+  location?: Location;
 }) {
   const params = useSearchParams();
   const router = useRouter();
@@ -332,6 +349,9 @@ export function DishSheetHost({
           dish={dish}
           locationId={locationId}
           line={line}
+          closed={
+            noWayToPay(location) ? <NoOrders location={location} /> : undefined
+          }
           onClose={close}
           onDone={(next) => {
             if (line) cart.replace(line.key, next);
