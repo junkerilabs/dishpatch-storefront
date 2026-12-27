@@ -88,11 +88,68 @@ let brand = {
 };
 const firstBrand = { ...brand };
 
+// The home page (DS-70): the demo restaurant's draft beside what is
+// published, and the design changes its owner asked for.
+type Content = { top?: object; sections?: object[] };
+type Published = { look: object; content: Content; publishedAt?: string };
+/** The published design, which the rest of the stand-in backend serves. */
+export type Designs = {
+  get: () => Published;
+  set: (design: Published) => void;
+};
+type Request = {
+  id: string;
+  note: string;
+  status: "OPEN" | "DONE";
+  sentAt: string;
+  sentBy: string;
+  doneAt?: string;
+};
+const firstRequests = (): Request[] => [
+  {
+    id: uuid(8401),
+    note: "Please make the header a little darker.",
+    status: "DONE",
+    sentAt: "2026-11-28T16:00:00Z",
+    sentBy: "Demo Owner",
+    doneAt: "2026-12-02T15:00:00Z",
+  },
+];
+let site: {
+  version: number;
+  draft?: Content;
+  lastChange: { at: string; byOperator: boolean; name?: string };
+  previews: string[];
+};
+let requests: Request[];
+const freshSite = () => {
+  site = {
+    version: 0,
+    lastChange: { at: "2026-12-02T15:00:00Z", byOperator: true },
+    previews: [],
+  };
+  requests = firstRequests();
+};
+freshSite();
+
+/** The operator changed the look: the version every owner read is old now. */
+export function lookChanged() {
+  site.version += 1;
+  site.lastChange = { at: new Date().toISOString(), byOperator: true };
+}
+/** The draft behind a preview link this stand-in made, if it made it. */
+export function previewOf(token: string, designs: Designs) {
+  if (!site.previews.includes(token)) return undefined;
+  const { look, content } = designs.get();
+  return { look, content: site.draft ?? content };
+}
+
 /** Each browser test starts from the same brand and announcements. */
 export function resetWebsite() {
   rows = seeds();
   next = 0;
   brand = { ...firstBrand };
+  freshSite();
 }
 /** A test fills a location up to the most it holds. */
 export function fillAnnouncements(locationId: string) {
@@ -135,7 +192,11 @@ export function publicAnnouncements(locationId: string) {
 }
 
 /** Answers a Website call. False when the call is not one of these. */
-export function websiteRoutes(call: Call, pictures: Pictures): boolean {
+export function websiteRoutes(
+  call: Call,
+  pictures: Pictures,
+  designs: Designs,
+): boolean {
   const { route, role, send } = call;
   const refuse = (status: number, code: string) => {
     call.refuse(status, code);
@@ -203,6 +264,93 @@ export function websiteRoutes(call: Call, pictures: Pictures): boolean {
     brand.version += 1;
     const { version, ...shownBrand } = brand;
     return answer(200, shownBrand, tag(version));
+  }
+
+  if (
+    route.endsWith("/admin/site-design") ||
+    route.includes("/admin/site-design/")
+  ) {
+    if (!manager) return refuse(403, "FORBIDDEN");
+    const live = designs.get();
+    const managed = () => ({
+      look: live.look,
+      draft: site.draft ?? designs.get().content,
+      published: designs.get().content,
+      publishedAt: designs.get().publishedAt,
+      unpublishedChanges:
+        site.draft !== undefined &&
+        JSON.stringify(site.draft) !== JSON.stringify(designs.get().content),
+      lastChange: site.lastChange,
+    });
+    if (route === "GET /admin/site-design")
+      return answer(200, managed(), tag(site.version));
+    if (route === "POST /admin/site-design/preview-links") {
+      next += 1;
+      const token = `site-preview-token-${next}`;
+      site.previews.push(token);
+      return answer(201, {
+        token,
+        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      });
+    }
+    if (role !== "OWNER") return refuse(403, "FORBIDDEN");
+    if (route === "POST /admin/site-design/image-uploads") return ticket();
+    if (route === "POST /admin/site-design/images") {
+      const { publicId } = sent();
+      if (!arrived(publicId)) return refuse(422, "IMAGE_NOT_FOUND");
+      return answer(200, { imageUrl: `https://photos.test/${publicId}.png` });
+    }
+    if (stale(site.version)) return true;
+    const mine = {
+      at: new Date().toISOString(),
+      byOperator: false,
+      name: "Demo Owner",
+    };
+    if (route === "PUT /admin/site-design/draft") {
+      const body = sent() as Content;
+      if ((body.sections?.length ?? 0) > 20)
+        return refuse(400, "VALIDATION_FAILED");
+      site.draft = body;
+    } else if (route === "POST /admin/site-design/publish") {
+      designs.set({
+        ...designs.get(),
+        content: site.draft ?? designs.get().content,
+        publishedAt: mine.at,
+      });
+    } else return false;
+    site.version += 1;
+    site.lastChange = mine;
+    return answer(200, managed(), tag(site.version));
+  }
+  if (
+    route === "GET /admin/design-requests" ||
+    route === "POST /admin/design-requests"
+  ) {
+    if (role !== "OWNER") return refuse(403, "FORBIDDEN");
+    if (route.startsWith("GET"))
+      return answer(200, {
+        content: requests,
+        page: {
+          size: 20,
+          number: 0,
+          totalElements: requests.length,
+          totalPages: 1,
+        },
+      });
+    const note = String(sent().note ?? "").trim();
+    if (!note) return refuse(400, "VALIDATION_FAILED");
+    if (requests.filter((one) => one.status === "OPEN").length >= 3)
+      return refuse(409, "DESIGN_REQUEST_LIMIT_REACHED");
+    next += 1;
+    const made: Request = {
+      id: uuid(8500 + next),
+      note,
+      status: "OPEN",
+      sentAt: new Date().toISOString(),
+      sentBy: "Demo Owner",
+    };
+    requests = [made, ...requests];
+    return answer(201, made);
   }
 
   const list = /^(GET|POST) \/admin\/locations\/([^/]+)\/announcements$/.exec(

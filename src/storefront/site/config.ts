@@ -31,22 +31,72 @@ export const lookSchema = z.strictObject({
   footer: z.enum(footers),
 });
 
-const itemSchema = z.object({
-  title: line(200).optional(),
-  text: line(2000).optional(),
-  imageUrl: mediaUrl.optional(),
-  linkUrl: linkUrl.optional(),
-  menuItemId: z.uuid().optional(),
+/**
+ * How the admin's Website screen asks for a field: its form is built from
+ * these schemas, so a field or a section added here needs no new form.
+ */
+export type FieldControl =
+  | "line"
+  | "lines"
+  | "picture"
+  | "pictures"
+  | "video"
+  | "link"
+  | "dish"
+  | "items";
+const ask = (title: string, control: FieldControl, description?: string) => ({
+  title,
+  control,
+  ...(description ? { description } : {}),
+});
+
+export const itemSchema = z.object({
+  title: line(200)
+    .optional()
+    .meta(ask("Title", "line", "A name, a question or a caption.")),
+  text: line(2000).optional().meta(ask("Words", "lines")),
+  imageUrl: mediaUrl.optional().meta(ask("Photo", "picture")),
+  linkUrl: linkUrl
+    .optional()
+    .meta(
+      ask(
+        "Link",
+        "link",
+        "A page of your site, such as /menu, or a full https:// address.",
+      ),
+    ),
+  menuItemId: z
+    .uuid()
+    .optional()
+    .meta(ask("Dish", "dish", "A dish from your menu.")),
 });
 
 export const sectionSchema = z.object({
   type: z.enum(sectionTypes),
   enabled: z.boolean(),
-  heading: line(120).optional(),
-  text: line(4000).optional(),
-  imageUrl: mediaUrl.optional(),
-  couponCode: line(50).optional(),
-  items: z.array(itemSchema).max(30).default([]),
+  heading: line(120).optional().meta(ask("Heading", "line")),
+  text: line(4000).optional().meta(ask("Words", "lines")),
+  imageUrl: mediaUrl.optional().meta(ask("Photo", "picture")),
+  couponCode: line(50)
+    .optional()
+    .meta(
+      ask(
+        "Promo code",
+        "line",
+        "The code an offer names. Make the code itself under Rewards and promos.",
+      ),
+    ),
+  items: z
+    .array(itemSchema)
+    .max(30)
+    .default([])
+    .meta(
+      ask(
+        "Items",
+        "items",
+        "What the section lists, in order: dishes, photos, questions.",
+      ),
+    ),
 });
 
 /**
@@ -56,10 +106,22 @@ export const sectionSchema = z.object({
 export const contentSchema = z.object({
   top: z
     .object({
-      heading: line(120).optional(),
-      text: line(500).optional(),
-      imageUrls: z.array(mediaUrl).max(10).default([]),
-      videoUrl: mediaUrl.optional(),
+      heading: line(120).optional().meta(ask("Heading", "line")),
+      text: line(500).optional().meta(ask("Words", "lines")),
+      imageUrls: z
+        .array(mediaUrl)
+        .max(10)
+        .default([])
+        .meta(ask("Photos", "pictures", "Up to 10, shown in this order.")),
+      videoUrl: mediaUrl
+        .optional()
+        .meta(
+          ask(
+            "Video",
+            "video",
+            "The full https:// address of a video file. It plays without sound.",
+          ),
+        ),
     })
     .default({ imageUrls: [] }),
   sections: z.array(sectionSchema).default([]),
