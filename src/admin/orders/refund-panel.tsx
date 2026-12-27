@@ -21,6 +21,7 @@ import { Chip } from "@/components/admin/chip";
 import { Field, Input, Select } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
 import { Segmented } from "@/components/admin/segmented";
+import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import {
   doubtExpired,
@@ -45,15 +46,6 @@ import {
 export const quoteSettleMs = 350;
 const charged = (amount: string | undefined) =>
   amount !== undefined && !/^-?0*(\.0*)?$/.test(amount);
-const when = (instant: string | undefined) => {
-  const date = new Date(instant ?? "");
-  return Number.isNaN(date.getTime())
-    ? ""
-    : new Intl.DateTimeFormat("en-US", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(date);
-};
 
 type Quote =
   | { status: "none" }
@@ -95,9 +87,15 @@ function useRefundQuote(orderId: string, body: RefundBody | undefined) {
  */
 export function RefundPanel({
   order,
+  timeZone,
   onRefunded,
 }: {
   order: OrderResponse;
+  /**
+   * The restaurant's time zone, for when each refund was asked for. Null
+   * while it is not known yet: no time is shown then, rather than a wrong one.
+   */
+  timeZone?: string | null;
   /** The order's own numbers have changed: read it again. */
   onRefunded: () => void;
 }) {
@@ -358,7 +356,10 @@ export function RefundPanel({
                         <Chip tone={status.tone}>{status.words}</Chip>
                       </span>
                       <span className="text-mut text-[13px]">
-                        {refundKindWords(refund)} · {when(refund.requestedAt)}
+                        {refundKindWords(refund)}
+                        {timeZone === null
+                          ? ""
+                          : ` · ${formatDate(refund.requestedAt, timeZone)}`}
                         {refund.source === "STRIPE_DASHBOARD"
                           ? " · made in Stripe"
                           : ""}

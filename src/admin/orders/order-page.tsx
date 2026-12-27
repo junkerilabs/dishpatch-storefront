@@ -14,6 +14,7 @@ import {
   reprintOrder,
   useListOrderPrintJobs,
 } from "@/api/generated/endpoints/print-job-controller/print-job-controller";
+import { useListLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import type {
   OrderStatusRequestStatus,
   OrderSummaryResponse,
@@ -30,6 +31,7 @@ import { Field, Textarea } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
+import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { adminHref } from "../locations";
 import { atLeast } from "../permissions";
@@ -56,15 +58,6 @@ const refreshEveryMs = 10_000;
 /** A part of the price that is there and is not zero. */
 const charged = (amount: string | undefined) =>
   amount !== undefined && !/^-?0*(\.0*)?$/.test(amount);
-const when = (instant: string | undefined) => {
-  const date = new Date(instant ?? "");
-  return Number.isNaN(date.getTime())
-    ? ""
-    : new Intl.DateTimeFormat("en-US", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(date);
-};
 const idShape =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -91,6 +84,14 @@ export function OrderPage() {
   });
   const order = found.data?.data;
   const locationId = order?.locationId ?? "";
+  // Every time on this page is the restaurant's own clock, whatever the
+  // device is set to. Until the location's zone is known, no time is shown.
+  const places = useListLocations({ size: 50 });
+  const timeZone = places.data?.data.content?.find(
+    (place) => place.id === locationId,
+  )?.timeZone;
+  const when = (instant: string | undefined) =>
+    places.isPending ? "" : formatDate(instant, timeZone);
   const prints = useListOrderPrintJobs(
     locationId,
     id,
@@ -249,7 +250,7 @@ export function OrderPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <div className="grid min-w-0 gap-4">
           {/* Managers and owners answer disputes; others are not told. */}
-          {mayRefund && <OrderDisputes orderId={id} />}
+          {mayRefund && <OrderDisputes orderId={id} timeZone={timeZone} />}
 
           <Card aria-labelledby="order-next">
             <CardHead id="order-next" title="Next step" />
@@ -357,6 +358,7 @@ export function OrderPage() {
           {mayRefund && (
             <RefundPanel
               order={order}
+              timeZone={places.isPending ? null : timeZone}
               onRefunded={() => void found.refetch()}
             />
           )}

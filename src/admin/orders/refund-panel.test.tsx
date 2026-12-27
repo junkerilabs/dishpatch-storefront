@@ -117,11 +117,12 @@ beforeEach(() => {
   );
 });
 
-function show(over: Partial<OrderResponse> = {}) {
+function show(over: Partial<OrderResponse> = {}, timeZone?: string | null) {
   render(
     <Providers>
       <RefundPanel
         order={{ ...order, ...over }}
+        timeZone={timeZone}
         onRefunded={() => {
           refreshed += 1;
         }}
@@ -616,5 +617,20 @@ describe("the refund panel", () => {
   it("shows nothing for an order nobody has paid", () => {
     show({ payment: "AWAITING_CARD_PAYMENT" });
     expect(screen.queryByText(/Refund/)).toBeNull();
+  });
+});
+
+describe("when a refund was asked for", () => {
+  it("is on the restaurant's clock, whatever the device uses", async () => {
+    // 16:00 UTC is 9:45 in the evening in Kathmandu, a zone no test machine
+    // is set to.
+    show({}, "Asia/Kathmandu");
+    expect(await screen.findByText(/Jul 1, 2026, 9:45 PM/)).toBeVisible();
+  });
+
+  it("is left out until the restaurant's zone is known", async () => {
+    show({}, null);
+    expect((await screen.findAllByRole("listitem")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Jul 1, 2026/)).not.toBeInTheDocument();
   });
 });
