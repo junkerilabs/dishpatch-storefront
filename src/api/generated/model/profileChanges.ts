@@ -13,4 +13,6 @@ export interface ProfileChanges {
      * @pattern (?s).*\S.*
      */
   name?: string;
+  /** @nullable */
+  phone?: string | null;
 }

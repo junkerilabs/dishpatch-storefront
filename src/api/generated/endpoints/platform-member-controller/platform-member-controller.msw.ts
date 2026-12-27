@@ -59,6 +59,16 @@ export const getInviteTenantMemberMockHandler = (overrideResponse?: AdminUserRes
   }, options)
 }
 
+export const getResetTenantMemberAuthenticatorMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ tenantId: string; userId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ tenantId: string; userId: string }>('*/api/v1/platform/tenants/:tenantId/members/:userId/authenticator', async (info: Parameters<HttpResponseResolver<{ tenantId: string; userId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
 export const getRevokeTenantInvitationMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ tenantId: string; userId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
   return http.delete<{ tenantId: string; userId: string }>('*/api/v1/platform/tenants/:tenantId/members/:userId/invitation', async (info: Parameters<HttpResponseResolver<{ tenantId: string; userId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
@@ -95,6 +105,7 @@ export const getChangeTenantMemberRoleMockHandler = (overrideResponse?: AdminUse
 export const getPlatformMemberControllerMock = () => [
   getListTenantMembersMockHandler(),
   getInviteTenantMemberMockHandler(),
+  getResetTenantMemberAuthenticatorMockHandler(),
   getRevokeTenantInvitationMockHandler(),
   getResendTenantInvitationMockHandler(),
   getChangeTenantMemberRoleMockHandler()

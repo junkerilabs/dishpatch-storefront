@@ -45,8 +45,22 @@ describe("the open or closed line", () => {
     ).toBe("Closed · opens Saturday 9 am");
   });
 
+  it("says a location that never closes is open 24 hours", () => {
+    // The backend's rule: open, with no closing time, does not close.
+    expect(openLine({ ...chicago, openNow: true }, now)).toEqual({
+      open: true,
+      text: "Open 24 hours",
+    });
+    expect(
+      openLine(
+        { ...chicago, openNow: true, nextOpening: "2026-12-26T15:00:00Z" },
+        now,
+      )?.text,
+    ).toBe("Open 24 hours");
+  });
+
   it("says less when the backend says less", () => {
-    expect(openLine({ openNow: true }, now)?.text).toBe("Open now");
+    expect(openLine({ openNow: true }, now)?.text).toBe("Open 24 hours");
     expect(openLine({ openNow: false }, now)?.text).toBe("Closed");
     expect(openLine({}, now)).toBeUndefined();
     expect(openLine(undefined, now)).toBeUndefined();

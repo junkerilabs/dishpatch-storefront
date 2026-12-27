@@ -28,7 +28,8 @@ export const updateProfileBodyNameRegExp = new RegExp('(?s).*\\S.*');
 
 
 export const UpdateProfileBody = zod.object({
-  "name": zod.string().min(updateProfileBodyNameMin).max(updateProfileBodyNameMax).regex(updateProfileBodyNameRegExp).optional()
+  "name": zod.string().min(updateProfileBodyNameMin).max(updateProfileBodyNameMax).regex(updateProfileBodyNameRegExp).optional(),
+  "phone": zod.string().nullish()
 })
 
 export const UpdateProfileResponse = zod.unknown()

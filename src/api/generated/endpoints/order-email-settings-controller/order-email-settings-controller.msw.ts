@@ -30,9 +30,9 @@ export const getGetLocationEmailSettingsResponseMock = (overrideResponse: Partia
 
 export const getChangeLocationEmailSettingsResponseMock = (overrideResponse: Partial<Extract<LocationEmailSettingsResponse, object>> = {}): LocationEmailSettingsResponse => ({orderConfirmed: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), orderOutForDelivery: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), orderReady: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), replyTo: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
 
-export const getGetEmailPreferencesResponseMock = (overrideResponse: Partial<Extract<EmailPreferences, object>> = {}): EmailPreferences => ({orderUpdates: faker.datatype.boolean(), ...overrideResponse})
+export const getGetEmailPreferencesResponseMock = (overrideResponse: Partial<Extract<EmailPreferences, object>> = {}): EmailPreferences => ({marketingEmails: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), orderUpdates: faker.datatype.boolean(), ...overrideResponse})
 
-export const getChangeEmailPreferencesResponseMock = (overrideResponse: Partial<Extract<EmailPreferences, object>> = {}): EmailPreferences => ({orderUpdates: faker.datatype.boolean(), ...overrideResponse})
+export const getChangeEmailPreferencesResponseMock = (overrideResponse: Partial<Extract<EmailPreferences, object>> = {}): EmailPreferences => ({marketingEmails: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), orderUpdates: faker.datatype.boolean(), ...overrideResponse})
 
 
 export const getGetLocationEmailSettingsMockHandler = (overrideResponse?: LocationEmailSettingsResponse | ((info: Parameters<HttpResponseResolver<{ locationId: string }>>[0]) => Promise<LocationEmailSettingsResponse> | LocationEmailSettingsResponse), options?: RequestHandlerOptions) => {

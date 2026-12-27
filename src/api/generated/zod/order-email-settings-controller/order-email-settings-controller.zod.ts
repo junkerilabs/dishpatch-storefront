@@ -43,14 +43,15 @@ export const ChangeLocationEmailSettingsBody = zod.object({
 export const ChangeLocationEmailSettingsResponse = zod.unknown()
 
 /**
- * @summary Read whether the signed-in customer gets order updates
+ * @summary Read which optional emails the signed-in customer gets
  */
 export const GetEmailPreferencesResponse = zod.unknown()
 
 /**
- * @summary Turn the signed-in customer's order updates on or off
+ * @summary Turn the signed-in customer's order updates and offers on or off
  */
 export const ChangeEmailPreferencesBody = zod.object({
+  "marketingEmails": zod.boolean().optional(),
   "orderUpdates": zod.boolean()
 })
 
