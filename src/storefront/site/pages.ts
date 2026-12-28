@@ -72,16 +72,16 @@ export function navLinks(site: Site): NavLink[] {
 }
 
 /**
- * Where "add this dish" leads. Until the dish sheet and the cart are built
- * (DS-32, DS-35) that is the menu, told which dish the guest picked.
+ * Where "add this dish" leads: the dish's sheet, on the page that holds it.
+ * That is the menu, or the cart when the guest is on the cart's own page.
  */
-export const dishHref = (dishId: string) =>
-  `${pages.menu}?item=${encodeURIComponent(dishId)}`;
+export const dishHref = (dishId: string, on: string = pages.menu) =>
+  `${on}?item=${encodeURIComponent(dishId)}`;
 
 /** The menu, carrying an offer's code on to the cart and checkout. */
 export const offerHref = (code: string | undefined) =>
   code ? `${pages.menu}?coupon=${encodeURIComponent(code)}` : pages.menu;
 
 /** The dish's sheet, opened on a cart line to change it. */
-export const lineHref = (dishId: string, lineKey: string) =>
-  `${dishHref(dishId)}&line=${encodeURIComponent(lineKey)}`;
+export const lineHref = (dishId: string, lineKey: string, on?: string) =>
+  `${dishHref(dishId, on)}&line=${encodeURIComponent(lineKey)}`;
