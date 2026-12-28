@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 // The Settings screen's endpoints live in their own file. Node needs the
 // file's full name to load it, which the type checker does not take in an
 // import line, so it is loaded by its address and given its type here.
-const { guestProgram, guestRewards, resetRewards, rewardRoutes } =
+const { guestProgram, guestRewards, resetRewards, rewardRoutes, usableValue } =
   (await import(
     new URL("./mock-rewards.ts", import.meta.url).href
   )) as typeof import("./mock-rewards");
@@ -343,6 +343,8 @@ const seedOrders = (): MockOrder[] =>
 let orders = seedOrders();
 const histories = new Map<string, object[]>();
 const printJobs = new Map<string, object[]>();
+// What the signed-in member holds, until a test says otherwise.
+let memberPoints = 175;
 // Refunds by order, the units given back by line, and the answers already
 // given for an idempotency key.
 type MockRefund = {
@@ -1040,6 +1042,7 @@ createServer(async (request, response) => {
     soldOutAtFirst = new Set();
     pictureStorage = true;
     resetPrinters();
+    memberPoints = 175;
     resetRewards();
     resetSettings();
     resetWebsite();
@@ -1098,6 +1101,11 @@ createServer(async (request, response) => {
           }
         : {}),
     });
+    return send(204);
+  }
+  // Not in the contract: how many points the signed-in member holds.
+  if (route === "POST /test/member-points") {
+    memberPoints = JSON.parse(body).points;
     return send(204);
   }
   if (printerTestRoutes(route, body, send)) return;
@@ -1888,8 +1896,12 @@ createServer(async (request, response) => {
   const standing = () => ({
     programEnabled: programOn,
     status: account.loyalty,
-    balance: account.loyalty === "NOT_JOINED" ? 0 : 175,
-    balanceValue: account.loyalty === "NOT_JOINED" ? "0.00" : "5.00",
+    balance: account.loyalty === "NOT_JOINED" ? 0 : memberPoints,
+    // The backend's own figure for what can be used now (KAN-342).
+    balanceValue: usableValue(
+      slug,
+      account.loyalty === "NOT_JOINED" ? 0 : memberPoints,
+    ),
     lifetimePoints: 375,
     qualifyingPoints: 175,
     pointsOwed: 0,
@@ -1914,8 +1926,9 @@ createServer(async (request, response) => {
     return send(200, {
       programEnabled: programOn,
       status: account.loyalty,
-      balance: 175,
-      rewards: account.loyalty === "JOINED" ? guestRewards(slug, 175) : [],
+      balance: memberPoints,
+      rewards:
+        account.loyalty === "JOINED" ? guestRewards(slug, memberPoints) : [],
     });
   if (route === "GET /loyalty/me/transactions") {
     const older =
