@@ -1,7 +1,9 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { SiteMenu } from "@/api/generated/model/siteMenu";
 import type { Dish, DishCategory } from "@/storefront/site/dishes";
+import { menus } from "@/storefront/site/options";
 import { locationsFixture, siteFixture } from "@/storefront/site/site-fixture";
 import { MenuBrowser } from "./menu-browser";
 import { MenuPage } from "./menu-page";
@@ -167,7 +169,7 @@ describe("the menu", () => {
 describe("the menu page", () => {
   it("names the restaurant and the location, and says it is open", async () => {
     render(
-      <MenuPage site={await siteFixture("HIMAL")} categories={categories} />,
+      <MenuPage site={await siteFixture("MARQUEE")} categories={categories} />,
     );
     expect(
       screen.getByRole("heading", { level: 1, name: "Sample Kitchen menu" }),
@@ -208,5 +210,90 @@ describe("the menu page", () => {
     render(<MenuPage site={await siteFixture("HIMAL")} categories={[]} />);
     expect(screen.getByText(/menu is not online yet/)).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+});
+
+describe("the menu's layouts", () => {
+  const page = async (
+    theme: Parameters<typeof siteFixture>[0],
+    menu?: SiteMenu,
+  ) => {
+    const site = await siteFixture(theme);
+    const look = { ...site.config.look, menu };
+    return render(
+      <MenuPage
+        site={{ ...site, config: { ...site.config, look } }}
+        categories={categories}
+      />,
+    );
+  };
+  const layout = (container: HTMLElement) =>
+    container.querySelector("[data-menu-layout]");
+  const cartColumn = () =>
+    screen.queryByRole("complementary", { name: "Your order" });
+
+  it.each([
+    ["MARQUEE", "CARDS_WITH_CART"],
+    ["STACK", "PHOTO_GRID"],
+    ["CORNER", "SIDE_CATEGORIES"],
+    ["TABLE", "PRINTED_MENU"],
+  ] as const)(
+    "draws %s the way its theme does when the design names no layout",
+    async (theme, menu) => {
+      const { container } = await page(theme);
+      expect(layout(container)).toHaveAttribute("data-menu-layout", menu);
+    },
+  );
+
+  it("draws the layout the design names, whatever the theme", async () => {
+    const { container } = await page("MARQUEE", "PRINTED_MENU");
+    expect(layout(container)).toHaveAttribute(
+      "data-menu-layout",
+      "PRINTED_MENU",
+    );
+  });
+
+  it.each([
+    ["CARDS_WITH_CART", true],
+    ["SIDE_CATEGORIES", true],
+    ["PHOTO_GRID", false],
+    ["PRINTED_MENU", false],
+  ] as const)(
+    "%s keeps the order beside the menu: %s",
+    async (menu, beside) => {
+      await page("HIMAL", menu);
+      expect(Boolean(cartColumn())).toBe(beside);
+    },
+  );
+
+  it.each(menus)("%s lists every dish with a way to add it", async (menu) => {
+    await page("HIMAL", menu);
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(4);
+    expect(
+      screen.getByRole("link", { name: "Add Vegetable curry" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Choose options for Chicken momo" }),
+    ).toBeVisible();
+    expect(screen.getByText("Sold out")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toBeInTheDocument();
+  });
+
+  it("the printed menu shows no photos", async () => {
+    const { container } = await page("HIMAL", "PRINTED_MENU");
+    expect(container.querySelector("[data-category] img")).toBeNull();
+  });
+
+  it("the photo grid names a dish that has no photo on its tile", async () => {
+    const { container } = await page("HIMAL", "PHOTO_GRID");
+    expect(container.querySelectorAll("[data-category] img")).toHaveLength(1);
+  });
+
+  it("the side layout counts the dishes in each category", async () => {
+    await page("HIMAL", "SIDE_CATEGORIES");
+    const nav = screen.getByRole("navigation", { name: /categor/i });
+    expect(
+      within(nav).getByRole("link", { name: /Starters/ }),
+    ).toHaveTextContent("2");
   });
 });
