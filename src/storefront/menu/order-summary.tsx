@@ -15,12 +15,16 @@ type Props = {
   location: Location | undefined;
 };
 
-/** "Your order", beside the menu on a desktop. */
+/**
+ * "Your order", beside the menu where there is room for both. On a tablet held
+ * upright the column left the menu one narrow row of dishes, so it shows from
+ * the same width as the header's row of links.
+ */
 export function OrderSummary(cart: Props) {
   return (
     <aside
       aria-label="Your order"
-      className="sticky top-4 max-h-[calc(100dvh-2rem)] flex-[0_0_340px] overflow-y-auto rounded-panel border border-line bg-card p-[22px] phone:hidden"
+      className="sticky top-4 max-h-[calc(100dvh-2rem)] flex-[0_0_340px] overflow-y-auto rounded-panel border border-line bg-card p-[22px] tight:hidden"
     >
       <h2 className="sf-h m-0 text-[26px]">Your order</h2>
       <div className="h-4" />
@@ -29,12 +33,12 @@ export function OrderSummary(cart: Props) {
   );
 }
 
-/** On a phone, a bar at the foot of the menu that opens the order. */
+/** Where the column is not shown, a bar at the foot of the menu opens the order. */
 export function ViewOrderBar() {
   const count = useCartCount();
   if (count === 0 || !pages.cart) return null;
   return (
-    <div className="desk:hidden sticky bottom-0 z-10 border-line border-t bg-page px-3.5 py-2.5">
+    <div className="roomy:hidden sticky bottom-0 z-10 border-line border-t bg-page px-3.5 py-2.5">
       <Link className="sf-btn sf-btn-p w-full justify-center" href={pages.cart}>
         View order · {count} {count === 1 ? "item" : "items"}
       </Link>

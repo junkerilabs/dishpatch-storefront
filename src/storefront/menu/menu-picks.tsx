@@ -44,7 +44,7 @@ export function MenuPicks({
       <h2 id="menu-picks" className="sf-h m-0 text-[clamp(24px,2.6cqi,32px)]">
         {heading}
       </h2>
-      <ul className="mt-4 mb-0 grid list-none grid-cols-2 gap-x-4 gap-y-6 p-0 @min-[900px]:grid-cols-4">
+      <ul className="mt-4 mb-0 grid list-none grid-cols-2 desk:grid-cols-4 gap-x-4 gap-y-6 p-0">
         {dishes.map((dish) => (
           <li key={dish.id}>
             {/* The button sits outside the photo's frame, which may be round. */}
