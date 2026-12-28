@@ -187,3 +187,59 @@ test("neither part loads the other's code", async ({ request }) => {
       ).toBe(false);
   });
 });
+
+// Photos (DS-86). This build resizes photos from the stand-in picture
+// storage, the one host it was given, and from nowhere else.
+const stored = "http://localhost:4010/test/pictures/himal-top0.jpg";
+const resized = (photo: string, width: number) =>
+  `/_next/image?url=${encodeURIComponent(photo)}&w=${width}&q=75`;
+
+test("a photo from the picture host comes back as WebP, smaller for a narrower screen", async ({
+  request,
+}) => {
+  const original = (await (await request.get(stored)).body()).length;
+  const sizes: number[] = [];
+  for (const width of [384, 1200, 1920]) {
+    const photo = await request.get(resized(stored, width), {
+      headers: { Accept: "image/avif,image/webp,*/*" },
+    });
+    expect(photo.status()).toBe(200);
+    expect(photo.headers()["content-type"]).toBe("image/webp");
+    sizes.push((await photo.body()).length);
+  }
+  expect(sizes[0]).toBeLessThan(sizes[1] ?? 0);
+  expect(sizes[1]).toBeLessThan(sizes[2] ?? 0);
+  expect(sizes[2]).toBeLessThan(original);
+});
+
+test("the image service fetches from no host but the picture host", async ({
+  request,
+}) => {
+  for (const photo of [
+    "https://photos.test/himal-top0.jpg",
+    "https://example.com/photo.jpg",
+    // The picture host's name at the start of another's, and its other ports.
+    "http://localhost:4010.example.com/test/pictures/a.jpg",
+    "http://localhost:3100/icon.png",
+    "http://127.0.0.1:4010/test/pictures/a.jpg",
+    // This site's own files are not resized either.
+    "/icon.png",
+  ]) {
+    const answer = await request.get(resized(photo, 384));
+    expect(answer.status(), photo).toBe(400);
+  }
+});
+
+test("a page asks for a stored photo in several widths, and for any other as it is", async ({
+  request,
+}) => {
+  const page = async (host: string) =>
+    (await request.get("/", { headers: { Host: host } })).text();
+  const storedPage = await page("himal-stored.localhost:3100");
+  expect(storedPage).toContain(
+    `${resized(stored, 640).replaceAll("&", "&amp;")} 640w`,
+  );
+  const otherPage = await page("himal-demo.localhost:3100");
+  expect(otherPage).toContain('src="https://photos.test/himal-top0.jpg"');
+  expect(otherPage).not.toContain("/_next/image");
+});

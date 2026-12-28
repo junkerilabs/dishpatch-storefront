@@ -2,6 +2,7 @@ import { MapPin, ShoppingBag, Users } from "lucide-react";
 import { Suspense } from "react";
 import type { ReservationOptionsResponse } from "@/api/generated/model";
 import { Fact } from "@/storefront/ordering/checkout-frame";
+import { Photo } from "@/storefront/photo";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
 import { botCheckKey } from "@/storefront/site/bot-check";
@@ -69,8 +70,8 @@ export function ReservePage({
           <aside className="grid min-w-0 flex-[2_1_280px] content-start gap-6">
             {photo && (
               <div className="sf-slot aspect-[4/3] w-full rounded-panel">
-                {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
-                <img
+                <Photo
+                  sizes="(min-width: 701px) 40vw, 100vw"
                   src={photo}
                   alt=""
                   className="absolute inset-0 size-full object-cover"

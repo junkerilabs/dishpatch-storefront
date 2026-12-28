@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Photo } from "@/storefront/photo";
 import type { SiteSection } from "@/storefront/site/config";
 import type { Dish } from "@/storefront/site/dishes";
 import { dishHref } from "@/storefront/site/pages";
@@ -51,8 +52,8 @@ export function MenuPicks({
             <div className="relative">
               <div className="sf-slot aspect-square w-full rounded-picture">
                 {dish.imageUrl && (
-                  // biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize
-                  <img
+                  <Photo
+                    sizes="(min-width: 701px) 25vw, 50vw"
                     src={dish.imageUrl}
                     alt=""
                     loading="lazy"

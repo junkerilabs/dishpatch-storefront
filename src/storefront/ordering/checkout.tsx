@@ -27,6 +27,7 @@ import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import { pointsWords } from "@/storefront/account/rewards-rules";
+import { Photo } from "@/storefront/photo";
 import type { Dish } from "@/storefront/site/dishes";
 import { pages } from "@/storefront/site/pages";
 import { trackHref } from "@/storefront/tracking/track-rules";
@@ -995,8 +996,8 @@ export function Checkout({
                     >
                       {dish?.imageUrl && (
                         <div className="sf-slot size-14 flex-none rounded-picture">
-                          {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
-                          <img
+                          <Photo
+                            sizes="56px"
                             src={dish.imageUrl}
                             alt=""
                             className="absolute inset-0 size-full object-cover"

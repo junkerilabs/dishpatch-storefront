@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
+import { Photo } from "@/storefront/photo";
 import { Icon } from "@/storefront/sections/icons";
 import type { Dish, DishCategory } from "@/storefront/site/dishes";
 import { dishHref } from "@/storefront/site/pages";
@@ -57,8 +58,8 @@ function DishCard({ dish }: { dish: Dish }) {
       {dish.imageUrl ? (
         <div className="relative flex-[0_0_108px] self-center">
           <div className="sf-slot aspect-square w-[108px] rounded-picture">
-            {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
-            <img
+            <Photo
+              sizes="108px"
               src={dish.imageUrl}
               alt=""
               loading="lazy"

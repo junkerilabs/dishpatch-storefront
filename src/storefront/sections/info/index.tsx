@@ -1,5 +1,6 @@
 import { getLocation } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import type { Location, LocationSummary } from "@/api/generated/model";
+import { halfPage, Photo } from "@/storefront/photo";
 import {
   addressLine,
   hoursLines,
@@ -18,16 +19,18 @@ const https = /^(?:https:\/\/[^\s/?#]|\/(?!\/))/;
 function Picture({
   src,
   alt,
+  sizes,
   className,
 }: {
   src: string;
   alt: string;
+  sizes: string;
   className: string;
 }) {
   return (
     <div className={`sf-slot ${className}`}>
-      {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
-      <img
+      <Photo
+        sizes={sizes}
         src={src}
         alt={alt}
         loading="lazy"
@@ -54,6 +57,7 @@ export function StorySection({ section, site }: SectionProps) {
           <Picture
             src={imageUrl}
             alt=""
+            sizes={halfPage}
             className="min-h-[clamp(220px,36cqi,460px)] flex-[1_1_380px]"
           />
         )}
@@ -92,6 +96,7 @@ export function GallerySection({ section, site }: SectionProps) {
                 photo.title ??
                 `Photo ${index + 1} of ${photos.length} from ${site.name}`
               }
+              sizes="34vw"
               className="aspect-square w-full rounded-gallery"
             />
           </li>

@@ -23,6 +23,41 @@ if (payments && !/^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(payments))
   throw new Error(
     "PAYMENTS_RETURN_ORIGIN must be one origin, such as https://app.example.com",
   );
+// Photos in the size and format a guest's screen needs (DS-86). Off unless
+// PHOTO_RESIZE is 1, and always off on Vercel, where resizing is charged for:
+// there, and wherever it is off, a photo is drawn from its own address as it
+// is and this server's image service answers 404. Read when the app is built
+// and when it runs.
+const resizePhotos = process.env.PHOTO_RESIZE === "1" && !process.env.VERCEL;
+// The one host the image service may fetch from: where the backend serves
+// pictures (its MEDIA_PUBLIC_URL), such as "https://pictures.example.com".
+const pictures = process.env.MEDIA_PUBLIC_ORIGIN ?? "";
+if (resizePhotos && !/^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(pictures))
+  throw new Error(
+    "PHOTO_RESIZE=1 needs MEDIA_PUBLIC_ORIGIN, one origin such as https://pictures.example.com",
+  );
+const images: NextConfig["images"] = resizePhotos
+  ? {
+      remotePatterns: [new URL(`${pictures}/**`)],
+      // Nothing of this site's own is resized.
+      localPatterns: [],
+      formats: ["image/webp"],
+      qualities: [75],
+      // A redirect could lead to a host that is not the picture host.
+      maximumRedirects: 0,
+      // A new photo gets a new address, so a resized one keeps for 31 days.
+      minimumCacheTTL: 31 * 24 * 60 * 60,
+      // The container keeps resized photos in memory (deploy/compose.yaml).
+      maximumDiskCacheSize: 64 * 1024 * 1024,
+      // The backend takes no photo over 10 MB.
+      maximumResponseBody: 11 * 1024 * 1024,
+      // A picture host on this computer, as in the browser tests. Any other
+      // private address is refused.
+      dangerouslyAllowLocalIP: /\/\/(localhost|127\.0\.0\.1)(:|$)/.test(
+        pictures,
+      ),
+    }
+  : { unoptimized: true };
 const policy = (change: Record<string, string> = {}) =>
   basePolicy
     .map((rule) => {
@@ -55,8 +90,13 @@ const contentSecurityPolicy = policy();
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["demo.localhost"],
-  // The admin's pages need it in the browser, to know where to send the form.
-  env: { NEXT_PUBLIC_PAYMENTS_RETURN_ORIGIN: payments },
+  // The admin's pages need the first in the browser, to know where to send
+  // the form. A photo needs the second, to know whether its host is resized.
+  env: {
+    NEXT_PUBLIC_PAYMENTS_RETURN_ORIGIN: payments,
+    NEXT_PUBLIC_PHOTO_RESIZE_ORIGIN: resizePhotos ? pictures : "",
+  },
+  images,
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {

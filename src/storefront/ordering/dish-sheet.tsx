@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatMoney } from "@/lib/money";
+import { Photo } from "@/storefront/photo";
 import type { Dish, OptionGroup } from "@/storefront/site/dishes";
 import { type CartLine, type NewLine, useCart } from "./cart-store";
 import { NoOrders } from "./no-orders";
@@ -198,8 +199,8 @@ export function DishSheet({
         <div ref={body} className="grid gap-[22px] overflow-y-auto p-[22px]">
           {dish.imageUrl && (
             <div className="sf-slot -mx-[22px] -mt-[22px] aspect-[16/10]">
-              {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
-              <img
+              <Photo
+                sizes="(min-width: 640px) 520px, 100vw"
                 src={dish.imageUrl}
                 alt=""
                 className="absolute inset-0 size-full object-cover"
