@@ -2,15 +2,18 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { sectionTypes } from "@/storefront/site/options";
 import {
+  addableSections,
   checkDraft,
   contentOf,
   draftOf,
   fieldsOf,
+  isOperatorBlock,
   itemFields,
   lastChangeWords,
   moved,
   newItem,
   newSection,
+  notDrawnYet,
   sameDraft,
   sectionFields,
   sectionName,
@@ -90,6 +93,27 @@ const content = {
 };
 
 describe("the draft", () => {
+  it("keeps an operator's HTML block as it came, and never offers one to add", () => {
+    const content = {
+      top: { imageUrls: [] },
+      sections: [
+        {
+          type: "HTML_BLOCK" as const,
+          enabled: false,
+          blockId: "00000000-0000-4000-8000-0000000000b1",
+          items: [],
+        },
+      ],
+    };
+    expect(contentOf(draftOf(content))).toEqual(content);
+    expect(checkDraft(draftOf(content))).toEqual({});
+    expect(isOperatorBlock("HTML_BLOCK")).toBe(true);
+    expect(isOperatorBlock("STORY")).toBe(false);
+    expect(notDrawnYet("HTML_BLOCK")).toBe(false);
+    expect(addableSections.map((one) => one.value)).not.toContain("HTML_BLOCK");
+    expect(sectionName("HTML_BLOCK")).toBe("HTML block");
+  });
+
   it("goes into the form and comes back as it was", () => {
     const draft = draftOf(content);
     expect(draft.sections.map((one) => [one.type, one.enabled])).toEqual([

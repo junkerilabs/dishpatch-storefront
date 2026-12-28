@@ -93,6 +93,7 @@ const names: Record<SectionType, string> = {
   QUESTIONS: "Questions and answers",
   LOCATIONS: "Locations and hours",
   CATERING: "Catering",
+  HTML_BLOCK: "HTML block",
 };
 /** A section's name. One the backend adds later is named from its code. */
 export function sectionName(type: string | undefined) {
@@ -104,10 +105,16 @@ export function sectionName(type: string | undefined) {
       : "Section")
   );
 }
-export const addableSections = sectionTypes.map((type) => ({
-  value: type,
-  label: names[type],
-}));
+/**
+ * A block of HTML that an operator placed on the home page. The owner moves
+ * it and shows or hides it; its words are the operator's to change.
+ */
+export const isOperatorBlock = (type: string | undefined) =>
+  type === "HTML_BLOCK";
+/** What an owner can add. An HTML block is added by an operator only. */
+export const addableSections = sectionTypes
+  .filter((type) => !isOperatorBlock(type))
+  .map((type) => ({ value: type, label: names[type] }));
 /** Kept in the design, but the site has nothing to draw for it yet. */
 export const notDrawnYet = (type: string | undefined) => type === "CATERING";
 
@@ -118,6 +125,8 @@ export type DraftSection = {
   key: string;
   type: string;
   enabled: boolean;
+  /** An HTML block's own id. Sent back as it came. */
+  blockId?: string;
   items: DraftItem[];
   /** Text fields by name: heading, text, imageUrl… */
   values: Record<string, string>;
@@ -152,6 +161,7 @@ export function draftOf(content: SentContent | undefined): Draft {
       key: newKey(),
       type: section.type,
       enabled: section.enabled,
+      ...(section.blockId ? { blockId: section.blockId } : {}),
       values: textOf(section, sectionFields),
       items: (section.items ?? []).map((item) => ({
         ...textOf(item, itemFields),
@@ -194,6 +204,7 @@ export function contentOf(draft: Draft): SentContent {
       ...filled(section.values),
       type: section.type as SiteSectionType,
       enabled: section.enabled,
+      ...(section.blockId ? { blockId: section.blockId } : {}),
       items: section.items
         .map((item) => filled(item))
         .filter((item) => Object.keys(item).length > 0),

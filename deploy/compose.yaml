@@ -14,10 +14,15 @@ services:
       STOREFRONT_PORT: ${STOREFRONT_PORT:-3100}
       API_ORIGIN: ${API_ORIGIN:?Set API_ORIGIN in .env}
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:?Set TRUSTED_PROXY_HOPS in .env}
+      OPERATOR_CONSOLE_ORIGIN: ${OPERATOR_CONSOLE_ORIGIN:-}
     read_only: true
+    # Resized photos are kept under .next/cache, 64 MB at most
+    # (next.config.ts). It is memory, so it counts towards the limit below,
+    # and it belongs to the user the storefront runs as (node, 1000): left
+    # to root, nothing could be kept there.
     tmpfs:
       - /tmp
-      - /storefront/.next/cache
+      - /storefront/.next/cache:uid=1000,gid=1000,size=96m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 512m

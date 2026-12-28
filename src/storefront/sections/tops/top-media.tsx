@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Photo } from "@/storefront/photo";
 import { Icon } from "../icons";
 
 type Props = {
@@ -8,6 +9,8 @@ type Props = {
   images: string[];
   video?: string;
   className?: string;
+  /** How wide the picture is drawn. The whole page, unless said. */
+  sizes?: string;
   style?: React.CSSProperties;
   /** Drawn over the picture and under the controls, such as a scrim. */
   children?: ReactNode;
@@ -55,6 +58,7 @@ function savesData() {
  */
 export function TopMedia(props: Props) {
   const { mode, images, video, className = "", style, children } = props;
+  const sizes = props.sizes ?? "100vw";
   const lessMotion = useLessMotion();
   const controls = `absolute z-10 ${props.controlsClassName ?? "right-3.5 bottom-3.5"}`;
   const frame = `sf-slot ${className}`;
@@ -66,6 +70,7 @@ export function TopMedia(props: Props) {
         poster={images[0]}
         lessMotion={lessMotion}
         frame={frame}
+        sizes={sizes}
         style={style}
         controls={controls}
       >
@@ -78,6 +83,7 @@ export function TopMedia(props: Props) {
         images={images}
         lessMotion={lessMotion}
         frame={frame}
+        sizes={sizes}
         style={style}
         controls={controls}
       >
@@ -87,8 +93,8 @@ export function TopMedia(props: Props) {
   return (
     <div className={frame} style={style}>
       {images[0] && (
-        // biome-ignore lint/performance/noImgElement: a restaurant's photo, from the backend's own storage, at a size the frame sets
-        <img
+        <Photo
+          sizes={sizes}
           src={images[0]}
           alt=""
           fetchPriority="high"
@@ -104,6 +110,7 @@ export function TopMedia(props: Props) {
 type Part = {
   lessMotion: boolean | undefined;
   frame: string;
+  sizes: string;
   style?: React.CSSProperties;
   controls: string;
   children?: ReactNode;
@@ -113,6 +120,7 @@ function Slides({
   images,
   lessMotion,
   frame,
+  sizes,
   style,
   controls,
   children,
@@ -143,8 +151,8 @@ function Slides({
       style={style}
     >
       {images.map((src, index) => (
-        // biome-ignore lint/performance/noImgElement: a restaurant's photo, from the backend's own storage, at a size the frame sets
-        <img
+        <Photo
+          sizes={sizes}
           key={src}
           src={src}
           alt=""
@@ -198,6 +206,7 @@ function Video({
   poster,
   lessMotion,
   frame,
+  sizes,
   style,
   controls,
   children,
@@ -246,8 +255,8 @@ function Video({
         />
       ) : (
         poster && (
-          // biome-ignore lint/performance/noImgElement: the video's still first picture, from the backend's own storage
-          <img
+          <Photo
+            sizes={sizes}
             src={poster}
             alt=""
             fetchPriority="high"

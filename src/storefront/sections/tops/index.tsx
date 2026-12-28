@@ -1,7 +1,11 @@
+import { halfPage } from "@/storefront/photo";
 import { openLine } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
 import type { Site, TopProps } from "../types";
 import { TopMedia } from "./top-media";
+
+/** One of up to three frames side by side, none much wider than 420 px. */
+const frameSizes = "(min-width: 701px) 420px, 50vw";
 
 type Mode = "STILL_PHOTO" | "CHANGING_PHOTOS" | "SILENT_VIDEO";
 
@@ -121,6 +125,7 @@ function SplitTop({ site, Header, mode }: TopProps & { mode: Mode }) {
               mode={mode}
               images={top.imageUrls}
               video={top.videoUrl}
+              sizes={halfPage}
               className="w-full rounded-hero"
               controlsClassName={
                 site.theme.radius.hero === "50%" ? insideRound : undefined
@@ -159,6 +164,7 @@ function TypeTop({ site, Header, mode }: TopProps & { mode: Mode }) {
               mode={mode}
               images={top.imageUrls}
               video={top.videoUrl}
+              sizes="480px"
               className="aspect-square w-full rounded-full"
               controlsClassName={insideRound}
             />
@@ -231,6 +237,7 @@ function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
                   mode={mode}
                   images={middle}
                   video={top.videoUrl}
+                  sizes={frameSizes}
                   className="aspect-[4/5] w-full rounded-hero"
                   style={{ background: "var(--sf-acc)" }}
                 />
@@ -239,6 +246,7 @@ function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
                   key={frame}
                   mode="STILL_PHOTO"
                   images={[frame as string]}
+                  sizes={frameSizes}
                   className="aspect-square w-full rounded-hero"
                 />
               ),

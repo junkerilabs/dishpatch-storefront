@@ -6,10 +6,12 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { SiteContent } from './siteContent';
+import type { SiteHtmlBlockResponse } from './siteHtmlBlockResponse';
 import type { SiteLook } from './siteLook';
 
 export interface SiteDesignResponse {
   content?: SiteContent;
+  htmlBlocks?: SiteHtmlBlockResponse[];
   look?: SiteLook;
   publishedAt?: string;
 }

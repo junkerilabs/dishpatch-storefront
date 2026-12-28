@@ -2,11 +2,13 @@ import { defineConfig, devices } from "@playwright/test";
 
 const browserTests = [
   "speed.spec.ts",
+  "photos.spec.ts",
   "stack.spec.ts",
   "theme.spec.ts",
   "theme-boards.spec.ts",
   "site.spec.ts",
   "menu.spec.ts",
+  "menu-layouts.spec.ts",
   "cart.spec.ts",
   "checkout.spec.ts",
   "guest-sign-in.spec.ts",
@@ -29,6 +31,7 @@ const browserTests = [
   "admin-kit.spec.ts",
   "admin-sign-in.spec.ts",
   "admin-shell.spec.ts",
+  "admin-operator.spec.ts",
   "admin-orders.spec.ts",
   "admin-order.spec.ts",
   "admin-kitchen.spec.ts",
@@ -42,6 +45,7 @@ const browserTests = [
   "admin-delivery-zones.spec.ts",
   "admin-promos.spec.ts",
   "admin-rewards.spec.ts",
+  "admin-members.spec.ts",
   "admin-reports.spec.ts",
   "admin-team.spec.ts",
   "admin-payments.spec.ts",
@@ -89,6 +93,12 @@ export default defineConfig({
         MEDIA_UPLOAD_ORIGIN: "http://localhost:4010",
         // The one address Stripe returns to. The build needs the same value.
         PAYMENTS_RETURN_ORIGIN: "http://pay.localhost:3100",
+        // Where operators come from: the mock backend's stand-in console.
+        OPERATOR_CONSOLE_ORIGIN: "http://localhost:4010",
+        // Photos from the stand-in picture storage are resized, and no
+        // others. The build needs the same values.
+        PHOTO_RESIZE: "1",
+        MEDIA_PUBLIC_ORIGIN: "http://localhost:4010",
       },
       reuseExistingServer: false,
     },

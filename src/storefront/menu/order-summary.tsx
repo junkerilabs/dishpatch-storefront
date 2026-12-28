@@ -33,15 +33,25 @@ export function OrderSummary(cart: Props) {
   );
 }
 
-/** Where the column is not shown, a bar at the foot of the menu opens the order. */
-export function ViewOrderBar() {
+/**
+ * Where the column is not shown, a bar at the foot of the menu opens the
+ * order. A layout with no column at all shows the bar at every width.
+ */
+export function ViewOrderBar({ always = false }: { always?: boolean }) {
   const count = useCartCount();
   if (count === 0 || !pages.cart) return null;
   return (
-    <div className="roomy:hidden sticky bottom-0 z-10 border-line border-t bg-page px-3.5 py-2.5">
-      <Link className="sf-btn sf-btn-p w-full justify-center" href={pages.cart}>
-        View order · {count} {count === 1 ? "item" : "items"}
-      </Link>
+    <div
+      className={`${always ? "roomy:px-[clamp(20px,4.4cqi,56px)]" : "roomy:hidden"} sticky bottom-0 z-10 border-line border-t bg-page px-3.5 py-2.5`}
+    >
+      <div className="roomy:flex roomy:justify-end">
+        <Link
+          className="sf-btn sf-btn-p roomy:w-fit roomy:min-w-[320px] w-full justify-center"
+          href={pages.cart}
+        >
+          View order · {count} {count === 1 ? "item" : "items"}
+        </Link>
+      </div>
     </div>
   );
 }
