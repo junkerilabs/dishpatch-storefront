@@ -195,6 +195,6 @@ test("signing out from the shell returns to sign-in", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await signOut(page);
   await expect(
-    page.getByRole("heading", { name: /^Sign in to / }),
+    page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
 });

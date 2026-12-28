@@ -11,6 +11,8 @@ export const pages: {
   cart?: string;
   checkout?: string;
   signIn?: string;
+  /** Creating an account: its own page, apart from signing in. */
+  register?: string;
   forgotPassword?: string;
   account?: string;
   orders?: string;
@@ -25,6 +27,7 @@ export const pages: {
   cart: "/cart",
   checkout: "/checkout",
   signIn: "/sign-in",
+  register: "/register",
   forgotPassword: "/forgot-password",
   account: "/account",
   contact: "/contact",

@@ -300,6 +300,7 @@ test("account, checkout, order and admin pages are kept out of search", async ({
     "/cart",
     "/orders/lookup",
     "/sign-in",
+    "/register",
     "/admin",
   ]) {
     await page.goto(path);

@@ -19,7 +19,8 @@ export function returnPath(next: string | null | undefined) {
     url.origin !== base ||
     url.pathname.startsWith("//") ||
     url.pathname.includes("\\") ||
-    url.pathname === "/sign-in"
+    url.pathname === "/sign-in" ||
+    url.pathname === "/register"
   )
     return "/";
   return `${url.pathname}${url.search}${url.hash}`;
