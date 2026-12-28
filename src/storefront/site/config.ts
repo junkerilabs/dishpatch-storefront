@@ -151,9 +151,21 @@ export type SiteLook = Omit<z.infer<typeof lookSchema>, "theme"> & {
 export type SiteSection = z.infer<typeof sectionSchema>;
 export type SiteSectionItem = z.infer<typeof itemSchema>;
 export type SiteContent = z.infer<typeof contentSchema>;
+/**
+ * An operator's own HTML for the home page. The backend cleaned it before
+ * saving: no scripts, forms or event attributes.
+ */
+export const htmlBlockSchema = z.object({
+  id: z.uuid(),
+  html: z.string().max(50000),
+  width: z.enum(["PAGE_COLUMN", "EDGE_TO_EDGE"]).default("PAGE_COLUMN"),
+});
+export type SiteHtmlBlock = z.infer<typeof htmlBlockSchema>;
 export type SiteConfig = {
   look: SiteLook;
   content: SiteContent;
+  /** The blocks the design's HTML_BLOCK sections name, by id. */
+  htmlBlocks?: SiteHtmlBlock[];
   publishedAt?: string;
 };
 
@@ -252,11 +264,21 @@ export function readSiteDesign(
     else report(`section ${JSON.stringify(fields.type)}, left out`);
   }
 
+  const htmlBlocks: SiteHtmlBlock[] = [];
+  for (const rawBlock of Array.isArray(design.htmlBlocks)
+    ? design.htmlBlocks
+    : []) {
+    const block = htmlBlockSchema.safeParse(present(rawBlock));
+    if (block.success) htmlBlocks.push(block.data);
+    else report("an HTML block, left out");
+  }
+
   const publishedAt = z.iso
     .datetime({ offset: true })
     .safeParse(design.publishedAt);
   return {
     look,
+    ...(htmlBlocks.length > 0 ? { htmlBlocks } : {}),
     content: {
       top: top.success ? top.data : { imageUrls: [] },
       sections,

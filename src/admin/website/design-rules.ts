@@ -116,8 +116,7 @@ export const addableSections = sectionTypes
   .filter((type) => !isOperatorBlock(type))
   .map((type) => ({ value: type, label: names[type] }));
 /** Kept in the design, but the site has nothing to draw for it yet. */
-export const notDrawnYet = (type: string | undefined) =>
-  type === "CATERING" || type === "HTML_BLOCK";
+export const notDrawnYet = (type: string | undefined) => type === "CATERING";
 
 // ── The draft, as the form holds it ────────────────────────────────────
 
