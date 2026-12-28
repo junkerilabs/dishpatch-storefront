@@ -110,7 +110,7 @@ test("an invited member of staff chooses a password and reaches the admin sign-i
   ).toBeVisible();
   await page.getByRole("link", { name: "Sign in to the admin" }).click();
   await expect(
-    page.getByRole("heading", { name: "Sign in to Namche Kitchen" }),
+    page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
   expect(problems).toEqual([]);
 });

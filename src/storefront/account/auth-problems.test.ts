@@ -25,6 +25,7 @@ it("goes back only to a path on this site", () => {
     "/%2e//evil.example",
     "javascript:alert(1)",
     "/sign-in?next=/sign-in",
+    "/register?next=/checkout",
     "",
     null,
   ])

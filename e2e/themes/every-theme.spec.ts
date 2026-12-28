@@ -206,6 +206,15 @@ const pages: { name: string; fullPage?: boolean; open: Open }[] = [
     },
   },
   {
+    name: "register",
+    open: async (page, theme) => {
+      await page.goto(`${site(theme)}/register`);
+      await expect(
+        page.getByRole("form", { name: "Create an account" }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: "forgot-password",
     open: async (page, theme) => {
       await page.goto(`${site(theme)}/forgot-password`);
