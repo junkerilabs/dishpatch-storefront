@@ -271,6 +271,90 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   expect(problems).toEqual([]);
 });
 
+test("an operator sees a location's payment account and payouts, and starts Stripe's set-up with a code and a reason", async ({
+  page,
+}) => {
+  const downtown = "00000000-0000-4000-8000-000000000009";
+  const riverside = "00000000-0000-4000-8000-000000000010";
+  const admin = await openAdmin(page);
+  const problems = watch(admin);
+  await expect(bar(admin)).toContainText("Asha Karki");
+  // Stripe's own pages are not visited: a stand-in page answers for them.
+  await admin.route("https://connect.stripe.com/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: "<!doctype html><title>Stripe</title><h1>Stripe stand-in page</h1>",
+    }),
+  );
+
+  // The account and the payouts, as the owner sees them (KAN-409).
+  await admin.goto(`/admin/payments?location=${downtown}`);
+  await expect(bar(admin)).toContainText("Asha Karki");
+  await expect(admin.getByText("Payouts are on")).toBeVisible();
+  await expect(admin.getByRole("region", { name: "Payouts" })).toBeVisible();
+  await checkPage(admin, "admin-operator-payments");
+  await admin.goto(`/admin/payments/payouts/po_1?location=${downtown}`);
+  await expect(
+    admin.getByRole("heading", { level: 1, name: /^Payout of / }),
+  ).toBeVisible();
+  await expect(admin.getByText("Only an owner sees payouts")).toHaveCount(0);
+
+  // A location without an account: the set-up, and not the owner's own
+  // existing account.
+  await admin.goto(`/admin/payments?location=${riverside}`);
+  await expect(admin.getByText("Card payments are not set up")).toBeVisible();
+  await expect(
+    admin.getByRole("button", {
+      name: "Connect a Stripe account you already have",
+    }),
+  ).toHaveCount(0);
+  await expect(
+    admin.getByText(
+      "Only the owner connects a Stripe account the restaurant already has.",
+    ),
+  ).toBeVisible();
+  await checkPage(admin, "admin-operator-stripe-start");
+
+  // Starting it asks for a code and a reason. Closing the question sends
+  // nothing and leaves the page as it was.
+  const start = admin.getByRole("button", { name: "Set up with Stripe" });
+  await start.click();
+  const ask = admin.getByRole("dialog", { name: "Enter a code and a reason" });
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(ask).toBeHidden();
+  await expect(start).toBeEnabled();
+  expect((await seen(page)).changes).toEqual([]);
+
+  await start.click();
+  await ask.getByLabel("Code from your authenticator app").fill("123456");
+  await ask.getByLabel("Reason").fill("The owner asked us to start it");
+  await ask.getByRole("button", { name: "Continue" }).click();
+  await expect(
+    admin.getByRole("heading", { name: "Stripe stand-in page" }),
+  ).toBeVisible();
+  expect((await seen(page)).changes).toEqual([
+    {
+      change: `POST /admin/locations/${riverside}/payments/onboarding`,
+      reason: "The owner asked us to start it",
+    },
+  ]);
+
+  // Back from Stripe the admin loads anew: the window asks the console for
+  // a new code and shows where the set-up stands. Stripe sends people back
+  // with a link of its page, which is what keeps the window the console's.
+  await admin.evaluate(() =>
+    location.assign("http://pay.localhost:3100/settings/payments"),
+  );
+  await expect(admin).toHaveURL(
+    `${site}/admin/payments/stripe?location=${riverside}&back=return`,
+  );
+  await expect(
+    admin.getByRole("heading", { name: "The set-up is not finished yet" }),
+  ).toBeVisible();
+  await expect(bar(admin)).toContainText("Asha Karki");
+  expect(problems).toEqual([]);
+});
+
 test("an operator and a staff member in two tabs of one browser stay themselves", async ({
   page,
   context,

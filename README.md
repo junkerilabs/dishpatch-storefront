@@ -142,13 +142,18 @@ start. Without it the admin takes no code from anyone.
 - A bar on every screen names the operator, says when the session ends and
   has the way out. When the session is over the screens close and the window
   says so; the way back in is the console.
-- A refund, an order status change, an archive or a delete first asks for a
-  code from the operator's authenticator app and a reason, which goes in
-  `X-Operator-Reason`. A code counts for four minutes here, five on the
-  backend.
-- The activity log, payouts and the payment account, the team and sign-in
-  settings, and opening a location are closed to operators, as on the
-  backend (`src/admin/permissions.ts`).
+- A refund, an order status change, an archive, a delete or starting Stripe
+  setup first asks for a code from the operator's authenticator app and a
+  reason, which goes in `X-Operator-Reason`. A code counts for four minutes
+  here, five on the backend.
+- The activity log, the team and sign-in settings, and opening a location
+  are closed to operators, as on the backend (`src/admin/permissions.ts`).
+  They see a location's payment account and payouts, and start its Stripe
+  setup with a code and a reason. Connecting a Stripe account the restaurant
+  already has stays with the owner. Coming back from Stripe's pages loads
+  the admin again, so the window asks the console for a new code: the
+  console has to be open still. If Stripe's pages cut the window's link to
+  the console, the window says to open the admin from the console again.
 
 ## Check it
 

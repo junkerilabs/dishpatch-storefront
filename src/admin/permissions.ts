@@ -175,8 +175,9 @@ export function sectionsFor(profile: ProfileResponse | undefined) {
 // (DS-106). The backend gives their token the owner's role and then lets
 // through only what `OperatorAccessRules` lists, so here they count as an
 // owner, less the screens that list leaves out for every operator: the
-// activity log, payouts and the payment account, the team and sign-in
-// settings, and opening a location.
+// activity log, the team and sign-in settings, and opening a location.
+// Payouts and the payment account are open to them (KAN-409): only
+// connecting a Stripe account the restaurant already has stays the owner's.
 
 export type OperatorRole = OperatorVisitResponseRole;
 
@@ -201,7 +202,6 @@ export const operatorMayUseAdmin = (role: OperatorRole) => role === "ADMIN";
 
 const closedToOperators = [
   /^\/admin\/activity(\/|$)/,
-  /^\/admin\/payments\/(payouts|stripe)(\/|$)/,
   /^\/admin\/settings\/team(\/|$)/,
   /^\/admin\/settings\/locations\/new(\/|$)/,
 ];
@@ -234,8 +234,14 @@ export function homeFor(profile: ProfileResponse | undefined) {
   return `/admin${sectionsFor(profile)[0]?.path ?? ""}`;
 }
 
-/** Only an owner opens a new location or changes the restaurant's branding. */
+/**
+ * Only an owner opens a new location or changes the restaurant's branding.
+ * Connecting a Stripe account the restaurant already has takes the owner's
+ * own Stripe sign-in, so no operator does it either.
+ */
 export const ownerOnly = {
+  connectExistingAccount: (profile: ProfileResponse | undefined) =>
+    atLeast(profile, "OWNER") && !operatorOf(profile),
   openLocation: (profile: ProfileResponse | undefined) =>
     atLeast(profile, "OWNER"),
   branding: (profile: ProfileResponse | undefined) => atLeast(profile, "OWNER"),

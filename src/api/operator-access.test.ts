@@ -580,6 +580,7 @@ it("knows which changes need a code and a reason", async () => {
     ["DELETE", `/api/v1/admin/locations/${id}/delivery-zones/${id}`],
     ["DELETE", `/api/v1/admin/locations/${id}/reservation-blocks/${id}`],
     ["DELETE", `/api/v1/locations/${id}/reviews/${id}`],
+    ["POST", `/api/v1/admin/locations/${id}/payments/onboarding`],
     ["POST", `/api/v1/coupons/${id}/archive`],
     ["POST", `/api/v1/menu/categories/${id}/archive`],
     ["POST", `/api/v1/menu/items/${id}/archive?force=true`],
@@ -594,6 +595,8 @@ it("knows which changes need a code and a reason", async () => {
     ["POST", `/api/v1/orders/${id}/receipt-emails`],
     ["POST", `/api/v1/menu/items/${id}/restore`],
     ["PUT", `/api/v1/admin/locations/${id}/delivery-zones/${id}`],
+    ["GET", `/api/v1/admin/locations/${id}/payments/account`],
+    ["GET", `/api/v1/admin/locations/${id}/payments/payouts`],
     ["POST", "/api/v1/operator-access/step-up"],
     ["DELETE", "/api/v1/operator-access"],
   ])

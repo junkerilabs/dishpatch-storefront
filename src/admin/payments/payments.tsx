@@ -35,7 +35,7 @@ import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { platformName } from "@/lib/platform";
 import { adminHref, useScreenLocation } from "../locations";
-import { atLeast, operatorOf } from "../permissions";
+import { atLeast } from "../permissions";
 import { ConnectStripe } from "./connect-stripe";
 import {
   accountWords,
@@ -102,9 +102,7 @@ export function StripeLink({
 export function Payments() {
   const session = useSession();
   const me = session.status === "signedIn" ? session.profile : undefined;
-  // Payouts and the payment account are the owner's alone: an operator
-  // sees what a manager does, refunds and flagged payments (DS-106).
-  const owner = atLeast(me, "OWNER") && !operatorOf(me);
+  const owner = atLeast(me, "OWNER");
   const { locationId, location, ready } = useScreenLocation();
   const id = locationId ?? "";
   const account = useGetPaymentAccount(id, {

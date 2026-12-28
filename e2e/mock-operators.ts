@@ -44,6 +44,7 @@ const guarded = [
   `DELETE /admin/locations/${one}/delivery-zones/${one}`,
   `DELETE /admin/locations/${one}/reservation-blocks/${one}`,
   `DELETE /locations/${one}/reviews/${one}`,
+  `POST /admin/locations/${one}/payments/onboarding`,
   `POST /coupons/${one}/archive`,
   `POST /menu/categories/${one}/archive`,
   `POST /menu/items/${one}/archive`,
@@ -57,7 +58,8 @@ const closed = [
   /^\w+ \/audit-events/,
   /^\w+ \/admin\/users/,
   /^\w+ \/admin\/sign-in-settings/,
-  /^\w+ \/admin\/locations\/[^/]+\/payments\//,
+  // Connecting an account the restaurant already has is the owner's.
+  /^\w+ \/admin\/locations\/[^/]+\/payments\/connect-existing/,
   /^\w+ \/admin\/customers\/export/,
   /^POST \/admin\/locations$/,
 ];

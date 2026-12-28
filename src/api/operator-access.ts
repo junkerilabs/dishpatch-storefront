@@ -308,10 +308,10 @@ const adminLocation = `/api/v1/admin/locations/${segment}`;
 const menu = "/api/v1/menu";
 /**
  * The changes the backend takes from an operator only with a code entered
- * just now and a reason: refunds, order status changes, archives and deletes.
- * The list is `OperatorAccessRules` in the backend (KAN-350, KAN-352,
- * KAN-354, KAN-355). A change missing here is still asked for, after the
- * backend refuses it once.
+ * just now and a reason: refunds, order status changes, archives, deletes
+ * and starting Stripe setup. The list is `OperatorAccessRules` in the
+ * backend (KAN-350, KAN-352, KAN-354, KAN-355, KAN-409). A change missing
+ * here is still asked for, after the backend refuses it once.
  */
 const guarded: readonly [method: string, path: string][] = [
   ["POST", `${order}/refunds`],
@@ -321,6 +321,7 @@ const guarded: readonly [method: string, path: string][] = [
   ["DELETE", `${adminLocation}/delivery-zones/${segment}`],
   ["DELETE", `${adminLocation}/reservation-blocks/${segment}`],
   ["DELETE", `${location}/reviews/${segment}`],
+  ["POST", `${adminLocation}/payments/onboarding`],
   ["POST", `/api/v1/coupons/${segment}/archive`],
   ["POST", `${menu}/categories/${segment}/archive`],
   ["POST", `${menu}/items/${segment}/archive`],

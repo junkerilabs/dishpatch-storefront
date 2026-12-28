@@ -4,7 +4,12 @@ import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProfileResponse } from "@/api/generated/model";
 import { server } from "@/api/mock-server";
-import { closedToOperator, operatorOf, sectionsFor } from "../permissions";
+import {
+  closedToOperator,
+  operatorOf,
+  ownerOnly,
+  sectionsFor,
+} from "../permissions";
 import { settingsTabsFor } from "../settings/settings-rules";
 import { consoleOrigin } from "./console-origin";
 import { endsAtText, timeLeftText } from "./operator-bar";
@@ -455,11 +460,9 @@ describe("what an operator may open", () => {
     ]);
   });
 
-  it("closes payouts, the payment account, the team and a new location", () => {
+  it("closes the activity log, the team and a new location, and no more", () => {
     for (const path of [
       "/admin/activity",
-      "/admin/payments/payouts/po_1",
-      "/admin/payments/stripe",
       "/admin/settings/team/user-1",
       "/admin/settings/locations/new",
     ]) {
@@ -471,9 +474,17 @@ describe("what an operator may open", () => {
       "/admin/orders/kitchen",
       "/admin/payments",
       "/admin/payments/flagged",
+      // Open since the backend's KAN-409.
+      "/admin/payments/payouts/po_1",
+      "/admin/payments/stripe",
       "/admin/settings",
     ])
       expect(closedToOperator(operator, path), path).toBe(false);
+  });
+
+  it("leaves connecting an existing Stripe account to the owner", () => {
+    expect(ownerOnly.connectExistingAccount(owner)).toBe(true);
+    expect(ownerOnly.connectExistingAccount(operator)).toBe(false);
   });
 
   it("leaves the team and security tabs out of Settings", () => {
