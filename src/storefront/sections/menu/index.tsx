@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { halfPage, Photo as Sized } from "@/storefront/photo";
 import type { SiteSection } from "@/storefront/site/config";
 import { type Dish, type Dishes, getDishes } from "@/storefront/site/dishes";
 import { dishHref, offerHref, pages } from "@/storefront/site/pages";
@@ -16,10 +17,13 @@ const menuOf = (site: Site) =>
 /** A dish's photo, or the theme's empty picture colour when it has none. */
 function Photo({
   src,
+  sizes = "280px",
   className,
   children,
 }: {
   src: string | undefined;
+  /** How wide it is drawn. A dish card is never wider than 280 px. */
+  sizes?: string;
   className: string;
   children?: ReactNode;
 }) {
@@ -27,8 +31,8 @@ function Photo({
     <div className={`sf-slot ${className}`}>
       {src && (
         // The dish's name is beside every photo, so the photo adds no words.
-        // biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize
-        <img
+        <Sized
+          sizes={sizes}
           src={src}
           alt=""
           loading="lazy"
@@ -254,6 +258,7 @@ export function DishSpotlightsView({
           >
             <Photo
               src={item.imageUrl ?? dish.imageUrl}
+              sizes={halfPage}
               className={`flex-[1_1_50%] phone:aspect-[4/3] phone:min-h-0 phone:w-full phone:flex-none phone:rounded-none ${
                 bleed
                   ? "min-h-[clamp(320px,34cqi,440px)]"
@@ -322,6 +327,7 @@ export function OfferSection({ section }: SectionProps) {
         {imageUrl && (
           <Photo
             src={imageUrl}
+            sizes={halfPage}
             className="min-h-[280px] flex-[1_1_340px] bg-black/15"
           />
         )}

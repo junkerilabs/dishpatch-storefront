@@ -12,6 +12,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Photo } from "@/storefront/photo";
 import {
   dayIn,
   nothingSeen,
@@ -81,8 +82,8 @@ export function PopupBody({
     <div className="grid gap-4 overflow-y-auto p-[26px]">
       {announcement.imageUrl && (
         <div className="sf-slot -mx-[26px] -mt-[26px] aspect-[16/9]">
-          {/* biome-ignore lint/performance/noImgElement: the picture's host is the backend's storage, which this app does not resize */}
-          <img
+          <Photo
+            sizes="(min-width: 640px) 460px, 100vw"
             src={announcement.imageUrl}
             alt=""
             className="absolute inset-0 size-full object-cover"

@@ -2,6 +2,7 @@ import { cache } from "react";
 import { getLocationMenu } from "@/api/generated/endpoints/public-menu-controller/public-menu-controller";
 import type { PublicMenu } from "@/api/generated/model";
 import { formatMoney } from "@/lib/money";
+import { isPictureUrl } from "./config";
 
 /** A dish as a home page section shows it. */
 export type Dish = {
@@ -110,7 +111,7 @@ export function readCategories(
         id: item.id,
         name: item.name,
         ...(item.description ? { description: item.description } : {}),
-        ...(item.imageUrl && /^https:\/\/[^\s/?#]/.test(item.imageUrl)
+        ...(item.imageUrl && isPictureUrl(item.imageUrl)
           ? { imageUrl: item.imageUrl }
           : {}),
         ...(price ? { price } : {}),

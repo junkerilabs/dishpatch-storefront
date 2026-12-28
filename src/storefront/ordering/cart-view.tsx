@@ -7,6 +7,7 @@ import type { CartLineResponse, Location } from "@/api/generated/model";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import { pointsWords } from "@/storefront/account/rewards-rules";
+import { Photo } from "@/storefront/photo";
 import type { Dish } from "@/storefront/site/dishes";
 import { dishHref, lineHref, pages } from "@/storefront/site/pages";
 import { type CartCheck, useCartCheck } from "./cart-check";
@@ -86,8 +87,8 @@ function Line({
     <li className="flex gap-3.5 border-line border-b py-4">
       {!compact && dish?.imageUrl && (
         <div className="sf-slot size-[72px] flex-none rounded-picture">
-          {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
-          <img
+          <Photo
+            sizes="72px"
             src={dish.imageUrl}
             alt=""
             className="absolute inset-0 size-full object-cover"
@@ -272,8 +273,8 @@ function Picks({ heading, dishes }: { heading: string; dishes: Dish[] }) {
           >
             {dish.imageUrl && (
               <div className="sf-slot size-14 flex-none rounded-picture">
-                {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
-                <img
+                <Photo
+                  sizes="56px"
                   src={dish.imageUrl}
                   alt=""
                   loading="lazy"

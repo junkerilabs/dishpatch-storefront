@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
 import type { SiteMenu } from "@/api/generated/model";
+import { Photo as Sized } from "@/storefront/photo";
 import { Icon } from "@/storefront/sections/icons";
 import type { Dish, DishCategory } from "@/storefront/site/dishes";
 import { dishHref } from "@/storefront/site/pages";
@@ -54,12 +55,21 @@ function Tags({ tags }: { tags: string[] }) {
   );
 }
 
-function Photo({ dish, className }: { dish: Dish; className: string }) {
+function Photo({
+  dish,
+  sizes,
+  className,
+}: {
+  dish: Dish;
+  /** How wide the photo is drawn. */
+  sizes: string;
+  className: string;
+}) {
   return (
     <div className={`sf-slot ${className}`}>
-      {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
-      <img
-        src={dish.imageUrl}
+      <Sized
+        sizes={sizes}
+        src={dish.imageUrl ?? ""}
         alt=""
         loading="lazy"
         decoding="async"
@@ -84,6 +94,7 @@ function DishCard({ dish }: { dish: Dish }) {
         <div className="relative flex-[0_0_108px] self-center">
           <Photo
             dish={dish}
+            sizes="108px"
             className="aspect-square w-[108px] rounded-picture"
           />
           <span className="absolute -right-2 -bottom-2">{add}</span>
@@ -104,7 +115,11 @@ function DishTile({ dish }: { dish: Dish }) {
     <li className="flex min-w-0 flex-col">
       <div className="relative">
         {dish.imageUrl ? (
-          <Photo dish={dish} className="aspect-[4/3] w-full rounded-picture" />
+          <Photo
+            dish={dish}
+            sizes="(min-width: 701px) 34vw, 50vw"
+            className="aspect-[4/3] w-full rounded-picture"
+          />
         ) : (
           <div
             aria-hidden="true"
@@ -148,7 +163,11 @@ function DishRow({ dish }: { dish: Dish }) {
         {dish.price && <p className="m-0 font-bold">{dish.price}</p>}
       </div>
       {dish.imageUrl && (
-        <Photo dish={dish} className="size-[88px] flex-none rounded-picture" />
+        <Photo
+          dish={dish}
+          sizes="88px"
+          className="size-[88px] flex-none rounded-picture"
+        />
       )}
       <AddButton dish={dish} />
     </li>
