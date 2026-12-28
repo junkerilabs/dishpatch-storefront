@@ -35,7 +35,7 @@ export function ReservePage({
     ? location?.imageUrl
     : undefined;
   return (
-    <SiteShell site={site}>
+    <SiteShell site={site} orderBar>
       <div className="sf-wrap pt-7 pb-16">
         <p className="m-0 font-bold text-[13px] text-brand uppercase tracking-[0.14em]">
           Reservations

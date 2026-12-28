@@ -25,13 +25,17 @@ function Legal({ site }: { site: Site }) {
       {privacy && (
         <>
           {" · "}
-          <a href={privacy}>Privacy</a>
+          <a href={privacy} className="underline">
+            Privacy
+          </a>
         </>
       )}
       {terms && (
         <>
           {" · "}
-          <a href={terms}>Terms</a>
+          <a href={terms} className="underline">
+            Terms
+          </a>
         </>
       )}
       {" · "}
@@ -47,7 +51,7 @@ function Social({ site }: { site: Site }) {
     <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 font-semibold text-[15px]">
       {links.map(({ label, href }) => (
         <li key={label}>
-          <a href={href} rel="noopener noreferrer">
+          <a href={href} rel="noopener noreferrer" className="underline">
             {label}
           </a>
         </li>
@@ -143,8 +147,46 @@ function Bottom({ site, className = "" }: { site: Site; className?: string }) {
   );
 }
 
+/** The Simple footer as some themes draw it: everything centred. */
+function CenteredFooter({ site }: FooterProps) {
+  const address = addressLine(site.location);
+  const map = mapHref(site.location);
+  const phone = site.location?.phone;
+  return (
+    <footer
+      className="sf-wrap flex flex-col items-center gap-5 border-line border-t pt-14 pb-8 text-center"
+      data-footer="simple"
+    >
+      <Logo site={site} className="!text-[clamp(26px,3.6cqi,44px)]" />
+      {(address || phone) && (
+        <p className="m-0 text-[15px]">
+          {address && map && <a href={map}>{address}</a>}
+          {address && phone && " · "}
+          {phone && <a href={`tel:${phone}`}>{phoneLabel(phone)}</a>}
+        </p>
+      )}
+      <nav
+        aria-label="Footer"
+        className="flex flex-wrap justify-center gap-x-7 gap-y-2 font-semibold text-[15px]"
+      >
+        {navLinks(site).map(({ label, href }) => (
+          <a key={href} href={href} className="underline">
+            {label}
+          </a>
+        ))}
+      </nav>
+      <Bottom
+        site={site}
+        className="mt-3 w-full border-line border-t pt-5 text-left"
+      />
+    </footer>
+  );
+}
+
 /** The logo, the main links, and the legal line. */
 export function SimpleFooter({ site }: FooterProps) {
+  if (site.theme.layout.simpleFooter === "centered")
+    return <CenteredFooter site={site} />;
   return (
     <footer
       className="sf-wrap flex flex-wrap justify-between gap-x-14 gap-y-7 border-line border-t py-10"
@@ -159,7 +201,7 @@ export function SimpleFooter({ site }: FooterProps) {
         className="grid grid-cols-[repeat(2,minmax(120px,auto))] content-start gap-x-10 gap-y-2 font-semibold text-[15px]"
       >
         {navLinks(site).map(({ label, href }) => (
-          <a key={href} href={href}>
+          <a key={href} href={href} className="underline">
             {label}
           </a>
         ))}
@@ -208,6 +250,40 @@ export function BigNameFooter({ site }: FooterProps) {
       </p>
       <Bottom site={site} className="sf-wrap pt-5 pb-7" />
     </footer>
+  );
+}
+
+/**
+ * The legal line alone, for a page about one order: nothing there sends the
+ * guest off to browse.
+ */
+export function LegalFooter({ site }: FooterProps) {
+  return (
+    <footer className="sf-wrap border-line border-t py-5" data-footer="legal">
+      <Legal site={site} />
+    </footer>
+  );
+}
+
+/**
+ * On a phone the header has no Order button: a bar at the foot of the
+ * screen starts the order instead, on the pages that are for looking round.
+ */
+export function PhoneOrderBar({ site }: FooterProps) {
+  const minutes = site.details?.preparationMinutes;
+  const pickup = site.location?.acceptsPickup === true;
+  return (
+    <div
+      className="desk:hidden sticky bottom-0 z-10 border-line border-t bg-page px-3.5 py-2.5"
+      data-order-bar
+    >
+      <a className="sf-btn sf-btn-p w-full justify-between" href={pages.menu}>
+        <span>Start order</span>
+        {pickup && minutes !== undefined && (
+          <span className="font-medium">Pickup · {minutes} min</span>
+        )}
+      </a>
+    </div>
   );
 }
 

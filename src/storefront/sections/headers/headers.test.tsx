@@ -233,3 +233,55 @@ describe("the header over the photo", () => {
     );
   });
 });
+
+describe("the pill some themes put on the photo", () => {
+  it("is Smoke's and Marquee's header on the home page's photo", async () => {
+    const Header = registry.headers.OVER_PHOTO;
+    for (const theme of ["SMOKE", "MARQUEE"] as const) {
+      const { container, unmount } = render(
+        <Header site={await siteFixture(theme)} overPhoto />,
+      );
+      const header = container.querySelector("header");
+      expect(header, theme).toHaveAttribute("data-header", "over-photo");
+      // The logo is on the photo, in white; the links are on the card.
+      expect(header?.querySelector(".sf-logo")?.className).toContain(
+        "text-white",
+      );
+      expect(header?.querySelector("nav")?.parentElement?.className).toContain(
+        "bg-card",
+      );
+      unmount();
+    }
+  });
+
+  it("is the classic header on their other pages", async () => {
+    const Header = registry.headers.OVER_PHOTO;
+    const { container } = render(
+      <Header site={await siteFixture("SMOKE")} inner />,
+    );
+    expect(container.querySelector("[data-header]")).toHaveAttribute(
+      "data-header",
+      "classic",
+    );
+  });
+});
+
+describe("the Order button", () => {
+  it("is on the home page's header and on no other page's", async () => {
+    const site = await siteFixture();
+    for (const [name, Header] of Object.entries(registry.headers)) {
+      const home = render(<Header site={site} />);
+      expect(
+        screen.getByRole("link", { name: "Order online" }),
+        name,
+      ).toHaveAttribute("href", pages.menu);
+      home.unmount();
+      const inner = render(<Header site={site} inner />);
+      expect(
+        screen.queryByRole("link", { name: "Order online" }),
+        name,
+      ).toBeNull();
+      inner.unmount();
+    }
+  });
+});

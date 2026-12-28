@@ -8,6 +8,7 @@ import {
 } from "@/storefront/site/site-fixture";
 import { registry } from "../registry";
 import type { Site } from "../types";
+import { LegalFooter, PhoneOrderBar } from "./index";
 
 const show = (option: (typeof footers)[number], site: Site) => {
   const Footer = registry.footers[option];
@@ -132,5 +133,63 @@ describe("the footer with an order button", () => {
       "/menu",
     );
     expect(screen.queryByText(/minutes/)).toBeNull();
+  });
+});
+
+describe("the Simple footer, centred", () => {
+  it("is how Table, Kaito and Olea draw it, with the same links", async () => {
+    for (const theme of ["TABLE", "KAITO", "OLEA"] as const) {
+      const site = await siteFixture(theme);
+      const { unmount } = show("SIMPLE", site);
+      const footer = screen.getByRole("contentinfo");
+      expect(footer.className, theme).toContain("text-center");
+      expect(
+        within(screen.getByRole("navigation", { name: "Footer" }))
+          .getAllByRole("link")
+          .map((link) => link.getAttribute("href")),
+      ).toContain("/menu");
+      expect(footer).toHaveTextContent("© Sample Kitchen");
+      unmount();
+    }
+  });
+
+  it("is not how the other themes draw it", async () => {
+    show("SIMPLE", await siteFixture("SAIGON"));
+    expect(screen.getByRole("contentinfo").className).not.toContain(
+      "text-center",
+    );
+  });
+});
+
+describe("the footer of a page about one order", () => {
+  it("is the legal line alone", async () => {
+    render(<LegalFooter site={await siteFixture()} />);
+    const footer = screen.getByRole("contentinfo");
+    expect(footer).toHaveTextContent("© Sample Kitchen");
+    expect(within(footer).queryByRole("navigation")).toBeNull();
+    expect(hrefs()).toEqual([
+      "https://example.test/privacy",
+      "https://example.test/terms",
+    ]);
+  });
+});
+
+describe("the phone's Start order bar", () => {
+  it("leads to the menu, and says how long pickup takes", async () => {
+    render(<PhoneOrderBar site={await siteFixture()} />);
+    const link = screen.getByRole("link", { name: /Start order/ });
+    expect(link).toHaveAttribute("href", "/menu");
+    expect(link).toHaveTextContent(
+      `Pickup · ${detailsFixture.preparationMinutes} min`,
+    );
+  });
+
+  it("promises no time the location has not given", async () => {
+    render(
+      <PhoneOrderBar
+        site={await siteFixture("HIMAL", { details: undefined })}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Start order" })).toBeVisible();
   });
 });

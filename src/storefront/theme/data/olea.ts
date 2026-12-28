@@ -58,5 +58,6 @@ export const olea: ThemeInput = {
     hero: "bleed",
     featured: "tile",
     spotlight: "bleed",
+    simpleFooter: "centered",
   },
 };

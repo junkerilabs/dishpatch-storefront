@@ -6,7 +6,7 @@ import { TrackOrder } from "./track-order";
 
 export function TrackPage({ site }: { site: Site }) {
   return (
-    <SiteShell site={site}>
+    <SiteShell site={site} footer="legal">
       <div className="sf-wrap pt-7 pb-16">
         <Suspense fallback={null}>
           <TrackOrder

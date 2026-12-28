@@ -56,5 +56,6 @@ export const kaito: ThemeInput = {
     hero: "framed",
     featured: "list",
     spotlight: "inset",
+    simpleFooter: "centered",
   },
 };

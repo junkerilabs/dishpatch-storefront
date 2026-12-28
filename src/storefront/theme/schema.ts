@@ -107,6 +107,14 @@ export const themeSchema = z.strictObject({
     spotlight: z.enum(["bleed", "inset"]),
     tiltStrip: z.boolean().default(false),
     flipStory: z.boolean().default(false),
+    /**
+     * How the "Over the photo" header sits on the home page's photo:
+     * see-through with white links, or the logo on the photo and the links
+     * in a card-coloured pill at the right.
+     */
+    overHeader: z.enum(["clear", "pill"]).default("clear"),
+    /** The Simple footer: the logo beside the links, or everything centred. */
+    simpleFooter: z.enum(["row", "centered"]).default("row"),
   }),
 });
 
