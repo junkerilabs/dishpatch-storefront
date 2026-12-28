@@ -107,6 +107,7 @@ export const privatePaths = [
   "/orders",
   "/reservations",
   "/sign-in",
+  "/register",
   "/forgot-password",
   "/reset-password",
   "/verify-email",

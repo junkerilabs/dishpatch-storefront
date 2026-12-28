@@ -63,14 +63,17 @@ async function fill(user: ReturnType<typeof userEvent.setup>, password = "pw") {
 }
 
 describe("the admin's sign-in page", () => {
-  it("names the restaurant it belongs to and links back to its site", async () => {
+  it("shows only the fields, Sign in and a way back in, and links back to the site", async () => {
     server.use(...noSessionYet);
     await show();
     expect(
-      await screen.findByRole("heading", {
-        name: "Sign in to Example Kitchen",
-      }),
+      await screen.findByRole("heading", { name: "Sign in" }),
     ).toBeVisible();
+    // Nothing about codes, apps or who has an account before the password.
+    expect(screen.getByRole("main")).toHaveTextContent(
+      /^Sign inEmailPasswordSign inForgot password\?$/,
+    );
+    expect(screen.queryByLabelText("Code")).toBeNull();
     expect(
       screen.getByRole("link", { name: "Go to Example Kitchen’s site" }),
     ).toHaveAttribute("href", "/");
@@ -223,11 +226,14 @@ describe("the admin's sign-in page", () => {
     await show();
     await fill(user);
     expect(
-      await screen.findByRole("heading", { name: "Enter your sign-in code" }),
+      await screen.findByRole("heading", { name: "Enter your code" }),
     ).toBeVisible();
     // Nothing is said to be wrong: the password was right.
     expect(screen.queryByRole("alert")).toBeNull();
-    const code = screen.getByLabelText("Code from your app");
+    expect(screen.getByRole("main")).not.toHaveTextContent(
+      /authenticator|\bapp\b/i,
+    );
+    const code = screen.getByLabelText("Code");
     expect(code).toHaveAttribute("autocomplete", "one-time-code");
     expect(code).toHaveAttribute("inputmode", "numeric");
     // The sixth digit sends the form, with the email and password again.
@@ -247,11 +253,11 @@ describe("the admin's sign-in page", () => {
     const user = userEvent.setup();
     await show();
     await fill(user);
-    const code = await screen.findByLabelText("Code from your app");
+    const code = await screen.findByLabelText("Code");
     await user.type(code, "000000");
     await waitFor(() => expect(code).toBeInvalid());
     expect(code).toHaveAccessibleDescription(
-      "That code is not right, or its time ran out. Enter the code your app shows now.",
+      "That code is not right, or its time ran out. Try a new code.",
     );
     expect(code).toHaveValue("");
     expect(screen.queryByText("INVALID_SECOND_FACTOR_CODE")).toBeNull();
@@ -268,9 +274,7 @@ describe("the admin's sign-in page", () => {
     await show();
     await fill(user);
     await user.click(
-      await screen.findByRole("button", {
-        name: "Use a recovery code instead",
-      }),
+      await screen.findByRole("button", { name: "Use a recovery code" }),
     );
     const code = screen.getByLabelText("Recovery code");
     // An empty code is not sent.
@@ -300,11 +304,9 @@ describe("the admin's sign-in page", () => {
     await user.click(
       await screen.findByRole("button", { name: "Back to sign in" }),
     );
-    expect(
-      screen.getByRole("heading", { name: "Sign in to Example Kitchen" }),
-    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
     expect(screen.getByLabelText("Password")).toBeVisible();
-    expect(screen.queryByLabelText("Code from your app")).toBeNull();
+    expect(screen.queryByLabelText("Code")).toBeNull();
   });
 
   it("says the session ended, when it ended while they were working", async () => {
@@ -353,9 +355,7 @@ describe("the admin's sign-in page", () => {
     const user = userEvent.setup();
     await show();
     await user.type(await screen.findByLabelText("Email"), "a@example.test");
-    await user.click(
-      screen.getByRole("button", { name: "Forgot your password?" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Forgot password?" }));
     // The email typed on the sign-in form is carried over.
     expect(screen.getByLabelText("Email")).toHaveValue("a@example.test");
     await user.click(screen.getByRole("button", { name: "Send the link" }));
@@ -364,9 +364,7 @@ describe("the admin's sign-in page", () => {
     );
     expect(asked).toEqual([{ email: "a@example.test" }]);
     await user.click(screen.getByRole("button", { name: "Back to sign in" }));
-    expect(
-      screen.getByRole("heading", { name: "Sign in to Example Kitchen" }),
-    ).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Sign in" })).toBeVisible();
   });
 
   it("asks for an email before sending a reset link", async () => {
@@ -381,7 +379,7 @@ describe("the admin's sign-in page", () => {
     const user = userEvent.setup();
     await show();
     await user.click(
-      await screen.findByRole("button", { name: "Forgot your password?" }),
+      await screen.findByRole("button", { name: "Forgot password?" }),
     );
     await user.click(screen.getByRole("button", { name: "Send the link" }));
     expect(screen.getByLabelText("Email")).toBeInvalid();

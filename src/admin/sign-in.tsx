@@ -62,7 +62,7 @@ function BotCheck({
 const codeProblem = (byRecovery: boolean) =>
   byRecovery
     ? "That recovery code is not right, or it was used before. Check it and try again."
-    : "That code is not right, or its time ran out. Enter the code your app shows now.";
+    : "That code is not right, or its time ran out. Try a new code.";
 
 /**
  * Email and password for the restaurant's own people. A wrong email and a
@@ -153,17 +153,7 @@ export function SignIn({
   const needsBot = askBot && turnstileSiteKey !== undefined;
   return (
     <>
-      <Eyebrow>Restaurant admin</Eyebrow>
-      <CardTitle>
-        {passed ? "Enter your sign-in code" : `Sign in to ${restaurant}`}
-      </CardTitle>
-      {passed ? (
-        <p className="text-ink2">
-          {byRecovery
-            ? "Enter one of the recovery codes you saved when you turned the second step on. Each one works once."
-            : "Open your authenticator app and enter the 6-digit code it shows for this account."}
-        </p>
-      ) : null}
+      <CardTitle>{passed ? "Enter your code" : "Sign in"}</CardTitle>
       {ended && !problem && !passed ? (
         <Notice tone="info">
           <p className="font-semibold">
@@ -193,7 +183,7 @@ export function SignIn({
       >
         {passed ? (
           <Field
-            label={byRecovery ? "Recovery code" : "Code from your app"}
+            label={byRecovery ? "Recovery code" : "Code"}
             error={
               problem?.kind === "code" ? codeProblem(byRecovery) : undefined
             }
@@ -315,9 +305,7 @@ export function SignIn({
               setProblem(undefined);
             }}
           >
-            {byRecovery
-              ? "Use the code from your app"
-              : "Use a recovery code instead"}
+            {byRecovery ? "Use a code instead" : "Use a recovery code"}
           </LinkButton>
           <LinkButton
             onClick={() => {
@@ -333,7 +321,7 @@ export function SignIn({
           className="-my-2.5 justify-self-start"
           onClick={() => setStep("forgot")}
         >
-          Forgot your password?
+          Forgot password?
         </LinkButton>
       )}
     </>

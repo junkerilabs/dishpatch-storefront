@@ -13,15 +13,14 @@ const input =
   "min-h-[50px] w-full rounded-button border border-line bg-page px-3.5 text-[16px] text-ink aria-[invalid=true]:border-destructive";
 const label = "grid gap-1.5 font-bold text-[14px]";
 const errorText = "m-0 font-semibold text-[14px] text-destructive";
-const panel =
-  "grid min-w-0 flex-[1_1_320px] content-start gap-4 rounded-panel bg-card p-[clamp(20px,3cqi,30px)]";
+const card =
+  "mx-auto grid w-full max-w-[480px] gap-4 rounded-panel border border-line bg-card p-[clamp(20px,3cqi,30px)]";
+const aside = "m-0 text-center text-quiet";
+const asideLink = "font-bold text-ink underline";
 const primary =
   "sf-btn w-full cursor-pointer justify-center border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60";
 
 export type AuthProps = {
-  restaurant: string;
-  /** Whether the restaurant has a rewards programme to mention. */
-  rewards?: boolean;
   legal?: { termsUrl?: string; privacyUrl?: string };
   turnstileSiteKey?: string;
 };
@@ -99,71 +98,154 @@ function Problem({ problem }: { problem: AuthProblem | undefined }) {
 }
 
 /**
- * Sign in and create an account, side by side. After signing in the guest
- * goes back to where they came from; the cart stays, because it is kept in
- * the browser.
+ * Where the guest goes back to, and the other page's address carrying the
+ * same place on. Someone already signed in has no business on either page.
  */
-export function Auth({
-  restaurant,
-  rewards,
-  legal,
-  turnstileSiteKey,
-}: AuthProps) {
-  const ids = useId();
+function useReturn(other: string | undefined) {
   const router = useRouter();
   const next = returnPath(useSearchParams().get("next"));
-  const session = useSession();
-
-  // Someone already signed in has no business here.
-  const signedIn = session.status === "signedIn";
+  const signedIn = useSession().status === "signedIn";
   useEffect(() => {
     if (signedIn) router.replace(next);
   }, [signedIn, next, router]);
+  return {
+    next,
+    goBack: () => router.replace(next),
+    otherHref:
+      other &&
+      (next === "/" ? other : `${other}?next=${encodeURIComponent(next)}`),
+  };
+}
 
-  const [busy, setBusy] = useState<"signIn" | "register">();
-  const [signInProblem, setSignInProblem] = useState<AuthProblem>();
-  const [registerProblem, setRegisterProblem] = useState<AuthProblem>();
+function OrderAsGuest() {
+  return (
+    <p className={`${aside} border-line border-t pt-4`}>
+      In a hurry?{" "}
+      <Link href={pages.menu} className={asideLink}>
+        Order as a guest
+      </Link>
+    </p>
+  );
+}
+
+/**
+ * Signing in, on its own page. Afterwards the guest goes back to where they
+ * came from; the cart stays, because it is kept in the browser.
+ */
+export function SignIn({ turnstileSiteKey }: AuthProps) {
+  const ids = useId();
+  const { goBack, otherHref } = useReturn(pages.register);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<AuthProblem>();
   const [askBot, setAskBot] = useState(false);
-  const [signInBot, setSignInBot] = useState<string>();
-  const [registerBot, setRegisterBot] = useState<string>();
-  const signInCheck = useRef<TurnstileInstance | null>(null);
-  const registerCheck = useRef<TurnstileInstance | null>(null);
-  const [sentTo, setSentTo] = useState<string>();
+  const [botToken, setBotToken] = useState<string>();
+  const botCheck = useRef<TurnstileInstance | null>(null);
 
-  async function submitSignIn(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const form = new FormData(event.currentTarget);
-    setBusy("signIn");
-    setSignInProblem(undefined);
+    setBusy(true);
+    setProblem(undefined);
     try {
       await signIn(
         {
           email: String(form.get("email")).trim(),
           password: String(form.get("password")),
         },
-        signInBot,
+        botToken,
       );
-      router.replace(next);
+      goBack();
     } catch (thrown) {
-      const problem = authProblem(thrown, "signIn");
-      setSignInProblem(problem);
-      if (problem.botCheck) setAskBot(true);
+      const next = authProblem(thrown, "signIn");
+      setProblem(next);
+      if (next.botCheck) setAskBot(true);
       // A bot check's token works once.
-      setSignInBot(undefined);
-      signInCheck.current?.reset();
+      setBotToken(undefined);
+      botCheck.current?.reset();
     } finally {
-      setBusy(undefined);
+      setBusy(false);
     }
   }
 
-  async function submitRegister(event: FormEvent<HTMLFormElement>) {
+  return (
+    <form
+      method="post"
+      onSubmit={submit}
+      aria-labelledby={`${ids}-title`}
+      className={card}
+    >
+      <h1 id={`${ids}-title`} className="sf-h m-0 text-[32px]">
+        Sign in
+      </h1>
+      <Problem problem={problem} />
+      <div className={label}>
+        <label htmlFor={`${ids}-email`}>Email</label>
+        <input
+          id={`${ids}-email`}
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          className={input}
+        />
+      </div>
+      <Password
+        id={`${ids}-password`}
+        autoComplete="current-password"
+        problem={problem?.field === "password" ? problem.text : undefined}
+      />
+      {pages.forgotPassword && (
+        <Link
+          href={pages.forgotPassword}
+          className="justify-self-start font-semibold text-[15px]"
+        >
+          Forgot password?
+        </Link>
+      )}
+      {askBot && turnstileSiteKey && (
+        <Turnstile
+          ref={botCheck}
+          siteKey={turnstileSiteKey}
+          onSuccess={setBotToken}
+        />
+      )}
+      <button type="submit" disabled={busy} className={primary}>
+        {busy ? "Signing in…" : "Sign in"}
+      </button>
+      {otherHref && (
+        <p className={aside}>
+          New here?{" "}
+          <Link href={otherHref} className={asideLink}>
+            Create an account
+          </Link>
+        </p>
+      )}
+      <OrderAsGuest />
+    </form>
+  );
+}
+
+/** Creating an account, on its own page. */
+export function Register({ legal, turnstileSiteKey }: AuthProps) {
+  const ids = useId();
+  const { otherHref } = useReturn(pages.signIn);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<AuthProblem>();
+  const [botToken, setBotToken] = useState<string>();
+  const botCheck = useRef<TurnstileInstance | null>(null);
+  const [sentTo, setSentTo] = useState<string>();
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email")).trim();
-    setBusy("register");
-    setRegisterProblem(undefined);
+    setBusy(true);
+    setProblem(undefined);
     try {
       await register(
         {
@@ -171,226 +253,126 @@ export function Auth({
           email,
           password: String(form.get("password")),
         },
-        registerBot ? { "X-Turnstile-Token": registerBot } : undefined,
+        botToken ? { "X-Turnstile-Token": botToken } : undefined,
       );
       // The same answer for a new address and one already in use, as the
       // backend gives: nobody learns here who has an account.
       setSentTo(email);
     } catch (thrown) {
-      setRegisterProblem(authProblem(thrown, "register"));
-      setRegisterBot(undefined);
-      registerCheck.current?.reset();
+      setProblem(authProblem(thrown, "register"));
+      setBotToken(undefined);
+      botCheck.current?.reset();
     } finally {
-      setBusy(undefined);
+      setBusy(false);
     }
   }
 
-  const fieldProblem = (
-    problem: AuthProblem | undefined,
-    field: AuthProblem["field"],
-  ) => (problem && problem.field === field ? problem.text : undefined);
-  const benefits = [
-    ...(rewards ? ["Earn rewards on what you order"] : []),
-    "See your past orders and order again",
-    "Check out faster with your saved details",
-  ];
+  const fieldProblem = (field: AuthProblem["field"]) =>
+    problem && problem.field === field ? problem.text : undefined;
+  const signInLink = otherHref && (
+    <Link href={otherHref} className={asideLink}>
+      Sign in
+    </Link>
+  );
+
+  if (sentTo)
+    return (
+      <section aria-labelledby={`${ids}-sent`} className={card}>
+        <h1 id={`${ids}-sent`} className="sf-h m-0 text-[32px]">
+          Check your email
+        </h1>
+        <p role="status" className="m-0">
+          We sent a link to <b>{sentTo}</b>. Open it to confirm your email
+          address, then sign in.
+        </p>
+        <p className="m-0 text-quiet">
+          If you already have an account with this address, sign in, or reset
+          your password.
+        </p>
+        {signInLink && <p className="m-0">{signInLink}</p>}
+      </section>
+    );
 
   return (
-    <div className="mx-auto grid max-w-[1040px] gap-8">
-      <div className="grid justify-items-center gap-3 text-center">
-        <h1 className="sf-h m-0 text-(length:--sf-h2)">
-          Welcome to {restaurant}
-        </h1>
-        <p className="m-0 max-w-[560px] text-[18px] text-quiet">
-          Sign in to see your orders, or create an account in under a minute.
-        </p>
-      </div>
-      <div className="flex flex-wrap items-start gap-[clamp(20px,3cqi,32px)]">
-        <form
-          method="post"
-          onSubmit={submitSignIn}
-          aria-labelledby={`${ids}-in`}
-          className={`${panel} border border-line`}
-        >
-          <h2 id={`${ids}-in`} className="sf-h m-0 text-[32px]">
-            Sign in
-          </h2>
-          <Problem problem={signInProblem} />
-          <div className={label}>
-            <label htmlFor={`${ids}-in-email`}>Email</label>
-            <input
-              id={`${ids}-in-email`}
-              name="email"
-              type="email"
-              inputMode="email"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              required
-              className={input}
-            />
-          </div>
-          <Password
-            id={`${ids}-in-password`}
-            autoComplete="current-password"
-            problem={fieldProblem(signInProblem, "password")}
-          />
-          {pages.forgotPassword && (
-            <Link
-              href={pages.forgotPassword}
-              className="justify-self-start font-semibold text-[15px]"
-            >
-              Forgot password?
-            </Link>
-          )}
-          {askBot && turnstileSiteKey && (
-            <Turnstile
-              ref={signInCheck}
-              siteKey={turnstileSiteKey}
-              onSuccess={setSignInBot}
-            />
-          )}
-          <button
-            type="submit"
-            disabled={busy !== undefined}
-            className={primary}
-          >
-            {busy === "signIn" ? "Signing in…" : "Sign in"}
-          </button>
-          <p className="m-0 border-line border-t pt-4 text-center text-quiet">
-            In a hurry?{" "}
-            <Link href={pages.menu} className="font-bold text-ink underline">
-              Order as a guest
-            </Link>
+    <form
+      method="post"
+      onSubmit={submit}
+      aria-labelledby={`${ids}-title`}
+      className={card}
+    >
+      <h1 id={`${ids}-title`} className="sf-h m-0 text-[32px]">
+        Create an account
+      </h1>
+      <Problem problem={problem} />
+      <div className={label}>
+        <label htmlFor={`${ids}-name`}>Full name</label>
+        <input
+          id={`${ids}-name`}
+          name="name"
+          autoComplete="name"
+          required
+          maxLength={120}
+          aria-invalid={fieldProblem("name") ? true : undefined}
+          aria-describedby={
+            fieldProblem("name") ? `${ids}-name-error` : undefined
+          }
+          className={input}
+        />
+        {fieldProblem("name") && (
+          <p id={`${ids}-name-error`} className={errorText}>
+            {fieldProblem("name")}
           </p>
-        </form>
-
-        {sentTo ? (
-          <section
-            aria-labelledby={`${ids}-sent`}
-            className={`${panel} border-2 border-brand`}
-          >
-            <h2 id={`${ids}-sent`} className="sf-h m-0 text-[26px]">
-              Check your email
-            </h2>
-            <p role="status" className="m-0">
-              We sent a link to <b>{sentTo}</b>. Open it to confirm your email
-              address, then sign in here.
-            </p>
-            <p className="m-0 text-quiet">
-              If you already have an account with this address, sign in, or
-              reset your password.
-            </p>
-          </section>
-        ) : (
-          <form
-            method="post"
-            onSubmit={submitRegister}
-            aria-labelledby={`${ids}-new`}
-            className={`${panel} border-2 border-brand`}
-          >
-            <h2 id={`${ids}-new`} className="sf-h m-0 text-[32px]">
-              Create an account
-            </h2>
-            <ul className="m-0 grid list-none gap-1.5 p-0 text-quiet">
-              {benefits.map((benefit) => (
-                <li
-                  key={benefit}
-                  className="flex items-center gap-2.5 font-semibold text-ink"
-                >
-                  <span
-                    aria-hidden
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand font-bold text-[13px] text-on-brand"
-                  >
-                    ✓
-                  </span>
-                  {benefit}
-                </li>
-              ))}
-            </ul>
-            <Problem problem={registerProblem} />
-            <div className={label}>
-              <label htmlFor={`${ids}-name`}>Full name</label>
-              <input
-                id={`${ids}-name`}
-                name="name"
-                autoComplete="name"
-                required
-                maxLength={120}
-                aria-invalid={
-                  fieldProblem(registerProblem, "name") ? true : undefined
-                }
-                className={input}
-              />
-              {fieldProblem(registerProblem, "name") && (
-                <p className={errorText}>
-                  {fieldProblem(registerProblem, "name")}
-                </p>
-              )}
-            </div>
-            <div className={label}>
-              <label htmlFor={`${ids}-new-email`}>Email</label>
-              <input
-                id={`${ids}-new-email`}
-                name="email"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-                aria-invalid={
-                  fieldProblem(registerProblem, "email") ? true : undefined
-                }
-                className={input}
-              />
-              {fieldProblem(registerProblem, "email") && (
-                <p className={errorText}>
-                  {fieldProblem(registerProblem, "email")}
-                </p>
-              )}
-            </div>
-            <Password
-              id={`${ids}-new-password`}
-              autoComplete="new-password"
-              hint="At least 8 characters."
-              problem={fieldProblem(registerProblem, "password")}
-            />
-            <p className="m-0 text-[14px] text-quiet">
-              We email you a link to confirm your address. Ordering while signed
-              in, saved addresses and rewards need it. You can still order as a
-              guest without it.
-            </p>
-            {turnstileSiteKey && (
-              <Turnstile
-                ref={registerCheck}
-                siteKey={turnstileSiteKey}
-                onSuccess={setRegisterBot}
-              />
-            )}
-            <button
-              type="submit"
-              disabled={busy !== undefined}
-              className={primary}
-            >
-              {busy === "register"
-                ? "Creating your account…"
-                : "Create account"}
-            </button>
-            {(legal?.termsUrl || legal?.privacyUrl) && (
-              <p className="m-0 text-[14px] text-quiet">
-                By creating an account you agree to our{" "}
-                {legal.termsUrl && <a href={legal.termsUrl}>Terms</a>}
-                {legal.termsUrl && legal.privacyUrl && " and "}
-                {legal.privacyUrl && (
-                  <a href={legal.privacyUrl}>Privacy policy</a>
-                )}
-                .
-              </p>
-            )}
-          </form>
         )}
       </div>
-    </div>
+      <div className={label}>
+        <label htmlFor={`${ids}-email`}>Email</label>
+        <input
+          id={`${ids}-email`}
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          aria-invalid={fieldProblem("email") ? true : undefined}
+          aria-describedby={
+            fieldProblem("email") ? `${ids}-email-error` : undefined
+          }
+          className={input}
+        />
+        {fieldProblem("email") && (
+          <p id={`${ids}-email-error`} className={errorText}>
+            {fieldProblem("email")}
+          </p>
+        )}
+      </div>
+      <Password
+        id={`${ids}-password`}
+        autoComplete="new-password"
+        hint="At least 8 characters."
+        problem={fieldProblem("password")}
+      />
+      {turnstileSiteKey && (
+        <Turnstile
+          ref={botCheck}
+          siteKey={turnstileSiteKey}
+          onSuccess={setBotToken}
+        />
+      )}
+      <button type="submit" disabled={busy} className={primary}>
+        {busy ? "Creating your account…" : "Create account"}
+      </button>
+      {(legal?.termsUrl || legal?.privacyUrl) && (
+        <p className="m-0 text-[14px] text-quiet">
+          By creating an account you agree to our{" "}
+          {legal.termsUrl && <a href={legal.termsUrl}>Terms</a>}
+          {legal.termsUrl && legal.privacyUrl && " and "}
+          {legal.privacyUrl && <a href={legal.privacyUrl}>Privacy policy</a>}.
+        </p>
+      )}
+      {signInLink && <p className={aside}>Have an account? {signInLink}</p>}
+      <OrderAsGuest />
+    </form>
   );
 }

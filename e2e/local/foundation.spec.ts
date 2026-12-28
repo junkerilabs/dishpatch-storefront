@@ -154,7 +154,7 @@ for (const role of ["owner", "manager", "staff"] as const)
     const problems = watch(page);
     await page.goto("/admin/orders");
     await expect(
-      page.getByRole("heading", { name: /^Sign in to / }),
+      page.getByRole("heading", { name: "Sign in", exact: true }),
     ).toBeVisible();
     await page.getByLabel("Email").fill(accounts[role]);
     await page.getByLabel("Password").fill(password);
