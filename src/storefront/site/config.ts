@@ -14,11 +14,24 @@ import {
   tops,
 } from "./options";
 
+// The browser tests' picture storage is on this computer, without HTTPS. Its
+// photos reach a page through this server's image service (next.config.ts
+// takes a picture host without HTTPS only on localhost).
+const resized = process.env.NEXT_PUBLIC_PHOTO_RESIZE_ORIGIN ?? "";
+const testPictures = resized.startsWith("http://") ? `${resized}/` : undefined;
 /** Pictures and videos are served over HTTPS or not at all. */
 const mediaUrl = z
   .string()
-  .regex(/^https:\/\/[^\s/?#][^\s]*$/)
-  .max(2048);
+  .max(2048)
+  .refine(
+    (url) =>
+      /^https:\/\/[^\s/?#][^\s]*$/.test(url) ||
+      (testPictures !== undefined &&
+        url.startsWith(testPictures) &&
+        !/\s/.test(url)),
+  );
+/** Whether a photo's address is one a page may draw. */
+export const isPictureUrl = (url: string) => mediaUrl.safeParse(url).success;
 /** A link is HTTPS, or a path on this site. Never "//host" or "javascript:". */
 const linkUrl = z
   .string()

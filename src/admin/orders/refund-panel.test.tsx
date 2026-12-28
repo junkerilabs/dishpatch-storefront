@@ -596,6 +596,36 @@ describe("the refund panel", () => {
     expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
   });
 
+  it.each([
+    ["CASH_ON_PICKUP", "CASH_DUE"],
+    ["CASH_ON_PICKUP", "PAID"],
+    ["CASH_ON_DELIVERY", "CASH_DUE"],
+    ["CASH_ON_DELIVERY", "PAID"],
+  ] as const)(
+    "offers no card refund on an order paid by %s that reads %s",
+    async (paymentMethod, payment) => {
+      let asked = 0;
+      server.events.on("request:start", ({ request }) => {
+        if (request.url.includes("/refunds")) asked += 1;
+      });
+      show({ paymentMethod, payment });
+      expect(screen.getByText(/Give the\s+money back by hand/)).toBeVisible();
+      expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
+      expect(screen.queryByText(/goes back to the card/)).toBeNull();
+      await new Promise((done) => setTimeout(done, 50));
+      expect(asked).toBe(0);
+      server.events.removeAllListeners();
+    },
+  );
+
+  it("still offers a card refund on a paid card order that says how it was paid", async () => {
+    show({ paymentMethod: "ONLINE" });
+    expect(
+      await screen.findByRole("button", { name: "Refund this order" }),
+    ).toBeVisible();
+    expect(screen.getByText(/goes back to the card/)).toBeVisible();
+  });
+
   it("has nothing to refund once the order is paid back in full", async () => {
     server.use(
       http.get("*/api/v1/orders/o1/refunds", () =>

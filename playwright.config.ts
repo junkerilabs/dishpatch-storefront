@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const browserTests = [
   "speed.spec.ts",
+  "photos.spec.ts",
   "stack.spec.ts",
   "theme.spec.ts",
   "theme-boards.spec.ts",
@@ -94,6 +95,10 @@ export default defineConfig({
         PAYMENTS_RETURN_ORIGIN: "http://pay.localhost:3100",
         // Where operators come from: the mock backend's stand-in console.
         OPERATOR_CONSOLE_ORIGIN: "http://localhost:4010",
+        // Photos from the stand-in picture storage are resized, and no
+        // others. The build needs the same values.
+        PHOTO_RESIZE: "1",
+        MEDIA_PUBLIC_ORIGIN: "http://localhost:4010",
       },
       reuseExistingServer: false,
     },

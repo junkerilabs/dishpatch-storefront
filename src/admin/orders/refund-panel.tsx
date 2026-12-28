@@ -100,7 +100,7 @@ export function RefundPanel({
   onRefunded: () => void;
 }) {
   const orderId = order.id ?? "";
-  const can = refundable(order.payment);
+  const can = refundable(order);
   const list = useListOrderRefunds(orderId, {
     query: {
       enabled: orderId !== "" && can !== "cash" && can !== "unpaid",

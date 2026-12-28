@@ -9,6 +9,7 @@ import type {
 } from "@/api/generated/model";
 import { formatMoney } from "@/lib/money";
 import { useCart } from "@/storefront/ordering/cart-store";
+import { Photo } from "@/storefront/photo";
 import type { Dish } from "@/storefront/site/dishes";
 import { pages } from "@/storefront/site/pages";
 import { trackHref, trackingOf } from "@/storefront/tracking/track-rules";
@@ -88,8 +89,8 @@ function Photos({
   return (
     <span aria-hidden className="flex shrink-0">
       {photos.map((url, index) => (
-        // biome-ignore lint/performance/noImgElement: a small decorative photo from the restaurant's own storage
-        <img
+        <Photo
+          sizes="56px"
           key={url}
           src={url}
           alt=""

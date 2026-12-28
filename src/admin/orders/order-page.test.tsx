@@ -178,3 +178,37 @@ describe("who ordered", () => {
     ).toBeVisible();
   });
 });
+
+describe("a finished order paid in cash", () => {
+  it.each([
+    ["PICKED_UP", "PICKUP", "CASH_ON_PICKUP"],
+    ["DELIVERED", "DELIVERY", "CASH_ON_DELIVERY"],
+  ])(
+    "%s is shown as paid in cash, with no card refund anywhere",
+    async (status, fulfillment, paymentMethod) => {
+      who = { status, fulfillment, paymentMethod };
+      show();
+      const payment = await screen.findByRole("region", { name: "Payment" });
+      expect(within(payment).getByText("Paid in cash")).toBeVisible();
+      expect(
+        screen.getByText(/It was paid in cash, so give money back by hand/),
+      ).toBeVisible();
+      expect(screen.queryByText(/use a refund/)).toBeNull();
+      const refunds = screen.getByRole("region", { name: "Refunds" });
+      expect(
+        within(refunds).getByText(/Give the\s+money back by hand/),
+      ).toBeVisible();
+      expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
+      expect(screen.queryByText(/goes back to the card/)).toBeNull();
+    },
+  );
+
+  it("a finished card order still points to a refund", async () => {
+    who = { status: "PICKED_UP", paymentMethod: "ONLINE" };
+    show();
+    const payment = await screen.findByRole("region", { name: "Payment" });
+    expect(within(payment).getByText("Paid")).toBeVisible();
+    expect(screen.getByText(/To give money back, use a refund/)).toBeVisible();
+    expect(screen.getByText(/goes back to the card/)).toBeVisible();
+  });
+});
