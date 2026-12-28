@@ -318,3 +318,31 @@ test("account, checkout, order and admin pages are kept out of search", async ({
     (await request.get("http://nobody.localhost:3100/sitemap.xml")).status(),
   ).toBe(404);
 });
+
+test("an operator's HTML block shows among the home page's sections, in the theme", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto("http://lotus.localhost:3100/");
+  const block = page.locator("[data-html-block]");
+  // The second section names a block the design does not hold, so one shows.
+  await expect(block).toHaveCount(1);
+  const heading = block.getByRole("heading", {
+    level: 2,
+    name: "Join our supper club",
+  });
+  await expect(heading).toBeVisible();
+  // It takes the theme's heading font, like the site's own sections.
+  const fontOf = (name: string) =>
+    page
+      .getByRole("heading", { level: 2, name })
+      .evaluate((node) => getComputedStyle(node).fontFamily);
+  expect(await fontOf("Join our supper club")).toBe(
+    await fontOf("Three generations"),
+  );
+  await expect(
+    block.getByRole("link", { name: "once a month" }),
+  ).toHaveAttribute("href", "/contact");
+  await checkPage(page, "home-html-block");
+  expect(problems).toEqual([]);
+});

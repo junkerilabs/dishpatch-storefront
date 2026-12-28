@@ -472,8 +472,19 @@ const designs: Record<string, object> = {
         section("STORY", "Three generations"),
         section("REWARDS", "Lotus rewards"),
         section("LOCATIONS", "Find us"),
+        // An operator's own HTML, and one whose block the design does not hold.
+        { type: "HTML_BLOCK", enabled: true, blockId: uuid(801) },
+        { type: "HTML_BLOCK", enabled: true, blockId: uuid(802) },
       ],
     },
+    htmlBlocks: [
+      {
+        id: uuid(801),
+        html: '<h2>Join our supper club</h2><p>One long table, <a href="/contact">once a month</a>.</p>',
+        width: "PAGE_COLUMN",
+        frameSources: [],
+      },
+    ],
   },
 };
 for (const [slug, imageUrls] of [
