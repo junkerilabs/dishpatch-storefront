@@ -73,6 +73,9 @@ for (const [role, email, mine] of [
         await expect(
           main.getByRole("heading", { level: 1, name, exact: true }),
         ).toBeVisible();
+      // The dashboard is the front door: staff are taken to their orders.
+      else if (path === "/admin")
+        await expect(page).toHaveURL(/\/admin\/orders$/);
       else await expect(main.getByText(notYours)).toBeVisible();
       await page.waitForLoadState("networkidle");
       expect(refused, `${name} for ${role}`).toEqual([]);
