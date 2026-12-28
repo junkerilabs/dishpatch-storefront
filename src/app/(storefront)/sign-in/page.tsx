@@ -17,5 +17,5 @@ export default function SignIn() {
 }
 
 async function LiveSignIn() {
-  return <AuthPage site={await getSite()} />;
+  return <AuthPage site={await getSite()} page="signIn" />;
 }
