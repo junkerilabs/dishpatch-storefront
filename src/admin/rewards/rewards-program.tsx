@@ -36,6 +36,7 @@ import { ProblemNotice } from "@/components/admin/problem-notice";
 import { StatBand } from "@/components/admin/stat-band";
 import { formatMoney } from "@/lib/money";
 import { versionTag } from "../menu/menu-rules";
+import { Campaigns } from "./campaigns";
 import {
   checkTier,
   memberWords,
@@ -225,6 +226,12 @@ export function RewardsProgram({
             <Chip tone={settings.enabled ? "ok" : "warn"}>
               {settings.enabled ? "On" : "Off"}
             </Chip>
+            <Link
+              href="/admin/promos/members"
+              className={buttonClass("outline", true)}
+            >
+              Members
+            </Link>
             {owner ? (
               <Link
                 href="/admin/promos/program"
@@ -448,6 +455,8 @@ export function RewardsProgram({
           </section>
         </div>
       </Card>
+
+      <Campaigns owner={owner} ready={ready} words={words} />
 
       <ConfirmDialog
         open={asking !== undefined}

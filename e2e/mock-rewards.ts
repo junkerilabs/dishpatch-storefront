@@ -156,6 +156,7 @@ const shop = (slug: string) => {
 export function resetRewards() {
   shops.clear();
   made = 0;
+  desks.clear();
 }
 
 /** What a guest reads at `GET /loyalty/program`. */
@@ -169,6 +170,22 @@ export function guestProgram(slug: string) {
     redeemValue: program.redeemValue,
     locationIds: program.locationIds,
   };
+}
+
+/**
+ * What a balance can take off an order now, as the backend works it out
+ * (KAN-342): whole blocks only, nothing below the fewest points one order
+ * may use, and absent when paying with points is off.
+ */
+export function usableValue(slug: string, balance: number) {
+  const { program } = shop(slug);
+  if (!program.pointsDiscountEnabled || program.redeemPoints <= 0)
+    return undefined;
+  if (balance < Math.max(program.minRedeemPoints, program.redeemPoints))
+    return "0.00";
+  return (
+    Math.floor(balance / program.redeemPoints) * Number(program.redeemValue)
+  ).toFixed(2);
 }
 
 /** The rewards a member with this balance can see. */
@@ -204,6 +221,7 @@ export function rewardRoutes(call: Call): boolean {
   const { route, role, search, send, refuse, method } = call;
   const path = route.split(" ")[1] ?? "";
   const [, area, kind, id, action] = path.split("/");
+  if (area === "loyalty" && memberRoutes(call)) return true;
   if (
     area !== "loyalty" ||
     !["settings", "stats", "rewards", "tiers"].includes(kind ?? "")
@@ -384,5 +402,296 @@ export function rewardRoutes(call: Call): boolean {
     Object.assign(tier, wanted, { version: tier.version + 1 });
   }
   send(200, tier, tag(tier.version));
+  return true;
+}
+
+// Members, their points and the campaigns (DS-62). As the backend: managers
+// and owners read; a manager's adjustment over 500 points waits for an
+// owner; only owners see what waits, export, set a tier by hand and change
+// campaigns. A manager reads a member's email with most of it hidden.
+type Waiting = {
+  id: string;
+  userId: string;
+  points: number;
+  reason: string;
+  internalNote?: string;
+  requestedAt: string;
+  status: string;
+  why: string;
+};
+type Campaign = Record<string, unknown> & {
+  id: string;
+  version: number;
+  active?: boolean;
+  archivedAt?: string;
+};
+type Desk = {
+  balance: number;
+  ledger: Record<string, unknown>[];
+  waiting: Waiting[];
+  override?: Record<string, unknown>;
+  campaigns: Campaign[];
+};
+const desks = new Map<string, Desk>();
+const noor = uuid(901);
+const desk = (slug: string) => {
+  const found = desks.get(slug) ?? {
+    balance: 310,
+    ledger: [
+      {
+        id: uuid(911),
+        type: "EARN",
+        points: 42,
+        createdAt: "2026-12-24T20:00:00Z",
+      },
+      {
+        id: uuid(912),
+        type: "REDEEM",
+        points: -200,
+        rewardName: "$10 off",
+        createdAt: "2026-12-12T20:00:00Z",
+      },
+    ],
+    waiting: [],
+    campaigns: [
+      {
+        id: uuid(921),
+        name: "Double points Tuesday",
+        type: "MULTIPLIER",
+        multiplier: "2.00",
+        daysOfWeek: ["TUESDAY"],
+        locationIds: [],
+        menuItemIds: [],
+        startsAt: "2027-01-05T06:00:00Z",
+        active: true,
+        membersReached: 214,
+        pointsAwarded: 9840,
+        version: 4,
+      },
+    ],
+  };
+  desks.set(slug, found);
+  return found;
+};
+
+function memberRoutes(call: Call): boolean {
+  const { route, role, search, send, refuse, method } = call;
+  const [, , kind, id, action, more] = (route.split(" ")[1] ?? "").split("/");
+  if (!["members", "pending-adjustments", "campaigns"].includes(kind ?? ""))
+    return false;
+  const owner = role === "OWNER";
+  if (role !== "MANAGER" && !owner) {
+    refuse(403, "FORBIDDEN");
+    return true;
+  }
+  const here = desk(call.slug);
+  const { tiers } = shop(call.slug);
+  const body = () => JSON.parse(call.body || "{}");
+  const email = owner ? "noor@example.test" : "n***@example.test";
+  const gold = tiers.find((tier) => tier.name === "Gold") ?? tiers[0];
+
+  if (kind === "members") {
+    if (!id) {
+      const asked = (search.get("search") ?? "").toLowerCase();
+      send(200, {
+        members: "noor aziz".includes(asked)
+          ? [
+              {
+                userId: noor,
+                name: "Noor Aziz",
+                email,
+                tierName: here.override?.tierName ?? gold?.name,
+                tierOverridden: Boolean(here.override),
+                balance: here.balance,
+                lastActivityAt: "2026-12-24T20:00:00Z",
+              },
+            ]
+          : [],
+      });
+      return true;
+    }
+    if (id === "export") {
+      if (!owner) refuse(403, "FORBIDDEN");
+      else
+        call.send(200, undefined, {
+          "Content-Type": "text/csv",
+          "Content-Disposition": 'attachment; filename="members.csv"',
+        });
+      return true;
+    }
+    if (id !== noor) {
+      refuse(404, "NOT_FOUND");
+      return true;
+    }
+    const detail = () => ({
+      userId: noor,
+      name: "Noor Aziz",
+      email,
+      accountActive: true,
+      rewardsRedeemed: 4,
+      version: 7,
+      standing: {
+        balance: here.balance,
+        lifetimePoints: 1240,
+        joinedAt: "2026-03-09T15:00:00Z",
+        tier: gold ? { id: gold.id, name: gold.name } : undefined,
+      },
+      ...(here.override ? { tierOverride: here.override } : {}),
+    });
+    if (!action) {
+      send(200, detail());
+      return true;
+    }
+    if (action === "transactions") {
+      send(200, { transactions: here.ledger });
+      return true;
+    }
+    if (action === "adjustments" && method === "POST") {
+      const sent = body();
+      if (!String(sent.reason ?? "").trim()) {
+        refuse(400, "VALIDATION_FAILED", [{ field: "reason" }]);
+        return true;
+      }
+      made += 1;
+      if (!owner && Math.abs(sent.points) > 500) {
+        const held: Waiting = {
+          id: uuid(930 + made),
+          userId: noor,
+          points: sent.points,
+          reason: sent.reason,
+          internalNote: sent.internalNote,
+          requestedAt: new Date().toISOString(),
+          status: "PENDING",
+          why: "OVER_ONE_ADJUSTMENT",
+        };
+        here.waiting.push(held);
+        send(202, held);
+        return true;
+      }
+      here.balance += sent.points;
+      here.ledger.unshift({
+        id: uuid(940 + made),
+        type: "ADJUSTMENT",
+        points: sent.points,
+        reason: sent.reason,
+        internalNote: sent.internalNote,
+        createdAt: new Date().toISOString(),
+      });
+      send(200, {
+        id: uuid(940 + made),
+        points: sent.points,
+        balanceAfter: here.balance,
+      });
+      return true;
+    }
+    if (action === "tier-override" && owner) {
+      if (method === "PUT") {
+        const tier = tiers.find((one) => one.id === body().tierId);
+        here.override = {
+          inForce: true,
+          tierId: tier?.id,
+          tierName: tier?.name,
+          ...body(),
+        };
+        send(200, detail());
+      } else {
+        here.override = undefined;
+        send(204);
+      }
+      return true;
+    }
+    refuse(403, "FORBIDDEN");
+    return true;
+  }
+
+  if (kind === "pending-adjustments") {
+    if (!owner) {
+      refuse(403, "FORBIDDEN");
+      return true;
+    }
+    if (!id) {
+      send(
+        200,
+        here.waiting.filter((one) => one.status === "PENDING"),
+      );
+      return true;
+    }
+    const one = here.waiting.find((held) => held.id === id);
+    if (one?.status !== "PENDING") {
+      refuse(409, "LOYALTY_PENDING_ADJUSTMENT_DECIDED");
+      return true;
+    }
+    one.status = action === "approve" ? "APPROVED" : "DECLINED";
+    if (action === "approve") {
+      here.balance += one.points;
+      here.ledger.unshift({
+        id: uuid(950 + here.ledger.length),
+        type: "ADJUSTMENT",
+        points: one.points,
+        reason: one.reason,
+        internalNote: one.internalNote,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    send(200, one);
+    return true;
+  }
+
+  // Campaigns.
+  const statusOfCampaign = (one: Campaign) =>
+    one.archivedAt ? "ARCHIVED" : one.active ? "ACTIVE" : "PAUSED";
+  const shown = (one: Campaign) => ({ ...one, status: statusOfCampaign(one) });
+  if (method !== "GET" && !owner) {
+    refuse(403, "FORBIDDEN");
+    return true;
+  }
+  if (!id) {
+    if (method === "POST") {
+      made += 1;
+      const one: Campaign = {
+        ...body(),
+        id: uuid(960 + made),
+        version: 0,
+        membersReached: 0,
+        pointsAwarded: 0,
+      };
+      here.campaigns.push(one);
+      send(201, shown(one), { ETag: '"0"' });
+      return true;
+    }
+    const archived = search.getAll("status").includes("ARCHIVED");
+    const content = here.campaigns
+      .filter((one) => Boolean(one.archivedAt) === archived)
+      .map(shown);
+    send(200, {
+      content,
+      page: { number: 0, size: 50, totalElements: content.length },
+    });
+    return true;
+  }
+  const one = here.campaigns.find((entry) => entry.id === id);
+  if (!one) {
+    refuse(404, "NOT_FOUND");
+    return true;
+  }
+  if (method !== "GET" && call.header("if-match") !== `"${one.version}"`) {
+    refuse(412, "PRECONDITION_FAILED");
+    return true;
+  }
+  if (method === "PUT")
+    Object.assign(one, body(), { version: one.version + 1 });
+  if (method === "DELETE") {
+    one.archivedAt = new Date().toISOString();
+    one.version += 1;
+    send(204);
+    return true;
+  }
+  if (method === "POST" && action === "restore") {
+    one.archivedAt = undefined;
+    one.active = false;
+    one.version += 1;
+  }
+  void more;
+  send(200, shown(one), { ETag: `"${one.version}"` });
   return true;
 }

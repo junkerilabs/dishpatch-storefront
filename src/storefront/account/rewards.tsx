@@ -14,7 +14,6 @@ import type {
   MemberRewardResponse,
   MemberView,
 } from "@/api/generated/model";
-import { formatMoney } from "@/lib/money";
 import {
   accountCard,
   accountHeading,
@@ -34,6 +33,7 @@ import {
   rewardGives,
   rewardMissing,
   signed,
+  usableValue,
 } from "./rewards-rules";
 
 export type RewardsProps = {
@@ -59,7 +59,7 @@ function Standing({
   currency?: string;
   timeZone?: string;
 }) {
-  const worth = formatMoney({ amount: member.balanceValue, currency });
+  const { usable, tooFew } = usableValue(member, currency);
   const next = member.nextTier;
   return (
     <section aria-labelledby="rewards-standing" className={accountCard}>
@@ -70,9 +70,14 @@ function Standing({
         <span className="font-bold text-[26px]">
           {pointsWords(member.balance)}
         </span>
-        {worth && (
+        {usable && (
           <span className="font-bold text-[14px]">
-            Worth {worth} off an order
+            Up to {usable} off an order now
+          </span>
+        )}
+        {tooFew && (
+          <span className="text-[14px] text-quiet">
+            Not enough yet to take money off an order
           </span>
         )}
       </div>

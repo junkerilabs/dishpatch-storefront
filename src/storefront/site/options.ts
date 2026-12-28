@@ -1,5 +1,6 @@
 import type { SiteFooter } from "@/api/generated/model/siteFooter";
 import type { SiteHeader } from "@/api/generated/model/siteHeader";
+import type { SiteMenu } from "@/api/generated/model/siteMenu";
 import type { SiteSectionType } from "@/api/generated/model/siteSectionType";
 import type { SiteTheme } from "@/api/generated/model/siteTheme";
 import type { SiteTop } from "@/api/generated/model/siteTop";
@@ -55,6 +56,14 @@ export const footers = all<SiteFooter>({
   ORDER_BUTTON: true,
 });
 
+/** How the menu page is laid out. */
+export const menus = all<SiteMenu>({
+  CARDS_WITH_CART: true,
+  PHOTO_GRID: true,
+  SIDE_CATEGORIES: true,
+  PRINTED_MENU: true,
+});
+
 export const sectionTypes = all<SiteSectionType>({
   FEATURED_DISHES: true,
   DISH_SPOTLIGHTS: true,
@@ -68,4 +77,6 @@ export const sectionTypes = all<SiteSectionType>({
   QUESTIONS: true,
   LOCATIONS: true,
   CATERING: true,
+  // An operator's block of HTML. The owner places it and cannot write it.
+  HTML_BLOCK: true,
 });

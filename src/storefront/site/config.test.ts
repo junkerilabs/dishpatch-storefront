@@ -152,6 +152,26 @@ describe("a design this version does not fully know", () => {
     expect(problems).toEqual([]);
   });
 
+  it("keeps the menu layout a design names, and leaves it out otherwise", () => {
+    const design = valid();
+    design.look.menu = "PRINTED_MENU";
+    expect(read(design).config.look.menu).toBe("PRINTED_MENU");
+    delete design.look.menu;
+    const unnamed = read(design);
+    expect(unnamed.config.look.menu).toBeUndefined();
+    expect(unnamed.problems).toEqual([]);
+  });
+
+  it("uses the theme's own menu layout for one it has never heard of", () => {
+    const design = valid();
+    design.look.menu = "A_MENU_ADDED_LATER";
+    const { config, problems } = read(design);
+    expect(config.look.menu).toBeUndefined();
+    expect(problems.join()).toContain("menu");
+    // The rest of the design is untouched.
+    expect(config.content).toEqual(siteConfigFixture.content);
+  });
+
   it("can draw every theme the backend names", () => {
     // None is waiting to be built, so no design falls back for its theme.
     expect(knownThemes.filter((name) => !isThemeName(name))).toEqual([]);
@@ -336,5 +356,21 @@ describe("the one function that loads the design", () => {
       },
     });
     await expect(getSitePreview("a-token-that-still-works")).rejects.toThrow();
+  });
+
+  it("keeps an operator's HTML block with its id, so a save does not lose it", () => {
+    const blockId = "00000000-0000-4000-8000-0000000000b1";
+    const config = readSiteDesign(
+      {
+        look: { theme: "HIMAL" },
+        content: {
+          sections: [{ type: "HTML_BLOCK", enabled: true, blockId }],
+        },
+      },
+      () => undefined,
+    );
+    expect(config.content.sections).toEqual([
+      { type: "HTML_BLOCK", enabled: true, blockId, items: [] },
+    ]);
   });
 });
