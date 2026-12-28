@@ -7,6 +7,7 @@ const browserTests = [
   "theme-boards.spec.ts",
   "site.spec.ts",
   "menu.spec.ts",
+  "menu-layouts.spec.ts",
   "cart.spec.ts",
   "checkout.spec.ts",
   "guest-sign-in.spec.ts",
