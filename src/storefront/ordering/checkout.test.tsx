@@ -877,7 +877,7 @@ describe("checkout", () => {
     );
     const user = show();
     expect(await screen.findByText("175 points")).toBeVisible();
-    expect(screen.getByText(/worth \$5\.00/)).toBeVisible();
+    expect(screen.getByText(/up to \$5\.00 off now/)).toBeVisible();
     expect(screen.getByRole("radio", { name: /\$10 off/ })).toBeDisabled();
     expect(screen.getByText(/25 points to go/)).toBeVisible();
     await user.click(screen.getByRole("radio", { name: /Free chiya/ }));
@@ -938,6 +938,8 @@ describe("checkout", () => {
     show();
     expect(await screen.findByText("125 points")).toBeVisible();
     expect(await screen.findByText(/This order earns 1,035\./)).toBeVisible();
+    // Below one step the backend says nothing can be used, so no money shows.
+    expect(screen.queryByText(/off now|worth \$/)).toBeNull();
   });
 
   it("shows nothing about rewards to a customer who has not joined", async () => {

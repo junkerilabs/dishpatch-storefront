@@ -127,6 +127,27 @@
   .sf .sf-on-photo em {
     color: var(--sf-em);
   }
+  /* An operator's own HTML: it takes the theme's headings, links and widths. */
+  .sf-html :is(h1, h2, h3, h4) {
+    font-family: var(--sf-font-display);
+    font-weight: var(--sf-display-weight);
+    font-style: var(--sf-display-style);
+    text-transform: var(--sf-display-transform);
+    letter-spacing: var(--sf-display-tracking);
+    line-height: var(--sf-display-leading);
+  }
+  .sf-html :is(h1, h2) {
+    font-size: var(--sf-h2);
+  }
+  .sf-html :is(img, video, iframe, table) {
+    max-width: 100%;
+  }
+  .sf-html :is(img, video) {
+    height: auto;
+  }
+  .sf-html {
+    overflow-wrap: anywhere;
+  }
   h1.sf-h {
     font-size: var(--sf-h1);
   }

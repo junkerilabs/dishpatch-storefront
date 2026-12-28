@@ -8,11 +8,21 @@ COPY package.json package-lock.json .npmrc ./
 # copied yet. It runs below, once the source is here.
 RUN npm ci --ignore-scripts
 COPY . .
+# Whether this server resizes photos, and the one picture host it may fetch
+# them from (README, "Photos"). deploy.sh passes both from deploy/.env. Off
+# when they are not given.
+ARG PHOTO_RESIZE=""
+ARG MEDIA_PUBLIC_ORIGIN=""
+ENV PHOTO_RESIZE=$PHOTO_RESIZE MEDIA_PUBLIC_ORIGIN=$MEDIA_PUBLIC_ORIGIN
 RUN npm run fonts && npm run build && npm prune --omit=dev --ignore-scripts
 
 FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
 WORKDIR /storefront
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# The same two as the build had, so the pages and the server always agree.
+ARG PHOTO_RESIZE=""
+ARG MEDIA_PUBLIC_ORIGIN=""
+ENV PHOTO_RESIZE=$PHOTO_RESIZE MEDIA_PUBLIC_ORIGIN=$MEDIA_PUBLIC_ORIGIN
 COPY --from=build --chown=node:node /storefront/package.json /storefront/next.config.ts ./
 COPY --from=build --chown=node:node /storefront/node_modules ./node_modules
 COPY --from=build --chown=node:node /storefront/public ./public

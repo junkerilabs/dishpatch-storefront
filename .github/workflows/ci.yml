@@ -18,9 +18,9 @@ jobs:
   check:
     name: Check
     runs-on: ubuntu-latest
-    # The browser suite opens every page in every theme at two widths, and
-    # takes about 25 minutes with all 17 themes.
-    timeout-minutes: 45
+    # The browser suite opens every page in every theme at two widths. The
+    # whole job took 45 minutes on Dec 28, so it has room above that.
+    timeout-minutes: 70
     permissions:
       contents: read
     steps:

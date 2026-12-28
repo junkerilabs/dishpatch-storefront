@@ -36,7 +36,11 @@ fi
 [ -z "$(git status --porcelain --untracked-files=no)" ] || {
   echo "The checkout has changes. Deploy a clean commit." >&2; exit 1; }
 image="dishpatch-storefront:$(git rev-parse --short=12 HEAD)"
-docker build --pull=false -t "$image" ..
+# The photo settings are built into the image: a change to them takes a deploy.
+docker build --pull=false \
+  --build-arg PHOTO_RESIZE="$(setting PHOTO_RESIZE)" \
+  --build-arg MEDIA_PUBLIC_ORIGIN="$(setting MEDIA_PUBLIC_ORIGIN)" \
+  -t "$image" ..
 if [ "$image" != "$current" ]; then
   set_setting STOREFRONT_PREVIOUS_IMAGE "$current"
   set_setting STOREFRONT_IMAGE "$image"

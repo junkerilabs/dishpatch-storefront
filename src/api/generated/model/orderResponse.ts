@@ -13,6 +13,7 @@ import type { OrderHistoryEntry } from './orderHistoryEntry';
 import type { OrderItem } from './orderItem';
 import type { OrderResponseFulfillment } from './orderResponseFulfillment';
 import type { OrderResponsePayment } from './orderResponsePayment';
+import type { OrderResponsePaymentMethod } from './orderResponsePaymentMethod';
 import type { OrderResponseStatus } from './orderResponseStatus';
 import type { OrderTotals } from './orderTotals';
 
@@ -33,6 +34,7 @@ export interface OrderResponse {
   locationId?: string;
   orderNumber?: string;
   payment?: OrderResponsePayment;
+  paymentMethod?: OrderResponsePaymentMethod;
   placedAt?: string;
   requestedTime?: string;
   specialInstructions?: string;

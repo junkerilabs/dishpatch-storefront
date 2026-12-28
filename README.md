@@ -72,6 +72,30 @@ running server the same value. Without it everything else works, and the
 admin says that photos are not available. `npm run build:e2e` builds with the
 browser tests' stand-in storage.
 
+**Photos can be resized for each screen, on our own server only.** A
+restaurant's photo is kept as the owner sent it, up to 10 MB. With
+`PHOTO_RESIZE=1` and `MEDIA_PUBLIC_ORIGIN` set to the origin the backend
+serves pictures from (the origin of its `MEDIA_PUBLIC_URL`, such as
+`https://pictures.example.com`), guest pages ask this server's image service
+(`/_next/image`, part of Next.js) for each photo, and it sends a WebP no wider
+than the screen needs: a phone gets a small file and a laptop a larger one.
+Both settings are read when the app is built and when it runs, and must be the
+same both times.
+
+- It is off unless `PHOTO_RESIZE` is `1`, and always off on Vercel (where
+  `VERCEL` is set), because Vercel charges for resizing. When it is off, every
+  photo is drawn from its own address as it is, and `/_next/image` answers 404.
+- The image service fetches from `MEDIA_PUBLIC_ORIGIN` and from no other host,
+  follows no redirect, and resizes none of this site's own files. A photo at
+  any other address is drawn as it is. The picture host must be on HTTPS and
+  on a public address. The one exception is `localhost`, which the browser
+  tests use.
+- Resized photos are kept for 31 days, in at most 64 MB under `.next/cache`. A
+  new photo has a new address, so an old one is never shown in its place.
+- All guest photos go through one component, `src/storefront/photo.tsx`, which
+  takes the width the photo is drawn at. The restaurant's logo and the admin's
+  own pictures are left as they are.
+
 **Stripe sends every owner back to one address.** The backend has one return
 address for all restaurants (`STRIPE_ONBOARDING_RETURN_URL`,
 `STRIPE_ONBOARDING_REFRESH_URL` and `STRIPE_OAUTH_REDIRECT_URL`, at
@@ -87,6 +111,49 @@ browser's `Origin` header, never from a link, and the backend must know it as
 a restaurant's site. Without the setting each restaurant's own site does
 this for itself, which only works when the backend's return address is that
 site. The code is `src/admin/payments/stripe-return.ts`.
+
+## Operators from the console
+
+A Coneeko operator can work inside one restaurant's admin for up to an hour,
+under their own name (DS-106; the backend's side is KAN-349 to KAN-356). It
+is off until `OPERATOR_CONSOLE_ORIGIN` is set to the console's origin, such
+as `https://console.example.com`, on the running server. It must be https,
+except on `localhost`. A value that is not one origin stops the build and the
+start. Without it the admin takes no code from anyone.
+
+- The console opens `/admin/operator-access` on the restaurant's site in a
+  new window, without `noopener`. The admin posts
+  `{ type: "dishpatch:operator-access:ready" }` to the window that opened it,
+  addressed to the console's origin. The console answers with
+  `{ type: "dishpatch:operator-access:code", code }`, addressed to the
+  restaurant's origin, where `code` comes from
+  `POST /api/v1/operator-access/handover`.
+- The admin takes a message only when its `origin` is exactly the setting
+  and its `source` is the window that opened it, takes one code, and trades
+  it at `POST /api/v1/auth/operator-access`. The code and the token are never
+  in an address, a log or browser storage.
+- The token stays in that window's memory (`src/api/operator-access.ts`). It
+  is not told to other tabs and is never renewed with the staff refresh
+  cookie, and that window ignores a staff member signing in or out in
+  another tab. A reload forgets the token: the window asks the console for a
+  new code. The one thing kept, in `sessionStorage`, is a mark that the
+  window was an operator's, so a reload never restores a staff session
+  there.
+- A bar on every screen names the operator, says when the session ends and
+  has the way out. When the session is over the screens close and the window
+  says so; the way back in is the console.
+- A refund, an order status change, an archive, a delete or starting Stripe
+  setup first asks for a code from the operator's authenticator app and a
+  reason, which goes in `X-Operator-Reason`. A code counts for four minutes
+  here, five on the backend.
+- The activity log, the team and sign-in settings, and opening a location
+  are closed to operators, as on the backend (`src/admin/permissions.ts`).
+  They see a location's payment account and payouts, and start its Stripe
+  setup with a code and a reason. Connecting a Stripe account the restaurant
+  already has stays with the owner. Coming back from Stripe's pages loads
+  the admin again, so the window asks the console for a new code: the
+  console has to be open still. If Stripe's pages cut the window's link to
+  the console, the window says to open the admin from the console again.
 
 ## Check it
 
@@ -197,7 +264,9 @@ certificates.
 2. `cp deploy/.env.example deploy/.env` and check its four settings:
    `SITE_ENVIRONMENT=staging`, a free `STOREFRONT_PORT`, `API_ORIGIN` set to
    the staging backend's loopback address, and `TRUSTED_PROXY_HOPS=1` for one
-   web server in front. The file holds no secret.
+   web server in front. To have the server resize photos, also set
+   `PHOTO_RESIZE=1` and `MEDIA_PUBLIC_ORIGIN` (see "Photos can be resized"
+   above). The file holds no secret.
 3. `sh deploy/deploy.sh`. It builds the image from the checked-out commit,
    starts it, and waits until `/api/health` answers.
 4. In the web server, send each restaurant's domain to
