@@ -183,6 +183,16 @@ const pages: {
     },
   },
   {
+    name: "register",
+    board: "Register",
+    open: async (page, theme) => {
+      await page.goto(`${site(theme)}/register`);
+      await expect(
+        page.getByRole("form", { name: "Create an account" }),
+      ).toBeVisible();
+    },
+  },
+  {
     name: "forgot",
     board: "Forgot",
     open: async (page, theme) => {
@@ -296,8 +306,9 @@ for (const theme of themes)
         await page.evaluate(() => document.fonts.ready);
       }
       // The long list of Japanese or Chinese font files is for a page with
-      // such letters only. The sign-in page has none.
-      if (name === "auth") expect(scriptSheets).toEqual([]);
+      // such letters only. The sign-in and register pages have none.
+      if (name === "auth" || name === "register")
+        expect(scriptSheets).toEqual([]);
       // A pop-up takes the theme's panel corner. A theme with pill-shaped
       // buttons must not turn it into an oval.
       if (name === "item" || name === "popup")

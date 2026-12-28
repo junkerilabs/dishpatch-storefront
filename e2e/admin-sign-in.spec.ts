@@ -7,15 +7,17 @@ const signIn = async (page: Page, email: string, password = "right") => {
   await page.getByRole("button", { name: "Sign in" }).click();
 };
 
-test("the sign-in page names its restaurant, in the admin look", async ({
+test("the sign-in page shows only the fields and Sign in, in the admin look", async ({
   page,
 }) => {
   const problems = watch(page);
   await page.goto("/admin");
   await expect(
-    page.getByRole("heading", { name: "Sign in to Namche Kitchen" }),
+    page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("Restaurant admin")).toBeVisible();
+  await expect(page.getByRole("main")).toHaveText(
+    /^\s*Sign in\s*Email\s*Password\s*Sign in\s*Forgot password\?\s*$/,
+  );
   // The platform's name, and nowhere its old one.
   await expect(page.getByRole("banner")).toHaveText("coneeko");
   await expect(page.locator("body")).not.toContainText(/dishpatch/i);
@@ -76,7 +78,7 @@ test("a customer account is told the page is for staff, and gets no further", as
     .getByRole("button", { name: "Sign in with a staff account" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Sign in to Namche Kitchen" }),
+    page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
 });
 
@@ -96,6 +98,14 @@ test("a wrong email and a wrong password get the same message", async ({
   await checkPage(page, "admin-sign-in-wrong");
   await signIn(page, "nobody@demo.example", "wrong");
   await expect(message).toBeVisible();
+  // An account with a second step is asked for its code only once the
+  // password is right: a wrong one gets the same answer as anyone else.
+  await signIn(page, "twostep@demo.example", "wrong");
+  await expect(message).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sign in", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Code", { exact: true })).toHaveCount(0);
   await expect(page.getByText("INVALID_CREDENTIALS")).toHaveCount(0);
 });
 
@@ -111,9 +121,9 @@ test("an account with a second step is asked for its code: a wrong one, then the
   await page.goto("/admin/orders");
   await signIn(page, "twostep@demo.example");
   await expect(
-    page.getByRole("heading", { name: "Enter your sign-in code" }),
+    page.getByRole("heading", { name: "Enter your code" }),
   ).toBeVisible();
-  const code = page.getByLabel("Code from your app");
+  const code = page.getByLabel("Code", { exact: true });
   await expect(code).toBeFocused();
   await checkPage(page, "admin-sign-in-code");
 
@@ -121,7 +131,7 @@ test("an account with a second step is asked for its code: a wrong one, then the
   await code.pressSequentially("000000");
   await expect(
     page.getByText(
-      "That code is not right, or its time ran out. Enter the code your app shows now.",
+      "That code is not right, or its time ran out. Try a new code.",
     ),
   ).toBeVisible();
   await expect(code).toHaveValue("");
@@ -147,9 +157,7 @@ test("a recovery code gets in when the phone is not at hand", async ({
 }) => {
   await page.goto("/admin");
   await signIn(page, "twostep@demo.example");
-  await page
-    .getByRole("button", { name: "Use a recovery code instead" })
-    .click();
+  await page.getByRole("button", { name: "Use a recovery code" }).click();
   await checkPage(page, "admin-sign-in-recovery");
   await page.getByLabel("Recovery code").fill("wrong-code");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -179,7 +187,7 @@ test("a forgotten password: ask for the link, then choose a new one", async ({
   const problems = watch(page);
   await page.goto("/admin");
   await page.getByLabel("Email").fill("owner@demo.example");
-  await page.getByRole("button", { name: "Forgot your password?" }).click();
+  await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(
     page.getByRole("heading", { name: "Reset your password" }),
   ).toBeVisible();
@@ -203,7 +211,7 @@ test("a forgotten password: ask for the link, then choose a new one", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Sign in" }).click();
   await expect(
-    page.getByRole("heading", { name: "Sign in to Namche Kitchen" }),
+    page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
   expect(problems).toEqual([]);
 });
