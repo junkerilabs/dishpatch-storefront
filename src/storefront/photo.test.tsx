@@ -87,7 +87,13 @@ test("when on, only the picture host may be fetched from", async () => {
 });
 
 test("resizing needs the picture host named, and only one", async () => {
-  for (const origin of ["", "*", "https://*.example.com", `${host}/path`])
+  for (const origin of [
+    "",
+    "*",
+    "https://*.example.com",
+    `${host}/path`,
+    "http://pictures.example.com",
+  ])
     await expect(
       settings({ PHOTO_RESIZE: "1", MEDIA_PUBLIC_ORIGIN: origin }),
     ).rejects.toThrow("MEDIA_PUBLIC_ORIGIN");

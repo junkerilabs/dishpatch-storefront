@@ -32,9 +32,13 @@ const resizePhotos = process.env.PHOTO_RESIZE === "1" && !process.env.VERCEL;
 // The one host the image service may fetch from: where the backend serves
 // pictures (its MEDIA_PUBLIC_URL), such as "https://pictures.example.com".
 const pictures = process.env.MEDIA_PUBLIC_ORIGIN ?? "";
-if (resizePhotos && !/^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(pictures))
+// Over HTTPS, or on this computer, as the browser tests' stand-in is.
+if (
+  resizePhotos &&
+  !/^(https:\/\/[a-z0-9.-]+|http:\/\/localhost)(:\d+)?$/i.test(pictures)
+)
   throw new Error(
-    "PHOTO_RESIZE=1 needs MEDIA_PUBLIC_ORIGIN, one origin such as https://pictures.example.com",
+    "PHOTO_RESIZE=1 needs MEDIA_PUBLIC_ORIGIN, one HTTPS origin such as https://pictures.example.com",
   );
 const images: NextConfig["images"] = resizePhotos
   ? {
@@ -53,9 +57,7 @@ const images: NextConfig["images"] = resizePhotos
       maximumResponseBody: 11 * 1024 * 1024,
       // A picture host on this computer, as in the browser tests. Any other
       // private address is refused.
-      dangerouslyAllowLocalIP: /\/\/(localhost|127\.0\.0\.1)(:|$)/.test(
-        pictures,
-      ),
+      dangerouslyAllowLocalIP: /\/\/localhost(:|$)/.test(pictures),
     }
   : { unoptimized: true };
 const policy = (change: Record<string, string> = {}) =>

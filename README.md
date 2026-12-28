@@ -87,8 +87,9 @@ same both times.
   photo is drawn from its own address as it is, and `/_next/image` answers 404.
 - The image service fetches from `MEDIA_PUBLIC_ORIGIN` and from no other host,
   follows no redirect, and resizes none of this site's own files. A photo at
-  any other address is drawn as it is. A picture host on a private address is
-  refused, except `localhost`, which the browser tests use.
+  any other address is drawn as it is. The picture host must be on HTTPS and
+  on a public address. The one exception is `localhost`, which the browser
+  tests use.
 - Resized photos are kept for 31 days, in at most 64 MB under `.next/cache`. A
   new photo has a new address, so an old one is never shown in its place.
 - All guest photos go through one component, `src/storefront/photo.tsx`, which
