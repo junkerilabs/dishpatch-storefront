@@ -11,10 +11,18 @@ import { atLeast, type Role } from "../permissions";
 
 // The words and rules of the Settings screen. What each role may do follows
 // the backend: managers and owners set a location's order emails and read
-// its plan; only an owner reads the fees and the activity log.
+// its plan, and add its printers; only an owner reads the fees and the
+// activity log.
 
 export type SettingsTabId =
-  "location" | "delivery" | "emails" | "fees" | "plan" | "team" | "security";
+  | "location"
+  | "delivery"
+  | "printers"
+  | "emails"
+  | "fees"
+  | "plan"
+  | "team"
+  | "security";
 
 export type SettingsTab = {
   id: SettingsTabId;
@@ -27,6 +35,7 @@ export type SettingsTab = {
 export const settingsTabs: readonly SettingsTab[] = [
   { id: "location", label: "Location and hours", needs: "MANAGER" },
   { id: "delivery", label: "Delivery zones", needs: "MANAGER" },
+  { id: "printers", label: "Printers", needs: "MANAGER" },
   { id: "emails", label: "Order emails", needs: "MANAGER" },
   { id: "fees", label: "Fees and tax", needs: "MANAGER" },
   { id: "plan", label: "Plan", needs: "MANAGER" },
@@ -175,6 +184,11 @@ const actions: Record<string, string> = {
   PAYMENT_ACCOUNT_DISCONNECTED: "A Stripe account was disconnected",
   PRINTER_ADDED: "Added a printer",
   PRINTER_REMOVED: "Removed a printer",
+  PRINTER_CLAIMED: "Set up a printer with the code it printed",
+  PRINTER_CLAIM_FAILED: "Typed a printer code that was not accepted",
+  PRINTER_CLAIM_CODE_REQUESTED: "Had a printer print a new code",
+  PRINTER_LOGIN_ISSUED: "Gave a printer a new login",
+  PRINTER_TEST_REQUESTED: "Printed a test page",
   PRINTER_SETTINGS_CHANGED: "Changed the print settings",
   SITE_DESIGN_PUBLISHED: "Published the home page",
   SITE_LOOK_CHANGED: "Changed the site’s look",

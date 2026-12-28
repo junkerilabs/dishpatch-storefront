@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { OrderAddress } from './orderAddress';
+import type { OrderContact } from './orderContact';
 import type { OrderDeliveryState } from './orderDeliveryState';
 import type { OrderGuest } from './orderGuest';
 import type { OrderHistoryEntry } from './orderHistoryEntry';
@@ -17,6 +18,8 @@ import type { OrderTotals } from './orderTotals';
 
 export interface OrderResponse {
   catering?: boolean;
+  /** How to reach whoever ordered, signed in or guest. Only in staff's answers; absent once the customer deleted their account */
+  customer?: OrderContact;
   customerId?: string;
   delivery?: OrderDeliveryState;
   deliveryAddress?: OrderAddress;

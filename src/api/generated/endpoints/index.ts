@@ -75,10 +75,12 @@ export * from './platform-integration-controller/platform-integration-controller
 export * from './platform-location-category-controller/platform-location-category-controller';
 export * from './platform-location-controller/platform-location-controller';
 export * from './platform-member-controller/platform-member-controller';
+export * from './platform-printer-login-controller/platform-printer-login-controller';
 export * from './platform-site-design-controller/platform-site-design-controller';
 export * from './platform-tenant-controller/platform-tenant-controller';
 export * from './platform-tenant-domain-controller/platform-tenant-domain-controller';
 export * from './print-job-controller/print-job-controller';
+export * from './printer-broker-controller/printer-broker-controller';
 export * from './printer-controller/printer-controller';
 export * from './printer-settings-controller/printer-settings-controller';
 export * from './profile-controller/profile-controller';

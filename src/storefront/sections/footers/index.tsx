@@ -273,7 +273,9 @@ export function PhoneOrderBar({ site }: FooterProps) {
   const minutes = site.details?.preparationMinutes;
   const pickup = site.location?.acceptsPickup === true;
   return (
-    <div
+    // A landmark of its own: it sits outside the page's main and footer.
+    <nav
+      aria-label="Start an order"
       className="desk:hidden sticky bottom-0 z-10 border-line border-t bg-page px-3.5 py-2.5"
       data-order-bar
     >
@@ -283,7 +285,7 @@ export function PhoneOrderBar({ site }: FooterProps) {
           <span className="font-medium">Pickup · {minutes} min</span>
         )}
       </a>
-    </div>
+    </nav>
   );
 }
 

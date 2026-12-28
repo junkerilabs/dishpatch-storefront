@@ -29,19 +29,22 @@ const ways = { pickup: "PICKUP", delivery: "DELIVERY" } as const;
  * an address for delivery, and when. A guest learns here, before filling the
  * cart, whether the restaurant delivers to them and what it costs. A link
  * with `?order=pickup` or `?order=delivery` opens it; so does the line it
- * draws above the menu.
+ * draws above the menu. The cart's own page holds it too, for "Change".
  */
 export function OrderDetails({
   location,
   restaurant,
   manyLocations,
   mapsKey,
+  inCart = false,
 }: {
   location: Location | undefined;
   restaurant: string;
   manyLocations: boolean;
   /** Google Maps' browser key, where the restaurant's settings hold one. */
   mapsKey?: string;
+  /** On the cart's page the order has started: the buttons say so. */
+  inCart?: boolean;
 }) {
   const id = useId();
   const params = useSearchParams();
@@ -64,7 +67,11 @@ export function OrderDetails({
   const asked = params.get("order");
   const openFor = useRef((_way: keyof typeof ways) => {});
   openFor.current = (way) => {
-    if (way === "delivery" ? offers.delivery : offers.pickup)
+    // Asking for the way the order already goes keeps its time.
+    if (
+      (way === "delivery" ? offers.delivery : offers.pickup) &&
+      plan.fulfillment !== ways[way]
+    )
       stored.set({ fulfillment: ways[way], couponCode: plan.couponCode });
     setOpen(true);
     // Once is enough: Back and a reload do not open it again.
@@ -242,16 +249,18 @@ export function OrderDetails({
               onClick={start}
               className="sf-btn cursor-pointer flex-wrap justify-between gap-x-4 gap-y-0 whitespace-normal border-0 bg-brand py-2 text-on-brand"
             >
-              <span>Start order</span>
+              <span>{inCart ? "Update order" : "Start order"}</span>
               <span>{when}</span>
             </button>
-            <button
-              type="button"
-              className={`${coLink} min-h-11 justify-self-center`}
-              onClick={() => setOpen(false)}
-            >
-              Just looking? See the menu first
-            </button>
+            {!inCart && (
+              <button
+                type="button"
+                className={`${coLink} min-h-11 justify-self-center`}
+                onClick={() => setOpen(false)}
+              >
+                Just looking? See the menu first
+              </button>
+            )}
           </div>
         </DialogContent>
       </Dialog>

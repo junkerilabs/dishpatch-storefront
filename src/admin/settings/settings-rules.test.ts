@@ -25,6 +25,7 @@ describe("the parts of Settings", () => {
     expect(names("OWNER")).toEqual([
       "Location and hours",
       "Delivery zones",
+      "Printers",
       "Order emails",
       "Fees and tax",
       "Plan",
