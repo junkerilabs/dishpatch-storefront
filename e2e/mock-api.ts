@@ -280,6 +280,8 @@ type MockOrder = {
   id: string;
   orderNumber: string;
   guestName: string;
+  /** Set when a signed-in customer placed it; a guest's order has none. */
+  customerId?: string;
   status: string;
   fulfillment: string;
   payment: string;
@@ -322,7 +324,9 @@ const seedOrders = (): MockOrder[] =>
     ([orderNumber, guestName, status, fulfillment, payment, age], index) => ({
       id: uuid(100 + index),
       orderNumber,
-      guestName,
+      // Zoe ordered signed in; everyone else as a guest.
+      guestName: guestName === "Zoe" ? "Zoe Lama" : guestName,
+      ...(guestName === "Zoe" ? { customerId: uuid(60) } : {}),
       status,
       fulfillment,
       payment,
@@ -2494,11 +2498,19 @@ createServer(async (request, response) => {
     const statuses = asked.getAll("statuses");
     const locationId = asked.get("locationId");
     return send(200, {
-      orders: orders.filter(
-        (order) =>
-          (statuses.length === 0 || statuses.includes(order.status)) &&
-          (!locationId || order.locationId === locationId),
-      ),
+      orders: orders
+        .filter(
+          (order) =>
+            (statuses.length === 0 || statuses.includes(order.status)) &&
+            (!locationId || order.locationId === locationId),
+        )
+        // As the backend does for staff (KAN-341): customerName for whoever
+        // ordered, and guestName only on a guest's order.
+        .map(({ guestName, ...order }) => ({
+          ...order,
+          customerName: guestName,
+          ...(order.customerId ? {} : { guestName }),
+        })),
     });
   }
   if (route === "GET /orders/analytics/summary") {
@@ -2820,11 +2832,29 @@ createServer(async (request, response) => {
       ...one,
       refundedQuantity: given[one.lineId] ?? 0,
     })),
-    guest: {
-      name: order.guestName,
-      phone: "+12175550123",
-      email: "guest@example.test",
-    },
+    // As the backend does for staff (KAN-341): `customer` for whoever
+    // ordered, and `guest` only on a guest's order.
+    ...(order.customerId
+      ? {
+          guestName: undefined,
+          customer: {
+            name: order.guestName,
+            phone: "+12175550188",
+            email: "zoe@example.test",
+          },
+        }
+      : {
+          guest: {
+            name: order.guestName,
+            phone: "+12175550123",
+            email: "guest@example.test",
+          },
+          customer: {
+            name: order.guestName,
+            phone: "+12175550123",
+            email: "guest@example.test",
+          },
+        }),
     totals: {
       currency: order.currency,
       subtotal: "11.50",
