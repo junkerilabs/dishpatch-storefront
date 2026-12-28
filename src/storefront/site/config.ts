@@ -5,7 +5,14 @@ import {
   type ThemeName,
 } from "@/storefront/theme";
 import { themeLooks } from "@/storefront/theme/looks";
-import { footers, headers, knownThemes, sectionTypes, tops } from "./options";
+import {
+  footers,
+  headers,
+  knownThemes,
+  menus,
+  sectionTypes,
+  tops,
+} from "./options";
 
 /** Pictures and videos are served over HTTPS or not at all. */
 const mediaUrl = z
@@ -29,6 +36,8 @@ export const lookSchema = z.strictObject({
   header: z.enum(headers),
   top: z.enum(tops),
   footer: z.enum(footers),
+  // How the menu page is laid out. Left out, the theme's own is used.
+  menu: z.enum(menus).optional(),
 });
 
 /**
@@ -223,6 +232,12 @@ export function readSiteDesign(
     top: pick("top", tops, own.top),
     footer: pick("footer", footers, own.footer),
   };
+  // The menu page's layout: kept only when it is one this version can draw.
+  // `menuLayoutOf` gives the theme's own for a design that names none.
+  if (menus.includes(rawLook.menu as never))
+    look.menu = rawLook.menu as SiteLook["menu"];
+  else if (rawLook.menu != null)
+    report(`menu ${JSON.stringify(rawLook.menu)}, using the theme's own`);
 
   const rawContent = record(design.content);
   const rawTop = present(rawContent.top);

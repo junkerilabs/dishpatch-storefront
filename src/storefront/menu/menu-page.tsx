@@ -7,6 +7,7 @@ import type { Site } from "@/storefront/sections/types";
 import type { DishCategory } from "@/storefront/site/dishes";
 import { addressLine, openLine } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
+import { menuLayoutOf } from "@/storefront/theme/looks";
 import { MenuBrowser } from "./menu-browser";
 import { MenuPicks, picksOf } from "./menu-picks";
 import { MenuPlan } from "./menu-plan";
@@ -30,9 +31,16 @@ export function MenuPage({
   const dishes = categories.flatMap((category) => category.dishes);
   const place = [location?.name, address].filter(Boolean).join(" · ");
   const picks = picksOf(site.config.content.sections, dishes);
+  const layout = menuLayoutOf(site.config.look);
+  // The order has a column beside the menu in two layouts. In the other two
+  // it is the bar at the foot of the page, at every width.
+  const column = layout === "CARDS_WITH_CART" || layout === "SIDE_CATEGORIES";
   return (
     <SiteShell site={site}>
-      <div className="sf-wrap flex items-start gap-[clamp(24px,3cqi,40px)] pt-7 pb-16">
+      <div
+        data-menu-layout={layout}
+        className="sf-wrap flex items-start gap-[clamp(24px,3cqi,40px)] pt-7 pb-16"
+      >
         <div className="min-w-0 flex-1">
           <h1 className="sf-h m-0 text-(length:--sf-h2)">{site.name} menu</h1>
           {(place || open) && (
@@ -81,15 +89,17 @@ export function MenuPage({
               The menu is not online yet. Please check back soon.
             </p>
           ) : (
-            <MenuBrowser categories={categories} />
+            <MenuBrowser categories={categories} layout={layout} />
           )}
         </div>
-        <OrderSummary
-          dishes={dishes}
-          locationId={location?.id}
-          currency={site.details?.currency}
-          location={site.details}
-        />
+        {column && (
+          <OrderSummary
+            dishes={dishes}
+            locationId={location?.id}
+            currency={site.details?.currency}
+            location={site.details}
+          />
+        )}
         <Suspense fallback={null}>
           <DishSheetHost
             dishes={dishes}
@@ -98,7 +108,7 @@ export function MenuPage({
           />
         </Suspense>
       </div>
-      <ViewOrderBar />
+      <ViewOrderBar always={!column} />
     </SiteShell>
   );
 }
