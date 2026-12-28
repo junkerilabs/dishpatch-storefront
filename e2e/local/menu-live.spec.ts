@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { checkPage, watch } from "../check-page";
+import { openAllDay, setCashOnPickup } from "./backend";
+
+let undo: (() => Promise<unknown>)[] = [];
+test.afterEach(async () => {
+  for (const step of undo.reverse()) await step();
+  undo = [];
+});
 
 test("a guest browses the demo restaurant's real menu", async ({
   page,
@@ -62,6 +69,11 @@ test("a dish opens in its sheet with the backend's own price, and goes in the ca
   const dish = menu.categories
     .flatMap((category: { items?: object[] }) => category.items ?? [])
     .find((item: { available: boolean }) => item.available);
+  // A location that is closed, or that takes no kind of payment, shows its
+  // menu to read only.
+  const cashWas = await setCashOnPickup(request, location.id, true);
+  undo.push(() => setCashOnPickup(request, location.id, cashWas));
+  undo.push(await openAllDay(request, location.id));
   await page.goto(`/menu?item=${dish.id}`);
   const sheet = page.getByRole("dialog", { name: dish.name });
   // What the backend answers the page for two of them.
