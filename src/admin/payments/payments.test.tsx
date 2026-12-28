@@ -441,6 +441,38 @@ describe("a manager", () => {
   });
 });
 
+describe("an operator inside the restaurant", () => {
+  beforeEach(() => {
+    signedIn.profile = {
+      id: "operator-access",
+      roles: ["OWNER"],
+      operator: "ADMIN",
+    } as ProfileResponse;
+  });
+
+  it("sees the payment account and the payouts, as the backend lets them", async () => {
+    show();
+    expect(
+      await screen.findByRole("region", { name: "Payouts" }),
+    ).toBeVisible();
+    expect(called).toEqual(
+      expect.arrayContaining(["account", "overview", "payouts"]),
+    );
+  });
+
+  it("opens a payout's page", async () => {
+    render(
+      <Providers>
+        <PayoutPage />
+      </Providers>,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Payout of $2,418.60" }),
+    ).toBeVisible();
+    expect(screen.queryByText("Only an owner sees payouts")).toBeNull();
+  });
+});
+
 describe("a payout's page", () => {
   const showPayout = () =>
     render(

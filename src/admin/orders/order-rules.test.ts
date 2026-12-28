@@ -168,6 +168,39 @@ describe("the words on a row", () => {
       "Not paid yet",
     );
   });
+
+  it("tell a finished cash order from a card payment", () => {
+    expect(
+      paymentWords(
+        order({ status: "PICKED_UP", paymentMethod: "CASH_ON_PICKUP" }),
+      ),
+    ).toBe("Paid in cash");
+    expect(
+      paymentWords(
+        order({
+          status: "DELIVERED",
+          fulfillment: "DELIVERY",
+          paymentMethod: "CASH_ON_DELIVERY",
+        }),
+      ),
+    ).toBe("Paid in cash");
+    expect(paymentWords(order({ paymentMethod: "ONLINE" }))).toBe("Paid");
+    // Before it is handed over, cash is still to come.
+    expect(
+      paymentWords(
+        order({ payment: "CASH_DUE", paymentMethod: "CASH_ON_PICKUP" }),
+      ),
+    ).toBe("Pay at pickup");
+    expect(
+      paymentWords(
+        order({
+          payment: "CASH_DUE",
+          fulfillment: "DELIVERY",
+          paymentMethod: "CASH_ON_DELIVERY",
+        }),
+      ),
+    ).toBe("Cash on delivery");
+  });
 });
 
 describe("while a finger is on the list", () => {
@@ -232,10 +265,30 @@ describe("one order's page", () => {
       true,
     );
     expect(["PENDING", "PREPARING", "READY"].some(isFinished)).toBe(false);
-    expect(cannotCancelWords("CANCELLED")).toBe(
+    expect(cannotCancelWords({ status: "CANCELLED" })).toBe(
       "This order is already cancelled.",
     );
-    expect(cannotCancelWords("PICKED_UP")).toMatch(/use a refund/);
+    expect(cannotCancelWords({ status: "PICKED_UP" })).toMatch(/use a refund/);
+    expect(
+      cannotCancelWords({ status: "DELIVERED", paymentMethod: "ONLINE" }),
+    ).toMatch(/use a refund/);
+  });
+
+  it("does not send staff to a refund for a finished order paid in cash", () => {
+    for (const [status, paymentMethod] of [
+      ["PICKED_UP", "CASH_ON_PICKUP"],
+      ["DELIVERED", "CASH_ON_DELIVERY"],
+    ] as const) {
+      const words = cannotCancelWords({ status, paymentMethod });
+      expect(words).toMatch(/paid in cash, so give money back by hand/);
+      expect(words).not.toMatch(/refund/);
+    }
+    expect(
+      cannotCancelWords({
+        status: "CANCELLED",
+        paymentMethod: "CASH_ON_PICKUP",
+      }),
+    ).toBe("This order is already cancelled.");
   });
 
   it("says what a cancel does to the money for each way of paying", () => {

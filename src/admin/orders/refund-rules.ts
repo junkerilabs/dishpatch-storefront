@@ -1,10 +1,12 @@
 import type {
   OrderItem,
+  OrderResponse,
   RefundBody,
   RefundResponse,
 } from "@/api/generated/model";
-import { ApiProblem } from "@/api/http";
+import { ApiProblem, NotSent } from "@/api/http";
 import { problemText } from "../problems";
+import { paidInCash } from "./order-rules";
 
 // What the refund panel offers and says. The backend works out every amount
 // (its refund quote) and decides who may give how much back; this builds the
@@ -12,10 +14,18 @@ import { problemText } from "../problems";
 
 export type RefundKind = "FULL" | "ITEMS" | "AMOUNT";
 
-/** Whether money can go back here, and if not, why. */
+/**
+ * Whether money can go back here, and if not, why. The backend marks a cash
+ * order as paid once it is handed over, so `payment` alone cannot tell it
+ * from a card order: the way it was paid comes first. An order from before
+ * the backend sent `paymentMethod` is judged by `payment`, as it always was.
+ */
 export type Refundable = "card" | "cash" | "unpaid" | "done" | "unknown";
-export function refundable(payment: string | undefined): Refundable {
-  switch (payment) {
+export function refundable(
+  order: Pick<OrderResponse, "payment" | "paymentMethod">,
+): Refundable {
+  if (paidInCash(order)) return "cash";
+  switch (order.payment) {
     case "PAID":
     case "PARTIALLY_REFUNDED":
       return "card";
@@ -189,11 +199,15 @@ export function saveDoubt(
  * that ended, too many requests, a conflict) leaves the refund in doubt.
  */
 export const provesNotMade = (error: unknown) =>
-  error instanceof ApiProblem &&
-  error.status >= 400 &&
-  error.status < 500 &&
-  (error.code?.startsWith("REFUND_") === true ||
-    (error.status === 400 && error.code === "VALIDATION_FAILED"));
+  // An operator closed the code and reason question: that try was not sent.
+  // It says nothing about an earlier try of the same refund, which the
+  // panel keeps in doubt.
+  error instanceof NotSent ||
+  (error instanceof ApiProblem &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    (error.code?.startsWith("REFUND_") === true ||
+      (error.status === 400 && error.code === "VALIDATION_FAILED")));
 
 /** Why a refund or its quote was refused, by the backend's code. */
 export function refundProblem(error: unknown): string {

@@ -17,7 +17,7 @@ import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { adminHref, useScreenLocation } from "../locations";
-import { atLeast } from "../permissions";
+import { atLeast, ownerOnly } from "../permissions";
 import { problemText } from "../problems";
 import { ConnectStripe } from "./connect-stripe";
 import { accountWords, requirementWords } from "./payments-rules";
@@ -58,6 +58,15 @@ export function StripeReturnPage() {
   useEffect(() => {
     if (!answering || !ready || !id || !owner || sent.current) return;
     sent.current = true;
+    if (!ownerOnly.connectExistingAccount(me)) {
+      // An operator never sends Stripe's answer for the owner's account.
+      setConnecting({
+        step: "failed",
+        text: "Only the owner connects a Stripe account the restaurant already has.",
+      });
+      router.replace(`${adminHref("/payments/stripe", id)}&back=connected`);
+      return;
+    }
     completeExistingAccountConnection(id, {
       state: state ?? "",
       code: code ?? undefined,
@@ -79,7 +88,7 @@ export function StripeReturnPage() {
         });
         router.replace(`${adminHref("/payments/stripe", id)}&back=connected`);
       });
-  }, [answering, ready, id, owner, state, code, queries, router]);
+  }, [answering, ready, id, owner, me, state, code, queries, router]);
 
   const account = useGetPaymentAccount(id, {
     query: {

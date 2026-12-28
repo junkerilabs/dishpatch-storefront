@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ApiProblem } from "@/api/http";
+import { ApiProblem, NotSent } from "@/api/http";
 import {
   doubtExpired,
   provesNotMade,
@@ -23,12 +23,34 @@ const problem = (status: number, code?: string) =>
 
 describe("what can be refunded", () => {
   it("is a card payment that arrived; cash goes back by hand", () => {
-    expect(refundable("PAID")).toBe("card");
-    expect(refundable("PARTIALLY_REFUNDED")).toBe("card");
-    expect(refundable("CASH_DUE")).toBe("cash");
-    expect(refundable("AWAITING_CARD_PAYMENT")).toBe("unpaid");
-    expect(refundable("REFUNDED")).toBe("done");
-    expect(refundable("A_PAYMENT_ADDED_LATER")).toBe("unknown");
+    const by = (payment: string) =>
+      refundable({ payment } as Parameters<typeof refundable>[0]);
+    expect(by("PAID")).toBe("card");
+    expect(by("PARTIALLY_REFUNDED")).toBe("card");
+    expect(by("CASH_DUE")).toBe("cash");
+    expect(by("AWAITING_CARD_PAYMENT")).toBe("unpaid");
+    expect(by("REFUNDED")).toBe("done");
+    expect(by("A_PAYMENT_ADDED_LATER")).toBe("unknown");
+  });
+
+  it.each(["CASH_ON_PICKUP", "CASH_ON_DELIVERY"] as const)(
+    "never offers a card refund on an order paid by %s, before or after it is handed over",
+    (paymentMethod) => {
+      expect(refundable({ payment: "CASH_DUE", paymentMethod })).toBe("cash");
+      expect(refundable({ payment: "PAID", paymentMethod })).toBe("cash");
+    },
+  );
+
+  it("refunds a card order as before, paid or partly refunded", () => {
+    expect(refundable({ payment: "PAID", paymentMethod: "ONLINE" })).toBe(
+      "card",
+    );
+    expect(
+      refundable({ payment: "PARTIALLY_REFUNDED", paymentMethod: "ONLINE" }),
+    ).toBe("card");
+    expect(refundable({ payment: "REFUNDED", paymentMethod: "ONLINE" })).toBe(
+      "done",
+    );
   });
 
   it("offers each line its quantity less what was already refunded", () => {
@@ -156,6 +178,8 @@ describe("a refund in doubt", () => {
     ] as const)
       expect(provesNotMade(problem(status, code))).toBe(false);
     expect(provesNotMade(new TypeError("Failed to fetch"))).toBe(false);
+    // An operator closed the question first: that try never left (DS-106).
+    expect(provesNotMade(new NotSent())).toBe(true);
   });
 });
 

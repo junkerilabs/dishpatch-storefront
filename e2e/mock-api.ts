@@ -1,11 +1,12 @@
 // A stand-in backend with the contract's own rules: tenant, CSRF, bearer
 // token, Idempotency-Key, ETag and If-Match. Node 26 runs this file as it is.
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 
 // The Settings screen's endpoints live in their own file. Node needs the
 // file's full name to load it, which the type checker does not take in an
 // import line, so it is loaded by its address and given its type here.
-const { guestProgram, guestRewards, resetRewards, rewardRoutes } =
+const { guestProgram, guestRewards, resetRewards, rewardRoutes, usableValue } =
   (await import(
     new URL("./mock-rewards.ts", import.meta.url).href
   )) as typeof import("./mock-rewards");
@@ -42,6 +43,11 @@ const {
 } = (await import(
   new URL("./mock-website.ts", import.meta.url).href
 )) as typeof import("./mock-website");
+
+const { consolePage, operatorRoutes, operatorTestRoutes, resetOperators } =
+  (await import(
+    new URL("./mock-operators.ts", import.meta.url).href
+  )) as typeof import("./mock-operators");
 
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
@@ -343,6 +349,8 @@ const seedOrders = (): MockOrder[] =>
 let orders = seedOrders();
 const histories = new Map<string, object[]>();
 const printJobs = new Map<string, object[]>();
+// What the signed-in member holds, until a test says otherwise.
+let memberPoints = 175;
 // Refunds by order, the units given back by line, and the answers already
 // given for an idempotency key.
 type MockRefund = {
@@ -420,6 +428,9 @@ const designs: Record<string, object> = {
       header: "FLOATING",
       top: "STILL_PHOTO",
       footer: "COLUMNS",
+      // The operator's pick. A themed test site names none, and gets its
+      // theme's own menu layout.
+      menu: "CARDS_WITH_CART",
     },
     content: {
       top: { heading: "Folded by hand, every morning", imageUrls: [] },
@@ -458,6 +469,7 @@ const designs: Record<string, object> = {
       header: "A_HEADER_ADDED_LATER",
       top: "STILL_PHOTO",
       footer: "SIMPLE",
+      menu: "CARDS_WITH_CART",
     },
     content: {
       top: { heading: "Thai cooking, made to order", imageUrls: [] },
@@ -466,8 +478,19 @@ const designs: Record<string, object> = {
         section("STORY", "Three generations"),
         section("REWARDS", "Lotus rewards"),
         section("LOCATIONS", "Find us"),
+        // An operator's own HTML, and one whose block the design does not hold.
+        { type: "HTML_BLOCK", enabled: true, blockId: uuid(801) },
+        { type: "HTML_BLOCK", enabled: true, blockId: uuid(802) },
       ],
     },
+    htmlBlocks: [
+      {
+        id: uuid(801),
+        html: '<h2>Join our supper club</h2><p>One long table, <a href="/contact">once a month</a>.</p>',
+        width: "PAGE_COLUMN",
+        frameSources: [],
+      },
+    ],
   },
 };
 for (const [slug, imageUrls] of [
@@ -480,6 +503,7 @@ for (const [slug, imageUrls] of [
       header: "OVER_PHOTO",
       top: "STILL_PHOTO",
       footer: "SIMPLE",
+      menu: "CARDS_WITH_CART",
     },
     content: {
       top: { heading: "Dinner worth dressing up for", imageUrls },
@@ -529,12 +553,23 @@ const largeMenu = () =>
       tags: index % 5 === 0 ? ["Vegetarian", "Spicy", "Gluten free"] : [],
     })),
   }));
+// A test restaurant's photo. A "-stored" restaurant keeps its photos on the
+// picture storage below, the one host the storefront's image service may
+// fetch from, so they are resized. The others are at an address it leaves
+// alone, which each browser test answers itself.
+const photoAt = (theme: string, file: string, stored: boolean) =>
+  stored
+    ? `http://localhost:4010/test/pictures/${theme}-${file}.jpg`
+    : `https://photos.test/${theme}-${file}.jpg`;
+const storedPhoto = readFileSync(
+  new URL("./pictures/kitchen.jpg", import.meta.url),
+);
 function themedDesign(
   theme: string,
   slug: string,
-  { long = false, bare = false } = {},
+  { long = false, bare = false, stored = false } = {},
 ) {
-  const whole = themedDesignWith(theme, slug);
+  const whole = themedDesignWith(theme, slug, stored);
   if (!long && !bare) return whole;
   // Without photos, every image a section could carry is left out. With
   // long names, every heading and text runs long.
@@ -573,9 +608,9 @@ function themedDesign(
   };
   return reshape(whole) as typeof whole;
 }
-function themedDesignWith(theme: string, slug: string) {
+function themedDesignWith(theme: string, slug: string, stored: boolean) {
   const design = designs[slug] as { content: { top: object } };
-  const photo = (file: string) => `https://photos.test/${theme}-${file}.jpg`;
+  const photo = (file: string) => photoAt(theme, file, stored);
   return {
     look: { theme: theme.toUpperCase(), top: "STILL_PHOTO" },
     content: {
@@ -991,6 +1026,15 @@ createServer(async (request, response) => {
     );
 
   if (route === "GET /health") return send(200, {});
+  // Not in the contract: the picture storage's public side, a 2400 px photo
+  // of 344 kB under any name.
+  if (request.method === "GET" && pathname.startsWith("/test/pictures/"))
+    return void response
+      .writeHead(200, {
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "public, max-age=31536000, immutable",
+      })
+      .end(storedPhoto);
   // Not in the contract: the picture storage a browser sends a file to. It
   // is another site to the page, so it answers the browser's check first.
   if (pathname.startsWith("/test/uploads/")) {
@@ -1035,6 +1079,7 @@ createServer(async (request, response) => {
     soldOutAtFirst = new Set();
     pictureStorage = true;
     resetPrinters();
+    memberPoints = 175;
     resetRewards();
     resetSettings();
     resetWebsite();
@@ -1056,6 +1101,7 @@ createServer(async (request, response) => {
     wrongLookups = 0;
     account = newAccount();
     valid = seedTokens();
+    resetOperators();
     emailUnverified = false;
     verificationsSent = 0;
     return send(204);
@@ -1093,6 +1139,11 @@ createServer(async (request, response) => {
           }
         : {}),
     });
+    return send(204);
+  }
+  // Not in the contract: how many points the signed-in member holds.
+  if (route === "POST /test/member-points") {
+    memberPoints = JSON.parse(body).points;
     return send(204);
   }
   if (printerTestRoutes(route, body, send)) return;
@@ -1155,6 +1206,12 @@ createServer(async (request, response) => {
       messages,
       bookings: [...bookings.values()],
     });
+  if (route === "GET /test/console")
+    return response
+      .writeHead(200, { "Content-Type": "text/html; charset=utf-8" })
+      .end(consolePage);
+  if (route.includes(" /test/operator-"))
+    return operatorTestRoutes(route, body, send) ?? send(404);
   if (route === "GET /test/seen")
     return send(200, { ...lastHeaders, refreshes });
   lastHeaders = request.headers;
@@ -1179,8 +1236,10 @@ createServer(async (request, response) => {
   // theme, with photos and no colour of its own, to set beside the boards.
   // "-long" is the demo restaurant with long names and a large menu, and
   // "-bare" is it with no photo anywhere and a single location: the two ends
-  // a theme has to hold together at (DS-83).
-  const themed = /^([a-z]+)-(demo|lotus|long|bare)$/.exec(asked ?? "");
+  // a theme has to hold together at (DS-83). "-stored" is the demo restaurant
+  // with its photos on the picture storage (DS-86).
+  const themed = /^([a-z]+)-(demo|lotus|long|bare|stored)$/.exec(asked ?? "");
+  const stored = themed?.[2] === "stored";
   const long = themed?.[2] === "long";
   const bare = themed?.[2] === "bare";
   // "cards" and "cardsonly" are Lotus on a backend with KAN-338: the
@@ -1200,13 +1259,28 @@ createServer(async (request, response) => {
           : "demo"
         : asked;
   const photo = (file: string) =>
-    themed && !bare
-      ? { imageUrl: `https://photos.test/${themed[1]}-${file}.jpg` }
-      : {};
+    themed && !bare ? { imageUrl: photoAt(themed[1], file, stored) } : {};
   if (!slug) return refuse(400, "TENANT_REQUIRED");
   if (slug === "closed") return refuse(403, "TENANT_SUSPENDED");
   const tenant = tenants[slug];
   if (!tenant) return refuse(404, "TENANT_NOT_FOUND");
+
+  // An operator inside the restaurant: their own endpoints, and what the
+  // backend asks of them before the restaurant's endpoints answer.
+  if (
+    operatorRoutes({
+      route,
+      slug,
+      body,
+      header,
+      csrfOk: header("x-xsrf-token") === "csrf-1",
+      send,
+      refuse,
+      grant: (token, at) => valid.set(token, { slug: at, role: "OWNER" }),
+      revoke: (token) => valid.delete(token),
+    })
+  )
+    return;
 
   if (route === "GET /client-config")
     return send(200, {
@@ -1216,7 +1290,7 @@ createServer(async (request, response) => {
       ...(withMaps ? { publicKeys: { mapsBrowserKey: "test-maps-key" } } : {}),
     });
   if (route === "GET /site-design" && themed)
-    return send(200, themedDesign(themed[1], slug, { long, bare }));
+    return send(200, themedDesign(themed[1], slug, { long, bare, stored }));
   if (route === "GET /site-design")
     return send(200, designs[slug], { "Cache-Control": "max-age=60, public" });
   // A preview an owner or a manager made on the Website screen.
@@ -1883,8 +1957,12 @@ createServer(async (request, response) => {
   const standing = () => ({
     programEnabled: programOn,
     status: account.loyalty,
-    balance: account.loyalty === "NOT_JOINED" ? 0 : 175,
-    balanceValue: account.loyalty === "NOT_JOINED" ? "0.00" : "5.00",
+    balance: account.loyalty === "NOT_JOINED" ? 0 : memberPoints,
+    // The backend's own figure for what can be used now (KAN-342).
+    balanceValue: usableValue(
+      slug,
+      account.loyalty === "NOT_JOINED" ? 0 : memberPoints,
+    ),
     lifetimePoints: 375,
     qualifyingPoints: 175,
     pointsOwed: 0,
@@ -1909,8 +1987,9 @@ createServer(async (request, response) => {
     return send(200, {
       programEnabled: programOn,
       status: account.loyalty,
-      balance: 175,
-      rewards: account.loyalty === "JOINED" ? guestRewards(slug, 175) : [],
+      balance: memberPoints,
+      rewards:
+        account.loyalty === "JOINED" ? guestRewards(slug, memberPoints) : [],
     });
   if (route === "GET /loyalty/me/transactions") {
     const older =

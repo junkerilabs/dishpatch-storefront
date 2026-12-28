@@ -27,11 +27,35 @@ let version: number;
 let draft: SiteContent | undefined;
 let sent: { path: string; match: string | null; body: unknown }[];
 let refuseOnce: boolean;
+const blockId = "00000000-0000-4000-8000-0000000000b1";
+let withBlock: boolean;
+/** The page with a block of HTML an operator placed after the story. */
+const blocked = (content: SiteContent): SiteContent =>
+  withBlock && !content.sections?.some((one) => one.type === "HTML_BLOCK")
+    ? {
+        ...content,
+        sections: [
+          ...(content.sections ?? []).slice(0, 2),
+          { type: "HTML_BLOCK", enabled: true, blockId },
+          ...(content.sections ?? []).slice(2),
+        ],
+      }
+    : content;
 const managed = () =>
   HttpResponse.json(
     {
-      draft: draft ?? published,
-      published,
+      draft: blocked(draft ?? published),
+      published: blocked(published),
+      htmlBlocks: withBlock
+        ? [
+            {
+              id: blockId,
+              name: "Holiday hours banner",
+              html: "<p>Closed Jan 1</p>",
+              width: "COLUMN",
+            },
+          ]
+        : [],
       publishedAt: "2026-12-24T15:00:00Z",
       unpublishedChanges: draft !== undefined,
       lastChange: { at: "2026-12-02T15:00:00Z", byOperator: true },
@@ -49,6 +73,7 @@ beforeEach(() => {
   draft = undefined;
   sent = [];
   refuseOnce = false;
+  withBlock = false;
   server.use(
     http.get("*/api/v1/admin/site-design", managed),
     http.put("*/api/v1/admin/site-design/draft", async ({ request }) => {
@@ -275,6 +300,88 @@ describe("the home page's sections", () => {
       }),
     );
     expect(names()).toHaveLength(5);
+  });
+
+  it("holds an operator's HTML block: the owner moves or hides it, and cannot edit, remove or add one", async () => {
+    withBlock = true;
+    const user = userEvent.setup();
+    show();
+    const hide = await screen.findByRole("switch", {
+      name: "Show Holiday hours banner on the home page",
+    });
+    expect(names()).toEqual([
+      "Top of the page",
+      "Featured dishes",
+      "Our story",
+      "Holiday hours banner",
+      "Rewards and app",
+      "Catering",
+    ]);
+    const row = hide.closest("li") as HTMLElement;
+    expect(within(row).getByText("Added by Coneeko")).toBeInTheDocument();
+    expect(
+      within(row).getByText(
+        /You can move it or hide it\. To change what it says, ask Coneeko\./,
+      ),
+    ).toBeInTheDocument();
+    // Its HTML is never put on this screen, and nothing opens it.
+    expect(screen.queryByText("Closed Jan 1")).not.toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: /Edit/ })).toBeNull();
+    expect(within(row).queryByRole("button", { name: /Remove/ })).toBeNull();
+    expect(
+      within(screen.getByLabelText("Add a section")).queryByRole("option", {
+        name: "HTML block",
+      }),
+    ).toBeNull();
+
+    // Moved up one place and hidden, it is saved as the same block.
+    const handle = within(row).getByRole("button", {
+      name: "Move Holiday hours banner",
+    });
+    vi.useFakeTimers();
+    try {
+      fireEvent.keyDown(handle, { key: "ArrowUp" });
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Holiday hours banner moved to 2 of 5.",
+      );
+      await vi.advanceTimersByTimeAsync(keyPause + 50);
+    } finally {
+      vi.useRealTimers();
+    }
+    await user.click(
+      screen.getByRole("switch", {
+        name: "Show Holiday hours banner on the home page",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    const body = sent[0].body as SiteContent;
+    expect(body.sections?.map((one) => one.type)).toEqual([
+      "FEATURED_DISHES",
+      "HTML_BLOCK",
+      "STORY",
+      "REWARDS",
+      "CATERING",
+    ]);
+    expect(body.sections?.[1]).toEqual({
+      type: "HTML_BLOCK",
+      enabled: false,
+      blockId,
+      items: [],
+    });
+  });
+
+  it("shows a manager the block, with nothing to change", async () => {
+    withBlock = true;
+    show(false);
+    const hide = await screen.findByRole("switch", {
+      name: "Show Holiday hours banner on the home page",
+    });
+    expect(hide).toBeDisabled();
+    const row = hide.closest("li") as HTMLElement;
+    expect(within(row).getByText("Added by Coneeko")).toBeInTheDocument();
+    expect(within(row).queryByText(/You can move it/)).toBeNull();
+    expect(within(row).queryByRole("button", { name: /Move/ })).toBeNull();
   });
 
   it("makes a private preview link", async () => {

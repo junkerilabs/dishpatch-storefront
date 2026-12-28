@@ -31,6 +31,7 @@ export const UpdateTenantSiteLookHeader = zod.object({
 export const UpdateTenantSiteLookBody = zod.object({
   "footer": zod.enum(['SIMPLE', 'COLUMNS', 'BIG_NAME', 'ORDER_BUTTON']),
   "header": zod.enum(['CLASSIC', 'CENTERED', 'INFO_STRIP', 'MINIMAL', 'FLOATING', 'OVER_PHOTO']),
+  "menu": zod.enum(['CARDS_WITH_CART', 'PHOTO_GRID', 'SIDE_CATEGORIES', 'PRINTED_MENU']).optional().describe('The theme\'s own when a request leaves it out. Every answer has it'),
   "theme": zod.enum(['HIMAL', 'CORNER', 'TABLE', 'MARQUEE', 'STACK', 'SMOKE', 'FORNO', 'COMAL', 'SAIGON', 'KAITO', 'TAMARIND', 'LANTERN', 'PANTRY', 'BAKEHOUSE', 'SPROUT', 'DETOUR', 'OLEA']),
   "top": zod.enum(['STILL_PHOTO', 'CHANGING_PHOTOS', 'SILENT_VIDEO'])
 }).describe('How a restaurant\'s website looks, one name from each fixed list')
@@ -47,9 +48,39 @@ export const CreateTenantSitePreviewLinkParams = zod.object({
 export const CreateTenantSitePreviewLinkBody = zod.object({
   "footer": zod.enum(['SIMPLE', 'COLUMNS', 'BIG_NAME', 'ORDER_BUTTON']),
   "header": zod.enum(['CLASSIC', 'CENTERED', 'INFO_STRIP', 'MINIMAL', 'FLOATING', 'OVER_PHOTO']),
+  "menu": zod.enum(['CARDS_WITH_CART', 'PHOTO_GRID', 'SIDE_CATEGORIES', 'PRINTED_MENU']).optional().describe('The theme\'s own when a request leaves it out. Every answer has it'),
   "theme": zod.enum(['HIMAL', 'CORNER', 'TABLE', 'MARQUEE', 'STACK', 'SMOKE', 'FORNO', 'COMAL', 'SAIGON', 'KAITO', 'TAMARIND', 'LANTERN', 'PANTRY', 'BAKEHOUSE', 'SPROUT', 'DETOUR', 'OLEA']),
   "top": zod.enum(['STILL_PHOTO', 'CHANGING_PHOTOS', 'SILENT_VIDEO'])
 }).describe('How a restaurant\'s website looks, one name from each fixed list')
 
 export const CreateTenantSitePreviewLinkResponse = zod.void()
+
+/**
+ * Name every section of the published home page once. The owner's draft gets the same changes, and its unpublished words stay unpublished.
+ * @summary Show, hide, reorder and add a tenant's home page sections, live at once
+ */
+export const ArrangeTenantSiteSectionsParams = zod.object({
+  "tenantId": zod.uuid()
+})
+
+export const ArrangeTenantSiteSectionsHeader = zod.object({
+  "If-Match": zod.string().optional()
+})
+
+export const arrangeTenantSiteSectionsBodySectionsItemFromMin = 0;
+
+export const arrangeTenantSiteSectionsBodySectionsMin = 0;
+export const arrangeTenantSiteSectionsBodySectionsMax = 20;
+
+
+
+export const ArrangeTenantSiteSectionsBody = zod.object({
+  "sections": zod.array(zod.object({
+  "enabled": zod.boolean(),
+  "from": zod.int().min(arrangeTenantSiteSectionsBodySectionsItemFromMin).optional().describe('The section\'s place in the published list as last read, counted from 0. Leave it out to add a section, which starts without words.'),
+  "type": zod.enum(['FEATURED_DISHES', 'DISH_SPOTLIGHTS', 'OFFER', 'MOVING_STRIP', 'STORY', 'GALLERY', 'REWARDS', 'REVIEWS', 'FEATURING', 'QUESTIONS', 'LOCATIONS', 'CATERING', 'HTML_BLOCK'])
+})).min(arrangeTenantSiteSectionsBodySectionsMin).max(arrangeTenantSiteSectionsBodySectionsMax)
+})
+
+export const ArrangeTenantSiteSectionsResponse = zod.unknown()
 

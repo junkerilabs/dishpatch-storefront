@@ -31,6 +31,7 @@ import {
   type DraftErrors,
   type DraftSection,
   draftOf,
+  isOperatorBlock,
   lastChangeWords,
   MOST_SECTIONS,
   newSection,
@@ -99,10 +100,15 @@ export function HomePage({
   useUnsavedChanges(dirty);
 
   const sections = draft?.sections ?? [];
+  // An operator's block goes by the name the operator gave it.
+  const nameOf = (section: DraftSection) =>
+    (isOperatorBlock(section.type) &&
+      design?.htmlBlocks?.find((one) => one.id === section.blockId)?.name) ||
+    sectionName(section.type);
   const order = useReorder({
     items: sections.map((section) => ({
       id: section.key,
-      name: sectionName(section.type),
+      name: nameOf(section),
     })),
     disabled: !owner || sections.length < 2,
     // The new order is part of the draft: it is saved with it.
@@ -350,7 +356,8 @@ export function HomePage({
           const index = sections.findIndex((one) => one.key === id);
           const section = sections[index];
           if (!section) return null;
-          const name = sectionName(section.type);
+          const block = isOperatorBlock(section.type);
+          const name = nameOf(section);
           const path = `sections.${index}`;
           const here = { ...shared, path, of: name };
           return (
@@ -372,6 +379,7 @@ export function HomePage({
                 )}
                 off={!section.enabled}
                 notDrawn={notDrawnYet(section.type)}
+                addedBy={block ? platformName : undefined}
                 handle={
                   owner ? (
                     <button
@@ -395,7 +403,7 @@ export function HomePage({
                   }
                 />
               </RowHead>
-              {open === section.key && owner ? (
+              {open === section.key && owner && !block ? (
                 <div className="grid gap-4 px-4 pb-4">
                   <Fields
                     fields={sectionFields}
@@ -546,6 +554,7 @@ function RowHead({
   wrong,
   off = false,
   notDrawn = false,
+  addedBy,
   handle,
   children,
 }: {
@@ -556,6 +565,8 @@ function RowHead({
   wrong: boolean;
   off?: boolean;
   notDrawn?: boolean;
+  /** Who placed it, when the owner can move and hide it but not change it. */
+  addedBy?: string;
   handle?: React.ReactNode;
   children?: React.ReactNode;
 }) {
@@ -565,9 +576,15 @@ function RowHead({
       <p className="min-w-0 flex-1 font-bold">
         {name} {off ? <Chip>Off</Chip> : null}{" "}
         {notDrawn ? <Chip tone="info">Not shown on the site yet</Chip> : null}{" "}
+        {addedBy ? <Chip tone="info">Added by {addedBy}</Chip> : null}{" "}
         {wrong ? <Chip tone="bad">Needs a look</Chip> : null}
+        {addedBy && owner ? (
+          <span className="text-ink2 block text-sm font-normal">
+            You can move it or hide it. To change what it says, ask {addedBy}.
+          </span>
+        ) : null}
       </p>
-      {owner ? (
+      {owner && !addedBy ? (
         <Button small variant="ghost" aria-expanded={open} onClick={onToggle}>
           {open ? "Close" : "Edit"} <span className="sr-only">{name}</span>
           <ChevronDown
