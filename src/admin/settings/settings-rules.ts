@@ -7,7 +7,7 @@ import type {
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { platformName } from "@/lib/platform";
-import { atLeast, type Role } from "../permissions";
+import { atLeast, operatorOf, type Role } from "../permissions";
 
 // The words and rules of the Settings screen. What each role may do follows
 // the backend: managers and owners set a location's order emails and read
@@ -43,8 +43,16 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: "security", label: "Security", needs: "MANAGER" },
 ];
 
+/** People, their roles and their sign-in are closed to operators (DS-106). */
+const notForOperators: readonly SettingsTabId[] = ["team", "security"];
+
 export function settingsTabsFor(profile: ProfileResponse | undefined) {
-  return settingsTabs.filter((tab) => atLeast(profile, tab.needs));
+  const operator = operatorOf(profile) !== undefined;
+  return settingsTabs.filter(
+    (tab) =>
+      atLeast(profile, tab.needs) &&
+      !(operator && notForOperators.includes(tab.id)),
+  );
 }
 
 /** The tab an address names, or the person's first. */

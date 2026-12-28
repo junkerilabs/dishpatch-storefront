@@ -8,7 +8,12 @@ import {
   refresh,
 } from "./generated/endpoints/sign-in-controller/sign-in-controller";
 import type { ProfileResponse } from "./generated/model";
-import { ApiProblem, setAccessToken, setSessionHooks } from "./http";
+import {
+  ApiProblem,
+  isOperatorWindow,
+  setAccessToken,
+  setSessionHooks,
+} from "./http";
 
 /**
  * Who is signed in, in this browser tab. The access token lives only in
@@ -48,6 +53,9 @@ const channel =
     : new BroadcastChannel("dishpatch-session");
 if (channel)
   channel.onmessage = ({ data }: MessageEvent<Message>) => {
+    // An operator's window is no part of the staff session: a staff member
+    // signing in or out in another tab changes nothing here.
+    if (isOperatorWindow()) return;
     if (data.type === "signedOut") return drop(false);
     // A sign-in there starts a new session here too: anything still on its
     // way for the earlier one is thrown away. Then read who it is.
@@ -104,6 +112,8 @@ function renewOnce() {
 }
 
 export async function renewSession() {
+  // The staff refresh cookie is never used on an operator's behalf.
+  if (isOperatorWindow()) return false;
   const result = await renewOnce();
   if (result === "refused") endSession();
   return result === "renewed";
@@ -186,11 +196,22 @@ setSessionHooks({
 
 /** On page load: is there still a session behind the refresh cookie? */
 export async function restoreSession(ask = true) {
-  if (state.status !== "loading") return;
+  if (state.status !== "loading" || isOperatorWindow()) return;
   // The caller knows there is no session to ask the backend about.
   if (!ask) return drop(false);
   if ((await renewOnce()) !== "renewed") return drop(false);
   await loadProfile().catch(() => drop(false));
+}
+
+/**
+ * In an operator's window (DS-106) the person the screens see is the
+ * operator, or nobody once their session is over. It is set by
+ * `operator-access.ts` and never by a sign-in, a renewal or another tab.
+ */
+export function showOperator(profile: ProfileResponse | undefined) {
+  if (!isOperatorWindow()) return;
+  epoch += 1;
+  set(profile ? { status: "signedIn", profile } : { status: "signedOut" });
 }
 
 /**

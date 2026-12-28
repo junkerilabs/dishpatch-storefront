@@ -1,4 +1,7 @@
-import type { ProfileResponse } from "@/api/generated/model";
+import type {
+  OperatorVisitResponseRole,
+  ProfileResponse,
+} from "@/api/generated/model";
 
 // Who sees what in the admin. This is the one place the rules live. They
 // follow the backend's docs/security/permissions.md: roles form a ladder, an
@@ -161,7 +164,57 @@ export const sections: readonly Section[] = [
 
 /** The screens this person sees, in order. */
 export function sectionsFor(profile: ProfileResponse | undefined) {
-  return sections.filter((section) => atLeast(profile, section.needs));
+  return sections.filter(
+    (section) =>
+      atLeast(profile, section.needs) &&
+      !closedToOperator(profile, `/admin${section.path}`),
+  );
+}
+
+// A Coneeko operator working inside the restaurant from the console
+// (DS-106). The backend gives their token the owner's role and then lets
+// through only what `OperatorAccessRules` lists, so here they count as an
+// owner, less the screens that list leaves out for every operator: the
+// activity log, the team and sign-in settings, and opening a location.
+// Payouts and the payment account are open to them (KAN-409): only
+// connecting a Stripe account the restaurant already has stays the owner's.
+
+export type OperatorRole = OperatorVisitResponseRole;
+
+/** The operator's role, when the person is an operator and not staff. */
+export function operatorOf(
+  profile: ProfileResponse | undefined,
+): OperatorRole | undefined {
+  return (profile as { operator?: OperatorRole } | undefined)?.operator;
+}
+
+export const operatorRoleNames: Record<OperatorRole, string> = {
+  SUPPORT: "Support",
+  BILLING: "Billing",
+  ADMIN: "Administrator",
+};
+
+/**
+ * Only an operator administrator gets the code that opens the admin, and
+ * only their role may call what its screens need (KAN-354).
+ */
+export const operatorMayUseAdmin = (role: OperatorRole) => role === "ADMIN";
+
+const closedToOperators = [
+  /^\/admin\/activity(\/|$)/,
+  /^\/admin\/settings\/team(\/|$)/,
+  /^\/admin\/settings\/locations\/new(\/|$)/,
+];
+
+/** Whether the address is a screen no operator may use. */
+export function closedToOperator(
+  profile: ProfileResponse | undefined,
+  pathname: string,
+) {
+  return (
+    operatorOf(profile) !== undefined &&
+    closedToOperators.some((closed) => closed.test(pathname))
+  );
 }
 
 /** Which screen an address under /admin belongs to. */
@@ -181,8 +234,14 @@ export function homeFor(profile: ProfileResponse | undefined) {
   return `/admin${sectionsFor(profile)[0]?.path ?? ""}`;
 }
 
-/** Only an owner opens a new location or changes the restaurant's branding. */
+/**
+ * Only an owner opens a new location or changes the restaurant's branding.
+ * Connecting a Stripe account the restaurant already has takes the owner's
+ * own Stripe sign-in, so no operator does it either.
+ */
 export const ownerOnly = {
+  connectExistingAccount: (profile: ProfileResponse | undefined) =>
+    atLeast(profile, "OWNER") && !operatorOf(profile),
   openLocation: (profile: ProfileResponse | undefined) =>
     atLeast(profile, "OWNER"),
   branding: (profile: ProfileResponse | undefined) => atLeast(profile, "OWNER"),

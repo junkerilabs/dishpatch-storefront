@@ -46,6 +46,7 @@ export * from './loyalty-tier-controller/loyalty-tier-controller.zod';
 export * from './menu-category-controller/menu-category-controller.zod';
 export * from './menu-item-controller/menu-item-controller.zod';
 export * from './modifier-group-controller/modifier-group-controller.zod';
+export * from './operator-access-controller/operator-access-controller.zod';
 export * from './operator-controller/operator-controller.zod';
 export * from './operator-invitation-controller/operator-invitation-controller.zod';
 export * from './operator-lifecycle-controller/operator-lifecycle-controller.zod';

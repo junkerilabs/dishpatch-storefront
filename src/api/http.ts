@@ -4,7 +4,55 @@ import type { Problem } from "./generated/model";
 let accessToken: string | undefined;
 
 export function setAccessToken(token: string | undefined) {
+  // An operator's window never holds a staff token, whoever offers one.
+  if (operatorWindow) return;
   accessToken = token;
+}
+
+/**
+ * An operator working inside the restaurant from the console (DS-106). Their
+ * token is kept by `operator-access.ts`, apart from the staff token above.
+ */
+export type OperatorWindow = {
+  token: () => string | undefined;
+  /**
+   * Asked before every request. Answers the headers a change needs, after
+   * asking the operator for them, or throws `NotSent`.
+   */
+  before: (method: string, url: string) => Promise<Record<string, string>>;
+  /** The backend wants a code or a reason first. Headers to send it again with, or none. */
+  refused: (
+    problem: ApiProblem,
+    method: string,
+    url: string,
+  ) => Promise<Record<string, string> | undefined>;
+  /** The backend said the operator's token is no good any more. */
+  ended: () => void;
+};
+let operatorWindow: OperatorWindow | undefined;
+
+/**
+ * Makes this window an operator's, for as long as the page lives. From here
+ * on it sends only the operator's token: the staff token is forgotten, none
+ * is accepted from another tab, and a 401 is never answered by renewing with
+ * the staff refresh cookie.
+ */
+export function setOperatorWindow(operator: OperatorWindow) {
+  operatorWindow = operator;
+  accessToken = undefined;
+}
+
+export const isOperatorWindow = () => operatorWindow !== undefined;
+
+/**
+ * A change that was never sent, because the operator closed the question it
+ * needs first. Nothing reached the backend.
+ */
+export class NotSent extends Error {
+  constructor() {
+    super("Not sent");
+    this.name = "NotSent";
+  }
 }
 
 /** A backend refusal. Branch on `code`, never on the message. */
@@ -110,21 +158,26 @@ async function csrfToken() {
  * sends the request again. A second 401 ends the session.
  */
 export function apiFetch<T>(url: string, options: RequestInit = {}) {
+  if (!isServer && operatorWindow)
+    return sendAsOperator<T>(operatorWindow, url, options);
   return send<T>(url, options, session?.epoch());
 }
 
-/** `sentAs` is the session the request was first sent in; none on a repeat. */
-async function send<T>(
+type Answer = { response: Response; data: unknown; isJson: boolean };
+
+/** One request and its answer, read. `token` is whose request it is. */
+async function exchange(
   url: string,
   options: RequestInit,
-  sentAs: number | undefined,
-): Promise<T> {
+  token: string | undefined,
+  more: Record<string, string> = {},
+): Promise<Answer> {
   const headers = new Headers(options.headers);
   if (isServer && serverHeaders)
     for (const [name, value] of Object.entries(await serverHeaders()))
       if (!headers.has(name)) headers.set(name, value);
-  if (!isServer && accessToken)
-    headers.set("Authorization", `Bearer ${accessToken}`);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  for (const [name, value] of Object.entries(more)) headers.set(name, value);
   if (options.method && options.method !== "GET") {
     const csrf = await csrfToken();
     if (csrf) headers.set("X-XSRF-TOKEN", decodeURIComponent(csrf));
@@ -136,6 +189,55 @@ async function send<T>(
   const text = await response.text();
   const isJson = /\bjson\b/.test(response.headers.get("Content-Type") ?? "");
   const data = text && isJson ? JSON.parse(text) : text || undefined;
+  return { response, data, isJson };
+}
+
+const problemOf = ({ response, data, isJson }: Answer) =>
+  new ApiProblem(isJson ? (data as Partial<Problem>) : {}, response);
+
+function finish<T>(answer: Answer): T {
+  if (!answer.response.ok) throw problemOf(answer);
+  const { data, response } = answer;
+  return { data, status: response.status, headers: response.headers } as T;
+}
+
+/**
+ * An operator's request. It carries the operator's token or none, never the
+ * staff token. A 401 ends the operator's session: there is nothing to renew
+ * it with, and the staff refresh cookie is not theirs to use.
+ */
+async function sendAsOperator<T>(
+  operator: OperatorWindow,
+  url: string,
+  options: RequestInit,
+): Promise<T> {
+  const method = options.method ?? "GET";
+  const ask = async (more: Record<string, string>) => {
+    const token = operator.token();
+    const answer = await exchange(url, options, token, more);
+    if (answer.response.status === 401 && token) operator.ended();
+    return answer;
+  };
+  let answer = await ask(await operator.before(method, url));
+  if (!answer.response.ok && answer.response.status !== 401) {
+    const again = await operator.refused(problemOf(answer), method, url);
+    if (again) answer = await ask(again);
+  }
+  return finish<T>(answer);
+}
+
+/** `sentAs` is the session the request was first sent in; none on a repeat. */
+async function send<T>(
+  url: string,
+  options: RequestInit,
+  sentAs: number | undefined,
+): Promise<T> {
+  const answer = await exchange(
+    url,
+    options,
+    isServer ? undefined : accessToken,
+  );
+  const { response } = answer;
 
   if (response.status === 401 && session && !signInPaths.test(url)) {
     // `renew` ends the session itself when the backend refuses the cookie.
@@ -144,6 +246,5 @@ async function send<T>(
     else if ((await session.renew()) && session.epoch() === sentAs)
       return send(url, options, undefined);
   }
-  if (!response.ok) throw new ApiProblem(isJson ? data : {}, response);
-  return { data, status: response.status, headers: response.headers } as T;
+  return finish<T>(answer);
 }

@@ -1,5 +1,5 @@
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
-import { ApiProblem } from "@/api/http";
+import { ApiProblem, NotSent } from "@/api/http";
 
 /** 412: the record changed after it was read. */
 export function isEditConflict(error: unknown): error is ApiProblem {
@@ -12,6 +12,9 @@ export const EDIT_CONFLICT_TEXT =
 
 /** What to tell staff. Chosen by status and code, never by the server's text. */
 export function problemText(error: unknown): string {
+  // An operator closed the question a change needs first (DS-106).
+  if (error instanceof NotSent)
+    return "Nothing was changed. This change needs a code and a reason.";
   if (!(error instanceof ApiProblem))
     return "The admin could not reach the server. Check your connection and try again.";
   if (error.status === 412)
@@ -22,6 +25,8 @@ export function problemText(error: unknown): string {
     return error.retryAfter
       ? `Too many attempts. Try again in ${waitText(error.retryAfter)}.`
       : "Too many attempts. Wait a little and try again.";
+  if (error.code === "OPERATOR_ACCESS_ENDED")
+    return "This operator session has ended. Nothing was changed.";
   if (error.status === 403) return "Your role does not allow this.";
   if (error.status === 404)
     return "This no longer exists. It may have been removed.";
