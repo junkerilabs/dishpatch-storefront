@@ -26,13 +26,13 @@ async function topPhoto(browser: Browser, device: keyof typeof devices) {
   const address = await photo.evaluate(
     (img: HTMLImageElement) => img.currentSrc,
   );
-  const drawn = await photo.evaluate((img: HTMLImageElement) => ({
-    wide: img.naturalWidth,
-    shown: img.clientWidth * window.devicePixelRatio,
-  }));
+  // How many of the screen's own dots the photo is drawn across.
+  const shown = await photo.evaluate(
+    (img: HTMLImageElement) => img.clientWidth * window.devicePixelRatio,
+  );
   await context.close();
   return {
-    ...drawn,
+    shown,
     ...(sent.get(address) ?? { type: "not sent", bytes: 0 }),
     width: Number(new URL(address).searchParams.get("w")),
   };
@@ -53,7 +53,7 @@ test("a phone is sent a smaller photo than a laptop, both as WebP", async ({
     expect(each.bytes).toBeGreaterThan(0);
     expect(each.bytes).toBeLessThan(original);
     // Sharp enough for the screen it is drawn on.
-    expect(each.wide).toBeGreaterThanOrEqual(Math.floor(each.shown));
+    expect(each.width).toBeGreaterThanOrEqual(Math.floor(each.shown));
   }
   expect(phone.width).toBeLessThan(laptop.width);
   expect(phone.bytes).toBeLessThan(laptop.bytes);
