@@ -8,6 +8,7 @@
 import type { OrderItem } from './orderItem';
 import type { OrderSummaryResponseFulfillment } from './orderSummaryResponseFulfillment';
 import type { OrderSummaryResponsePayment } from './orderSummaryResponsePayment';
+import type { OrderSummaryResponsePaymentMethod } from './orderSummaryResponsePaymentMethod';
 import type { OrderSummaryResponseStatus } from './orderSummaryResponseStatus';
 
 export interface OrderSummaryResponse {
@@ -23,6 +24,7 @@ export interface OrderSummaryResponse {
   locationId?: string;
   orderNumber?: string;
   payment?: OrderSummaryResponsePayment;
+  paymentMethod?: OrderSummaryResponsePaymentMethod;
   placedAt?: string;
   requestedTime?: string;
   specialInstructions?: string;

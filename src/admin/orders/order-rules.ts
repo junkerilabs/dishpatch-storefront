@@ -172,11 +172,21 @@ export function ago(instant: string | undefined, now: number) {
   return rest ? `${hours} hr ${rest} min ago` : `${hours} hr ago`;
 }
 
+/**
+ * An order the guest pays the restaurant for in person. It stays one after
+ * it is handed over, when the backend marks it as paid.
+ */
+export const paidInCash = (
+  order: Pick<OrderSummaryResponse, "paymentMethod">,
+) =>
+  order.paymentMethod === "CASH_ON_PICKUP" ||
+  order.paymentMethod === "CASH_ON_DELIVERY";
+
 /** How the order is paid, in the words on the board. */
 export function paymentWords(order: OrderSummaryResponse) {
   switch (order.payment) {
     case "PAID":
-      return "Paid";
+      return paidInCash(order) ? "Paid in cash" : "Paid";
     case "CASH_DUE":
       return order.fulfillment === "DELIVERY"
         ? "Cash on delivery"
@@ -260,9 +270,13 @@ export function cancelMoneyWords(
 }
 
 /** Why a finished order has no cancel button. */
-export function cannotCancelWords(status: string | undefined) {
-  if (status === "CANCELLED") return "This order is already cancelled.";
-  return "This order is finished, so it can no longer be cancelled. To give money back, use a refund.";
+export function cannotCancelWords(
+  order: Pick<OrderSummaryResponse, "status" | "paymentMethod">,
+) {
+  if (order.status === "CANCELLED") return "This order is already cancelled.";
+  return paidInCash(order)
+    ? "This order is finished, so it can no longer be cancelled. It was paid in cash, so give money back by hand."
+    : "This order is finished, so it can no longer be cancelled. To give money back, use a refund.";
 }
 
 /** How a print ended, in plain words. No outcome yet means it is waiting. */
