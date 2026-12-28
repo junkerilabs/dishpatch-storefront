@@ -1,13 +1,20 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  openOperatorAccess,
+  operatorEntryPath,
+  useOperatorAccess,
+  wasOperatorWindow,
+} from "@/api/operator-access";
 import { restoreSession, signOut, useSession } from "@/api/session";
 import { Button, buttonClass } from "@/components/admin/button";
 import { Notice } from "@/components/admin/notice";
 import { canOpenAdmin } from "./access";
 import { AdminShell } from "./admin-shell";
 import type { AdminSite } from "./get-restaurant";
+import { OperatorWindow } from "./operator/operator-window";
 import { SignIn } from "./sign-in";
 import { CardTitle, Eyebrow, SignInFrame } from "./sign-in-frame";
 
@@ -18,6 +25,12 @@ export const kitchenPath = "/admin/orders/kitchen";
  * Everything behind sign-in. Nothing of a screen renders, and none of its
  * requests are sent, until the person is known to be the restaurant's staff.
  * Sign-in happens in place, so afterwards they are on the page they asked for.
+ *
+ * A window is either the staff's or an operator's (DS-106), decided once
+ * when its page loads and never changed after: the console's entry page, and
+ * a reload of a window that was an operator's, take the console's code and
+ * leave the staff session alone. Every other window restores the staff
+ * session and takes no code.
  */
 export function AdminGate({
   site,
@@ -27,10 +40,27 @@ export function AdminGate({
   children: ReactNode;
 }) {
   const session = useSession();
+  const operator = useOperatorAccess();
   const pathname = usePathname();
+  const decided = useRef(false);
   useEffect(() => {
-    void restoreSession();
-  }, []);
+    if (decided.current) return;
+    decided.current = true;
+    if (pathname === operatorEntryPath || wasOperatorWindow())
+      openOperatorAccess(site.consoleOrigin);
+    else void restoreSession();
+  }, [pathname, site.consoleOrigin]);
+
+  if (operator.status !== "none")
+    return (
+      <OperatorWindow
+        restaurant={site.restaurant}
+        access={operator}
+        bare={pathname === kitchenPath}
+      >
+        {children}
+      </OperatorWindow>
+    );
 
   if (session.status === "loading")
     return (

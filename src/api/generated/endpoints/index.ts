@@ -52,6 +52,7 @@ export * from './loyalty-tier-controller/loyalty-tier-controller';
 export * from './menu-category-controller/menu-category-controller';
 export * from './menu-item-controller/menu-item-controller';
 export * from './modifier-group-controller/modifier-group-controller';
+export * from './operator-access-controller/operator-access-controller';
 export * from './operator-controller/operator-controller';
 export * from './operator-invitation-controller/operator-invitation-controller';
 export * from './operator-lifecycle-controller/operator-lifecycle-controller';

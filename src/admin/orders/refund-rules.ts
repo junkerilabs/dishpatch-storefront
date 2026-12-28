@@ -4,7 +4,7 @@ import type {
   RefundBody,
   RefundResponse,
 } from "@/api/generated/model";
-import { ApiProblem } from "@/api/http";
+import { ApiProblem, NotSent } from "@/api/http";
 import { problemText } from "../problems";
 import { paidInCash } from "./order-rules";
 
@@ -199,11 +199,15 @@ export function saveDoubt(
  * that ended, too many requests, a conflict) leaves the refund in doubt.
  */
 export const provesNotMade = (error: unknown) =>
-  error instanceof ApiProblem &&
-  error.status >= 400 &&
-  error.status < 500 &&
-  (error.code?.startsWith("REFUND_") === true ||
-    (error.status === 400 && error.code === "VALIDATION_FAILED"));
+  // An operator closed the code and reason question: that try was not sent.
+  // It says nothing about an earlier try of the same refund, which the
+  // panel keeps in doubt.
+  error instanceof NotSent ||
+  (error instanceof ApiProblem &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    (error.code?.startsWith("REFUND_") === true ||
+      (error.status === 400 && error.code === "VALIDATION_FAILED")));
 
 /** Why a refund or its quote was refused, by the backend's code. */
 export function refundProblem(error: unknown): string {

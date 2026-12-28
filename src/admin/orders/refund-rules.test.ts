@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { ApiProblem } from "@/api/http";
+import { ApiProblem, NotSent } from "@/api/http";
 import {
   doubtExpired,
   provesNotMade,
@@ -178,6 +178,8 @@ describe("a refund in doubt", () => {
     ] as const)
       expect(provesNotMade(problem(status, code))).toBe(false);
     expect(provesNotMade(new TypeError("Failed to fetch"))).toBe(false);
+    // An operator closed the question first: that try never left (DS-106).
+    expect(provesNotMade(new NotSent())).toBe(true);
   });
 });
 

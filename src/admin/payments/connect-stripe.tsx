@@ -6,9 +6,11 @@ import {
   startPaymentOnboarding,
 } from "@/api/generated/endpoints/payment-account-controller/payment-account-controller";
 import type { PaymentAccountResponse } from "@/api/generated/model";
-import { ApiProblem } from "@/api/http";
+import { ApiProblem, NotSent } from "@/api/http";
+import { useSession } from "@/api/session";
 import { Button } from "@/components/admin/button";
 import { Notice } from "@/components/admin/notice";
+import { operatorOf, ownerOnly } from "../permissions";
 import { problemText } from "../problems";
 
 /**
@@ -60,6 +62,9 @@ export function ConnectStripe({
   locationId: string;
   account: PaymentAccountResponse | undefined;
 }) {
+  const session = useSession();
+  const me = session.status === "signedIn" ? session.profile : undefined;
+  const operator = operatorOf(me) !== undefined;
   const [going, setGoing] = useState<Way>();
   const [problem, setProblem] = useState<string>();
   const state = account?.state;
@@ -85,7 +90,9 @@ export function ConnectStripe({
       // The page is left: the button stays busy until Stripe's opens.
       leaveForStripe(data.url, locationId);
     } catch (error) {
-      setProblem(connectProblem(error, way === "existing"));
+      // An operator who closed the code-and-reason question changed nothing.
+      if (!(error instanceof NotSent))
+        setProblem(connectProblem(error, way === "existing"));
       setGoing(undefined);
     }
   }
@@ -106,7 +113,7 @@ export function ConnectStripe({
         >
           {going === "new" ? "Opening Stripe…" : label}
         </Button>
-        {fresh ? (
+        {fresh && ownerOnly.connectExistingAccount(me) ? (
           <Button
             busy={going === "existing"}
             disabled={Boolean(going)}
@@ -123,6 +130,16 @@ export function ConnectStripe({
         done. Who runs the business and which bank gets the money are given to
         Stripe, never to this site.
       </p>
+      {operator ? (
+        <p className="text-ink2 text-[13px]">
+          {fresh
+            ? "Only the owner connects a Stripe account the restaurant already has. "
+            : ""}
+          Keep the console open: when you come back from Stripe, this window
+          asks it to let you in again. If it cannot, open the admin from the
+          console once more.
+        </p>
+      ) : null}
     </div>
   );
 }
