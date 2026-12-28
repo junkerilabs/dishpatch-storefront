@@ -79,7 +79,13 @@ export function setServerHeaders(provider: typeof serverHeaders) {
   serverHeaders = provider;
 }
 
+/**
+ * No other subdomain can plant a `__Host-` cookie, so that one decides. The
+ * old name is for a backend that sets only it, and for plain-HTTP localhost,
+ * where a browser may drop a `__Host-` cookie.
+ */
 const readCsrfCookie = () =>
+  document.cookie.match(/(?:^|; )__Host-XSRF-TOKEN=([^;]*)/)?.[1] ??
   document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1];
 let csrfAsked: Promise<unknown> | undefined;
 

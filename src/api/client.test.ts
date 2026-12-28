@@ -1,5 +1,5 @@
 import { HttpResponse, http } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { placeOrder } from "./generated/endpoints/checkout-controller/checkout-controller";
 import {
   getPlaceOrderMockHandler,
@@ -91,6 +91,27 @@ describe("the client generated from the real OpenAPI file", () => {
     );
     await placeOrder(id, order);
     expect(seen?.headers.get("X-XSRF-TOKEN")).toBe("csrf-1");
+  });
+
+  it.each([
+    ["__Host-XSRF-TOKEN=new", "new"],
+    ["XSRF-TOKEN=old; __Host-XSRF-TOKEN=new", "new"],
+    ["__Host-XSRF-TOKEN=new; XSRF-TOKEN=old", "new"],
+    ["theme=dark; XSRF-TOKEN=old", "old"],
+  ])("reads the CSRF token from %s", async (cookies, token) => {
+    const cookie = vi
+      .spyOn(Document.prototype, "cookie", "get")
+      .mockReturnValue(cookies);
+    let seen: Request | undefined;
+    server.use(
+      getPlaceOrderMockHandler(({ request }) => {
+        seen = request;
+        return getPlaceOrderResponseMock();
+      }),
+    );
+    await placeOrder(id, order);
+    cookie.mockRestore();
+    expect(seen?.headers.get("X-XSRF-TOKEN")).toBe(token);
   });
 
   it("turns problem JSON into an error with its code and fields", async () => {
