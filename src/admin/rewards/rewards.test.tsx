@@ -220,6 +220,7 @@ beforeEach(() => {
       },
     ),
     http.get("*/api/v1/loyalty/tiers", () => paged(tiers)),
+    http.get("*/api/v1/loyalty/campaigns", () => paged([])),
     http.post("*/api/v1/loyalty/tiers", async ({ request }) => {
       const body = await note("create tier", request);
       const answer = refused();
