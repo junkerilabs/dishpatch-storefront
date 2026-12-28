@@ -12,7 +12,7 @@ export function AccountPage({
 }) {
   return (
     <SiteShell site={site}>
-      <div className="sf-wrap pt-7 pb-16">
+      <div className="sf-wrap pt-8 pb-[72px]">
         <AccountFrame title="Your account" rewards={rewards}>
           <Account
             countryCode={site.locations[0]?.address?.countryCode ?? "US"}

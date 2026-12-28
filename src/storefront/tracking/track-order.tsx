@@ -17,13 +17,13 @@ import { Icon } from "@/storefront/sections/icons";
 import { phoneLabel } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
 import { FindOrder } from "./find-order";
+import { StepDot } from "./step-dot";
 import {
   askEveryMs,
   type Cancellation,
   orderIdFrom,
   orderLinkFrom,
   paymentLine,
-  type Step,
   trackingOf,
 } from "./track-rules";
 
@@ -61,31 +61,6 @@ function Headline({ text }: { text: string }) {
       {parts[1]}
       <em>{parts[2]}</em>
     </>
-  );
-}
-
-/** One step's mark: done, now, still to come, or the cancellation. */
-function StepDot({ step }: { step: Step }) {
-  if (step.key === "cancelled")
-    return (
-      <span className="grid size-[30px] place-items-center rounded-full bg-ink font-bold text-[20px] text-page leading-none">
-        ×
-      </span>
-    );
-  if (step.state === "done")
-    return (
-      <span className="grid size-[30px] place-items-center rounded-full bg-brand text-on-brand">
-        <Icon name="check" size={16} />
-      </span>
-    );
-  if (step.state === "now")
-    return (
-      <span className="grid size-[30px] place-items-center rounded-full border-[3px] border-brand bg-card">
-        <span className="size-2.5 rounded-full bg-brand" />
-      </span>
-    );
-  return (
-    <span className="block size-[30px] rounded-full border-2 border-line bg-card" />
   );
 }
 

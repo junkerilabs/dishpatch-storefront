@@ -16,7 +16,7 @@ const initials = (name: string) =>
     .join("");
 
 export const accountCard =
-  "grid gap-4 rounded-panel border border-line bg-card p-[clamp(18px,3cqi,28px)]";
+  "grid gap-4 rounded-panel border border-line bg-card p-[clamp(18px,2.2cqi,26px)]";
 export const accountInput =
   "min-h-[50px] w-full rounded-button border border-line bg-page px-3.5 text-[16px] text-ink aria-[invalid=true]:border-destructive";
 export const accountLabel = "grid gap-1.5 font-bold text-[14px]";
@@ -76,45 +76,55 @@ export function AccountFrame({
       : []),
   ];
 
+  // On a phone the board folds the column into a row of pills above the
+  // page. It is the same landmark and the same links at both sizes.
+  const pill =
+    "phone:min-h-11 phone:shrink-0 phone:whitespace-nowrap phone:rounded-full phone:border phone:border-line phone:px-4";
   return (
-    <div className="flex flex-wrap items-start gap-[clamp(20px,3cqi,36px)]">
+    <div className="flex phone:flex-col items-start gap-[clamp(24px,3.6cqi,48px)] phone:gap-5">
       <aside
         aria-label="Your account"
-        className={`${accountCard} flex-[1_1_220px] md:max-w-[280px]`}
+        className="desk:sticky desk:top-4 phone:-mx-5 flex desk:block phone:w-[calc(100%+40px)] desk:flex-[0_0_264px] phone:gap-2 phone:overflow-x-auto desk:rounded-panel desk:border desk:border-line desk:bg-card desk:p-5 phone:px-5 phone:py-0.5 [scrollbar-width:none]"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex phone:hidden items-center gap-3">
           <span
             aria-hidden
             className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand font-bold text-on-brand"
           >
             {initials(profile.name ?? "")}
           </span>
-          <span className="min-w-0 font-bold text-[18px] [overflow-wrap:anywhere]">
+          <span className="min-w-0 font-bold [overflow-wrap:anywhere]">
             {profile.name}
           </span>
         </div>
-        <nav aria-label="Account pages" className="grid gap-1">
+        <nav
+          aria-label="Account pages"
+          className="desk:mt-4 desk:grid flex desk:gap-1 phone:gap-2"
+        >
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               aria-current={pathname === link.href ? "page" : undefined}
-              className="flex min-h-[44px] items-center gap-3 rounded-button px-3 font-semibold no-underline aria-[current=page]:bg-ink aria-[current=page]:text-page"
+              className={`flex desk:min-h-[46px] items-center gap-3 desk:rounded-[calc(var(--sf-r)*0.4)] desk:px-3 font-semibold no-underline aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-page ${pill}`}
             >
-              <link.Icon aria-hidden className="size-[18px]" />
+              <link.Icon aria-hidden className="size-5 phone:hidden" />
               {link.label}
             </Link>
           ))}
         </nav>
         {failed && (
-          <p role="alert" className="m-0 font-semibold text-[14px]">
+          <p
+            role="alert"
+            className="m-0 desk:mt-3 font-semibold text-[14px] phone:self-center phone:whitespace-nowrap"
+          >
             You could not be signed out just now. Please try again.
           </p>
         )}
         <button
           type="button"
           disabled={leaving}
-          className="flex min-h-[44px] cursor-pointer items-center gap-3 border-0 border-line border-t bg-transparent px-3 pt-2 text-left font-semibold text-[16px] text-ink disabled:opacity-60"
+          className={`desk:mt-3 flex desk:min-h-[46px] desk:w-full cursor-pointer items-center gap-3 border-0 desk:border-line desk:border-t bg-transparent desk:px-3 desk:pt-3 text-left font-semibold text-[17px] text-quiet disabled:opacity-60 ${pill}`}
           onClick={async () => {
             setLeaving(true);
             setFailed(false);
@@ -127,14 +137,14 @@ export function AccountFrame({
             }
           }}
         >
-          <LogOut aria-hidden className="size-[18px]" />
+          <LogOut aria-hidden className="size-5 phone:hidden" />
           {leaving ? "Signing out…" : "Sign out"}
         </button>
       </aside>
-      <div className="grid min-w-0 flex-[3_1_420px] gap-5">
+      <div className="min-w-0 flex-1 phone:w-full">
         <h1 className="sf-h m-0 text-(length:--sf-h2)">{title}</h1>
         <div
-          className={`grid items-start gap-5 ${columns ? "grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))]" : ""}`}
+          className={`mt-6 grid items-start gap-4 ${columns ? "grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))]" : ""}`}
         >
           {children}
         </div>
@@ -155,6 +165,6 @@ export function Said({ ok, text }: { ok?: boolean; text: string | undefined }) {
   );
 }
 
-export const accountHeading = "m-0 font-bold text-[18px]";
+export const accountHeading = "m-0 font-bold text-[20px]";
 export const accountLink =
   "min-h-[44px] cursor-pointer border-0 bg-transparent p-0 font-bold text-[15px] text-ink underline";
