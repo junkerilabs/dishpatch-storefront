@@ -80,6 +80,15 @@ See each pull request named DS-83 for the pictures beside the boards.
    and "Call us"; no points under the name; the account's panels are the
    app's own (no saved cards, no data download); the site footer stays.
 
+4. **Contact and reservation.** One page heading for both, with the board's
+   gaps and a 19 px sentence; the form card and the gaps beside it at the
+   board's sizes; the right-hand column as rows with round icons; the
+   reservation's Confirm button full width with the booking in words at its
+   right. Still different: no map (it needs a maps key); no catering row;
+   each location has its own rows where the board draws one location; no
+   "We hold your table for 15 minutes", which is a promise the app cannot
+   make for a restaurant; no "Occasion" field (the backend has none).
+
 ## Each theme's own values
 
 Every colour, font, size, radius, button shape and layout choice in

@@ -1,7 +1,12 @@
-import { MapPin, ShoppingBag, Users } from "lucide-react";
 import { Suspense } from "react";
 import type { ReservationOptionsResponse } from "@/api/generated/model";
-import { Fact } from "@/storefront/ordering/checkout-frame";
+import {
+  Info,
+  PageHead,
+  pageCard,
+  pageColumns,
+  pageWrap,
+} from "@/storefront/sections/page-head";
 import { SiteShell } from "@/storefront/sections/render";
 import type { Site } from "@/storefront/sections/types";
 import { botCheckKey } from "@/storefront/site/bot-check";
@@ -36,17 +41,13 @@ export function ReservePage({
     : undefined;
   return (
     <SiteShell site={site} orderBar>
-      <div className="sf-wrap pt-7 pb-16">
-        <p className="m-0 font-bold text-[13px] text-brand uppercase tracking-[0.14em]">
-          Reservations
-        </p>
-        <h1 className="sf-h m-0 mt-1 text-(length:--sf-h2)">Book a table</h1>
-        <p className="mt-2 mb-7 max-w-[60ch] text-quiet">
+      <div className={pageWrap}>
+        <PageHead eyebrow="Reservations" title="Book a table">
           Choose a time and {site.name} will keep a table for you. There is no
           deposit.
-        </p>
-        <div className="flex flex-wrap items-start gap-[clamp(20px,3cqi,36px)]">
-          <div className={`${card} min-w-0 flex-[3_1_440px]`}>
+        </PageHead>
+        <div className={pageColumns}>
+          <div className={`${pageCard} flex-[1.5_1_400px]`}>
             {location?.id && options.firstDate && options.lastDate ? (
               <ReserveForm
                 locationId={location.id}
@@ -66,9 +67,12 @@ export function ReservePage({
               <p className="m-0">There are no days to book right now.</p>
             )}
           </div>
-          <aside className="grid min-w-0 flex-[2_1_280px] content-start gap-6">
+          <aside
+            aria-label="Good to know"
+            className="grid min-w-0 flex-[1_1_320px] content-start gap-[22px]"
+          >
             {photo && (
-              <div className="sf-slot aspect-[4/3] w-full rounded-panel">
+              <div className="sf-slot aspect-[4/3] w-full rounded-spotlight">
                 {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
                 <img
                   src={photo}
@@ -78,56 +82,35 @@ export function ReservePage({
               </div>
             )}
             {location?.phone && (
-              <Fact
-                icon={<Users size={18} />}
-                title={`${largest + 1} or more?`}
-                detail={
-                  <>
-                    Call{" "}
-                    <a
-                      href={`tel:${location.phone}`}
-                      className="font-bold text-ink"
-                    >
-                      {phoneLabel(location.phone)}
-                    </a>
-                    . Large tables need a little planning.
-                  </>
-                }
-              />
+              <Info icon="group" title={`${largest + 1} or more?`}>
+                Call{" "}
+                <a href={`tel:${location.phone}`} className="underline">
+                  {phoneLabel(location.phone)}
+                </a>
+                . Large tables need a little planning.
+              </Info>
             )}
-            <Fact
-              icon={<MapPin size={18} />}
-              title={location?.name ?? site.name}
-              detail={
-                <>
-                  {address}
-                  {address && map && " · "}
-                  {map && (
-                    <a
-                      href={map}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-bold text-ink"
-                    >
-                      Get directions
-                      <span className="sr-only"> (opens a map)</span>
-                    </a>
-                  )}
-                </>
-              }
-            />
-            <Fact
-              icon={<ShoppingBag size={18} />}
-              title="Rather eat at home?"
-              detail={
-                <>
-                  <a href={pages.menu} className="font-bold text-ink">
-                    Order from the menu
-                  </a>{" "}
-                  instead.
-                </>
-              }
-            />
+            <Info icon="pin" title={location?.name ?? site.name}>
+              {address}
+              {address && map && " · "}
+              {map && (
+                <a
+                  href={map}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  Get directions
+                  <span className="sr-only"> (opens a map)</span>
+                </a>
+              )}
+            </Info>
+            <Info icon="bag" title="Rather eat at home?">
+              <a href={pages.menu} className="underline">
+                Order from the menu
+              </a>{" "}
+              instead.
+            </Info>
           </aside>
         </div>
       </div>

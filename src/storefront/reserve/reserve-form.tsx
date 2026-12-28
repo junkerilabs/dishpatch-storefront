@@ -31,9 +31,9 @@ const input =
   "min-h-[50px] w-full rounded-button border border-line bg-page px-3.5 text-[16px] text-ink aria-[invalid=true]:border-destructive";
 const label = "grid gap-1.5 font-bold text-[14px]";
 const errorText = "m-0 font-semibold text-[14px] text-destructive";
-const legend = "mb-2 p-0 font-bold text-[16px]";
+const legend = "mb-2.5 p-0 font-bold text-[16px]";
 const chip =
-  "flex min-h-[46px] min-w-[52px] cursor-pointer items-center justify-center rounded-button border border-line bg-page px-4 font-semibold has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-page has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2";
+  "flex min-h-[46px] min-w-[52px] cursor-pointer items-center justify-center rounded-button border border-line bg-transparent px-3.5 font-semibold has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-page has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2";
 
 /** The most party sizes and days shown as buttons before a list takes over. */
 const mostSizes = 8;
@@ -427,21 +427,33 @@ export function ReserveForm(props: ReserveFormProps) {
                 {problem.text}
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <div className="grid gap-2.5">
+              {/* The board's button: the booking in words at its right. */}
               <button
                 type="submit"
                 disabled={busy || !picked}
-                className="sf-btn cursor-pointer justify-center border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
+                aria-label={busy ? "Booking…" : "Confirm reservation"}
+                aria-describedby={picked ? `${id}-summary` : undefined}
+                className="sf-btn w-full cursor-pointer flex-wrap justify-between gap-x-4 gap-y-0 whitespace-normal border-0 bg-brand py-2 text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {busy ? "Booking…" : "Confirm reservation"}
+                <span>{busy ? "Booking…" : "Confirm reservation"}</span>
+                {picked && (
+                  <span
+                    className="font-medium"
+                    data-summary
+                    id={`${id}-summary`}
+                  >
+                    {`${guestsLabel(partySize)} · ${dayLabel(day, today)} · ${timeLabel(startsAt, timeZone)}`}
+                  </span>
+                )}
               </button>
-              <span className="font-semibold" data-summary>
-                {picked
-                  ? `${guestsLabel(partySize)} · ${dayLabel(day, today)} · ${timeLabel(startsAt, timeZone)}`
-                  : "Pick a time to go on."}
-              </span>
+              {!picked && (
+                <p className="m-0 text-center font-semibold" data-summary>
+                  Pick a time to go on.
+                </p>
+              )}
             </div>
-            <p className="m-0 text-[14px] text-quiet">
+            <p className="m-0 text-center text-[14px] text-quiet">
               We will email you a confirmation, with a link to cancel.
             </p>
           </div>
