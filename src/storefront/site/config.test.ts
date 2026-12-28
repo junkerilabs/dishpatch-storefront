@@ -152,6 +152,31 @@ describe("a design this version does not fully know", () => {
     expect(problems).toEqual([]);
   });
 
+  it("keeps the operator's HTML blocks, and leaves out one it cannot read", () => {
+    const design = valid() as ReturnType<typeof valid> & {
+      htmlBlocks?: unknown[];
+    };
+    expect(read(design).config.htmlBlocks).toBeUndefined();
+    const id = "0a8f1c1e-5d1b-4b7e-9a57-3f3d0e6f1a11";
+    design.htmlBlocks = [
+      { id, html: "<p>Hello</p>", width: "EDGE_TO_EDGE", frameSources: [] },
+      { id, html: "<p>No width</p>", width: null },
+      { id: "not-an-id", html: "<p>Lost</p>", width: "PAGE_COLUMN" },
+      { id, html: "<p>Odd</p>", width: "A_WIDTH_ADDED_LATER" },
+    ];
+    const { config, problems } = read(design);
+    expect(config.htmlBlocks).toEqual([
+      { id, html: "<p>Hello</p>", width: "EDGE_TO_EDGE" },
+      { id, html: "<p>No width</p>", width: "PAGE_COLUMN" },
+    ]);
+    expect(problems).toEqual([
+      "an HTML block, left out",
+      "an HTML block, left out",
+    ]);
+    // The rest of the design is untouched.
+    expect(config.content).toEqual(siteConfigFixture.content);
+  });
+
   it("can draw every theme the backend names", () => {
     // None is waiting to be built, so no design falls back for its theme.
     expect(knownThemes.filter((name) => !isThemeName(name))).toEqual([]);

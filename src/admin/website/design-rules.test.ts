@@ -109,7 +109,7 @@ describe("the draft", () => {
     expect(checkDraft(draftOf(content))).toEqual({});
     expect(isOperatorBlock("HTML_BLOCK")).toBe(true);
     expect(isOperatorBlock("STORY")).toBe(false);
-    expect(notDrawnYet("HTML_BLOCK")).toBe(true);
+    expect(notDrawnYet("HTML_BLOCK")).toBe(false);
     expect(addableSections.map((one) => one.value)).not.toContain("HTML_BLOCK");
     expect(sectionName("HTML_BLOCK")).toBe("HTML block");
   });

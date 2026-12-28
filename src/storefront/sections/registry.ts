@@ -12,6 +12,7 @@ import {
   MinimalHeader,
   OverPhotoHeader,
 } from "./headers";
+import { HtmlBlockSection } from "./html-block";
 import {
   FeaturingSection,
   GallerySection,
@@ -49,6 +50,7 @@ export const registry: Registry = {
     FEATURING: FeaturingSection,
     QUESTIONS: QuestionsSection,
     LOCATIONS: LocationsSection,
+    HTML_BLOCK: HtmlBlockSection,
   },
   headers: {
     CLASSIC: ClassicHeader,
