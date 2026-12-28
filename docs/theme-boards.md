@@ -62,3 +62,27 @@ See each pull request named DS-83 for the pictures beside the boards.
    Smoke and Marquee, the centred Simple footer for Table, Kaito and Olea,
    "Order online" on the home page only, the phone's "Start order" bar, the
    legal-only footer on order pages, and the footer underlines.
+2. **Order tracking and the cancelled order.** The small line above the
+   headline, the status word in the main colour, plain bold panel headings,
+   the board's steps (30 px marks, a 4 px line, bold done steps), the pickup
+   number card when the order is ready, "Where to collect" or "Delivery
+   details", "Keep this order handy" for a guest, and the footer by state:
+   the site's footer on a live order, the legal line alone once cancelled.
+   Still different: no photo beside an order line (an order carries none), no
+   map or arrival time (the backend has none), "Back to the menu" and "Print
+   receipt" where the board has "Order again" and "View receipt".
+
+## Each theme's own values
+
+Every colour, font, size, radius, button shape and layout choice in
+`themes.mjs` was compared by script with `src/storefront/theme/data/`, for all
+17 themes. They are the same, with two exceptions, both made on purpose for
+contrast. The boards are the ones to correct:
+
+| Theme     | Value               | Board     | App       | Why                                                               |
+| --------- | ------------------- | --------- | --------- | ----------------------------------------------------------------- |
+| Bakehouse | Quiet text, light   | `#7A5D4E` | `#775A4B` | The board's falls just short of readable where a photo is missing |
+| Tamarind  | Second colour, dark | `#D7422B` | `#CA3E28` | The board's leaves badge text at 4.1 to 1                         |
+
+So what differs between a page and its board comes from the shared sections,
+not from a theme: one fix reaches all 17.
