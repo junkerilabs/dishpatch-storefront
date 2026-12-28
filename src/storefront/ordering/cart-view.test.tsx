@@ -3,16 +3,27 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/api/mock-server";
+import type { Session } from "@/api/session";
 import type { Dish } from "@/storefront/site/dishes";
 import { cartProblem } from "./cart-problems";
 import { type CartLine, cartKeptForMs, cartKey } from "./cart-store";
 import { CartView } from "./cart-view";
 import { planKey } from "./order-plan";
 
+let session: Session = { status: "loading" };
+vi.mock("@/api/session", () => ({ useSession: () => session }));
+// The cart's page holds the order details pop-up, which reads the address.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => "/cart",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   vi.useRealTimers();
+  session = { status: "loading" };
 });
 
 const dish = (id: string, name: string, rest: Partial<Dish> = {}): Dish => ({
@@ -210,6 +221,164 @@ describe("your order, with the location's details", () => {
     ).toBeVisible();
     expect(screen.getByRole("link", { name: "Go to checkout" })).toBeVisible();
   });
+
+  const page = (rest: Partial<Parameters<typeof CartView>[0]> = {}) =>
+    render(
+      <CartView
+        dishes={dishes}
+        locationId="loc"
+        currency="USD"
+        location={location}
+        restaurant="Namche Kitchen"
+        manyLocations
+        {...rest}
+      />,
+    );
+
+  it("on its own page, says what the order is and puts the price in a summary", async () => {
+    priceWith();
+    quoteWith();
+    saved([line("a", "momo", { quantity: 2 }), line("b", "thali")]);
+    page();
+    expect(
+      screen.getByText("3 items · pickup from Namche Kitchen · Downtown"),
+    ).toBeVisible();
+    const plan = screen.getByRole("region", { name: "Pickup details" });
+    expect(within(plan).getByText("Pickup · Downtown")).toBeVisible();
+    expect(within(plan).getByRole("link", { name: /^Change/ })).toHaveAttribute(
+      "href",
+      "/cart?order=pickup",
+    );
+    const items = screen.getByRole("region", { name: "Items in your order" });
+    expect(within(items).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(items).getByRole("link", { name: "+ Add more items" }),
+    ).toHaveAttribute("href", "/menu");
+    const summary = screen.getByRole("complementary", {
+      name: "Order summary",
+    });
+    expect(
+      within(summary).getByRole("heading", { level: 2, name: "Summary" }),
+    ).toBeVisible();
+    expect(await within(summary).findByTestId("total")).toHaveTextContent(
+      "$918.20",
+    );
+    expect(
+      within(summary).getByRole("textbox", { name: "Promo code" }),
+    ).toBeVisible();
+    expect(
+      within(summary).getByRole("link", { name: /Go to checkout/ }),
+    ).toHaveTextContent("$918.20");
+    // Nothing is said about a tip where the location takes none.
+    expect(screen.queryByText(/tip/i)).toBeNull();
+  });
+
+  it("names a delivery, and one item", async () => {
+    priceWith();
+    quoteWith();
+    sessionStorage.setItem(
+      planKey("loc"),
+      JSON.stringify({ fulfillment: "DELIVERY" }),
+    );
+    saved([line("a", "momo")]);
+    page({ manyLocations: false });
+    expect(
+      await screen.findByText("1 item · delivery from Namche Kitchen"),
+    ).toBeVisible();
+    expect(
+      screen
+        .getByRole("region", { name: "Delivery details" })
+        .querySelector("a[href='/cart?order=delivery']"),
+    ).not.toBeNull();
+  });
+
+  it("says a tip comes at checkout only where the location takes tips", async () => {
+    priceWith();
+    quoteWith();
+    saved([line("a", "momo")]);
+    page({ location: { ...location, tips: { enabled: true } } });
+    await screen.findByTestId("total");
+    expect(
+      screen.getByText("A tip, if you leave one, is added at checkout."),
+    ).toBeVisible();
+  });
+
+  it("shows the points the server counts: earned when signed in, offered when not", async () => {
+    priceWith();
+    quoteWith(() => HttpResponse.json({ ...quoted, pointsToEarn: 1250 }));
+    saved([line("a", "momo")]);
+    session = { status: "signedIn", profile: {} };
+    const { unmount } = page();
+    const summary = () =>
+      screen.getByRole("complementary", { name: "Order summary" });
+    await within(summary()).findByTestId("total");
+    expect(summary()).toHaveTextContent(
+      "You will earn 1,250 points on this order.",
+    );
+    unmount();
+
+    session = { status: "signedOut" };
+    page();
+    await within(summary()).findByTestId("total");
+    expect(summary()).toHaveTextContent(
+      "Sign in to earn 1,250 points on this order.",
+    );
+    expect(
+      within(summary()).getByRole("link", { name: "Sign in" }),
+    ).toHaveAttribute("href", "/sign-in?next=%2Fcart");
+  });
+
+  it("says nothing about points the server does not count", async () => {
+    priceWith();
+    quoteWith();
+    saved([line("a", "momo")]);
+    session = { status: "signedIn", profile: {} };
+    page();
+    await screen.findByTestId("total");
+    expect(screen.queryByText(/points/)).toBeNull();
+  });
+
+  it("offers the owner's picks that are not in the order, under the owner's heading", async () => {
+    priceWith();
+    quoteWith();
+    saved([line("a", "momo")]);
+    page({
+      picks: {
+        heading: "House favourites",
+        dishes: [
+          dishes[0],
+          dishes[2],
+          { ...dishes[1], hasChoices: true },
+          dish("dal", "Dal bhat", { price: "$9.00" }),
+          dish("chiya", "Chiya"),
+        ],
+      },
+    });
+    const picks = screen.getByRole("region", { name: "House favourites" });
+    // Not the momo in the order, not the sold-out soup, and no more than two.
+    expect(
+      within(picks)
+        .getAllByRole("listitem")
+        .map((one) => one.textContent),
+    ).toEqual(["Thali plate$1.00+", "Dal bhat$9.00+"]);
+    expect(
+      within(picks).getByRole("link", { name: "Thali plate: choose options" }),
+    ).toHaveAttribute("href", "/cart?item=thali");
+    expect(
+      within(picks).getByRole("link", {
+        name: "Dal bhat: add to your order",
+      }),
+    ).toHaveAttribute("href", "/cart?item=dal");
+  });
+
+  it("shows no picks when every one is in the order", async () => {
+    priceWith();
+    quoteWith();
+    saved([line("a", "momo")]);
+    page({ picks: { heading: "House favourites", dishes: [dishes[0]] } });
+    await screen.findByTestId("total");
+    expect(screen.queryByText("House favourites")).toBeNull();
+  });
 });
 
 describe("your order", () => {
@@ -251,7 +420,20 @@ describe("your order", () => {
     ]);
     expect(
       within(thali).getByRole("link", { name: "Edit Thali plate" }),
+    ).toHaveAttribute("href", "/cart?item=thali&line=b");
+  });
+
+  it("beside the menu, opens a dish to change on the menu", async () => {
+    priceWith();
+    saved([line("b", "thali", { choiceIds: ["paneer"] })]);
+    render(
+      <CartView dishes={dishes} locationId="loc" currency="USD" compact />,
+    );
+    expect(
+      screen.getByRole("link", { name: "Edit Thali plate" }),
     ).toHaveAttribute("href", "/menu?item=thali&line=b");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Add more items/ })).toBeNull();
   });
 
   it("changes a quantity, removes a line, and asks the server again", async () => {
