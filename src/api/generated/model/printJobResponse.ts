@@ -14,6 +14,7 @@ export interface PrintJobResponse {
   document?: PrintJobResponseDocument;
   id?: string;
   outcome?: PrintJobResponseOutcome;
+  /** The printer; absent, with printerName, when none of the location's printers prints this kind of document. The outcome is NOT_RECEIVED then */
   printerId?: string;
   printerName?: string;
   reason?: PrintJobResponseReason;

@@ -69,10 +69,12 @@ export * from './platform-integration-controller/platform-integration-controller
 export * from './platform-location-category-controller/platform-location-category-controller.zod';
 export * from './platform-location-controller/platform-location-controller.zod';
 export * from './platform-member-controller/platform-member-controller.zod';
+export * from './platform-printer-login-controller/platform-printer-login-controller.zod';
 export * from './platform-site-design-controller/platform-site-design-controller.zod';
 export * from './platform-tenant-controller/platform-tenant-controller.zod';
 export * from './platform-tenant-domain-controller/platform-tenant-domain-controller.zod';
 export * from './print-job-controller/print-job-controller.zod';
+export * from './printer-broker-controller/printer-broker-controller.zod';
 export * from './printer-controller/printer-controller.zod';
 export * from './printer-settings-controller/printer-settings-controller.zod';
 export * from './profile-controller/profile-controller.zod';

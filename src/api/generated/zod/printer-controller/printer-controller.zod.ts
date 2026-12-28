@@ -73,6 +73,16 @@ export const GetPrinterParams = zod.object({
 export const GetPrinterResponse = zod.unknown()
 
 /**
+ * @summary Give a printer a new broker password
+ */
+export const IssueBrokerLoginParams = zod.object({
+  "locationId": zod.uuid(),
+  "printerId": zod.uuid()
+})
+
+export const IssueBrokerLoginResponse = zod.unknown()
+
+/**
  * @summary Claim a printer with the code it printed
  */
 export const ClaimPrinterParams = zod.object({

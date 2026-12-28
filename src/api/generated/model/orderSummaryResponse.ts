@@ -13,6 +13,8 @@ import type { OrderSummaryResponseStatus } from './orderSummaryResponseStatus';
 export interface OrderSummaryResponse {
   catering?: boolean;
   currency?: string;
+  /** The name of whoever ordered, signed in or guest. Only in staff's answers; absent once the customer deleted their account */
+  customerName?: string;
   fulfillment?: OrderSummaryResponseFulfillment;
   guestName?: string;
   id?: string;
