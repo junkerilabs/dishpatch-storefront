@@ -268,6 +268,52 @@ describe("connecting an account the owner already has", () => {
   });
 });
 
+describe("an operator inside the restaurant", () => {
+  beforeEach(() => {
+    signedIn.profile = {
+      id: "operator-access",
+      roles: ["OWNER"],
+      operator: "ADMIN",
+    } as ProfileResponse;
+  });
+
+  it("starts Stripe's set-up, and is not offered the owner's existing account", async () => {
+    account = { state: "NOT_STARTED" };
+    const user = userEvent.setup();
+    show();
+    await user.click(
+      await screen.findByRole("button", { name: "Set up with Stripe" }),
+    );
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+    expect(started).toEqual(["onboarding"]);
+    expect(
+      screen.queryByRole("button", {
+        name: "Connect a Stripe account you already have",
+      }),
+    ).toBeNull();
+    expect(
+      screen.getByText(
+        /Only the owner connects a Stripe account the restaurant already has\. Keep the console open/,
+      ),
+    ).toBeVisible();
+  });
+
+  it("never sends Stripe's answer for an existing account", async () => {
+    address.search = "location=loc-maple&back=connected&code=ac_1&state=st_1";
+    account = { state: "NOT_STARTED" };
+    show();
+    expect(
+      await screen.findByText(
+        "Only the owner connects a Stripe account the restaurant already has.",
+      ),
+    ).toBeVisible();
+    expect(completed).toEqual([]);
+    expect(replace).toHaveBeenCalledWith(
+      "/admin/payments/stripe?location=loc-maple&back=connected",
+    );
+  });
+});
+
 it("is for owners only", async () => {
   signedIn.profile = { id: "m", roles: ["MANAGER"] };
   address.search = "location=loc-maple&back=connected&code=ac_1&state=st_1";

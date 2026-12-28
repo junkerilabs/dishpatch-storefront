@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Photo } from "@/storefront/photo";
 
 /** A dish as the admin's item editor describes it, not yet saved. */
 export type PreviewDish = {
@@ -82,8 +83,8 @@ export function DishPreview() {
         {dish.imageUrl ? (
           <div className="relative flex-[0_0_108px] self-center">
             <div className="sf-slot aspect-square w-[108px] rounded-picture">
-              {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
-              <img
+              <Photo
+                sizes="108px"
                 src={dish.imageUrl}
                 alt=""
                 decoding="async"

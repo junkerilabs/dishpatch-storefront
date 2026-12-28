@@ -290,9 +290,7 @@ export function OrderPage() {
                 </p>
               ) : null}
               {finished ? (
-                <p className="text-mut text-sm">
-                  {cannotCancelWords(order.status)}
-                </p>
+                <p className="text-mut text-sm">{cannotCancelWords(order)}</p>
               ) : (
                 <Button
                   variant="danger"

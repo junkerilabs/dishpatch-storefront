@@ -9,6 +9,7 @@ import type { SiteSectionItem } from './siteSectionItem';
 import type { SiteSectionType } from './siteSectionType';
 
 export interface SiteSection {
+  blockId?: string;
   /**
      * @minLength 0
      * @maxLength 50

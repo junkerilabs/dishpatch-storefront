@@ -18,6 +18,7 @@ import {
   pointsWords,
   rewardGives,
   rewardMissing,
+  usableValue,
 } from "@/storefront/account/rewards-rules";
 import {
   coChoice,
@@ -90,7 +91,7 @@ export function CheckoutLoyalty({
   const { member, rewards, program } = loaded;
   if (!member.programEnabled || member.status !== "JOINED") return null;
   const balance = member.balance ?? 0;
-  const worth = formatMoney({ amount: member.balanceValue, currency });
+  const { usable } = usableValue(member, currency);
   const block = program?.redeemPoints ?? 0;
   const least = Math.max(program?.minRedeemPoints ?? 0, block);
   const canUsePoints =
@@ -109,7 +110,7 @@ export function CheckoutLoyalty({
         <Star size={18} aria-hidden="true" className="shrink-0 text-brand" />
         <span>
           <b>{pointsWords(balance)}</b>
-          {worth && balance > 0 ? ` · worth ${worth}` : ""}
+          {usable ? ` · up to ${usable} off now` : ""}
           {earns ? `. This order earns ${count(earns)}.` : ""}
         </span>
       </p>

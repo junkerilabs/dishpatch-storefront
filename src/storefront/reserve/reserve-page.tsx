@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { ReservationOptionsResponse } from "@/api/generated/model";
+import { Photo } from "@/storefront/photo";
 import {
   Info,
   PageHead,
@@ -71,8 +72,8 @@ export function ReservePage({
           >
             {photo && (
               <div className="sf-slot aspect-[4/3] w-full rounded-spotlight">
-                {/* biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize */}
-                <img
+                <Photo
+                  sizes="(min-width: 701px) 40vw, 100vw"
                   src={photo}
                   alt=""
                   className="absolute inset-0 size-full object-cover"

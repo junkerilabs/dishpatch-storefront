@@ -5,13 +5,33 @@ import {
   type ThemeName,
 } from "@/storefront/theme";
 import { themeLooks } from "@/storefront/theme/looks";
-import { footers, headers, knownThemes, sectionTypes, tops } from "./options";
+import {
+  footers,
+  headers,
+  knownThemes,
+  menus,
+  sectionTypes,
+  tops,
+} from "./options";
 
+// The browser tests' picture storage is on this computer, without HTTPS. Its
+// photos reach a page through this server's image service (next.config.ts
+// takes a picture host without HTTPS only on localhost).
+const resized = process.env.NEXT_PUBLIC_PHOTO_RESIZE_ORIGIN ?? "";
+const testPictures = resized.startsWith("http://") ? `${resized}/` : undefined;
 /** Pictures and videos are served over HTTPS or not at all. */
 const mediaUrl = z
   .string()
-  .regex(/^https:\/\/[^\s/?#][^\s]*$/)
-  .max(2048);
+  .max(2048)
+  .refine(
+    (url) =>
+      /^https:\/\/[^\s/?#][^\s]*$/.test(url) ||
+      (testPictures !== undefined &&
+        url.startsWith(testPictures) &&
+        !/\s/.test(url)),
+  );
+/** Whether a photo's address is one a page may draw. */
+export const isPictureUrl = (url: string) => mediaUrl.safeParse(url).success;
 /** A link is HTTPS, or a path on this site. Never "//host" or "javascript:". */
 const linkUrl = z
   .string()
@@ -29,6 +49,8 @@ export const lookSchema = z.strictObject({
   header: z.enum(headers),
   top: z.enum(tops),
   footer: z.enum(footers),
+  // How the menu page is laid out. Left out, the theme's own is used.
+  menu: z.enum(menus).optional(),
 });
 
 /**
@@ -74,6 +96,8 @@ export const itemSchema = z.object({
 export const sectionSchema = z.object({
   type: z.enum(sectionTypes),
   enabled: z.boolean(),
+  // Which operator's block an HTML_BLOCK section shows. Never asked for.
+  blockId: z.uuid().optional(),
   heading: line(120).optional().meta(ask("Heading", "line")),
   text: line(4000).optional().meta(ask("Words", "lines")),
   imageUrl: mediaUrl.optional().meta(ask("Photo", "picture")),
@@ -140,9 +164,21 @@ export type SiteLook = Omit<z.infer<typeof lookSchema>, "theme"> & {
 export type SiteSection = z.infer<typeof sectionSchema>;
 export type SiteSectionItem = z.infer<typeof itemSchema>;
 export type SiteContent = z.infer<typeof contentSchema>;
+/**
+ * An operator's own HTML for the home page. The backend cleaned it before
+ * saving: no scripts, forms or event attributes.
+ */
+export const htmlBlockSchema = z.object({
+  id: z.uuid(),
+  html: z.string().max(50000),
+  width: z.enum(["PAGE_COLUMN", "EDGE_TO_EDGE"]).default("PAGE_COLUMN"),
+});
+export type SiteHtmlBlock = z.infer<typeof htmlBlockSchema>;
 export type SiteConfig = {
   look: SiteLook;
   content: SiteContent;
+  /** The blocks the design's HTML_BLOCK sections name, by id. */
+  htmlBlocks?: SiteHtmlBlock[];
   publishedAt?: string;
 };
 
@@ -209,6 +245,12 @@ export function readSiteDesign(
     top: pick("top", tops, own.top),
     footer: pick("footer", footers, own.footer),
   };
+  // The menu page's layout: kept only when it is one this version can draw.
+  // `menuLayoutOf` gives the theme's own for a design that names none.
+  if (menus.includes(rawLook.menu as never))
+    look.menu = rawLook.menu as SiteLook["menu"];
+  else if (rawLook.menu != null)
+    report(`menu ${JSON.stringify(rawLook.menu)}, using the theme's own`);
 
   const rawContent = record(design.content);
   const rawTop = present(rawContent.top);
@@ -235,11 +277,21 @@ export function readSiteDesign(
     else report(`section ${JSON.stringify(fields.type)}, left out`);
   }
 
+  const htmlBlocks: SiteHtmlBlock[] = [];
+  for (const rawBlock of Array.isArray(design.htmlBlocks)
+    ? design.htmlBlocks
+    : []) {
+    const block = htmlBlockSchema.safeParse(present(rawBlock));
+    if (block.success) htmlBlocks.push(block.data);
+    else report("an HTML block, left out");
+  }
+
   const publishedAt = z.iso
     .datetime({ offset: true })
     .safeParse(design.publishedAt);
   return {
     look,
+    ...(htmlBlocks.length > 0 ? { htmlBlocks } : {}),
     content: {
       top: top.success ? top.data : { imageUrls: [] },
       sections,

@@ -80,7 +80,7 @@ test("a member sees the server's balance, value, tier and what is left to the ne
   const standing = await screen.findByRole("region", { name: "Lotus rewards" });
   expect(within(standing).getByText("175 points")).toBeInTheDocument();
   expect(
-    within(standing).getByText("Worth $5.00 off an order"),
+    within(standing).getByText("Up to $5.00 off an order now"),
   ).toBeInTheDocument();
   expect(within(standing).getByText("Silver member")).toBeInTheDocument();
   expect(
@@ -153,4 +153,41 @@ test("the birthday is saved as a month and a day", async () => {
     "Birthday saved.",
   );
   expect(sent).toEqual({ month: 2, day: 29 });
+});
+
+// DS-95: the value shown is what the backend says can be used now.
+test("162 points in steps of 100 show the $5.00 that can be used, not $8.10", async () => {
+  serve({ ...joined, balance: 162, balanceValue: "5.00" });
+  show();
+  const standing = await screen.findByRole("region", { name: "Lotus rewards" });
+  expect(within(standing).getByText("162 points")).toBeVisible();
+  expect(
+    within(standing).getByText("Up to $5.00 off an order now"),
+  ).toBeVisible();
+  expect(within(standing).queryByText(/8\.10/)).toBeNull();
+});
+
+test("a balance at exactly one step shows that step's value", async () => {
+  serve({ ...joined, balance: 100, balanceValue: "5.00" });
+  show();
+  expect(await screen.findByText("Up to $5.00 off an order now")).toBeVisible();
+});
+
+test("a balance below one step shows no money value", async () => {
+  serve({ ...joined, balance: 62, balanceValue: "0.00" });
+  show();
+  const standing = await screen.findByRole("region", { name: "Lotus rewards" });
+  expect(within(standing).getByText("62 points")).toBeVisible();
+  expect(within(standing).queryByText(/\$/)).toBeNull();
+  expect(
+    within(standing).getByText("Not enough yet to take money off an order"),
+  ).toBeVisible();
+});
+
+test("with paying by points off, no money value and no note are shown", async () => {
+  serve({ ...joined, balance: 162, balanceValue: undefined });
+  show();
+  const standing = await screen.findByRole("region", { name: "Lotus rewards" });
+  expect(within(standing).getByText("162 points")).toBeVisible();
+  expect(within(standing).queryByText(/\$|Not enough yet/)).toBeNull();
 });

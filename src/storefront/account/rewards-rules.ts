@@ -1,4 +1,8 @@
-import type { HistoryEntry, MemberRewardResponse } from "@/api/generated/model";
+import type {
+  HistoryEntry,
+  MemberRewardResponse,
+  MemberView,
+} from "@/api/generated/model";
 import { formatMoney } from "@/lib/money";
 
 /** "1,250". */
@@ -127,4 +131,24 @@ export function dateWords(at: string | undefined, timeZone?: string) {
   } catch {
     return format();
   }
+}
+
+/**
+ * What a member's points can take off an order now, as the backend works it
+ * out: whole blocks only, and nothing below the fewest points one order may
+ * use. No sums are done here. "usable" is the amount as money, or "" when
+ * there is none to show; "tooFew" is true when paying with points is on and
+ * the balance is not yet enough to use.
+ */
+export function usableValue(
+  member: Pick<MemberView, "balance" | "balanceValue">,
+  currency: string | undefined,
+) {
+  const value = member.balanceValue;
+  // Absent means paying with points is off at this restaurant.
+  if (value === undefined || value === null || !/^\d+(\.\d+)?$/.test(value))
+    return { usable: "", tooFew: false };
+  if (Number(value) <= 0)
+    return { usable: "", tooFew: (member.balance ?? 0) > 0 };
+  return { usable: formatMoney({ amount: value, currency }), tooFew: false };
 }

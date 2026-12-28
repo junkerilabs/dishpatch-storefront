@@ -51,7 +51,9 @@ import {
 } from "./locations";
 import {
   atLeast,
+  closedToOperator,
   homeFor,
+  operatorOf,
   roleNames,
   roleOf,
   type Section,
@@ -228,6 +230,8 @@ function Person({
   const [busy, setBusy] = useState(false);
   const name = profile.name || profile.email || "Signed in";
   const role = roleOf(profile);
+  // An operator leaves from the bar above every screen, not from here.
+  const operator = operatorOf(profile) !== undefined;
   async function leave() {
     setBusy(true);
     onProblem(false);
@@ -249,17 +253,19 @@ function Person({
       <span className="min-w-0 flex-1">
         <b className="text-paper block truncate leading-[1.2]">{name}</b>
         <span className="text-bar-mut text-[13px]">
-          {role ? roleNames[role] : ""}
+          {operator ? "Operator" : role ? roleNames[role] : ""}
         </span>
       </span>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void leave()}
-        className="text-bar-text inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent px-1 text-sm font-semibold underline underline-offset-[3px] hover:text-white disabled:opacity-60"
-      >
-        Sign out
-      </button>
+      {operator ? null : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void leave()}
+          className="text-bar-text inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent px-1 text-sm font-semibold underline underline-offset-[3px] hover:text-white disabled:opacity-60"
+        >
+          Sign out
+        </button>
+      )}
     </div>
   );
 }
@@ -286,7 +292,8 @@ export function AdminShell({
 
   const mine = sectionsFor(profile);
   const current = sectionAt(pathname);
-  const allowed = current ? atLeast(profile, current.needs) : true;
+  const closed = closedToOperator(profile, pathname);
+  const allowed = !closed && (current ? atLeast(profile, current.needs) : true);
   const { locations, loading, error, retry } = useMyLocations(profile);
   const chosen = useChosenLocation(locations);
   // What the links carry on: only a location the person picked themselves.
@@ -342,10 +349,11 @@ export function AdminShell({
   const tabs = mine.filter((section) => section.tab);
 
   return (
-    <div className="flex min-h-dvh items-stretch">
+    // Below the operator's bar, when there is one (DS-106).
+    <div className="flex min-h-[calc(100dvh-var(--operator-bar,0px))] items-stretch">
       <aside
         aria-label="Admin"
-        className="bg-ink text-paper sticky top-0 hidden h-dvh w-[248px] flex-none flex-col gap-[18px] px-3.5 py-[18px] md:flex"
+        className="bg-ink text-paper sticky top-[var(--operator-bar,0px)] hidden h-[calc(100dvh-var(--operator-bar,0px))] w-[248px] flex-none flex-col gap-[18px] px-3.5 py-[18px] md:flex"
       >
         <Link
           href={adminHref(mine[0]?.path ?? "", kept)}
@@ -413,12 +421,21 @@ export function AdminShell({
             children
           ) : misplaced ? null : (
             <main id="main" className="p-[clamp(16px,2.4vw,28px)]">
-              <Notice title="This screen is not for your role" quiet>
-                <p>
-                  Your role does not allow this. Ask the restaurant’s owner if
-                  you need it.
-                </p>
-              </Notice>
+              {closed ? (
+                <Notice title="This screen is closed to operators" quiet>
+                  <p>
+                    Payouts, the team, sign-in settings and the activity log are
+                    for the restaurant’s own people.
+                  </p>
+                </Notice>
+              ) : (
+                <Notice title="This screen is not for your role" quiet>
+                  <p>
+                    Your role does not allow this. Ask the restaurant’s owner if
+                    you need it.
+                  </p>
+                </Notice>
+              )}
             </main>
           )}
         </div>

@@ -22,4 +22,5 @@ export const SiteSectionType = {
   QUESTIONS: 'QUESTIONS',
   LOCATIONS: 'LOCATIONS',
   CATERING: 'CATERING',
+  HTML_BLOCK: 'HTML_BLOCK',
 } as const;

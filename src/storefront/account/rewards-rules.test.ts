@@ -6,6 +6,7 @@ import {
   rewardGives,
   rewardMissing,
   signed,
+  usableValue,
 } from "./rewards-rules";
 
 test("points read in words and with their sign", () => {
@@ -64,4 +65,46 @@ test("a reward says what it gives and what is missing", () => {
 test("February has a 29th, April no 31st", () => {
   expect(daysIn(2)).toBe(29);
   expect(daysIn(4)).toBe(30);
+});
+
+test("points: shows the backend's figure and does no sums", () => {
+  // 162 points in steps of 100, each worth $5.00: $5.00, never $8.10.
+  expect(usableValue({ balance: 162, balanceValue: "5.00" }, "USD")).toEqual({
+    usable: "$5.00",
+    tooFew: false,
+  });
+  expect(
+    usableValue({ balance: 100, balanceValue: "5.00" }, "USD").usable,
+  ).toBe("$5.00");
+  expect(
+    usableValue({ balance: 250, balanceValue: "10.00" }, "USD").usable,
+  ).toBe("$10.00");
+});
+
+test("points: shows no money for a balance below one step", () => {
+  expect(usableValue({ balance: 62, balanceValue: "0.00" }, "USD")).toEqual({
+    usable: "",
+    tooFew: true,
+  });
+  expect(usableValue({ balance: 99, balanceValue: "0" }, "USD").usable).toBe(
+    "",
+  );
+});
+
+test("points: says nothing with no points at all", () => {
+  expect(usableValue({ balance: 0, balanceValue: "0.00" }, "USD")).toEqual({
+    usable: "",
+    tooFew: false,
+  });
+});
+
+test("points: says nothing when paying with points is off, or the figure is unreadable", () => {
+  expect(usableValue({ balance: 162 }, "USD")).toEqual({
+    usable: "",
+    tooFew: false,
+  });
+  expect(usableValue({ balance: 162, balanceValue: "lots" }, "USD")).toEqual({
+    usable: "",
+    tooFew: false,
+  });
 });
