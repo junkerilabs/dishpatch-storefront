@@ -432,17 +432,12 @@ export function ReserveForm(props: ReserveFormProps) {
               <button
                 type="submit"
                 disabled={busy || !picked}
-                aria-label={busy ? "Booking…" : "Confirm reservation"}
-                aria-describedby={picked ? `${id}-summary` : undefined}
                 className="sf-btn w-full cursor-pointer flex-wrap justify-between gap-x-4 gap-y-0 whitespace-normal border-0 bg-brand py-2 text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <span>{busy ? "Booking…" : "Confirm reservation"}</span>
+                {/* The space keeps the two apart in the button's spoken name. */}
+                <span>{busy ? "Booking…" : "Confirm reservation"}</span>{" "}
                 {picked && (
-                  <span
-                    className="font-medium"
-                    data-summary
-                    id={`${id}-summary`}
-                  >
+                  <span className="font-medium" data-summary>
                     {`${guestsLabel(partySize)} · ${dayLabel(day, today)} · ${timeLabel(startsAt, timeZone)}`}
                   </span>
                 )}
