@@ -424,8 +424,8 @@ export function AdminShell({
               {closed ? (
                 <Notice title="This screen is closed to operators" quiet>
                   <p>
-                    Payouts, the team, sign-in settings and the activity log are
-                    for the restaurant’s own people.
+                    The team, sign-in settings, new locations and the activity
+                    log are for the restaurant’s own people.
                   </p>
                 </Notice>
               ) : (
