@@ -7,6 +7,7 @@
  */
 import type { SiteFooter } from './siteFooter';
 import type { SiteHeader } from './siteHeader';
+import type { SiteMenu } from './siteMenu';
 import type { SiteTheme } from './siteTheme';
 import type { SiteTop } from './siteTop';
 
@@ -16,6 +17,8 @@ import type { SiteTop } from './siteTop';
 export interface SiteLook {
   footer: SiteFooter;
   header: SiteHeader;
+  /** The theme's own when a request leaves it out. Every answer has it */
+  menu?: SiteMenu;
   theme: SiteTheme;
   top: SiteTop;
 }

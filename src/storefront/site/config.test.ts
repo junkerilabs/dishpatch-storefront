@@ -337,4 +337,20 @@ describe("the one function that loads the design", () => {
     });
     await expect(getSitePreview("a-token-that-still-works")).rejects.toThrow();
   });
+
+  it("keeps an operator's HTML block with its id, so a save does not lose it", () => {
+    const blockId = "00000000-0000-4000-8000-0000000000b1";
+    const config = readSiteDesign(
+      {
+        look: { theme: "HIMAL" },
+        content: {
+          sections: [{ type: "HTML_BLOCK", enabled: true, blockId }],
+        },
+      },
+      () => undefined,
+    );
+    expect(config.content.sections).toEqual([
+      { type: "HTML_BLOCK", enabled: true, blockId, items: [] },
+    ]);
+  });
 });
