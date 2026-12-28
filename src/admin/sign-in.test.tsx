@@ -29,7 +29,11 @@ afterEach(() => vi.useRealTimers());
 // no layout to ask.
 document.elementFromPoint = () => null;
 
-const site = { restaurant: "Example Kitchen", turnstileSiteKey: "site-key" };
+const site = {
+  restaurant: "Example Kitchen",
+  turnstileSiteKey: "site-key",
+  consoleOrigin: "",
+};
 
 // Each test is a freshly loaded page with no session in memory.
 async function show(over: Partial<typeof site> = {}) {

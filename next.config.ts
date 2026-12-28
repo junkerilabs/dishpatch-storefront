@@ -23,6 +23,19 @@ if (payments && !/^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(payments))
   throw new Error(
     "PAYMENTS_RETURN_ORIGIN must be one origin, such as https://app.example.com",
   );
+// The operator console's origin, such as "https://console.example.com". The
+// admin takes an operator's one-time code only from a window at this exact
+// origin, and from nobody without it. Read when the server answers
+// (src/admin/operator/console-origin.ts); checked here so a wrong value
+// stops the build and the start.
+const operatorConsole = process.env.OPERATOR_CONSOLE_ORIGIN ?? "";
+if (
+  operatorConsole &&
+  !/^https?:\/\/[a-z0-9.-]+(:\d+)?$/i.test(operatorConsole)
+)
+  throw new Error(
+    "OPERATOR_CONSOLE_ORIGIN must be one origin, such as https://console.example.com",
+  );
 const policy = (change: Record<string, string> = {}) =>
   basePolicy
     .map((rule) => {

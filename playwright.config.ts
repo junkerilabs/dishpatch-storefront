@@ -30,6 +30,7 @@ const browserTests = [
   "admin-kit.spec.ts",
   "admin-sign-in.spec.ts",
   "admin-shell.spec.ts",
+  "admin-operator.spec.ts",
   "admin-orders.spec.ts",
   "admin-order.spec.ts",
   "admin-kitchen.spec.ts",
@@ -91,6 +92,8 @@ export default defineConfig({
         MEDIA_UPLOAD_ORIGIN: "http://localhost:4010",
         // The one address Stripe returns to. The build needs the same value.
         PAYMENTS_RETURN_ORIGIN: "http://pay.localhost:3100",
+        // Where operators come from: the mock backend's stand-in console.
+        OPERATOR_CONSOLE_ORIGIN: "http://localhost:4010",
       },
       reuseExistingServer: false,
     },

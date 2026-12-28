@@ -46,6 +46,7 @@ export { getLoyaltyTierControllerMock } from './loyalty-tier-controller/loyalty-
 export { getMenuCategoryControllerMock } from './menu-category-controller/menu-category-controller.msw'
 export { getMenuItemControllerMock } from './menu-item-controller/menu-item-controller.msw'
 export { getModifierGroupControllerMock } from './modifier-group-controller/modifier-group-controller.msw'
+export { getOperatorAccessControllerMock } from './operator-access-controller/operator-access-controller.msw'
 export { getOperatorControllerMock } from './operator-controller/operator-controller.msw'
 export { getOperatorInvitationControllerMock } from './operator-invitation-controller/operator-invitation-controller.msw'
 export { getOperatorLifecycleControllerMock } from './operator-lifecycle-controller/operator-lifecycle-controller.msw'

@@ -88,6 +88,44 @@ a restaurant's site. Without the setting each restaurant's own site does
 this for itself, which only works when the backend's return address is that
 site. The code is `src/admin/payments/stripe-return.ts`.
 
+## Operators from the console
+
+A Coneeko operator can work inside one restaurant's admin for up to an hour,
+under their own name (DS-106; the backend's side is KAN-349 to KAN-356). It
+is off until `OPERATOR_CONSOLE_ORIGIN` is set to the console's origin, such
+as `https://console.example.com`, on the running server. It must be https,
+except on `localhost`. A value that is not one origin stops the build and the
+start. Without it the admin takes no code from anyone.
+
+- The console opens `/admin/operator-access` on the restaurant's site in a
+  new window, without `noopener`. The admin posts
+  `{ type: "dishpatch:operator-access:ready" }` to the window that opened it,
+  addressed to the console's origin. The console answers with
+  `{ type: "dishpatch:operator-access:code", code }`, addressed to the
+  restaurant's origin, where `code` comes from
+  `POST /api/v1/operator-access/handover`.
+- The admin takes a message only when its `origin` is exactly the setting
+  and its `source` is the window that opened it, takes one code, and trades
+  it at `POST /api/v1/auth/operator-access`. The code and the token are never
+  in an address, a log or browser storage.
+- The token stays in that window's memory (`src/api/operator-access.ts`). It
+  is not told to other tabs and is never renewed with the staff refresh
+  cookie, and that window ignores a staff member signing in or out in
+  another tab. A reload forgets the token: the window asks the console for a
+  new code. The one thing kept, in `sessionStorage`, is a mark that the
+  window was an operator's, so a reload never restores a staff session
+  there.
+- A bar on every screen names the operator, says when the session ends and
+  has the way out. When the session is over the screens close and the window
+  says so; the way back in is the console.
+- A refund, an order status change, an archive or a delete first asks for a
+  code from the operator's authenticator app and a reason, which goes in
+  `X-Operator-Reason`. A code counts for four minutes here, five on the
+  backend.
+- The activity log, payouts and the payment account, the team and sign-in
+  settings, and opening a location are closed to operators, as on the
+  backend (`src/admin/permissions.ts`).
+
 ## Check it
 
 ```sh

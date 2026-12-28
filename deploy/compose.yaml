@@ -14,6 +14,7 @@ services:
       STOREFRONT_PORT: ${STOREFRONT_PORT:-3100}
       API_ORIGIN: ${API_ORIGIN:?Set API_ORIGIN in .env}
       TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:?Set TRUSTED_PROXY_HOPS in .env}
+      OPERATOR_CONSOLE_ORIGIN: ${OPERATOR_CONSOLE_ORIGIN:-}
     read_only: true
     tmpfs:
       - /tmp

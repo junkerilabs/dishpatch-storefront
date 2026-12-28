@@ -43,6 +43,11 @@ const {
   new URL("./mock-website.ts", import.meta.url).href
 )) as typeof import("./mock-website");
 
+const { consolePage, operatorRoutes, operatorTestRoutes, resetOperators } =
+  (await import(
+    new URL("./mock-operators.ts", import.meta.url).href
+  )) as typeof import("./mock-operators");
+
 // The real backend takes a phone number only in its full form, and answers a
 // wrong one with a rule written for programmers. So does this stand-in.
 const fullPhone = /^\+[1-9][0-9]{6,14}$/;
@@ -1064,6 +1069,7 @@ createServer(async (request, response) => {
     wrongLookups = 0;
     account = newAccount();
     valid = seedTokens();
+    resetOperators();
     emailUnverified = false;
     verificationsSent = 0;
     return send(204);
@@ -1168,6 +1174,12 @@ createServer(async (request, response) => {
       messages,
       bookings: [...bookings.values()],
     });
+  if (route === "GET /test/console")
+    return response
+      .writeHead(200, { "Content-Type": "text/html; charset=utf-8" })
+      .end(consolePage);
+  if (route.includes(" /test/operator-"))
+    return operatorTestRoutes(route, body, send) ?? send(404);
   if (route === "GET /test/seen")
     return send(200, { ...lastHeaders, refreshes });
   lastHeaders = request.headers;
@@ -1220,6 +1232,23 @@ createServer(async (request, response) => {
   if (slug === "closed") return refuse(403, "TENANT_SUSPENDED");
   const tenant = tenants[slug];
   if (!tenant) return refuse(404, "TENANT_NOT_FOUND");
+
+  // An operator inside the restaurant: their own endpoints, and what the
+  // backend asks of them before the restaurant's endpoints answer.
+  if (
+    operatorRoutes({
+      route,
+      slug,
+      body,
+      header,
+      csrfOk: header("x-xsrf-token") === "csrf-1",
+      send,
+      refuse,
+      grant: (token, at) => valid.set(token, { slug: at, role: "OWNER" }),
+      revoke: (token) => valid.delete(token),
+    })
+  )
+    return;
 
   if (route === "GET /client-config")
     return send(200, {
