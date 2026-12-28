@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Photo } from "@/storefront/photo";
+import { SheetClose } from "@/storefront/sheet-close";
 import {
   dayIn,
   nothingSeen,
@@ -79,7 +80,7 @@ export function PopupBody({
   const href = sitePath(button?.path);
   const offer = announcement.type === "OFFER";
   return (
-    <div className="grid gap-4 overflow-y-auto p-[26px]">
+    <div className="grid auto-rows-max gap-4 overflow-y-auto p-[26px]">
       {announcement.imageUrl && (
         <div className="sf-slot -mx-[26px] -mt-[26px] aspect-[16/9]">
           <Photo
@@ -100,7 +101,7 @@ export function PopupBody({
           </span>
         )}
         <div className="grid min-w-0 gap-2">
-          <Title className="sf-h m-0 pr-8 text-[28px] leading-tight">
+          <Title className="sf-h m-0 pr-10 text-[28px] leading-tight">
             {announcement.title}
           </Title>
           {announcement.body ? (
@@ -159,6 +160,7 @@ function Popup({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
+        showCloseButton={false}
         data-announcement={announcement.type}
         className={popupClass}
       >
@@ -168,6 +170,7 @@ function Popup({
           Title={DialogTitle}
           Words={DialogDescription}
         />
+        <SheetClose />
       </DialogContent>
     </Dialog>
   );

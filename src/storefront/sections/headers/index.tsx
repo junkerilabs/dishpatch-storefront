@@ -41,7 +41,7 @@ function Nav({ site, className = "" }: { site: Site; className?: string }) {
   return (
     <nav
       aria-label="Main"
-      className={`tight:hidden flex gap-[26px] font-semibold text-[15px] ${className}`}
+      className={`tight:hidden flex gap-[clamp(14px,2.05cqi,26px)] whitespace-nowrap font-semibold text-[15px] ${className}`}
     >
       {navLinks(site).map(({ label, href }) => (
         <a key={href} href={href} className="no-underline">

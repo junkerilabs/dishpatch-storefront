@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatMoney } from "@/lib/money";
 import { Photo } from "@/storefront/photo";
+import { SheetClose } from "@/storefront/sheet-close";
 import type { Dish, OptionGroup } from "@/storefront/site/dishes";
 import { type CartLine, type NewLine, useCart } from "./cart-store";
 import { NoOrders } from "./no-orders";
@@ -195,8 +196,16 @@ export function DishSheet({
   const problems = dish.groups.filter((group) => missing(group, picked));
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-0 overflow-hidden rounded-(--sf-r) bg-card p-0 text-[17px] text-ink sm:max-w-[520px]">
-        <div ref={body} className="grid gap-[22px] overflow-y-auto p-[22px]">
+      <DialogContent
+        showCloseButton={false}
+        className="flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-0 overflow-hidden rounded-(--sf-r) bg-card p-0 text-[17px] text-ink sm:max-w-[520px]"
+      >
+        {/* Rows as tall as what is in them: a photo's row would otherwise
+            shrink to nothing and leave the photo on top of the dish's name. */}
+        <div
+          ref={body}
+          className="grid auto-rows-max gap-[22px] overflow-y-auto p-[22px]"
+        >
           {dish.imageUrl && (
             <div className="sf-slot -mx-[22px] -mt-[22px] aspect-[16/10]">
               <Photo
@@ -207,7 +216,7 @@ export function DishSheet({
               />
             </div>
           )}
-          <div className="pr-8">
+          <div className={dish.imageUrl ? "" : "pr-10"}>
             <DialogTitle className="sf-h m-0 text-[30px] leading-tight">
               {dish.name}
             </DialogTitle>
@@ -290,6 +299,7 @@ export function DishSheet({
             </button>
           </div>
         )}
+        <SheetClose />
       </DialogContent>
     </Dialog>
   );

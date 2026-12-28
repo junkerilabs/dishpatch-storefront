@@ -5,10 +5,9 @@ import { type FormEvent, useId, useRef, useState } from "react";
 import { lookUpGuestOrder } from "@/api/generated/endpoints/guest-order-controller/guest-order-controller";
 import type { OrderResponse } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
+import { input } from "@/storefront/fields";
 import { lookupProblem, orderNumberFrom } from "./track-rules";
 
-const input =
-  "min-h-[50px] w-full rounded-button border border-line bg-page px-3.5 text-[16px] text-ink aria-[invalid=true]:border-destructive";
 const label = "grid content-start gap-1.5 font-bold text-[14px]";
 
 /**

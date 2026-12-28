@@ -12,6 +12,7 @@ import type {
   BookReservationRequest,
   OpenReservationTime,
 } from "@/api/generated/model";
+import { area, input } from "@/storefront/fields";
 import { readPhone } from "@/storefront/phone";
 import {
   bookingDone,
@@ -27,13 +28,11 @@ import {
   whenLabel,
 } from "./reserve-rules";
 
-const input =
-  "min-h-[50px] w-full rounded-button border border-line bg-page px-3.5 text-[16px] text-ink aria-[invalid=true]:border-destructive";
 const label = "grid gap-1.5 font-bold text-[14px]";
 const errorText = "m-0 font-semibold text-[14px] text-destructive";
 const legend = "mb-2.5 p-0 font-bold text-[16px]";
 const chip =
-  "flex min-h-[46px] min-w-[52px] cursor-pointer items-center justify-center rounded-button border border-line bg-transparent px-3.5 font-semibold has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-page has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2";
+  "flex min-h-[46px] min-w-[52px] cursor-pointer items-center justify-center rounded-button border border-line bg-transparent whitespace-nowrap px-3.5 font-semibold has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-page has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2";
 
 /** The most party sizes and days shown as buttons before a list takes over. */
 const mostSizes = 8;
@@ -297,7 +296,7 @@ export function ReserveForm(props: ReserveFormProps) {
                 </label>
               ))}
               {days.length > mostDays && (
-                <label className="flex items-center gap-2 font-semibold text-[14px]">
+                <label className="flex items-center gap-2 whitespace-nowrap font-semibold text-[14px]">
                   Pick a date
                   <input
                     type="date"
@@ -339,7 +338,7 @@ export function ReserveForm(props: ReserveFormProps) {
               </p>
             )}
             {times.state === "read" && times.times.length > 0 && (
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] gap-2">
                 {times.times.map((time) => (
                   <label key={time.startsAt} className={chip}>
                     <input
@@ -402,7 +401,7 @@ export function ReserveForm(props: ReserveFormProps) {
               Anything we should know? (optional)
               <textarea
                 name="note"
-                className={`${input} min-h-[90px] py-3`}
+                className={`${area} min-h-[90px]`}
                 maxLength={500}
                 {...describe("note")}
               />

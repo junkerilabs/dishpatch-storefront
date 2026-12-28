@@ -4,11 +4,10 @@ import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { sendContactMessage } from "@/api/generated/endpoints/contact-message-controller/contact-message-controller";
 import type { SendContactMessageRequestSubject } from "@/api/generated/model";
+import { area, input } from "@/storefront/fields";
 import { readPhone } from "@/storefront/phone";
 import { type ContactProblem, contactProblem } from "./contact-problems";
 
-const input =
-  "min-h-[50px] w-full rounded-button border border-line bg-page px-3.5 text-[16px] text-ink aria-[invalid=true]:border-destructive";
 const label = "grid gap-1.5 font-bold text-[14px]";
 const errorText = "m-0 font-semibold text-[14px] text-destructive";
 
@@ -153,19 +152,20 @@ export function ContactForm({
           {fieldError("email")}
         </label>
       </div>
-      <label className={label}>
-        Phone number (optional)
-        <input
-          name="phone"
-          type="tel"
-          className={input}
-          autoComplete="tel"
-          maxLength={30}
-          {...describe("phone")}
-        />
-        {fieldError("phone")}
-      </label>
+      {/* As the board has it: the phone beside the subject, then the location. */}
       <div className="grid gap-4 sm:grid-cols-2">
+        <label className={label}>
+          Phone number (optional)
+          <input
+            name="phone"
+            type="tel"
+            className={input}
+            autoComplete="tel"
+            maxLength={30}
+            {...describe("phone")}
+          />
+          {fieldError("phone")}
+        </label>
         <label className={label}>
           What is it about?
           <select name="subject" className={input} required defaultValue="">
@@ -179,27 +179,27 @@ export function ContactForm({
             ))}
           </select>
         </label>
-        {locations.length > 1 && (
-          <label className={label}>
-            Which location?
-            <select name="location" className={input} required defaultValue="">
-              <option value="" disabled>
-                Choose one
-              </option>
-              {locations.map((location) => (
-                <option key={location.id} value={location.id}>
-                  {location.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
       </div>
+      {locations.length > 1 && (
+        <label className={label}>
+          Which location?
+          <select name="location" className={input} required defaultValue="">
+            <option value="" disabled>
+              Choose one
+            </option>
+            {locations.map((location) => (
+              <option key={location.id} value={location.id}>
+                {location.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className={label}>
         Your message
         <textarea
           name="message"
-          className={`${input} min-h-[150px] py-3`}
+          className={`${area} min-h-[150px]`}
           required
           maxLength={2000}
           {...describe("message")}
@@ -226,16 +226,18 @@ export function ContactForm({
           {problem.text}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={busy}
-        className="sf-btn cursor-pointer justify-center justify-self-start border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {busy ? "Sending…" : "Send message"}
-      </button>
-      <p className="m-0 text-[14px] text-quiet">
-        We only use your details to reply to you.
-      </p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button
+          type="submit"
+          disabled={busy}
+          className="sf-btn cursor-pointer justify-center border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busy ? "Sending…" : "Send message"}
+        </button>
+        <p className="m-0 text-[14px] text-quiet">
+          We only use your details to reply to you.
+        </p>
+      </div>
     </form>
   );
 }
