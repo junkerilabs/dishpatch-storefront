@@ -20,8 +20,6 @@ import { pages } from "@/storefront/site/pages";
 import { Booking } from "./booking";
 import { ReserveForm } from "./reserve-form";
 
-const card =
-  "grid gap-3 rounded-panel border border-line bg-card p-[clamp(18px,3cqi,28px)]";
 export const bookingPath = "/reservations";
 
 export function ReservePage({
