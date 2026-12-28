@@ -422,6 +422,9 @@ const designs: Record<string, object> = {
       header: "FLOATING",
       top: "STILL_PHOTO",
       footer: "COLUMNS",
+      // The operator's pick. A themed test site names none, and gets its
+      // theme's own menu layout.
+      menu: "CARDS_WITH_CART",
     },
     content: {
       top: { heading: "Folded by hand, every morning", imageUrls: [] },
@@ -460,6 +463,7 @@ const designs: Record<string, object> = {
       header: "A_HEADER_ADDED_LATER",
       top: "STILL_PHOTO",
       footer: "SIMPLE",
+      menu: "CARDS_WITH_CART",
     },
     content: {
       top: { heading: "Thai cooking, made to order", imageUrls: [] },
@@ -482,6 +486,7 @@ for (const [slug, imageUrls] of [
       header: "OVER_PHOTO",
       top: "STILL_PHOTO",
       footer: "SIMPLE",
+      menu: "CARDS_WITH_CART",
     },
     content: {
       top: { heading: "Dinner worth dressing up for", imageUrls },
