@@ -73,8 +73,11 @@ export function SiteShell({
    * checkout keeps the guest on the order, with no menu of links to leave by.
    */
   own?: { header: ReactNode; footer: ReactNode };
-  /** A page about one order ends in the legal line alone. */
-  footer?: "site" | "legal";
+  /**
+   * "order" is the tracking page: the site's footer, and the legal line
+   * alone once the order is cancelled, as on the boards.
+   */
+  footer?: "site" | "order";
   /** The phone's Start order bar, on the pages for looking round. */
   orderBar?: boolean;
   registry?: Registry;
@@ -101,15 +104,18 @@ export function SiteShell({
       <main id="main" tabIndex={-1}>
         {children}
       </main>
-      {!own && footer === "site" && (
-        <div className="sf-band-bottom" aria-hidden="true" />
-      )}
       {own ? (
         own.footer
-      ) : footer === "legal" ? (
-        <LegalFooter site={site} />
       ) : (
-        <Footer site={site} />
+        <div className={footer === "order" ? "sf-foot-site" : "contents"}>
+          <div className="sf-band-bottom" aria-hidden="true" />
+          <Footer site={site} />
+        </div>
+      )}
+      {footer === "order" && (
+        <div className="sf-foot-legal">
+          <LegalFooter site={site} />
+        </div>
       )}
       {orderBar && <PhoneOrderBar site={site} />}
     </CartLocationProvider>
