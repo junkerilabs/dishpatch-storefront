@@ -189,7 +189,9 @@ export function saveDoubt(
  * that ended, too many requests, a conflict) leaves the refund in doubt.
  */
 export const provesNotMade = (error: unknown) =>
-  // An operator closed the code and reason question: nothing was sent.
+  // An operator closed the code and reason question: that try was not sent.
+  // It says nothing about an earlier try of the same refund, which the
+  // panel keeps in doubt.
   error instanceof NotSent ||
   (error instanceof ApiProblem &&
     error.status >= 400 &&

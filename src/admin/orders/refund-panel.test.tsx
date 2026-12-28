@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { OrderResponse, RefundResponse } from "@/api/generated/model";
+import { NotSent, setOperatorWindow } from "@/api/http";
 import { server } from "@/api/mock-server";
 import { Providers } from "@/lib/providers";
 import { RefundPanel } from "./refund-panel";
@@ -632,5 +633,87 @@ describe("when a refund was asked for", () => {
     show({}, null);
     expect((await screen.findAllByRole("listitem")).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Jul 1, 2026/)).not.toBeInTheDocument();
+  });
+});
+
+// Last in the file: from here on this window is an operator's (DS-106).
+describe("an operator's refund", () => {
+  let closes = false;
+  beforeEach(() => {
+    closes = false;
+    setOperatorWindow({
+      token: () => "operator-1",
+      // The operator closes the code and reason question.
+      before: async (method, url) => {
+        if (closes && method === "POST" && url.endsWith("/refunds"))
+          throw new NotSent();
+        return {};
+      },
+      refused: async () => undefined,
+      ended: () => {},
+    });
+  });
+
+  it("holds nothing when the question is closed on a new refund", async () => {
+    closes = true;
+    const user = show();
+    await start(user);
+    await user.click(
+      await screen.findByRole("button", { name: "Refund $58.27" }),
+    );
+    expect(await screen.findByText("The refund was not made")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Nothing was changed. This change needs a code and a reason.",
+      ),
+    ).toBeVisible();
+    expect(sent).toEqual([]);
+    expect(sessionStorage.getItem("dp-refund-in-doubt:o1:me")).toBeNull();
+    expect(screen.queryByText("A refund may not have gone through")).toBeNull();
+  });
+
+  it("keeps a refund in doubt, under its own key, when the question is closed on sending it again", async () => {
+    const answer = refund;
+    refund = () => HttpResponse.error();
+    const user = show();
+    await start(user);
+    await user.click(
+      await screen.findByRole("button", { name: "Refund $58.27" }),
+    );
+    expect(
+      await screen.findByText("A refund may not have gone through"),
+    ).toBeVisible();
+    const held = sessionStorage.getItem("dp-refund-in-doubt:o1:me");
+    expect(held).toContain(sent[0].key);
+
+    // The first try may have reached the backend. Closing the question on
+    // the second proves nothing about it.
+    closes = true;
+    await user.click(
+      screen.getByRole("button", { name: "Send the same refund again" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Send the same refund again" }),
+      ).not.toHaveAttribute("aria-busy"),
+    );
+    expect(sent).toHaveLength(1);
+    expect(sessionStorage.getItem("dp-refund-in-doubt:o1:me")).toBe(held);
+    expect(
+      screen.getByText("A refund may not have gone through"),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Refund this order" }),
+    ).toBeNull();
+
+    // Sent again and answered, it is the same refund.
+    closes = false;
+    refund = answer;
+    await user.click(
+      screen.getByRole("button", { name: "Send the same refund again" }),
+    );
+    expect(await screen.findByText(/is on its way/)).toBeVisible();
+    expect(sent[1].key).toBe(sent[0].key);
+    expect(sessionStorage.getItem("dp-refund-in-doubt:o1:me")).toBeNull();
   });
 });

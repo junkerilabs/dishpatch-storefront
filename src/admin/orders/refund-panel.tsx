@@ -13,7 +13,7 @@ import type {
   QuoteResponse,
   RefundBody,
 } from "@/api/generated/model";
-import { ApiProblem } from "@/api/http";
+import { ApiProblem, NotSent } from "@/api/http";
 import { useSession } from "@/api/session";
 import { Button } from "@/components/admin/button";
 import { Card, CardHead } from "@/components/admin/card";
@@ -240,7 +240,11 @@ export function RefundPanel({
     } catch (error) {
       // Only the backend's own refund rules saying no ends the request.
       // Anything else leaves the refund in doubt, held exactly as sent.
-      if (provesNotMade(error)) settle();
+      // An operator closed the code and reason question (DS-106): this try
+      // was never sent, so what is held goes back to what it was. A refund
+      // already in doubt stays in doubt, under its own key.
+      if (error instanceof NotSent) saveDoubt(orderId, me, doubt);
+      else if (provesNotMade(error)) settle();
       else {
         const kept = { ...attempt, at: Date.now() };
         saveDoubt(orderId, me, kept);
