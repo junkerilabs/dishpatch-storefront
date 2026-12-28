@@ -257,6 +257,21 @@ describe("the kitchen's tablet", () => {
   });
 });
 
+describe("who ordered, on the kitchen's tablet", () => {
+  it("names a signed-in customer as it names a guest", async () => {
+    list = [
+      { ...list[0], guestName: undefined, customerName: "Maya Tamang" },
+      { ...list[1], customerName: list[1].guestName },
+    ];
+    show();
+    const text = (await rows()).map((row) => row.textContent ?? "");
+    expect(text.some((row) => row.includes("Maya Tamang"))).toBe(true);
+    expect(text.some((row) => row.includes(String(list[1].guestName)))).toBe(
+      true,
+    );
+  });
+});
+
 describe("orders asked for a set time, on the kitchen's tablet", () => {
   const hoursAhead = (hours: number) =>
     new Date(Date.now() + hours * 3600_000).toISOString();

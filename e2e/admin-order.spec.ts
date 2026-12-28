@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { signOut } from "./admin";
+import { besideBoard, boardsDir } from "./boards";
 import { checkPage, watch } from "./check-page";
 
 test.beforeEach(async ({ request }) => {
@@ -25,6 +26,40 @@ const open = async (page: Page, number: string) => {
 };
 const card = (page: Page, name: string) => page.getByRole("region", { name });
 
+test("a signed-in customer's order shows staff the name, phone and email", async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  await signIn(page);
+  // On the list, by name, like a guest beside it.
+  const row = (number: string) =>
+    page
+      .locator("[data-order]")
+      .filter({ visible: true, hasText: `#${number}` });
+  await expect(row("A-101")).toContainText("Zoe Lama");
+  await expect(row("A-102")).toContainText("Asha");
+  await open(page, "A-101");
+  const guest = card(page, "Guest");
+  await expect(guest).toContainText("Zoe Lama");
+  await expect(guest.getByRole("link", { name: "+12175550188" })).toBeVisible();
+  await expect(
+    guest.getByRole("link", { name: "zoe@example.test" }),
+  ).toHaveAttribute("href", "mailto:zoe@example.test");
+  await expect(guest).toContainText("Signed in when ordering");
+  await expect(guest).not.toContainText("A signed-in customer");
+  await checkPage(page, "admin-order-signed-in-customer");
+  if (boardsDir())
+    await besideBoard(browser, page, "AdminOrder", "admin-order-signed-in");
+
+  // The kitchen's tablet names them too.
+  await page.goto("/admin/orders/kitchen");
+  await expect(
+    page.getByRole("list", { name: "Open orders" }).getByText("Zoe Lama"),
+  ).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test("one page answers every question about an order", async ({ page }) => {
   const problems = watch(page);
   await signIn(page);
@@ -33,7 +68,11 @@ test("one page answers every question about an order", async ({ page }) => {
   await expect(card(page, "Items")).toContainText("Steamed");
   await expect(card(page, "Items")).toContainText("Note: No peanuts, please");
   await expect(card(page, "Items")).toContainText("$12.50");
+  // A guest's order shows the guest as before.
   await expect(card(page, "Guest")).toContainText("Asha");
+  await expect(card(page, "Guest")).toContainText("+12175550123");
+  await expect(card(page, "Guest")).toContainText("guest@example.test");
+  await expect(card(page, "Guest")).not.toContainText("Signed in");
   await expect(card(page, "Payment")).toContainText("Paid");
   await expect(card(page, "History")).toContainText("Placed by the guest");
   await expect(card(page, "Printing")).toContainText(

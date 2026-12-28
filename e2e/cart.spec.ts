@@ -61,8 +61,8 @@ test("the menu shows the order beside it, or a bar to open it on a phone", async
   page,
 }) => {
   await addMomo(page);
-  const phone = (page.viewportSize()?.width ?? 0) <= 700;
-  if (phone) {
+  const narrow = (page.viewportSize()?.width ?? 0) <= 960;
+  if (narrow) {
     const bar = page.getByRole("link", { name: /View order · 1 item/ });
     await expect(bar).toBeVisible();
     await bar.click();
@@ -135,4 +135,42 @@ test("the cart's own page: the summary, the order's details and the owner's pick
   await page.getByRole("link", { name: "← Back to the menu" }).click();
   await expect(page).toHaveURL(/\/menu$/);
   expect(problems).toEqual([]);
+});
+
+test.describe("on a tablet held upright", () => {
+  test.use({ viewport: { width: 834, height: 1112 } });
+
+  test("the menu keeps its full width, with the bar to open the order", async ({
+    page,
+  }) => {
+    const problems = watch(page);
+    await addMomo(page);
+    await expect(
+      page.getByRole("complementary", { name: "Your order" }),
+    ).toBeHidden();
+    // The dishes are two across, which the column did not leave room for.
+    const cards = page.locator("[data-category]").first().getByRole("listitem");
+    const [first, second] = await Promise.all([
+      cards.nth(0).boundingBox(),
+      cards.nth(1).boundingBox(),
+    ]);
+    expect(second?.y).toBe(first?.y);
+    // The picked dishes' photos are four across, so the menu stays in view.
+    const pick = await page
+      .locator("section[aria-labelledby='menu-picks'] li")
+      .first()
+      .boundingBox();
+    expect(pick?.width).toBeLessThan(240);
+    // Nothing runs off the side of the page.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    const bar = page.getByRole("link", { name: /View order · 1 item/ });
+    await expect(bar).toBeVisible();
+    await bar.click();
+    await expect(page).toHaveURL(/\/cart$/);
+    expect(problems).toEqual([]);
+  });
 });

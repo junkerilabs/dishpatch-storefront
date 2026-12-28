@@ -46,6 +46,7 @@ import {
   isFinished,
   isUnpaid,
   nextStep,
+  orderContact,
   paymentWords,
   printDocumentWords,
   printOutcomeWords,
@@ -225,6 +226,7 @@ export function OrderPage() {
     ],
   ];
   const address = order.deliveryAddress;
+  const contact = orderContact(order);
   const jobs = prints.data?.data.content ?? [];
   const lastPrint = jobs[0];
 
@@ -430,26 +432,52 @@ export function OrderPage() {
             <CardHead id="order-guest" title="Guest" />
             <DetailList
               rows={
-                order.guest
+                contact
                   ? [
-                      ["Name", order.guest.name ?? ""],
+                      ["Name", contact.name ?? ""],
                       [
                         "Phone",
-                        order.guest.phone ? (
+                        contact.phone ? (
                           <a
                             key="phone"
                             className={linkClass}
-                            href={`tel:${order.guest.phone.replace(/[^+\d]/g, "")}`}
+                            href={`tel:${contact.phone.replace(/[^+\d]/g, "")}`}
                           >
-                            {order.guest.phone}
+                            {contact.phone}
+                          </a>
+                        ) : order.customerId ? (
+                          "None on their account"
+                        ) : (
+                          ""
+                        ),
+                      ],
+                      [
+                        "Email",
+                        contact.email ? (
+                          <a
+                            key="email"
+                            className={`${linkClass} [overflow-wrap:anywhere] whitespace-normal`}
+                            href={`mailto:${contact.email}`}
+                          >
+                            {contact.email}
                           </a>
                         ) : (
                           ""
                         ),
                       ],
-                      ["Email", order.guest.email ?? ""],
+                      ...(order.customerId
+                        ? ([["Account", "Signed in when ordering"]] as [
+                            string,
+                            string,
+                          ][])
+                        : []),
                     ]
-                  : [["Account", "A signed-in customer"]]
+                  : [
+                      [
+                        "Account",
+                        "This customer has deleted their account, so their name, phone and email are gone.",
+                      ],
+                    ]
               }
             />
           </Card>

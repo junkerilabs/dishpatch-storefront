@@ -34,11 +34,11 @@ test("a guest browses and searches the menu", async ({ page }) => {
   await page.getByRole("button", { name: "Show the whole menu" }).click();
   await expect(page.getByRole("heading", { level: 3 })).toHaveCount(3);
 
-  // The order summary sits beside the menu on a desktop only.
-  const phone = (page.viewportSize()?.width ?? 0) <= 700;
+  // The order summary sits beside the menu only where there is room for both.
+  const narrow = (page.viewportSize()?.width ?? 0) <= 960;
   await expect(
     page.getByRole("complementary", { name: "Your order" }),
-  ).toBeVisible({ visible: !phone });
+  ).toBeVisible({ visible: !narrow });
   expect(problems).toEqual([]);
 });
 

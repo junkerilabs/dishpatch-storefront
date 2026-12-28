@@ -29,6 +29,7 @@ import type {
   ClaimPrinterRequest,
   ListPrintersParams,
   PagedModelPrinterResponse,
+  PrinterBrokerLogin,
   PrinterResponse,
   Problem
 } from '../../model';
@@ -578,7 +579,117 @@ export function useGetPrinter<TData = Awaited<ReturnType<typeof getPrinter>>, TE
 
 
 
-export type claimPrinterResponse200 = {
+export type issueBrokerLoginResponse200 = {
+  data: PrinterBrokerLogin
+  status: 200
+}
+
+export type issueBrokerLoginResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type issueBrokerLoginResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type issueBrokerLoginResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type issueBrokerLoginResponse503 = {
+  data: Problem
+  status: 503
+}
+
+export type issueBrokerLoginResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 404 | 409 | 500 | 503>
+}
+
+export type issueBrokerLoginResponseSuccess = (issueBrokerLoginResponse200) & {
+  headers: Headers;
+};
+export type issueBrokerLoginResponseError = (issueBrokerLoginResponse404 | issueBrokerLoginResponse409 | issueBrokerLoginResponse500 | issueBrokerLoginResponse503 | issueBrokerLoginResponseDefault) & {
+  headers: Headers;
+};
+
+export const getIssueBrokerLoginUrl = (locationId: string,
+    printerId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/printers/${printerId}/broker-login`
+}
+
+/**
+ * @summary Give a printer a new broker password
+ */
+export const issueBrokerLogin = async (locationId: string,
+    printerId: string, options?: Parameters<typeof apiFetch>[1]): Promise<issueBrokerLoginResponseSuccess> => {
+
+  return apiFetch<issueBrokerLoginResponseSuccess>(getIssueBrokerLoginUrl(locationId,printerId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getIssueBrokerLoginMutationKey = () => ['issueBrokerLogin'] as const;
+
+export const getIssueBrokerLoginMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueBrokerLogin>>, TError,IssueBrokerLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof issueBrokerLogin>>, TError,IssueBrokerLoginMutationVariables, TContext> => {
+
+const mutationKey = getIssueBrokerLoginMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof issueBrokerLogin>>, IssueBrokerLoginMutationVariables> = (props) => {
+          const {locationId,printerId} = props ?? {};
+
+          return  issueBrokerLogin(locationId,printerId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IssueBrokerLoginMutationResult = NonNullable<Awaited<ReturnType<typeof issueBrokerLogin>>>
+
+    export type IssueBrokerLoginMutationError = Problem
+    export type IssueBrokerLoginMutationVariables = {locationId: string;printerId: string}
+
+    /** @summary Give a printer a new broker password */
+export const useIssueBrokerLogin = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueBrokerLogin>>, TError,IssueBrokerLoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof issueBrokerLogin>>,
+        TError,
+        IssueBrokerLoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIssueBrokerLoginMutationOptions(options), queryClient);
+    }
+    export type claimPrinterResponse200 = {
   data: PrinterResponse
   status: 200
 }
