@@ -73,6 +73,7 @@ export const saveSiteDesignDraftBodyTopVideoUrlRegExp = new RegExp('https://[^\\
 
 export const SaveSiteDesignDraftBody = zod.object({
   "sections": zod.array(zod.object({
+  "blockId": zod.uuid().optional(),
   "couponCode": zod.string().min(saveSiteDesignDraftBodySectionsItemCouponCodeMin).max(saveSiteDesignDraftBodySectionsItemCouponCodeMax).regex(saveSiteDesignDraftBodySectionsItemCouponCodeRegExp).optional(),
   "enabled": zod.boolean(),
   "heading": zod.string().min(saveSiteDesignDraftBodySectionsItemHeadingMin).max(saveSiteDesignDraftBodySectionsItemHeadingMax).regex(saveSiteDesignDraftBodySectionsItemHeadingRegExp).optional(),
@@ -85,7 +86,7 @@ export const SaveSiteDesignDraftBody = zod.object({
   "title": zod.string().min(saveSiteDesignDraftBodySectionsItemItemsItemTitleMin).max(saveSiteDesignDraftBodySectionsItemItemsItemTitleMax).regex(saveSiteDesignDraftBodySectionsItemItemsItemTitleRegExp).optional()
 })).min(saveSiteDesignDraftBodySectionsItemItemsMin).max(saveSiteDesignDraftBodySectionsItemItemsMax).optional(),
   "text": zod.string().min(saveSiteDesignDraftBodySectionsItemTextMin).max(saveSiteDesignDraftBodySectionsItemTextMax).regex(saveSiteDesignDraftBodySectionsItemTextRegExp).optional(),
-  "type": zod.enum(['FEATURED_DISHES', 'DISH_SPOTLIGHTS', 'OFFER', 'MOVING_STRIP', 'STORY', 'GALLERY', 'REWARDS', 'REVIEWS', 'FEATURING', 'QUESTIONS', 'LOCATIONS', 'CATERING'])
+  "type": zod.enum(['FEATURED_DISHES', 'DISH_SPOTLIGHTS', 'OFFER', 'MOVING_STRIP', 'STORY', 'GALLERY', 'REWARDS', 'REVIEWS', 'FEATURING', 'QUESTIONS', 'LOCATIONS', 'CATERING', 'HTML_BLOCK'])
 })).min(saveSiteDesignDraftBodySectionsMin).max(saveSiteDesignDraftBodySectionsMax).optional(),
   "top": zod.object({
   "heading": zod.string().min(saveSiteDesignDraftBodyTopHeadingMin).max(saveSiteDesignDraftBodyTopHeadingMax).regex(saveSiteDesignDraftBodyTopHeadingRegExp).optional(),

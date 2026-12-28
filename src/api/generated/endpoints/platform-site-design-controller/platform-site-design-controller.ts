@@ -25,10 +25,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ArrangeTenantSiteSectionsHeaders,
   ManagedSiteDesignResponse,
   Problem,
   SiteLook,
   SitePreviewLinkResponse,
+  SiteSectionOrder,
   UpdateTenantSiteLookHeaders
 } from '../../model';
 
@@ -402,4 +404,118 @@ export const useCreateTenantSitePreviewLink = <TError = Problem,
         TContext
       > => {
       return useMutation(getCreateTenantSitePreviewLinkMutationOptions(options), queryClient);
+    }
+    export type arrangeTenantSiteSectionsResponse200 = {
+  data: ManagedSiteDesignResponse
+  status: 200
+}
+
+export type arrangeTenantSiteSectionsResponse412 = {
+  data: Problem
+  status: 412
+}
+
+export type arrangeTenantSiteSectionsResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type arrangeTenantSiteSectionsResponse428 = {
+  data: Problem
+  status: 428
+}
+
+export type arrangeTenantSiteSectionsResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type arrangeTenantSiteSectionsResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 412 | 422 | 428 | 500>
+}
+
+export type arrangeTenantSiteSectionsResponseSuccess = (arrangeTenantSiteSectionsResponse200) & {
+  headers: Headers;
+};
+export type arrangeTenantSiteSectionsResponseError = (arrangeTenantSiteSectionsResponse412 | arrangeTenantSiteSectionsResponse422 | arrangeTenantSiteSectionsResponse428 | arrangeTenantSiteSectionsResponse500 | arrangeTenantSiteSectionsResponseDefault) & {
+  headers: Headers;
+};
+
+export const getArrangeTenantSiteSectionsUrl = (tenantId: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${tenantId}/site-design/sections`
+}
+
+/**
+ * Name every section of the published home page once. The owner's draft gets the same changes, and its unpublished words stay unpublished.
+ * @summary Show, hide, reorder and add a tenant's home page sections, live at once
+ */
+export const arrangeTenantSiteSections = async (tenantId: string,
+    siteSectionOrder: SiteSectionOrder,
+    headers?: ArrangeTenantSiteSectionsHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<arrangeTenantSiteSectionsResponseSuccess> => {
+
+  return apiFetch<arrangeTenantSiteSectionsResponseSuccess>(getArrangeTenantSiteSectionsUrl(tenantId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(siteSectionOrder)
+  }
+);}
+
+
+
+
+
+export const getArrangeTenantSiteSectionsMutationKey = () => ['arrangeTenantSiteSections'] as const;
+
+export const getArrangeTenantSiteSectionsMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof arrangeTenantSiteSections>>, TError,ArrangeTenantSiteSectionsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof arrangeTenantSiteSections>>, TError,ArrangeTenantSiteSectionsMutationVariables, TContext> => {
+
+const mutationKey = getArrangeTenantSiteSectionsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof arrangeTenantSiteSections>>, ArrangeTenantSiteSectionsMutationVariables> = (props) => {
+          const {tenantId,data,headers} = props ?? {};
+
+          return  arrangeTenantSiteSections(tenantId,data,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ArrangeTenantSiteSectionsMutationResult = NonNullable<Awaited<ReturnType<typeof arrangeTenantSiteSections>>>
+    export type ArrangeTenantSiteSectionsMutationBody = SiteSectionOrder
+    export type ArrangeTenantSiteSectionsMutationError = Problem
+    export type ArrangeTenantSiteSectionsMutationVariables = {tenantId: string;data: SiteSectionOrder;headers?: ArrangeTenantSiteSectionsHeaders}
+
+    /**
+ * Name every section of the published home page once. The owner's draft gets the same changes, and its unpublished words stay unpublished.
+ * @summary Show, hide, reorder and add a tenant's home page sections, live at once
+ */
+export const useArrangeTenantSiteSections = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof arrangeTenantSiteSections>>, TError,ArrangeTenantSiteSectionsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof arrangeTenantSiteSections>>,
+        TError,
+        ArrangeTenantSiteSectionsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getArrangeTenantSiteSectionsMutationOptions(options), queryClient);
     }

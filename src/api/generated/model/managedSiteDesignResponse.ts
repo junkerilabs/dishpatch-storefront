@@ -5,12 +5,14 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { ManagedSiteHtmlBlock } from './managedSiteHtmlBlock';
 import type { SiteContent } from './siteContent';
 import type { SiteDesignLastChange } from './siteDesignLastChange';
 import type { SiteLook } from './siteLook';
 
 export interface ManagedSiteDesignResponse {
   draft?: SiteContent;
+  htmlBlocks?: ManagedSiteHtmlBlock[];
   lastChange?: SiteDesignLastChange;
   look?: SiteLook;
   published?: SiteContent;

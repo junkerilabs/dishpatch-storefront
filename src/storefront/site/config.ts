@@ -74,6 +74,8 @@ export const itemSchema = z.object({
 export const sectionSchema = z.object({
   type: z.enum(sectionTypes),
   enabled: z.boolean(),
+  // Which operator's block an HTML_BLOCK section shows. Never asked for.
+  blockId: z.uuid().optional(),
   heading: line(120).optional().meta(ask("Heading", "line")),
   text: line(4000).optional().meta(ask("Words", "lines")),
   imageUrl: mediaUrl.optional().meta(ask("Photo", "picture")),
