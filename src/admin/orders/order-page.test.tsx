@@ -21,8 +21,11 @@ vi.mock("@/api/session", async (original) => ({
 }));
 
 let zone: string | undefined;
+/** Who ordered, as the backend sends it to staff. */
+let who: Record<string, unknown>;
 beforeEach(() => {
   zone = "Asia/Kathmandu";
+  who = {};
   server.use(
     http.get("*/api/v1/locations", () =>
       HttpResponse.json({
@@ -38,6 +41,7 @@ beforeEach(() => {
         fulfillmentType: "PICKUP",
         payment: "PAID",
         placedAt: "2026-07-01T16:00:00Z",
+        ...who,
         totals: { currency: "USD", total: "13.50", subtotal: "13.50" },
         lines: [{ lineId: "momo", quantity: 1, itemName: "Chicken momo" }],
         history: [
@@ -105,5 +109,72 @@ describe("an order's times", () => {
     expect(await screen.findByText(/Jul 1, 2026, 9:46 PM/)).toBeVisible();
     // Nothing shows the same moments on another clock.
     expect(screen.queryByText(/Jul 1, 2026, 4:00 PM/)).not.toBeInTheDocument();
+  });
+});
+
+describe("who ordered", () => {
+  const guestCard = async () =>
+    within(await screen.findByRole("region", { name: "Guest" }));
+
+  it("shows a signed-in customer's name, phone and email", async () => {
+    who = {
+      customerId: "c-1",
+      customer: {
+        name: "Maya Tamang",
+        phone: "+1 217 555 0188",
+        email: "maya@example.test",
+      },
+    };
+    show();
+    const card = await guestCard();
+    expect(card.getByText("Maya Tamang")).toBeVisible();
+    expect(card.getByRole("link", { name: "+1 217 555 0188" })).toHaveAttribute(
+      "href",
+      "tel:+12175550188",
+    );
+    expect(
+      card.getByRole("link", { name: "maya@example.test" }),
+    ).toHaveAttribute("href", "mailto:maya@example.test");
+    expect(card.getByText("Signed in when ordering")).toBeVisible();
+    expect(card.queryByText("A signed-in customer")).toBeNull();
+  });
+
+  it("says a signed-in customer has no phone on their account", async () => {
+    who = {
+      customerId: "c-1",
+      customer: { name: "Maya Tamang", email: "maya@example.test" },
+    };
+    show();
+    const card = await guestCard();
+    expect(card.getByText("None on their account")).toBeVisible();
+  });
+
+  it("shows a guest as before", async () => {
+    const guest = {
+      name: "Dev P.",
+      phone: "+1 217 555 0123",
+      email: "dev@example.test",
+    };
+    who = { guest, customer: guest };
+    show();
+    const card = await guestCard();
+    expect(card.getByText("Dev P.")).toBeVisible();
+    expect(card.getByRole("link", { name: "+1 217 555 0123" })).toBeVisible();
+    expect(card.getByText("dev@example.test")).toBeVisible();
+    expect(card.queryByText("Signed in when ordering")).toBeNull();
+  });
+
+  it("still shows a guest from a backend that sends only the guest", async () => {
+    who = { guest: { name: "Dev P.", phone: "+12175550123" } };
+    show();
+    expect((await guestCard()).getByText("Dev P.")).toBeVisible();
+  });
+
+  it("says the details are gone once the customer deleted their account", async () => {
+    who = { customerId: "c-1" };
+    show();
+    expect(
+      (await guestCard()).getByText(/has deleted their account/),
+    ).toBeVisible();
   });
 });

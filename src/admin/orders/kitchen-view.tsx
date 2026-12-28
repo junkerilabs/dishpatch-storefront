@@ -32,6 +32,7 @@ import {
   mentionsAllergy,
   nextStep,
   nowThenLater,
+  orderName,
   paymentWords,
   type Step,
   stageNames,
@@ -319,7 +320,7 @@ export function KitchenView() {
                         </Mono>
                       </Link>
                       <p className="text-[21px] leading-[1.2] font-bold">
-                        {order.guestName}
+                        {orderName(order)}
                       </p>
                       <p className="text-ink2 text-[17px]">
                         {fulfillmentWords(order)} · {ago(order.placedAt, now)}
@@ -395,8 +396,11 @@ export function KitchenView() {
               {asking?.step.label}: order #{asking?.order.orderNumber}?
             </DialogTitle>
             <DialogDescription className="text-ink2 text-[19px]">
-              {asking?.order.guestName}’s order leaves this list. An order
-              cannot be moved back, so check the number first.
+              {asking?.order.customerName || asking?.order.guestName
+                ? `${orderName(asking.order)}’s order`
+                : "This order"}{" "}
+              leaves this list. An order cannot be moved back, so check the
+              number first.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
