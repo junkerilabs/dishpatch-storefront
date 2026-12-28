@@ -1,4 +1,6 @@
 import type {
+  OrderContact,
+  OrderResponse,
   OrderStatusRequestStatus,
   OrderSummaryResponse,
 } from "@/api/generated/model";
@@ -313,3 +315,29 @@ export const historyWords = (status: string | undefined) =>
     : status === "CONFIRMED"
       ? "Confirmed"
       : statusWords(status);
+
+/** What a row shows when the customer has deleted their account. */
+export const NO_NAME = "Account deleted";
+
+/**
+ * Who ordered, by name. The backend names a signed-in customer in
+ * `customerName` and a guest in both; only a customer who has since deleted
+ * their account has neither.
+ */
+export function orderName(
+  order: Pick<OrderSummaryResponse, "customerName" | "guestName">,
+) {
+  return order.customerName?.trim() || order.guestName?.trim() || NO_NAME;
+}
+
+/**
+ * How to reach whoever ordered. `customer` covers a signed-in customer and
+ * a guest alike; `guest` is what an older backend sent for guests only.
+ */
+export function orderContact(
+  order: Pick<OrderResponse, "customer" | "guest">,
+): OrderContact | undefined {
+  const contact = order.customer ?? order.guest;
+  if (!contact) return undefined;
+  return contact.name || contact.phone || contact.email ? contact : undefined;
+}

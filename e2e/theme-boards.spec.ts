@@ -141,7 +141,7 @@ const pages: {
   },
   {
     name: "cart",
-    board: "Cart",
+    board: "CartPage",
     open: async (page, theme) => {
       await addDish(page, site(theme), dishOf(theme));
       await page.goto(`${site(theme)}/cart`);

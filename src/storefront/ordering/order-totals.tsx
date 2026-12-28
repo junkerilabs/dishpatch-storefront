@@ -50,15 +50,13 @@ export function OrderTotals({
               </div>
             ),
         )}
-        <dt className="mt-2 border-line border-t pt-3.5 font-bold text-[19px]">
-          Total
-        </dt>
-        <dd
-          className="m-0 mt-2 border-line border-t pt-3.5 text-right font-bold text-[19px]"
-          data-testid="total"
-        >
-          {money(quote.total, currency)}
-        </dd>
+        {/* One row, so the line above it runs unbroken from edge to edge. */}
+        <div className="col-span-2 mt-2 flex justify-between gap-3 border-line border-t pt-3.5 font-bold text-[19px]">
+          <dt>Total</dt>
+          <dd className="m-0 text-right" data-testid="total">
+            {money(quote.total, currency)}
+          </dd>
+        </div>
       </dl>
       {quote.creditCardSurcharge?.disclosure && (
         // Apart from the total, in the backend's own words.

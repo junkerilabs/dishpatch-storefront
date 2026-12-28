@@ -11,6 +11,7 @@ import type { NextTier } from './nextTier';
 
 export interface MemberView {
   balance?: number;
+  /** What the balance can take off an order now, two places. Only whole blocks of points count, as at checkout, and it is zero while the balance is under the fewest points one order may use. An order's own limit can allow less; its quote says how much. Absent when paying with points is off */
   balanceValue?: string;
   birthDay?: number;
   birthMonth?: number;

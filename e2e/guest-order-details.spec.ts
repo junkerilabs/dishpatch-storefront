@@ -66,6 +66,12 @@ test("a guest asks for delivery to the demo location before filling the cart", a
   await sheet.getByRole("button", { name: /Add to order/ }).click();
   await expect(sheet).toBeHidden();
   await page.goto("/cart");
+  // The cart's own page says where the order is going, and what that costs.
+  await expect(
+    page
+      .getByRole("region", { name: "Delivery details" })
+      .getByText(/Delivering to 18 Linden Court\. Delivery fee \$3\.99\./),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Go to checkout" }).click();
   await expect(
     page.getByRole("heading", { name: "Delivery details" }),
@@ -74,8 +80,11 @@ test("a guest asks for delivery to the demo location before filling the cart", a
     "18 Linden Court",
   );
   await expect(page.getByLabel("ZIP or postal code")).toHaveValue("62704");
+  // The cart the guest came from is kept, out of sight, and says it too.
   await expect(
-    page.getByText("Delivery fee $3.99. Smallest order $10.00."),
+    page
+      .getByText("Delivery fee $3.99. Smallest order $10.00.")
+      .filter({ visible: true }),
   ).toBeVisible();
   await expect(page.getByTestId("total").filter({ visible: true })).toHaveText(
     "$17.49",

@@ -23,7 +23,8 @@
 }
 
 /* The header keeps its row of links only where there is room for them: a
-   tablet held upright gets the menu button, as a phone does. */
+   tablet held upright gets the menu button, as a phone does. The menu page
+   keeps its "Your order" column on the same rule. */
 @custom-variant tight {
   @container (max-width: 960px) {
     @slot;

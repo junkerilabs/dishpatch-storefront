@@ -117,6 +117,23 @@ describe("the order details pop-up", () => {
     expect(dialog.getByText("214 Alder Street, Springfield")).toBeVisible();
   });
 
+  it("on the cart's page, keeps the time and says the order is updated", async () => {
+    query = "order=pickup";
+    const kept = {
+      fulfillment: "PICKUP",
+      requestedTime: "2026-12-30T18:30:00-06:00",
+      couponCode: "MOMO10",
+    };
+    sessionStorage.setItem(planKey("loc"), JSON.stringify(kept));
+    show({ inCart: true });
+    const dialog = within(await screen.findByRole("dialog"));
+    // Asking for the way the order already goes changes nothing about it.
+    expect(plan()).toEqual(kept);
+    expect(dialog.getByRole("button", { name: /Update order/ })).toBeVisible();
+    expect(dialog.queryByRole("button", { name: /Start order/ })).toBeNull();
+    expect(dialog.queryByRole("button", { name: /Just looking/ })).toBeNull();
+  });
+
   it("offers only what the location offers", async () => {
     query = "order=delivery";
     show({ location: { ...location, acceptsDelivery: false } });
