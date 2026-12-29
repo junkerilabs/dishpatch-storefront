@@ -154,9 +154,8 @@ start. Without it the admin takes no code from anyone.
   printers (KAN-408): they add one, claim it with the code it prints, print a
   test page and change the print settings, and give it a new login or remove
   it with a code and a reason. Every other address says that it is closed to
-  them, and its requests are not sent. The console gets a code for them only
-  once the backend gives their roles one: today
-  `POST /api/v1/operator-access/handover` answers administrators alone.
+  them, and its requests are not sent. Which roles the console gets a code for
+  is the backend's decision too (`POST /api/v1/operator-access/handover`).
 - An administrator sees a location's payment account and payouts, and starts
   its Stripe setup with a code and a reason. Connecting a Stripe account the
   restaurant already has stays with the owner. Coming back from Stripe's pages
