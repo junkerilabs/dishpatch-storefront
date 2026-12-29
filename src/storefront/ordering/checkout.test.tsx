@@ -967,6 +967,69 @@ describe("checkout", () => {
     );
   });
 
+  it.each([
+    ["as soon as possible", {}],
+    ["a later time", { requestedTime: "2026-03-15T23:00:00Z" }],
+  ])(
+    "lets the promo code go with an order for %s, so the next one has none",
+    async (_when, time) => {
+      const { orders } = backend();
+      sessionStorage.setItem(
+        planKey("loc"),
+        JSON.stringify({
+          fulfillment: "PICKUP",
+          couponCode: "MOMO10",
+          ...time,
+        }),
+      );
+      const user = show({
+        now: new Date("2026-03-14T18:00:00Z"),
+        location: {
+          ...location,
+          timeZone: "America/Chicago",
+          paymentMethods: { cashOnPickup: true },
+          scheduledOrders: { enabled: true, daysAhead: 2 },
+        },
+      });
+      await screen.findByTestId("total");
+      await fill(user);
+      await user.click(
+        screen.getByRole("button", { name: /Place pickup order/ }),
+      );
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(orders[0].body).toMatchObject({ couponCode: "MOMO10", ...time });
+      await waitFor(() =>
+        expect(
+          JSON.parse(sessionStorage.getItem(planKey("loc")) ?? ""),
+        ).toEqual({
+          fulfillment: "PICKUP",
+        }),
+      );
+    },
+  );
+
+  it("keeps the promo code when the order is refused", async () => {
+    const { orders } = backend({
+      order: () =>
+        HttpResponse.json({ code: "LOCATION_CLOSED" }, { status: 422 }),
+    });
+    const plan = { fulfillment: "PICKUP", couponCode: "MOMO10" };
+    sessionStorage.setItem(planKey("loc"), JSON.stringify(plan));
+    const user = show({
+      location: { ...location, paymentMethods: { cashOnPickup: true } },
+    });
+    await screen.findByTestId("total");
+    await fill(user);
+    await user.click(
+      screen.getByRole("button", { name: /Place pickup order/ }),
+    );
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "")).toEqual(
+      plan,
+    );
+  });
+
   it("has no way to pick a later time where the location takes none", () => {
     backend();
     show();

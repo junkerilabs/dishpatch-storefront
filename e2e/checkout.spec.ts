@@ -116,6 +116,14 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   expect(await placedCount(page)).toBe(1);
   await page.goto("/cart");
   await expect(page.getByText(/Your order is empty/)).toBeVisible();
+
+  // The code went with that order: the next one in this visit has none.
+  await toCheckout(page);
+  await expect(total(page)).toHaveText("$13.50");
+  await expect(page.getByText("MOMO10 applied")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Promo code" })).toHaveValue(
+    "",
+  );
   expect(problems).toEqual([]);
 });
 
