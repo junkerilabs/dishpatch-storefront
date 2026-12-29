@@ -1,0 +1,26 @@
+name: Debug
+on:
+  push:
+    branches: [test/DS-85-debug]
+permissions: {}
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [safari, iphone, firefox, edge-phone]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:e2e
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:engines -- --project=${{ matrix.project }} --repeat-each=6 -g "keyboard alone|draws its menu|menu page" keyboard.spec menu-layouts.spec
