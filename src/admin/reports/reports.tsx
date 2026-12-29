@@ -59,6 +59,8 @@ import {
   SALES_WORDS,
   salesPerDay,
   share,
+  TAX_MEANS,
+  TAX_WORDS,
   todayIn,
   weekdayLongName,
   weekdayName,
@@ -373,6 +375,24 @@ function CurrencyReport({
         </>
       ),
     },
+    // Left out when the backend does not send it.
+    ...(totals?.tax !== undefined
+      ? [
+          {
+            label: TAX_WORDS,
+            value: money(totals.tax),
+            note: (
+              <>
+                <span className="block">{TAX_MEANS}</span>
+                <Moved
+                  change={percentChange(totals.tax, previous?.tax)}
+                  against={against}
+                />
+              </>
+            ),
+          },
+        ]
+      : []),
     {
       label: "Orders",
       value: (totals?.orders ?? 0).toLocaleString("en-US"),

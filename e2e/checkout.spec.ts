@@ -211,6 +211,16 @@ test("a guest orders for a later time the location offers", async ({
   await page.getByRole("button", { name: /Place pickup order/ }).click();
   await expect(page).toHaveURL(/\/orders\/lookup\?token=link-200$/);
   expect((await lastOrder(page)).requestedTime).toMatch(/T23:30:00Z$/);
+
+  // Another order in the same visit starts at as soon as possible again.
+  await page.goto("/menu");
+  await expect(page.getByRole("combobox", { name: "Pickup time" })).toHaveValue(
+    "",
+  );
+  await toCheckout(page);
+  await expect(
+    checkoutForm(page).getByText("As soon as possible", { exact: true }),
+  ).toBeVisible();
 });
 
 test("a member uses a reward at checkout, and orders under their account", async ({

@@ -195,5 +195,8 @@ it("a restaurant with no orders sees what to set up next", async () => {
   expect(
     screen.getByRole("link", { name: "Set up card payments" }),
   ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Set your sales tax rate" }),
+  ).toHaveAttribute("href", "/admin/settings?tab=fees");
   expect(screen.queryByText("Sales")).toBeNull();
 });

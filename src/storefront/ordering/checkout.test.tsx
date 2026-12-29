@@ -868,6 +868,37 @@ describe("checkout", () => {
     );
   });
 
+  it("lets the time go with the order, so the next one is for as soon as possible", async () => {
+    const { orders } = backend();
+    const requestedTime = "2026-03-15T23:00:00Z";
+    sessionStorage.setItem(
+      planKey("loc"),
+      JSON.stringify({ fulfillment: "PICKUP", requestedTime }),
+    );
+    const user = show({
+      now: new Date("2026-03-14T18:00:00Z"),
+      location: {
+        ...location,
+        timeZone: "America/Chicago",
+        paymentMethods: { cashOnPickup: true },
+        scheduledOrders: { enabled: true, daysAhead: 2 },
+      },
+    });
+    expect(screen.getByText("Tomorrow, 6:00 pm")).toBeVisible();
+    await screen.findByTestId("total");
+    await fill(user);
+    await user.click(
+      screen.getByRole("button", { name: /Place pickup order/ }),
+    );
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).toMatchObject({ requestedTime });
+    await waitFor(() =>
+      expect(JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "")).toEqual({
+        fulfillment: "PICKUP",
+      }),
+    );
+  });
+
   it("has no way to pick a later time where the location takes none", () => {
     backend();
     show();
