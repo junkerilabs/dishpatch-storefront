@@ -70,6 +70,9 @@ export async function faults(page: Page, notApplicable: string[] = []) {
   await atRest(page);
   await laidOut(page, true);
   const { violations } = await new AxeBuilder({ page })
+    // Base UI's own stops around an open popup. They pass the keyboard on to
+    // the popup or the page at once, so nobody is ever left on one.
+    .exclude("[data-base-ui-focus-guard]")
     .options({
       rules: {
         "target-size": { enabled: true },
