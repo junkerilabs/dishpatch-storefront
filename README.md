@@ -181,6 +181,32 @@ This downloads Playwright's Chromium and runs the storefront and the admin in it
 at desktop and phone size, with accessibility checks and screenshots
 (`npx playwright show-report`).
 
+Every page these tests open is scanned for WCAG 2.2 AA, the size of what a
+finger has to hit included (`e2e/check-page.ts`). `e2e/keyboard.spec.ts` uses no
+mouse: it places an order, moves one along in the kitchen, and goes through
+every control of the guest's pages and of the admin's screens, forwards and
+back. Each has to show that it is chosen, and nothing may lie over it.
+
+### Other browsers, and 200% zoom
+
+`ci.yml` runs Chrome only. The same tests run in Firefox, Safari's engine and
+Edge, on a desktop and at a phone's size, and in Chrome at 200% zoom:
+
+```sh
+npx playwright install firefox webkit
+npm run build:e2e
+npm run test:engines -- --project=firefox
+```
+
+The projects are `firefox`, `firefox-phone`, `safari`, `iphone`, `edge`,
+`edge-phone` and `zoom`. On GitHub, Actions, **Browsers**, Run workflow runs them
+all beside the check of every page in every theme below. It also runs when a
+pull request changes one of its own files.
+
+What it cannot show, and a real phone has to: VoiceOver and TalkBack, Apple Pay
+and Google Pay, and a sign-in kept by Safari over HTTPS. Text on a restaurant's
+own photo is only as readable as the photo lets it be; no scan measures that.
+
 ### The speed budget
 
 Both checks run on every pull request.
@@ -205,7 +231,8 @@ built for each request, so a menu change shows on the next visit.
 One run opens every guest page in each of the 20 themes at 360, 390, 768, 1280
 and 1920 px, and has each theme place an order, pay by card and follow it. It
 fails when a page is wider than its screen, when a link, button or field is cut
-off at the side, when a script fails or when a page does not open. It also
+off at the side, when the accessibility scan or the keyboard finds a fault,
+when a script fails or when a page does not open. It also
 opens a restaurant with long names and a large menu, one with no photos and a
 single location, and every header, home page top and footer in each theme.
 
@@ -238,7 +265,15 @@ profiles, and a file `.env.e2e` here, which git ignores:
 E2E_API_ORIGIN=http://localhost:8080
 E2E_SEED_PASSWORD=<the backend's DISHPATCH_SEED_PASSWORD>
 BOARDS_DIR=<folder with the design boards as HTML pages>
+E2E_PRINTING=1
 ```
+
+`E2E_PRINTING=1` adds the printers screen's test, and needs a backend with
+`PRINTING_ENABLED=true` in its `.env`. A pretend printer signs in to the
+backend's own local broker, prints its code, reports its faults and takes a
+kitchen ticket (`e2e/local/pretend-printer.ts`). No paper is tried. Set
+`E2E_BROKER_CONTAINER` when the broker's container is not
+`dishpatch-mosquitto-1`.
 
 If the backend is not running, the command says so and stops. It refuses any
 `E2E_API_ORIGIN` that is not on this computer, because the tests change data:

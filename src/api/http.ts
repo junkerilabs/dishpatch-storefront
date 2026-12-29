@@ -178,14 +178,22 @@ async function exchange(
       if (!headers.has(name)) headers.set(name, value);
   if (token) headers.set("Authorization", `Bearer ${token}`);
   for (const [name, value] of Object.entries(more)) headers.set(name, value);
-  if (options.method && options.method !== "GET") {
-    const csrf = await csrfToken();
-    if (csrf) headers.set("X-XSRF-TOKEN", decodeURIComponent(csrf));
-  }
-
   // The browser calls its own origin, and proxy.ts forwards /api/v1.
   const origin = isServer ? process.env.API_ORIGIN : "";
-  const response = await fetch(`${origin}${url}`, { ...options, headers });
+  const ask = (csrf?: string) => {
+    if (csrf) headers.set("X-XSRF-TOKEN", decodeURIComponent(csrf));
+    return fetch(`${origin}${url}`, { ...options, headers });
+  };
+  const change = options.method !== undefined && options.method !== "GET";
+  const csrf = change ? await csrfToken() : undefined;
+  let response = await ask(csrf);
+  // Safari can show a new cookie to the page a moment after the answer that
+  // set it, so a visit's first change went out without the header. The backend
+  // refuses that before doing anything, and by now the cookie is there.
+  if (change && !isServer && !csrf && response.status === 403) {
+    const late = readCsrfCookie();
+    if (late) response = await ask(late);
+  }
   const text = await response.text();
   const isJson = /\bjson\b/.test(response.headers.get("Content-Type") ?? "");
   const data = text && isJson ? JSON.parse(text) : text || undefined;

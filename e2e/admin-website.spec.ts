@@ -157,9 +157,12 @@ test("a manager publishes a pop-up and a guest sees it on the site", async ({
   ).toBeVisible();
 
   // The preview is the storefront's own pop-up, in its theme.
-  const preview = page.frameLocator(
+  const frame = page.locator(
     'iframe[title="The announcement as guests see it"]',
   );
+  // Safari's engine draws a frame only once it is on the screen.
+  await frame.scrollIntoViewIfNeeded();
+  const preview = frame.contentFrame();
   await expect(
     preview.getByRole("heading", { name: "Closed for a private party" }),
   ).toBeVisible();

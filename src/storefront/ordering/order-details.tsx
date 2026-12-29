@@ -168,7 +168,7 @@ export function OrderDetails({
                 {(["PICKUP", "DELIVERY"] as const).map((way) => (
                   <label
                     key={way}
-                    className="grid min-h-[46px] min-w-0 cursor-pointer place-items-center rounded-button px-2 font-bold has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:outline-offset-2"
+                    className="relative grid min-h-[46px] min-w-0 cursor-pointer place-items-center rounded-button px-2 font-bold has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2 has-focus-visible:outline-ink has-focus-visible:outline-offset-2"
                   >
                     <input
                       type="radio"

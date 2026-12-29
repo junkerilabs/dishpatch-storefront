@@ -42,6 +42,7 @@ export function ViewOrderBar({ always = false }: { always?: boolean }) {
   if (count === 0 || !pages.cart) return null;
   return (
     <div
+      data-order-bar
       className={`${always ? "roomy:px-[clamp(20px,4.4cqi,56px)]" : "roomy:hidden"} sticky bottom-0 z-10 border-line border-t bg-page px-3.5 py-2.5`}
     >
       <div className="roomy:flex roomy:justify-end">

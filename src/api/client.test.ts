@@ -114,6 +114,29 @@ describe("the client generated from the real OpenAPI file", () => {
     expect(seen?.headers.get("X-XSRF-TOKEN")).toBe(token);
   });
 
+  it("sends a change again when the CSRF cookie shows only after a refusal", async () => {
+    // Safari lets the page see a new cookie a moment after the answer.
+    const cookie = vi
+      .spyOn(Document.prototype, "cookie", "get")
+      .mockReturnValue("");
+    const seen: (string | null)[] = [];
+    server.use(
+      http.post("*/api/v1/locations/:locationId/orders", ({ request }) => {
+        seen.push(request.headers.get("X-XSRF-TOKEN"));
+        if (seen.length > 1)
+          return HttpResponse.json(getPlaceOrderResponseMock(), {
+            status: 201,
+          });
+        cookie.mockReturnValue("XSRF-TOKEN=late");
+        return problem(403, "FORBIDDEN");
+      }),
+    );
+    const response = await placeOrder(id, order);
+    cookie.mockRestore();
+    expect(response.status).toBe(201);
+    expect(seen).toEqual([null, "late"]);
+  });
+
   it("turns problem JSON into an error with its code and fields", async () => {
     server.use(
       http.patch("*/api/v1/orders/:orderId/status", () =>

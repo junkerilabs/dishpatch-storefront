@@ -97,11 +97,24 @@ export function OrderPage() {
   )?.timeZone;
   const when = (instant: string | undefined) =>
     places.isPending ? "" : formatDate(instant, timeZone);
+  // A print asked for here comes out some seconds later, and is on record only
+  // then. Until it is, or for a minute, the page keeps asking.
+  const [reprint, setReprint] = useState<{ after?: string; until: number }>();
   const prints = useListOrderPrintJobs(
     locationId,
     id,
     { size: 10, sort: ["createdAt,desc"] },
-    { query: { enabled: locationId !== "" && id !== "", retry: false } },
+    {
+      query: {
+        enabled: locationId !== "" && id !== "",
+        retry: false,
+        refetchInterval: (query) => {
+          if (!reprint || Date.now() > reprint.until) return false;
+          const last = query.state.data?.data.content?.[0];
+          return last?.id === reprint.after || !last?.outcome ? 2_000 : false;
+        },
+      },
+    },
   );
   const queries = useQueryClient();
   const { locations } = useScreenLocation();
@@ -159,6 +172,10 @@ export function OrderPage() {
     setFailure(undefined);
     try {
       await reprintOrder(locationId, order.id, { document });
+      setReprint({
+        after: prints.data?.data.content?.[0]?.id,
+        until: Date.now() + 60_000,
+      });
     } catch (error) {
       setFailure(error);
     } finally {
