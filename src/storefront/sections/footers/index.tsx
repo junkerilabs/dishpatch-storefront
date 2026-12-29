@@ -272,16 +272,16 @@ export function LegalFooter({ site }: FooterProps) {
  */
 export function PhoneOrderBar({ site }: FooterProps) {
   const minutes = site.details?.preparationMinutes;
-  const pickup = site.location?.acceptsPickup === true;
+  const pickup = site.location?.acceptsPickup === true && !site.ordersOff;
   return (
     // A landmark of its own: it sits outside the page's main and footer.
     <nav
-      aria-label="Start an order"
+      aria-label={site.ordersOff ? "The menu" : "Start an order"}
       className="desk:hidden sticky bottom-0 z-10 border-line border-t bg-page px-3.5 py-2.5"
       data-order-bar
     >
       <a className="sf-btn sf-btn-p w-full justify-between" href={pages.menu}>
-        <span>Start order</span>
+        <span>{site.ordersOff ? "View the menu" : "Start order"}</span>
         {pickup && minutes !== undefined && (
           <span className="font-medium">Pickup · {minutes} min</span>
         )}
@@ -292,10 +292,10 @@ export function PhoneOrderBar({ site }: FooterProps) {
 
 /** A band that asks for the order, above the columns. */
 export function OrderButtonFooter({ site }: FooterProps) {
-  const { location } = site;
+  const { location, ordersOff } = site;
   const minutes = site.details?.preparationMinutes;
-  const pickup = location?.acceptsPickup === true;
-  const delivery = location?.acceptsDelivery === true;
+  const pickup = location?.acceptsPickup === true && !ordersOff;
+  const delivery = location?.acceptsDelivery === true && !ordersOff;
   return (
     <footer
       className="sf-wrap pt-[clamp(24px,3.6cqi,48px)] pb-7"

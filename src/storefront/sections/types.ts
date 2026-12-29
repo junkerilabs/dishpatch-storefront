@@ -21,6 +21,11 @@ export type Site = {
   details: Location | undefined;
   /** The site's location takes table bookings online. */
   reservations?: boolean;
+  /**
+   * Nobody can order from the site's location, now or for later. The pages
+   * then lead to the menu, not to an order.
+   */
+  ordersOff?: boolean;
   /** When the page was asked for. "Open now" is worked out from it. */
   now: Date;
 };

@@ -294,6 +294,21 @@ describe("locations and hours", () => {
     expect(order[0]).toHaveAttribute("href", "/menu");
   });
 
+  it("offers the menu there where nobody can order", () => {
+    render(
+      <LocationsView
+        site={{ ...site, ordersOff: true }}
+        section={section("LOCATIONS")}
+        details={new Map()}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: "Order from here" })).toBeNull();
+    expect(screen.getByRole("link", { name: "View the menu" })).toHaveAttribute(
+      "href",
+      "/menu",
+    );
+  });
+
   it("shows a location with nothing but its name", async () => {
     const bare = await siteFixture("HIMAL", {
       locations: [{ id: "x", name: "Pop-up" }],

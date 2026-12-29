@@ -66,6 +66,7 @@ function actions(site: Site, extra: Partial<ActionsProps> = {}): ReactNode {
       signInHref={pages.signIn}
       accountHref={pages.account}
       openText={openLine(site.location, site.now)?.text}
+      ordersOff={site.ordersOff}
       {...extra}
     />
   );

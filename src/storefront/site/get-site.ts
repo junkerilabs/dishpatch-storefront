@@ -10,6 +10,7 @@ import {
   chosenLocation,
   locationCookie,
 } from "@/storefront/locate/locate-rules";
+import { ordersOff } from "@/storefront/ordering/payment-rules";
 import type { Site } from "@/storefront/sections/types";
 import { loadTheme } from "@/storefront/theme";
 import type { SiteConfig } from "./config";
@@ -54,6 +55,7 @@ export async function siteFor(
     locations,
     location,
     details,
+    ordersOff: ordersOff(details),
     // Read after the backend answered, so this is a real request's time.
     now: new Date(),
   };

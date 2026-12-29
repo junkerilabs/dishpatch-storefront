@@ -136,6 +136,28 @@ describe("the footer with an order button", () => {
   });
 });
 
+describe("where nobody can order", () => {
+  it("the footer with an order button offers the menu, and promises no time", async () => {
+    show("ORDER_BUTTON", { ...(await siteFixture("HIMAL")), ordersOff: true });
+    expect(screen.queryByRole("link", { name: /^Order/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "View the menu" })).toHaveAttribute(
+      "href",
+      "/menu",
+    );
+    expect(screen.queryByText(/minutes/)).toBeNull();
+  });
+
+  it("the phone's bar leads to the menu, and starts no order", async () => {
+    render(
+      <PhoneOrderBar site={{ ...(await siteFixture()), ordersOff: true }} />,
+    );
+    const link = screen.getByRole("link");
+    expect(link).toHaveTextContent(/^View the menu$/);
+    expect(link).toHaveAttribute("href", "/menu");
+    expect(screen.getByRole("navigation", { name: "The menu" })).toBeVisible();
+  });
+});
+
 describe("the Simple footer, centred", () => {
   it("is how Table, Kaito and Olea draw it, with the same links", async () => {
     for (const theme of ["TABLE", "KAITO", "OLEA"] as const) {

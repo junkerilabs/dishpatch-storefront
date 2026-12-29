@@ -345,7 +345,7 @@ function LocationCard({
               className="sf-btn sf-btn-p min-h-12 flex-1 justify-center"
               href={pages.menu}
             >
-              Order from here
+              {site.ordersOff ? "View the menu" : "Order from here"}
             </a>
           )}
           {map && (

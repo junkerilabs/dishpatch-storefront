@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { locationsFixture, siteFixture } from "@/storefront/site/site-fixture";
+import { themeNames } from "@/storefront/theme";
 import { PlainHeader } from "../plain";
 import { registry } from "../registry";
 import { slideSeconds, TopMedia } from "./top-media";
@@ -232,6 +233,16 @@ describe("the order buttons", () => {
     );
     expect(buttons()).toEqual(["View the menu"]);
   });
+
+  it("offer the menu alone where nobody can order", async () => {
+    render(
+      <Top
+        site={{ ...(await withLocation({})), ordersOff: true }}
+        Header={PlainHeader}
+      />,
+    );
+    expect(buttons()).toEqual(["View the menu"]);
+  });
 });
 
 describe("each theme's top", () => {
@@ -381,3 +392,20 @@ describe("each theme's top", () => {
     expect(container.querySelector("header")?.closest("section")).toBeNull();
   });
 });
+
+it.each(themeNames)(
+  "%s offers no order on its home page where nobody can place one",
+  async (theme) => {
+    const site = { ...(await siteFixture(theme)), ordersOff: true };
+    for (const Header of Object.values(registry.headers)) {
+      const { unmount } = render(
+        <registry.tops.STILL_PHOTO site={site} Header={Header} />,
+      );
+      expect(screen.queryAllByRole("link", { name: /order/i })).toEqual([]);
+      expect(
+        screen.getAllByRole("link", { name: "View the menu" }),
+      ).not.toHaveLength(0);
+      unmount();
+    }
+  },
+);

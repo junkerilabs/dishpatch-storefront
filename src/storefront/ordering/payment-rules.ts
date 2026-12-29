@@ -142,6 +142,21 @@ export function noWayToPay(
 }
 
 /**
+ * No order can be placed at the location, for now or for later: it takes no
+ * payment, or it is closed and names no next opening. The backend leaves that
+ * out when online orders are switched off, and when the location does not open
+ * in the next month. A location that is closed or paused names its opening.
+ */
+export const ordersOff = (
+  location:
+    | (Parameters<typeof noWayToPay>[0] &
+        Pick<Location, "openNow" | "nextOpening">)
+    | undefined,
+): boolean =>
+  noWayToPay(location) ||
+  (location?.openNow === false && !location.nextOpening);
+
+/**
  * What Stripe's card form needs before an order exists: the platform's
  * public key and the restaurant's own Stripe account. Both are public values.
  */
