@@ -76,7 +76,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:e2e
-      - run: npx playwright test --project=desktop --project=phone guest-no-orders guest-menu guest-cart checkout --reporter=list,json
+      - run: npx playwright test --project=desktop --project=phone guest-no-orders menu cart checkout guest-order-details --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: settings.json
       - run: node ci-tmp/pictures.mjs settings.json
