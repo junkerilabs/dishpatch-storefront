@@ -6,11 +6,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { register } from "@/api/generated/endpoints/sign-in-controller/sign-in-controller";
 import { signIn, useSession } from "@/api/session";
+import { input } from "@/storefront/fields";
 import { pages } from "@/storefront/site/pages";
 import { type AuthProblem, authProblem, returnPath } from "./auth-problems";
 
-const input =
-  "min-h-[50px] w-full rounded-button border border-line bg-page px-3.5 text-[16px] text-ink aria-[invalid=true]:border-destructive";
 const label = "grid gap-1.5 font-bold text-[14px]";
 const errorText = "m-0 font-semibold text-[14px] text-destructive";
 const card =

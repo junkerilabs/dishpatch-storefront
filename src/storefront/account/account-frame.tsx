@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { signOut, useSession } from "@/api/session";
+import { input } from "@/storefront/fields";
 import { pages } from "@/storefront/site/pages";
 
 const initials = (name: string) =>
@@ -17,8 +18,7 @@ const initials = (name: string) =>
 
 export const accountCard =
   "grid gap-4 rounded-panel border border-line bg-card p-[clamp(18px,2.2cqi,26px)]";
-export const accountInput =
-  "min-h-[50px] w-full rounded-button border border-line bg-page px-3.5 text-[16px] text-ink aria-[invalid=true]:border-destructive";
+export const accountInput = input;
 export const accountLabel = "grid gap-1.5 font-bold text-[14px]";
 export const accountPrimary =
   "sf-btn cursor-pointer justify-center border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60";

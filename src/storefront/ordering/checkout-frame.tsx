@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
+import { area, input } from "@/storefront/fields";
 
 export const coCard =
   // Nothing inside a card may make it wider than the screen.
   "grid min-w-0 gap-4 rounded-panel border border-line bg-card p-[clamp(18px,2.2cqi,28px)] *:min-w-0";
-export const coInput =
-  "min-h-[50px] w-full rounded-button border border-line bg-page px-3.5 text-[16px] text-ink aria-[invalid=true]:border-destructive";
-export const coArea =
-  "w-full resize-y rounded-[calc(var(--sf-r)*0.5)] border border-line bg-page px-3.5 py-3 font-normal text-[16px] text-ink";
+export const coInput = input;
+export const coArea = area;
 export const coLabel = "grid content-start gap-1.5 font-bold text-[14px]";
 export const coError = "m-0 font-semibold text-[14px] text-destructive";
 export const coLink =

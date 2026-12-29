@@ -134,9 +134,16 @@ const pages: {
       await page
         .getByRole("link", { name: "Choose options for Thali plate" })
         .click();
-      await expect(
-        page.getByRole("dialog", { name: "Thali plate" }),
-      ).toBeVisible();
+      const sheet = page.getByRole("dialog", { name: "Thali plate" });
+      await expect(sheet).toBeVisible();
+      // The dish's name starts below its photo, never under it.
+      const photo = await sheet.locator(".sf-slot").boundingBox();
+      const name = await sheet
+        .getByRole("heading", { name: "Thali plate" })
+        .boundingBox();
+      expect(name?.y).toBeGreaterThanOrEqual(
+        (photo?.y ?? 0) + (photo?.height ?? 0),
+      );
     },
   },
   {

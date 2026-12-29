@@ -89,6 +89,31 @@ See each pull request named DS-83 for the pictures beside the boards.
    "We hold your table for 15 minutes", which is a promise the app cannot
    make for a restaurant; no "Occasion" field (the backend has none).
 
+5. **Details found theme by theme.** The dish options pop-up drew its photo
+   over the dish's name, price and description. The pop-ups have the board's
+   round close button. What is typed in a form is regular weight. A longer
+   text box takes half the panel's corner; it was a pill in the themes with
+   round buttons. The contact form's fields are in the board's order, open
+   times fill their row, the checkout title has the board's one size
+   (`clamp(30px,3.8cqi,48px)`), and a header link stays on one line.
+
+## Theme by theme
+
+Compared on Dec 28 at 1280 px, each page beside its board: home, contact,
+reservation, tracking, order history, account, checkout and dish options, in
+Marquee, Stack, Smoke, Forno, Comal, Saigon, Kaito, Tamarind, Lantern, Pantry,
+Bakehouse, Sprout, Detour and Olea. Sprout and Detour have no reservation
+board. No theme differs on its own: what is left is shared, and listed above
+or here.
+
+- Home: the sections and their order are the restaurant's own design. The
+  test restaurant has no rewards panel, "Featuring" row or catering block.
+- Header and footer: the restaurant's name is in one colour. The boards colour
+  part of a sample name.
+- Footer with an order band: a plain title and one "View the menu" button. The
+  board's words are sample content.
+- Forms: no sample text inside the fields. The labels do that work.
+
 ## Each theme's own values
 
 Every colour, font, size, radius, button shape and layout choice in

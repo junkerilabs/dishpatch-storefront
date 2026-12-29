@@ -128,7 +128,8 @@ export type CheckoutProps = {
 const frame = "sf-wrap pt-[clamp(22px,3cqi,40px)] pb-16";
 const tipButton =
   "grid min-h-[52px] min-w-[58px] flex-1 cursor-pointer place-items-center rounded-button border border-line bg-card px-2 py-1.5 text-ink leading-tight aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-page disabled:cursor-not-allowed disabled:opacity-60";
-const title = "sf-h m-0 text-(length:--sf-h2)";
+/** The boards give this page one size of title in every theme. */
+const title = "sf-h m-0 text-[clamp(30px,3.8cqi,48px)]";
 
 /** After the order exists: pay for it, or see that it was received. */
 function Placed({
