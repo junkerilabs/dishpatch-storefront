@@ -13,7 +13,7 @@ import * as zod from 'zod';
  * @summary Get the public keys that verify one audience's access tokens
  */
 export const GetSigningKeysParams = zod.object({
-  "audience": zod.enum(['customer', 'staff', 'operator', 'operator-access'])
+  "audience": zod.enum(['customer', 'staff', 'operator', 'operator-access', 'device'])
 })
 
 export const GetSigningKeysResponse = zod.unknown()

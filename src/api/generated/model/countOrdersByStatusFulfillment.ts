@@ -12,4 +12,5 @@ export type CountOrdersByStatusFulfillment = typeof CountOrdersByStatusFulfillme
 export const CountOrdersByStatusFulfillment = {
   PICKUP: 'PICKUP',
   DELIVERY: 'DELIVERY',
+  FOR_HERE: 'FOR_HERE',
 } as const;

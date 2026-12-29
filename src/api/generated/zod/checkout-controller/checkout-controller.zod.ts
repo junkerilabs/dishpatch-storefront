@@ -24,7 +24,7 @@ export const placeOrderHeaderXTurnstileTokenMax = 2048;
 
 export const PlaceOrderHeader = zod.object({
   "Idempotency-Key": zod.string().optional(),
-  "X-Turnstile-Token": zod.string().max(placeOrderHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
+  "X-Turnstile-Token": zod.string().max(placeOrderHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
 })
 
 export const placeOrderBodyCouponCodeMin = 0;
@@ -124,7 +124,7 @@ export const PlaceOrderBody = zod.object({
   "latitude": zod.number().min(placeOrderBodyDeliveryLatitudeMin).max(placeOrderBodyDeliveryLatitudeMax).optional(),
   "longitude": zod.number().min(placeOrderBodyDeliveryLongitudeMin).max(placeOrderBodyDeliveryLongitudeMax).optional()
 }).optional(),
-  "fulfillment": zod.enum(['PICKUP', 'DELIVERY']),
+  "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "guest": zod.object({
   "email": zod.email().min(placeOrderBodyGuestEmailMin).max(placeOrderBodyGuestEmailMax),
   "name": zod.string().min(placeOrderBodyGuestNameMin).max(placeOrderBodyGuestNameMax).regex(placeOrderBodyGuestNameRegExp),

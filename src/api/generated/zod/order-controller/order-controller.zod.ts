@@ -28,9 +28,10 @@ export const listOrdersQuerySizeMax = 100;
 
 export const ListOrdersQueryParams = zod.object({
   "locationId": zod.uuid().optional().describe('Only this location'),
-  "status": zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'CANCELLED']).optional().describe('Only this status'),
-  "statuses": zod.array(zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'CANCELLED'])).optional().describe('Any of these statuses, such as every open one; repeat it for each. Adds to status when both are given'),
-  "fulfillment": zod.enum(['PICKUP', 'DELIVERY']).optional().describe('Only pickup or delivery orders'),
+  "status": zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'SERVED', 'CANCELLED']).optional().describe('Only this status'),
+  "statuses": zod.array(zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'SERVED', 'CANCELLED'])).optional().describe('Any of these statuses, such as every open one; repeat it for each. Adds to status when both are given'),
+  "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']).optional().describe('Only pickup, delivery or for-here orders'),
+  "channel": zod.enum(['WEBSITE', 'TILL', 'APP']).optional().describe('Only orders placed on the website, at a till or in an app'),
   "from": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed at or after this time'),
   "to": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed before this time'),
   "orderNumber": zod.string().min(listOrdersQueryOrderNumberMin).max(listOrdersQueryOrderNumberMax).optional().describe('Only the order with this number'),
@@ -54,7 +55,8 @@ export const countOrdersByStatusQuerySearchMax = 100;
 
 export const CountOrdersByStatusQueryParams = zod.object({
   "locationId": zod.uuid().optional().describe('Only this location'),
-  "fulfillment": zod.enum(['PICKUP', 'DELIVERY']).optional().describe('Only pickup or delivery orders'),
+  "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']).optional().describe('Only pickup, delivery or for-here orders'),
+  "channel": zod.enum(['WEBSITE', 'TILL', 'APP']).optional().describe('Only orders placed on the website, at a till or in an app'),
   "from": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed at or after this time'),
   "to": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed before this time'),
   "orderNumber": zod.string().min(countOrdersByStatusQueryOrderNumberMin).max(countOrdersByStatusQueryOrderNumberMax).optional().describe('Only the order with this number'),
@@ -128,8 +130,9 @@ export const changeOrderStatusBodyReasonMax = 500;
 
 
 export const ChangeOrderStatusBody = zod.object({
+  "approvalId": zod.uuid().optional().describe('A manager\'s approval from the till, for cancelling an order that was paid by card'),
   "reason": zod.string().min(changeOrderStatusBodyReasonMin).max(changeOrderStatusBodyReasonMax).optional().describe('Why, such as a cancellation reason; kept in the order\'s history'),
-  "status": zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'CANCELLED']).describe('The status asked for')
+  "status": zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'SERVED', 'CANCELLED']).describe('The status asked for')
 })
 
 export const ChangeOrderStatusResponse = zod.unknown()

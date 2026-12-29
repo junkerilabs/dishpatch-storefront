@@ -13,6 +13,8 @@ export interface AuditEventResponse {
   actorId?: string;
   actorType?: AuditEventResponseActorType;
   clientIp?: string;
+  /** The paired till or screen it was done on */
+  deviceId?: string;
   id?: string;
   /** Why the operator came or how they left, on the same actions */
   note?: string;

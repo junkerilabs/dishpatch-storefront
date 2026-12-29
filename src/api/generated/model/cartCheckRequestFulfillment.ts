@@ -12,4 +12,5 @@ export type CartCheckRequestFulfillment = typeof CartCheckRequestFulfillment[key
 export const CartCheckRequestFulfillment = {
   PICKUP: 'PICKUP',
   DELIVERY: 'DELIVERY',
+  FOR_HERE: 'FOR_HERE',
 } as const;

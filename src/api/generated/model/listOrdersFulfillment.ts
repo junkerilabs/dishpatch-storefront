@@ -12,4 +12,5 @@ export type ListOrdersFulfillment = typeof ListOrdersFulfillment[keyof typeof Li
 export const ListOrdersFulfillment = {
   PICKUP: 'PICKUP',
   DELIVERY: 'DELIVERY',
+  FOR_HERE: 'FOR_HERE',
 } as const;

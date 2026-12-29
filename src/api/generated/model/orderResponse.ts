@@ -11,6 +11,7 @@ import type { OrderDeliveryState } from './orderDeliveryState';
 import type { OrderGuest } from './orderGuest';
 import type { OrderHistoryEntry } from './orderHistoryEntry';
 import type { OrderItem } from './orderItem';
+import type { OrderResponseChannel } from './orderResponseChannel';
 import type { OrderResponseFulfillment } from './orderResponseFulfillment';
 import type { OrderResponsePayment } from './orderResponsePayment';
 import type { OrderResponsePaymentMethod } from './orderResponsePaymentMethod';
@@ -19,17 +20,22 @@ import type { OrderTotals } from './orderTotals';
 
 export interface OrderResponse {
   catering?: boolean;
+  channel?: OrderResponseChannel;
   /** How to reach whoever ordered, signed in or guest. Only in staff's answers; absent once the customer deleted their account */
   customer?: OrderContact;
   customerId?: string;
   delivery?: OrderDeliveryState;
   deliveryAddress?: OrderAddress;
+  /** The paired till it was taken on. Only in staff's answers */
+  deviceId?: string;
   fulfillment?: OrderResponseFulfillment;
   guest?: OrderGuest;
   /** Only on a guest's newly placed order: the token of the order's link, to start its card payment and open it later */
   guestToken?: string;
   history?: OrderHistoryEntry[];
   id?: string;
+  /** What staff call the order by, such as a table number or a name */
+  label?: string;
   lines?: OrderItem[];
   locationId?: string;
   orderNumber?: string;
@@ -39,5 +45,7 @@ export interface OrderResponse {
   requestedTime?: string;
   specialInstructions?: string;
   status?: OrderResponseStatus;
+  /** The staff member who took it. Only in staff's answers; absent when the customer placed it themselves */
+  takenBy?: string;
   totals?: OrderTotals;
 }

@@ -44,7 +44,7 @@ export const sendCateringInquiryHeaderXTurnstileTokenMax = 2048;
 
 
 export const SendCateringInquiryHeader = zod.object({
-  "X-Turnstile-Token": zod.string().max(sendCateringInquiryHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
+  "X-Turnstile-Token": zod.string().max(sendCateringInquiryHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
 })
 
 export const sendCateringInquiryBodyEmailMin = 0;
