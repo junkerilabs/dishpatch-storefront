@@ -4,14 +4,21 @@ import base from "./playwright.config";
 const [mockApi, site] = [base.webServer ?? []].flat();
 export default {
   ...base,
-  fullyParallel: true,
-  workers: 6,
   webServer: [{ ...mockApi, env: { COOKIES_OVER_HTTP: "1" } }, site],
   projects: [
     {
-      name: "debug",
+      name: "iphone",
       testMatch: "zz-debug.spec.ts",
       use: devices["iPhone 15"],
+    },
+    {
+      name: "firefox",
+      testMatch: "zz-debug.spec.ts",
+      use: {
+        ...devices["Desktop Firefox"],
+        viewport: { width: 412, height: 839 },
+        hasTouch: true,
+      },
     },
   ],
 };
