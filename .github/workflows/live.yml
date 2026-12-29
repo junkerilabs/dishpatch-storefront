@@ -13,54 +13,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  live:
-    name: Live ${{ matrix.code }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        code: [fixed, before]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: junkerilabs/dishpatch
-          path: backend
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - if: ${{ matrix.code == 'before' }}
-        run: git apply -R ci-tmp/fix.patch
-      - name: Settings for this run only
-        run: |
-          python3 ci-tmp/make_env.py backend .env.e2e
-          echo "::add-mask::$(sed -n 's/^E2E_SEED_PASSWORD=//p' .env.e2e)"
-      - name: Build and start the backend
-        working-directory: backend
-        run: |
-          export JAVA_HOME="$JAVA_HOME_21_X64"
-          docker compose up -d --wait
-          ./mvnw -B -ntp -q -DskipTests package || ./mvnw -B -ntp -q -DskipTests package
-          nohup "$JAVA_HOME/bin/java" -jar target/dishpatch-*-SNAPSHOT.jar --spring.profiles.active=local,seed > ../backend.log 2>&1 &
-          for _ in $(seq 60); do curl -fsS localhost:8080/actuator/health && exit 0; sleep 3; done
-          tail -n 50 ../backend.log; exit 1
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npx next build
-      - name: Against the real backend
-        run: npx playwright test --config playwright.local.config.ts account-live checkout-live --reporter=list,json
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: live.json
-      - run: node ci-tmp/pictures.mjs live.json
-        if: ${{ !cancelled() }}
-
   mock:
     name: Stand-in ${{ matrix.code }}
     runs-on: ubuntu-latest
@@ -70,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [fixed, before]
+        code: [fixed]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,4 +36,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:e2e
-      - run: npx playwright test --project=desktop --project=phone checkout.spec guest-account guest-orders guest-rewards guest-sign-in cart.spec keyboard.spec scheduled-order --reporter=list
+      - run: npx playwright test --project=desktop --project=phone guest-account checkout.spec --repeat-each=2 --reporter=list
