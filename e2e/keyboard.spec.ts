@@ -28,6 +28,10 @@ test("a guest orders with the keyboard alone, from home to the order's page", as
   await page.keyboard.press("Enter");
   await expect(sheet).toBeHidden();
 
+  // With a dish in the order, a phone has a bar over the end of the screen.
+  expect.soft((await walk(page)).wrong).toEqual([]);
+  expect.soft((await walk(page, { back: true })).wrong).toEqual([]);
+
   await tabTo(page, page.getByRole("link", { name: "Cart, 1 item" }).first());
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/cart$/);
@@ -48,6 +52,8 @@ test("a guest orders with the keyboard alone, from home to the order's page", as
     await tabTo(page, page.getByLabel(label));
     await page.keyboard.type(words);
   }
+  expect.soft((await walk(page)).wrong).toEqual([]);
+  expect.soft((await walk(page, { back: true })).wrong).toEqual([]);
   const place = page.getByRole("button", { name: /Place pickup order/ });
   await expect(place).toBeEnabled();
   await tabTo(page, place);
@@ -98,8 +104,9 @@ for (const [name, path] of [
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     const { stops, wrong } = await walk(page);
-    expect(wrong).toEqual([]);
+    expect.soft(wrong).toEqual([]);
     expect(stops).toBeGreaterThan(3);
+    expect((await walk(page, { back: true })).wrong).toEqual([]);
   });
 
 for (const [name, path] of [
@@ -127,6 +134,7 @@ for (const [name, path] of [
     ).not.toHaveText(/Sign in/);
     await page.waitForLoadState("networkidle");
     const { stops, wrong } = await walk(page);
-    expect(wrong).toEqual([]);
+    expect.soft(wrong).toEqual([]);
     expect(stops).toBeGreaterThan(3);
+    expect((await walk(page, { back: true })).wrong).toEqual([]);
   });

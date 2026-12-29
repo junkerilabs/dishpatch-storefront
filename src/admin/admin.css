@@ -136,6 +136,15 @@
     outline: 2px solid var(--accd);
     outline-offset: 2px;
   }
+  /* The keyboard never stops at a control behind the phone's bar of sections. */
+  html:has([data-bottom-bar]) {
+    scroll-padding-bottom: 72px;
+  }
+  @media (width >= 48rem) {
+    html:has([data-bottom-bar]) {
+      scroll-padding-bottom: 0;
+    }
+  }
 }
 
 @layer components {

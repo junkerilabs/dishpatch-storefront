@@ -716,8 +716,10 @@ const roleOf = (email: string) =>
   ({ manager: "MANAGER", staff: "STAFF", customer: "CUSTOMER" })[
     email.split("@")[0]
   ] ?? "OWNER";
+// Safari's engine keeps no Secure cookie from http, not even on localhost.
+const secure = process.env.COOKIES_OVER_HTTP === "1" ? "" : " Secure;";
 const refreshCookie = (value: string, maxAge: number) =>
-  `refresh_token=${value}; Path=/api/v1/auth; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
+  `refresh_token=${value}; Path=/api/v1/auth; Max-Age=${maxAge}; HttpOnly;${secure} SameSite=Strict`;
 const placed = new Map<string, { body: string; order: object }>();
 const registered: string[] = [];
 type MockBooking = Record<string, unknown> & {

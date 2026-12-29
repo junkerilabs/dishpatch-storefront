@@ -1,10 +1,12 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-/** The key that goes to the next control, links included. */
-export const nextKey = () =>
+/** The key that goes to the next control, or the one before; links included. */
+const key = (back = false) => {
   // Safari's Tab passes over links unless a setting is on. Option and Tab
   // reaches every control, whatever the setting.
-  test.info().project.use.defaultBrowserType === "webkit" ? "Alt+Tab" : "Tab";
+  const safari = test.info().project.use.defaultBrowserType === "webkit";
+  return `${safari ? "Alt+" : ""}${back ? "Shift+" : ""}Tab`;
+};
 
 /**
  * The control the keyboard is on, and what is wrong with how it shows: no
@@ -50,20 +52,29 @@ export async function stop(page: Page) {
     // asked what lies on top.
     const shown = seen(here) ? here : (drawn[0] ?? here);
     const box = shown.getBoundingClientRect();
+    const inTheWay = new Set<string>();
     const covered = ![0.05, 0.25, 0.5, 0.75, 0.95].some((x) =>
       [0.1, 0.5, 0.9].some((y) => {
         const top = document.elementFromPoint(
           box.left + box.width * x,
           box.top + box.height * y,
         );
-        return top && (shown.contains(top) || top.contains(shown));
+        if (top && (shown.contains(top) || top.contains(shown))) return true;
+        inTheWay.add(
+          top
+            ? `${top.tagName.toLowerCase()} "${(top.textContent ?? "").trim().slice(0, 30)}"`
+            : "the edge of the screen",
+        );
+        return false;
       }),
     );
     return {
       what,
       wrong: [
         ...(marked ? [] : [`${what} does not show that it is chosen`]),
-        ...(covered ? [`${what} is covered or off the screen`] : []),
+        ...(covered
+          ? [`${what} is behind ${[...inTheWay].slice(0, 2).join(" and ")}`]
+          : []),
       ],
     };
   });
@@ -82,7 +93,7 @@ async function settled(page: Page) {
 /** Goes from control to control until this one, as a person does. */
 export async function tabTo(page: Page, control: Locator, most = 120) {
   for (let presses = 0; presses < most; presses++) {
-    await page.keyboard.press(nextKey());
+    await page.keyboard.press(key());
     if (
       await control
         .evaluate((one) => one === document.activeElement, null, {
@@ -94,44 +105,48 @@ export async function tabTo(page: Page, control: Locator, most = 120) {
       return;
     }
   }
-  throw new Error(`${control} is not reached in ${most} presses of the key`);
+  throw new Error(
+    `${control} is not reached in ${most} presses of the key. It is on ${(await stop(page))?.what ?? "nothing"}.`,
+  );
 }
 
 /**
- * Goes through every control of the page once, and says what is wrong on the
- * way: a control that does not show it is chosen, one that is covered, or a
- * place the keyboard cannot leave.
+ * Goes through every control of the page once, from the top or, backwards,
+ * from the end, and says what is wrong on the way: a control that does not
+ * show it is chosen, one that is behind something, or one never reached.
  */
-export async function walk(page: Page, most = 250) {
+export async function walk(page: Page, { back = false, most = 250 } = {}) {
   const wrong = new Set<string>();
-  let before = "";
-  let same = 0;
   let stops = 0;
-  await page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur();
-    window.scrollTo(0, 0);
-  });
-  for (let presses = 0; presses < most; presses++) {
-    await page.keyboard.press(nextKey());
+  let again = 0;
+  // Start from the end of the page the first key comes from, not from where
+  // the last test step left the keyboard.
+  await page.evaluate((last) => {
+    const edge = document.createElement("span");
+    edge.tabIndex = -1;
+    const inside = document.querySelector("[role=dialog]") ?? document.body;
+    if (last) inside.append(edge);
+    else inside.prepend(edge);
+    edge.focus({ preventScroll: true });
+    setTimeout(() => edge.remove());
+    window.scrollTo(0, last ? document.documentElement.scrollHeight : 0);
+  }, back);
+  for (let presses = 0; presses < most && again < 3; presses++) {
+    await page.keyboard.press(key(back));
     const place = await page.evaluate(() => {
       const here = document.activeElement;
-      if (!here || here === document.body) return "";
+      if (!here || here === document.body) return "none";
       if (here.hasAttribute("data-walked")) return "seen";
       here.setAttribute("data-walked", "");
-      return `${here.tagName} ${Math.random()}`;
+      return "new";
     });
-    // Off the end of the page, or round to the start of it.
-    if (!place && stops) break;
-    if (place === "seen") {
-      if (await page.evaluate(() => document.querySelector("[role=dialog]")))
-        break;
-      same = before === "seen" ? same + 1 : 1;
-      before = place;
-      if (same > 2) break;
+    // Off the end of the page, or round to its start again.
+    if (place === "none" && stops) break;
+    if (place !== "new") {
+      again++;
       continue;
     }
-    before = place;
-    if (!place) continue;
+    again = 0;
     stops++;
     for (const one of await settled(page)) wrong.add(one);
   }
@@ -139,13 +154,16 @@ export async function walk(page: Page, most = 250) {
   // of a group is: the arrow keys go to the others.
   const missed = await page.evaluate(() => {
     const names: string[] = [];
-    for (const one of document.querySelectorAll<HTMLElement>(
+    const inside = document.querySelector("[role=dialog]") ?? document;
+    for (const one of inside.querySelectorAll<HTMLElement>(
       "a[href], button, input:not([type=radio]), select, textarea, summary",
     )) {
-      const walked = one.hasAttribute("data-walked");
-      one.removeAttribute("data-walked");
-      if (walked || one.tabIndex < 0 || one.matches(":disabled")) continue;
-      if (one.closest("[inert], [aria-hidden=true]")) continue;
+      if (one.hasAttribute("data-walked") || one.tabIndex < 0) continue;
+      if (
+        one.matches(":disabled") ||
+        one.closest("[inert], [aria-hidden=true]")
+      )
+        continue;
       const box = one.getBoundingClientRect();
       if (box.width < 2 || !one.checkVisibility({ visibilityProperty: true }))
         continue;
@@ -157,6 +175,6 @@ export async function walk(page: Page, most = 250) {
       one.removeAttribute("data-walked");
     return names;
   });
-  if (stops < most - 1) for (const one of missed) wrong.add(one);
+  if (stops < most) for (const one of missed) wrong.add(one);
   return { stops, wrong: [...wrong] };
 }

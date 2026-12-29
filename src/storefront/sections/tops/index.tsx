@@ -149,11 +149,13 @@ function TypeTop({ site, Header, mode }: TopProps & { mode: Mode }) {
   return (
     <>
       <Header site={site} />
-      {/* The word is wider than the page on purpose. It must not widen it. */}
+      {/* The word is wider than the page on purpose. It must not widen it. In
+          some fonts it is also taller than its line, over the header's links,
+          so it takes no clicks. */}
       <section className="relative overflow-x-clip [contain:inline-size] px-[clamp(20px,4.4cqi,56px)] pt-[clamp(4px,1.6cqi,20px)] pb-[clamp(40px,6cqi,72px)] text-center">
         <p
           aria-hidden="true"
-          className="sf-h mx-[-30cqi] my-0 whitespace-nowrap text-[clamp(84px,24cqi,320px)] text-transparent leading-[.82]"
+          className="sf-h pointer-events-none mx-[-30cqi] my-0 whitespace-nowrap text-[clamp(84px,24cqi,320px)] text-transparent leading-[.82]"
           style={{ WebkitTextStroke: "2px var(--sf-line)" }}
         >
           {site.name}

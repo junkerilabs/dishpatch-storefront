@@ -9,6 +9,7 @@ import base from "./playwright.config";
 const { testMatch } = base.projects?.find(({ name }) => name === "desktop") ?? {
   testMatch: [],
 };
+const [mockApi, site] = [base.webServer ?? []].flat();
 const phone = devices["Pixel 7"];
 
 export default defineConfig({
@@ -16,6 +17,8 @@ export default defineConfig({
   outputDir: "./test-results/engines",
   // Only Chromium can slow the processor and the line for the speed budget.
   testIgnore: ["speed.spec.ts", "photos.spec.ts"],
+  // These tests run over http, where Safari's engine drops Secure cookies.
+  webServer: [{ ...mockApi, env: { COOKIES_OVER_HTTP: "1" } }, site],
   projects: [
     { name: "firefox", use: devices["Desktop Firefox"] },
     // Playwright gives Firefox no phone mode: a phone's screen and touch only.
