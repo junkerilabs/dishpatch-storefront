@@ -154,10 +154,21 @@ async function csrfToken() {
 }
 
 /**
+ * `asGuest` sends the request without anyone's sign-in, for what the backend
+ * takes from customers and guests alone, such as an order. Nobody is signed
+ * out by it.
+ */
+type ApiOptions = RequestInit & { asGuest?: boolean };
+
+/**
  * Every generated endpoint calls this. A 401 renews the session once and
  * sends the request again. A second 401 ends the session.
  */
-export function apiFetch<T>(url: string, options: RequestInit = {}) {
+export async function apiFetch<T>(
+  url: string,
+  { asGuest, ...options }: ApiOptions = {},
+): Promise<T> {
+  if (asGuest) return finish<T>(await exchange(url, options, undefined));
   if (!isServer && operatorWindow)
     return sendAsOperator<T>(operatorWindow, url, options);
   return send<T>(url, options, session?.epoch());

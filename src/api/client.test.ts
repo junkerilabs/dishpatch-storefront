@@ -61,6 +61,20 @@ describe("the client generated from the real OpenAPI file", () => {
     expect(seen?.headers.get("Content-Type")).toBe("application/json");
   });
 
+  it("sends a request as a guest without the token, and keeps it for the next one", async () => {
+    setAccessToken("token");
+    const sent: (string | null)[] = [];
+    server.use(
+      getPlaceOrderMockHandler(({ request }) => {
+        sent.push(request.headers.get("Authorization"));
+        return getPlaceOrderResponseMock();
+      }),
+    );
+    await placeOrder(id, order, {}, { asGuest: true });
+    await placeOrder(id, order);
+    expect(sent).toEqual([null, "Bearer token"]);
+  });
+
   it("reads an ETag and sends it back in If-Match, with the token", async () => {
     setAccessToken("token");
     let seen: Request | undefined;

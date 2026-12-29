@@ -1701,6 +1701,16 @@ createServer(async (request, response) => {
       ],
     });
   }
+  // As the real backend: orders and bookings come from customers and guests,
+  // never from someone signed in to work here.
+  if (
+    /^POST \/locations\/[^/]+\/(order-quotes|orders|reservations)$/.test(
+      route,
+    ) &&
+    (valid.get(header("authorization")?.replace("Bearer ", "") ?? "")?.role ??
+      "CUSTOMER") !== "CUSTOMER"
+  )
+    return refuse(403, "ACCESS_DENIED");
   if (route === `POST /locations/${uuid(9)}/order-quotes`) {
     const quoted = quoteFor(JSON.parse(body));
     return typeof quoted === "string" ? refuse(422, quoted) : send(200, quoted);

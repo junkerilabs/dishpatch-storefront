@@ -7,6 +7,7 @@ import type { CartLineResponse, Location } from "@/api/generated/model";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import { pointsWords } from "@/storefront/account/rewards-rules";
+import { useCustomer } from "@/storefront/customer";
 import { Photo } from "@/storefront/photo";
 import type { Dish } from "@/storefront/site/dishes";
 import { dishHref, lineHref, pages } from "@/storefront/site/pages";
@@ -323,6 +324,7 @@ export function CartView({
 }: Props) {
   const cart = useCart(locationId);
   const session = useSession();
+  const customer = useCustomer();
   const stored = useOrderPlan(locationId);
   const { lines, savedAt } = cart.cart;
   const byId = useMemo(
@@ -578,7 +580,7 @@ export function CartView({
           )}
           {points !== undefined &&
             points > 0 &&
-            (session.status === "signedIn" ? (
+            (customer ? (
               <p className={`m-0 ${coStrip}`}>
                 You will earn <b>{pointsWords(points)}</b> on this order.
               </p>

@@ -330,3 +330,50 @@ test("on the menu a guest plans the order and takes the running offer", async ({
   // The next test file starts without this offer.
   await request.post(`${mock}/test/announcements`, { data: [] });
 });
+
+test("someone who works here orders as a guest and stays signed in", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto("/admin/orders");
+  await page.getByLabel("Email").fill("owner@demo.example");
+  await page.getByLabel("Password").fill("right");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  const orders = page.getByRole("heading", { name: "Orders" });
+  await expect(orders).toBeVisible();
+
+  // The backend refuses an order sent with a staff account's sign-in.
+  const signIns: (string | undefined)[] = [];
+  page.on("request", (request) => {
+    if (/\/(order-quotes|orders)$/.test(new URL(request.url()).pathname))
+      if (request.method() === "POST")
+        signIns.push(request.headers().authorization);
+  });
+  await toCheckout(page);
+  await expect(total(page)).toHaveText("$13.50");
+  const form = checkoutForm(page);
+  await expect(
+    form.getByText("You are signed in with a staff account", { exact: false }),
+  ).toBeVisible();
+  await expect(form.getByText(/Have an account/)).toHaveCount(0);
+  await expect(
+    form
+      .getByRole("group", { name: "Add a tip" })
+      .getByRole("button", { name: /10%/ }),
+  ).toBeEnabled();
+  await checkPage(page, "checkout-staff");
+  await fill(page);
+  await page.getByRole("button", { name: /Place pickup order/ }).click();
+  await expect(page).toHaveURL(/\/orders\/lookup\?token=link-200$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Your order is confirmed",
+  );
+  expect((await lastOrder(page)).guest.name).toBe("Asha Rai");
+  expect(signIns.length).toBeGreaterThan(1);
+  expect(new Set(signIns)).toEqual(new Set([undefined]));
+
+  // The admin is still open to them.
+  await page.goto("/admin/orders");
+  await expect(orders).toBeVisible();
+  expect(problems).toEqual([]);
+});

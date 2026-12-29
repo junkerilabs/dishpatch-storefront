@@ -4,6 +4,7 @@ import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Location } from "@/api/generated/model";
+import { setAccessToken } from "@/api/http";
 import { server } from "@/api/mock-server";
 import type { Session } from "@/api/session";
 import { Providers } from "@/lib/providers";
@@ -64,6 +65,7 @@ vi.mock("@stripe/react-stripe-js", () => ({
 }));
 
 afterEach(() => {
+  setAccessToken(undefined);
   localStorage.clear();
   sessionStorage.clear();
   replace.mockClear();
@@ -315,7 +317,12 @@ describe("checkout", () => {
     const { orders } = backend();
     session = {
       status: "signedIn",
-      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+      profile: {
+        id: "c1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        roles: ["CUSTOMER"],
+      },
     };
     const user = show({
       location: { ...location, paymentMethods: { cashOnPickup: true } },
@@ -330,6 +337,62 @@ describe("checkout", () => {
     );
     await waitFor(() => expect(orders).toHaveLength(1));
     expect(orders[0].body).not.toHaveProperty("guest");
+  });
+
+  it.each(["STAFF", "MANAGER", "OWNER"] as const)(
+    "takes an order from someone signed in as %s as a guest's, without their sign-in",
+    async (role) => {
+      const { quotes, orders } = backend();
+      // As the backend: only customers and guests may order.
+      const signIns: (string | null)[] = [];
+      server.use(
+        http.post("*/api/v1/locations/loc/:what", ({ request, params }) => {
+          if (params.what === "cart-check") return undefined;
+          const signIn = request.headers.get("Authorization");
+          signIns.push(signIn);
+          return signIn
+            ? HttpResponse.json({ code: "ACCESS_DENIED" }, { status: 403 })
+            : undefined;
+        }),
+      );
+      setAccessToken("a-staff-token");
+      session = {
+        status: "signedIn",
+        profile: { id: "s1", name: "Pat Owner", roles: [role] },
+      };
+      const user = show({
+        location: { ...location, paymentMethods: { cashOnPickup: true } },
+      });
+      expect(await screen.findByTestId("total")).toHaveTextContent("$13.53");
+      expect(screen.getByRole("button", { name: /10%/ })).toBeEnabled();
+      expect(screen.getByText(/ordering as a guest/)).toBeVisible();
+      expect(screen.queryByText(/signed in as Pat/)).toBeNull();
+      expect(screen.queryByText(/Have an account/)).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      await fill(user);
+      await user.click(
+        screen.getByRole("button", { name: /Place pickup order/ }),
+      );
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(orders[0].body).toMatchObject({
+        guest: { name: "Asha Rai", phone: "+12175550123" },
+      });
+      expect(quotes.length).toBeGreaterThan(0);
+      expect(new Set(signIns)).toEqual(new Set([null]));
+    },
+  );
+
+  it("does not blame the dishes for a refusal that is not about them", async () => {
+    backend({
+      quote: () =>
+        HttpResponse.json({ code: "ACCESS_DENIED" }, { status: 403 }),
+    });
+    show();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/could not check your sign-in/);
+    expect(
+      within(alert).queryByRole("link", { name: "Change your order" }),
+    ).toBeNull();
   });
 
   it("lets the browser fill the details in, with the right keyboards", async () => {
@@ -722,7 +785,12 @@ describe("checkout", () => {
     backend();
     session = {
       status: "signedIn",
-      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+      profile: {
+        id: "c1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        roles: ["CUSTOMER"],
+      },
     };
     const checks: unknown[] = [];
     server.use(
@@ -831,7 +899,12 @@ describe("checkout", () => {
     });
     session = {
       status: "signedIn",
-      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+      profile: {
+        id: "c1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        roles: ["CUSTOMER"],
+      },
     };
     server.use(
       http.get("*/api/v1/loyalty/me", () =>
@@ -923,7 +996,12 @@ describe("checkout", () => {
     });
     session = {
       status: "signedIn",
-      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+      profile: {
+        id: "c1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        roles: ["CUSTOMER"],
+      },
     };
     server.use(
       http.get("*/api/v1/loyalty/me", () =>
@@ -946,7 +1024,12 @@ describe("checkout", () => {
     backend();
     session = {
       status: "signedIn",
-      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+      profile: {
+        id: "c1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        roles: ["CUSTOMER"],
+      },
     };
     show();
     await screen.findByTestId("total");

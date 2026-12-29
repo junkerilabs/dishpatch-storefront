@@ -27,6 +27,7 @@ import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import { pointsWords } from "@/storefront/account/rewards-rules";
+import { useCustomer } from "@/storefront/customer";
 import { Photo } from "@/storefront/photo";
 import type { Dish } from "@/storefront/site/dishes";
 import { pages } from "@/storefront/site/pages";
@@ -249,8 +250,10 @@ export function Checkout({
   const country = location?.address?.countryCode;
   const cart = useCart(locationId);
   const session = useSession();
-  const profile = session.status === "signedIn" ? session.profile : undefined;
+  const profile = useCustomer();
   const signedIn = profile !== undefined;
+  // Someone who works here orders as a guest, and is told so.
+  const staff = session.status === "signedIn" && !signedIn;
   const [now] = useState(() => asked ?? new Date());
 
   const offersPickup = location?.acceptsPickup !== false;
@@ -467,6 +470,7 @@ export function Checkout({
     ? `${surcharge.disclosure}${charged(surcharge.amount) ? ` (${money(surcharge.amount, shown?.currency)})` : ""}`
     : undefined;
   const place_ = usePlaceOrder<ApiProblem>({
+    request: { asGuest: !signedIn },
     mutation: {
       onSuccess: (response) => {
         const order = response.data;
@@ -707,7 +711,9 @@ export function Checkout({
       : (restaurant ?? location?.name ?? "the restaurant");
   const who = signedIn
     ? `signed in as ${profile?.name?.trim().split(/\s+/)[0] || profile?.email || "a customer"}`
-    : "checking out as a guest";
+    : staff
+      ? "ordering as a guest"
+      : "checking out as a guest";
   const count = cartCount(cart.cart);
   const total = passes && shown ? money(shown.total, shown.currency) : "";
   const applied =
@@ -851,7 +857,13 @@ export function Checkout({
                   </div>
                 ) : (
                   <>
-                    {pages.signIn && pages.checkout && (
+                    {staff && (
+                      <p className={`m-0 ${coStrip}`}>
+                        You are signed in with a staff account, so this order is
+                        placed as a guest's.
+                      </p>
+                    )}
+                    {!staff && pages.signIn && pages.checkout && (
                       <p className={`m-0 ${coStrip}`}>
                         Have an account?{" "}
                         <Link
@@ -1232,8 +1244,15 @@ export function Checkout({
               )}
               {cartRefusal && (
                 <p role="alert" className="m-0 font-semibold text-destructive">
-                  {cartRefusal.message}{" "}
-                  <Link href={pages.cart ?? pages.menu}>Change your order</Link>
+                  {cartRefusal.message}
+                  {!cartRefusal.notTheOrder && (
+                    <>
+                      {" "}
+                      <Link href={pages.cart ?? pages.menu}>
+                        Change your order
+                      </Link>
+                    </>
+                  )}
                 </p>
               )}
               {quote.status === "failed" && (
