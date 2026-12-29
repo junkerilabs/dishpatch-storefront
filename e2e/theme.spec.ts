@@ -367,6 +367,10 @@ for (const theme of themes)
     // boards that have one. A wide screen has the address too.
     const strip = page.getByRole("region", { name: "Hours and contact" });
     await expect(strip.locator(".sf-open")).toBeVisible();
+    // Under the headline it would say so a second time.
+    await expect(
+      page.locator("section:has(h1) .sf-open:not([data-header] *)"),
+    ).toHaveCount(0);
     await expect(strip.getByRole("link", { name: /Alder/ })).toBeVisible();
     const ink = await page
       .getByRole("heading", { level: 2 })

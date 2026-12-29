@@ -42,13 +42,16 @@ function OrderButtons({ site, second }: { site: Site; second: "p" | "o" }) {
   );
 }
 
-function OpenLine({ site }: { site: Site }) {
+/** Whether the kitchen is open. The info strip header already says it. */
+function OpenLine({ site, className }: { site: Site; className: string }) {
   const open = openLine(site.location, site.now);
-  if (!open) return null;
+  if (!open || site.config.look.header === "INFO_STRIP") return null;
   return (
-    <span className={open.open ? "sf-open" : "sf-open sf-closed"}>
-      {open.text}
-    </span>
+    <div className={className}>
+      <span className={open.open ? "sf-open" : "sf-open sf-closed"}>
+        {open.text}
+      </span>
+    </div>
   );
 }
 
@@ -89,9 +92,7 @@ function BleedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
         <div className="mt-[26px] flex flex-wrap items-center gap-x-3.5 gap-y-3">
           <OrderButtons site={site} second="p" />
         </div>
-        <div className="mt-[22px]">
-          <OpenLine site={site} />
-        </div>
+        <OpenLine site={site} className="mt-[22px]" />
       </div>
     </section>
   );
@@ -115,9 +116,7 @@ function SplitTop({ site, Header, mode }: TopProps & { mode: Mode }) {
           <div className="mt-7 flex flex-wrap gap-3">
             <OrderButtons site={site} second="o" />
           </div>
-          <div className="mt-6">
-            <OpenLine site={site} />
-          </div>
+          <OpenLine site={site} className="mt-6" />
         </div>
         {hasMedia && (
           <div className="relative min-w-0 flex-[1_1_380px]">
@@ -185,9 +184,7 @@ function TypeTop({ site, Header, mode }: TopProps & { mode: Mode }) {
         <div className="mt-[26px] flex flex-wrap justify-center gap-3">
           <OrderButtons site={site} second="o" />
         </div>
-        <div className="mt-5">
-          <OpenLine site={site} />
-        </div>
+        <OpenLine site={site} className="mt-5" />
       </section>
     </>
   );
@@ -218,12 +215,7 @@ function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <OrderButtons site={site} second="o" />
         </div>
-        {/* The info strip header already says whether the kitchen is open. */}
-        {site.config.look.header !== "INFO_STRIP" && (
-          <div className="mt-5">
-            <OpenLine site={site} />
-          </div>
-        )}
+        <OpenLine site={site} className="mt-5" />
         {frames.length > 0 && (
           <div
             className="mx-auto mt-[clamp(32px,5cqi,56px)] grid items-end gap-[clamp(8px,2cqi,24px)]"

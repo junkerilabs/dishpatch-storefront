@@ -252,6 +252,7 @@ describe("each theme's top", () => {
     "%s shows the owner's headline, the open line and a finished top without a photo",
     async (theme) => {
       const site = await siteFixture(theme, {
+        look: { header: "CLASSIC" },
         content: { top: { heading: "Our headline", imageUrls: [] } },
       });
       const Top = registry.tops.STILL_PHOTO;
@@ -261,6 +262,23 @@ describe("each theme's top", () => {
       );
       expect(screen.getByText("Open now · until 10 pm")).toBeVisible();
       expect(container.querySelector("img")).toBeNull();
+    },
+  );
+
+  // One theme for each way the top is laid out.
+  it.each(["HIMAL", "TIFFIN", "STACK", "KAITO"] as const)(
+    "%s says once whether the kitchen is open, in the info strip when it has one",
+    async (theme) => {
+      const site = await siteFixture(theme, {
+        look: { header: "INFO_STRIP" },
+        content: { top: { heading: "Our headline", imageUrls: photos } },
+      });
+      const Top = registry.tops.STILL_PHOTO;
+      render(<Top site={site} Header={registry.headers.INFO_STRIP} />);
+      const strip = screen.getByRole("region", { name: "Hours and contact" });
+      expect(strip).toContainElement(
+        screen.getByText("Open now · until 10 pm"),
+      );
     },
   );
 
