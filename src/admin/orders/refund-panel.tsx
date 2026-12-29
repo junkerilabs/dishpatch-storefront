@@ -213,6 +213,7 @@ export function RefundPanel({
     // Written down before it is sent, so a page closed mid-way still has it.
     saveDoubt(orderId, me, attempt);
     sending.current = true;
+    let answered = false;
     setBusy(true);
     setFailure(undefined);
     setDone(undefined);
@@ -224,6 +225,7 @@ export function RefundPanel({
       const answer = await requestOrderRefund(orderId, attempt.request, {
         "Idempotency-Key": attempt.key,
       });
+      answered = true;
       settle();
       const sum = formatMoney({
         amount: answer.data.amount,
@@ -253,7 +255,10 @@ export function RefundPanel({
       }
       setFailure(error);
     } finally {
-      sending.current = false;
+      // After an answer nothing more is sent until the form is opened again:
+      // the second tap of a double tap can come before the button is gone, and
+      // would ask for another refund.
+      sending.current = answered;
       setBusy(false);
       void queries.invalidateQueries({
         queryKey: getListOrderRefundsQueryKey(orderId),
@@ -453,6 +458,7 @@ export function RefundPanel({
                 <Button
                   onClick={() => {
                     setDone(undefined);
+                    sending.current = false;
                     setOpen(true);
                   }}
                 >

@@ -443,6 +443,7 @@ export function AdminShell({
         {tabs.length > 1 ? (
           <nav
             aria-label="Main sections"
+            data-bottom-bar
             className="bg-card border-line sticky bottom-0 flex border-t md:hidden"
           >
             {tabs.map((section) => {

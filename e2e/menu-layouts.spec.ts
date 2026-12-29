@@ -68,6 +68,10 @@ for (const { theme, layout, beside } of layouts)
     const sheet = page.getByRole("dialog", { name: "Chicken momo" });
     await sheet.getByRole("button", { name: /Add to order/ }).click();
     await expect(sheet).toBeHidden();
+    // The page is still again once the keyboard is back on the dish.
+    await expect(
+      page.getByRole("link", { name: "Add Chicken momo" }),
+    ).toBeFocused();
     // Without the column, the bar is the way to the order at every width.
     if (!beside || !wide(page))
       await expect(

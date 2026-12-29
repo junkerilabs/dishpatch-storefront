@@ -308,6 +308,9 @@ test("account, checkout, order and admin pages are kept out of search", async ({
       page.locator('meta[name="robots"]').first(),
       path,
     ).toHaveAttribute("content", /noindex/);
+    // An account page goes on to sign in. Safari's engine lets that win over
+    // the next address, unless it has ended.
+    await page.waitForLoadState("networkidle");
   }
   // Off production, the robots file closes the whole site.
   const robots = await request.get("/robots.txt");

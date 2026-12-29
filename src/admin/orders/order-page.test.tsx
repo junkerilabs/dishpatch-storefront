@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/api/mock-server";
@@ -250,4 +251,50 @@ describe("cancelling an order that is paid by card", () => {
       (await nextStep()).getByRole("button", { name: "Cancel order" }),
     ).toBeEnabled();
   });
+});
+
+it("shows how a print asked for again ended, once it is on record", async () => {
+  let asked = 0;
+  server.use(
+    http.post("*/api/v1/locations/:location/orders/:order/print-jobs", () => {
+      asked = 1;
+      return new HttpResponse(null, { status: 202 });
+    }),
+    http.get("*/api/v1/locations/:location/orders/:order/print-jobs", () => {
+      // The printer takes a while: the first look after the press is too soon.
+      const done = asked && ++asked > 2;
+      return HttpResponse.json({
+        content: [
+          ...(done
+            ? [
+                {
+                  id: "p2",
+                  document: "KITCHEN_TICKET",
+                  outcome: "NOT_RECEIVED",
+                  createdAt: "2026-07-01T16:20:00Z",
+                },
+              ]
+            : []),
+          {
+            id: "p1",
+            document: "CUSTOMER_RECEIPT",
+            outcome: "PRINTED",
+            createdAt: "2026-07-01T16:01:00Z",
+          },
+        ],
+      });
+    }),
+  );
+  show();
+  expect(await screen.findByText(/^Last print: /)).toHaveTextContent("Printed");
+  await userEvent.click(
+    screen.getByRole("button", { name: "Print ticket again" }),
+  );
+  expect(
+    await screen.findByText(
+      "Never reached the printer",
+      {},
+      { timeout: 5_000 },
+    ),
+  ).toBeVisible();
 });

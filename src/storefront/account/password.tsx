@@ -15,7 +15,7 @@ import { type AuthProblem, authProblem } from "./auth-problems";
 const label = "grid gap-1.5 font-bold text-[14px]";
 const errorText = "m-0 font-semibold text-[14px] text-destructive";
 const card =
-  "mx-auto grid w-full max-w-[480px] gap-4 rounded-panel border border-line bg-card p-[clamp(20px,3cqi,30px)]";
+  "mx-auto grid w-full max-w-[480px] grid-cols-[minmax(0,1fr)] gap-4 rounded-panel border border-line bg-card p-[clamp(20px,3cqi,30px)]";
 const primary =
   "sf-btn w-full cursor-pointer justify-center border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60";
 const signInHref = pages.signIn ?? "/";

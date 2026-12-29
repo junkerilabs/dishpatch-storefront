@@ -78,8 +78,12 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   await expect(total(page)).toHaveText("$14.15");
 
   // A number that is too short is caught here, in plain words (DS-89).
+  // The press takes as long as a hand's: the message that comes as the guest
+  // leaves the field must not move the button before it is let go.
   await fill(page, "484753294");
-  await page.getByRole("button", { name: /Place pickup order/ }).click();
+  await page
+    .getByRole("button", { name: /Place pickup order/ })
+    .click({ delay: 120 });
   await expect(
     checkoutForm(page).getByText(/That number is too short/),
   ).toBeVisible();

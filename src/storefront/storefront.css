@@ -160,8 +160,11 @@
     text-decoration: none;
     white-space: nowrap;
     /* A very long name gives way to the buttons beside it, and ends in "…".
+       On the narrowest screens it gives way further, or a wide font pushes
+       the menu button off the side: the cart, the menu button and the space
+       around them take 184px.
        The padding keeps tall letters from being cut with it. */
-    min-width: min(100%, 7ch);
+    min-width: min(100%, 7ch, 100cqi - 184px);
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;

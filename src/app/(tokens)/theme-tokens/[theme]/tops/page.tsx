@@ -36,7 +36,7 @@ export default async function TopsPage({
   const Header = registry.headers[withPhotos.config.look.header];
 
   return (
-    <main className="grid gap-12 pb-12">
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-12 pb-12">
       {tops.map((option) => {
         const Top = registry.tops[option];
         return (

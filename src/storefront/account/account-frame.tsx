@@ -84,7 +84,7 @@ export function AccountFrame({
     <div className="flex phone:flex-col items-start gap-[clamp(24px,3.6cqi,48px)] phone:gap-5">
       <aside
         aria-label="Your account"
-        className="desk:sticky desk:top-4 phone:-mx-5 flex desk:block phone:w-[calc(100%+40px)] desk:flex-[0_0_264px] phone:gap-2 phone:overflow-x-auto desk:rounded-panel desk:border desk:border-line desk:bg-card desk:p-5 phone:px-5 phone:py-0.5 [scrollbar-width:none]"
+        className="desk:sticky desk:top-4 phone:-mx-5 flex desk:block phone:w-[calc(100%+40px)] desk:flex-[0_0_264px] phone:gap-2 phone:scroll-px-10 phone:overflow-x-auto desk:rounded-panel desk:border desk:border-line desk:bg-card desk:p-5 phone:px-5 phone:py-0.5 [scrollbar-width:none]"
       >
         <div className="flex phone:hidden items-center gap-3">
           <span
