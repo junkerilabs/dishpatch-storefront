@@ -76,8 +76,30 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:e2e
-      - run: npx playwright test --project=desktop --project=phone admin-locations checkout scheduled-order --reporter=list,json
+      - run: npx playwright test --project=desktop --project=phone checkout.spec scheduled-order menu.spec cart.spec guest-order-details zz-promo --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: settings.json
       - run: node ci-tmp/pictures.mjs settings.json
         if: ${{ !cancelled() }}
+
+  before:
+    name: Before the fix
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: git apply -R ci-tmp/fix.patch
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:e2e
+      - run: npx playwright test --project=desktop --project=phone checkout.spec -g "guest orders for a later time" --reporter=list,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: settings.json
