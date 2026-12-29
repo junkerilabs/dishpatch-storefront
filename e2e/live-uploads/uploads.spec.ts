@@ -9,7 +9,7 @@ const notAvailable = /Photos are not available on this site yet/;
 const notSent = /could not be sent to the picture storage/;
 
 async function signIn(page: Page) {
-  await page.goto("/admin");
+  await page.goto("/admin/orders");
   await page.getByLabel("Email").fill(accounts.owner);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await pressSignIn(page);

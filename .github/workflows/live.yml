@@ -117,7 +117,7 @@ jobs:
           cp deploy/.env.example deploy/.env
           sh deploy/deploy.sh
           curl -sI http://demo.localhost:3100/admin/menu | grep -i '^content-security-policy' | tee /tmp/csp-off
-          ! grep -q storage.localhost /tmp/csp-off
+          if grep -q storage.localhost /tmp/csp-off; then exit 1; fi
       - name: Photos are not available
         run: EXPECT=off npx playwright test -c e2e/live-uploads/playwright.config.ts
 
@@ -138,7 +138,8 @@ jobs:
           [ "$(docker ps -q --filter name=storefront)" != "$before" ]
           curl -sI http://demo.localhost:3100/admin/menu | grep -i '^content-security-policy' | grep -F "$UPLOAD"
           # Guests' pages may not send anything there.
-          ! curl -sI http://demo.localhost:3100/ | grep -i '^content-security-policy' | grep -F storage.localhost
+          curl -sI http://demo.localhost:3100/ | grep -i '^content-security-policy' > /tmp/csp-guest
+          if grep -F storage.localhost /tmp/csp-guest; then exit 1; fi
 
       - name: The bucket's browser rule leaves this site out
         run: |
