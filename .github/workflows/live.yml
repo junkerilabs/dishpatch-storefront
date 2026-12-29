@@ -79,7 +79,7 @@ jobs:
 
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:local
+      - run: npm run test:local -- printers-live
 
       - name: Keep the browser report
         if: ${{ failure() }}

@@ -189,10 +189,13 @@ test("a new printer goes from its box to a kitchen ticket", async ({
   await guest.getByRole("button", { name: /Place pickup order/ }).click();
   const order = await (await placing).json();
   undo.push(() => cancelOrder(request, order.id));
+  // The ticket has the dish in capitals, broken where the paper ends.
+  const plain = (text: string) => text.replace(/\s+/g, " ").toUpperCase();
   const tickets = () =>
     printer.pages.filter(
       ({ text }) =>
-        text.includes(order.orderNumber) && text.includes(dish.name),
+        text.includes(order.orderNumber) &&
+        plain(text).includes(plain(dish.name)),
     ).length;
   await expect.poll(tickets, { timeout: 60_000 }).toBe(2);
 
