@@ -191,6 +191,10 @@ for (const role of ["owner", "staff"])
     const problems = watch(page);
     const refused: string[] = [];
     await signIn(page, "/account", role);
+    // Signed in before the page is opened again, or the sign-in is cut off.
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Your account" }),
+    ).toBeVisible();
     page.on("response", (response) => {
       if (response.status() >= 400) refused.push(response.url());
     });
