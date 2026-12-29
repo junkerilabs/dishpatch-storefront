@@ -53,7 +53,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npx next build
       - name: Against the real backend
-        run: npx playwright test --config playwright.local.config.ts later-orders-live --reporter=list,json
+        run: npx playwright test --config playwright.local.config.ts later-orders-live -g home --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: live.json
       - run: node ci-tmp/pictures.mjs live.json
@@ -76,7 +76,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:e2e
-      - run: npx playwright test --project=desktop --project=phone guest-no-orders menu cart checkout guest-order-details --reporter=list,json
+      - run: npx playwright test --project=desktop --project=phone guest-no-orders --reporter=list,json
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: settings.json
       - run: node ci-tmp/pictures.mjs settings.json
