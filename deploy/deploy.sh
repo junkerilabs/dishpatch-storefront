@@ -40,6 +40,7 @@ image="dishpatch-storefront:$(git rev-parse --short=12 HEAD)"
 docker build --pull=false \
   --build-arg PHOTO_RESIZE="$(setting PHOTO_RESIZE)" \
   --build-arg MEDIA_PUBLIC_ORIGIN="$(setting MEDIA_PUBLIC_ORIGIN)" \
+  --build-arg MEDIA_UPLOAD_ORIGIN="$(setting MEDIA_UPLOAD_ORIGIN)" \
   -t "$image" ..
 if [ "$image" != "$current" ]; then
   set_setting STOREFRONT_PREVIOUS_IMAGE "$current"
