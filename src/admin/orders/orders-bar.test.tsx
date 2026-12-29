@@ -252,8 +252,17 @@ describe("pausing online orders", () => {
 
   it("is not offered to kitchen staff, who still have the sound and the printer", async () => {
     roles = ["STAFF"];
+    // The backend refuses staff the print settings, so they are not asked for.
+    const asked = vi.fn();
+    server.use(
+      http.get("*/api/v1/locations/loc/printer-settings", () => {
+        asked();
+        return HttpResponse.json({ code: "ACCESS_DENIED" }, { status: 403 });
+      }),
+    );
     render(bar([]));
     expect(await screen.findByText(/Kitchen printer online/)).toBeVisible();
+    expect(asked).not.toHaveBeenCalled();
     expect(soundSwitch()).toBeVisible();
     expect(screen.queryByRole("button", { name: /Pause/ })).toBeNull();
   });
