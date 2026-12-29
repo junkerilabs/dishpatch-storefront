@@ -106,12 +106,16 @@ async function settled(page: Page) {
 export async function tabTo(page: Page, control: Locator, most = 120) {
   let presses = 0;
   let nowhere = 0;
-  while (presses < most && nowhere < 6) {
+  while (presses < most && nowhere < 20) {
     await page.keyboard.press(key());
     // Off the page the keyboard is in the browser's own bar. From there the
     // next key goes to the page's first control, but not in every test browser.
+    // A page that still arrives can lose the keyboard too.
     if (!(await stop(page))) {
-      if (++nowhere > 1) await putAt(page, "start");
+      if (++nowhere > 1) {
+        await page.waitForTimeout(100);
+        await putAt(page, "start");
+      }
       continue;
     }
     presses++;
