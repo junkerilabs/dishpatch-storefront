@@ -125,17 +125,12 @@ export async function tabTo(page: Page, control: Locator, most = 120) {
 }
 
 /**
- * Goes through every control of the page once, from the top or, backwards,
- * from the end, and says what is wrong on the way: a control that does not
- * show it is chosen, one that is behind something, or one never reached.
+ * Puts the keyboard before the page's first control or after its last one,
+ * not where the last test step left it.
  */
-export async function walk(page: Page, { back = false, most = 250 } = {}) {
-  const wrong = new Set<string>();
-  let stops = 0;
-  let again = 0;
-  // Start from the end of the page the first key comes from, not from where
-  // the last test step left the keyboard.
+async function putAt(page: Page, end: "start" | "end") {
   await page.evaluate((last) => {
+    document.querySelector("[data-edge]")?.remove();
     const edge = document.createElement("span");
     edge.tabIndex = -1;
     edge.dataset.edge = "";
@@ -144,7 +139,19 @@ export async function walk(page: Page, { back = false, most = 250 } = {}) {
     else inside.prepend(edge);
     edge.focus({ preventScroll: true });
     window.scrollTo(0, last ? document.documentElement.scrollHeight : 0);
-  }, back);
+  }, end === "end");
+}
+
+/**
+ * Goes through every control of the page once, from the top or, backwards,
+ * from the end, and says what is wrong on the way: a control that does not
+ * show it is chosen, one that is behind something, or one never reached.
+ */
+export async function walk(page: Page, { back = false, most = 250 } = {}) {
+  const wrong = new Set<string>();
+  let stops = 0;
+  let again = 0;
+  await putAt(page, back ? "end" : "start");
   for (let presses = 0; presses < most && again < 3; presses++) {
     await page.keyboard.press(key(back));
     const place = await page.evaluate(() => {
@@ -199,5 +206,8 @@ export async function walk(page: Page, { back = false, most = 250 } = {}) {
     return names;
   }, skip);
   if (stops < most) for (const one of missed) wrong.add(one);
+  // Past the last control the keyboard is in the browser's own bar, and in
+  // Firefox a test does not get it back from there.
+  await putAt(page, "start");
   return { stops, wrong: [...wrong] };
 }
