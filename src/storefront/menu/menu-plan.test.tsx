@@ -69,6 +69,33 @@ describe("pickup or delivery, and when, above the menu", () => {
   });
 });
 
+it("shows a time chosen at checkout that is further ahead than the menu lists", async () => {
+  sessionStorage.setItem(
+    planKey("loc"),
+    JSON.stringify({
+      fulfillment: "PICKUP",
+      requestedTime: "2099-03-05T18:00:00Z",
+    }),
+  );
+  server.use(
+    http.get("*/api/v1/locations/loc/order-times", ({ request }) =>
+      HttpResponse.json({
+        times: [`${new URL(request.url).searchParams.get("date")}T23:30:00Z`],
+      }),
+    ),
+  );
+  const user = userEvent.setup();
+  render(<MenuPlan location={location} />);
+  const time = screen.getByRole("combobox", { name: "Pickup time" });
+  await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(4));
+  expect(time).toHaveValue("2099-03-05T18:00:00Z");
+  expect(time).toHaveDisplayValue(/12:00 pm$/);
+  // And back to as soon as possible.
+  await user.selectOptions(time, "");
+  expect(kept()).toEqual({ fulfillment: "PICKUP" });
+  expect(time).toHaveDisplayValue("As soon as possible · 20 min");
+});
+
 describe("the offer above the menu", () => {
   const offer = {
     id: "a1",

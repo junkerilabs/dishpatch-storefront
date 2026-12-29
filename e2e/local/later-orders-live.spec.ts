@@ -1,0 +1,351 @@
+import {
+  type APIRequestContext,
+  expect,
+  type Locator,
+  test,
+} from "@playwright/test";
+import { checkPage, watch } from "../check-page";
+import {
+  accounts,
+  asOwner,
+  cancelOrder,
+  password,
+  pressSignIn,
+  setCashOnPickup,
+} from "./backend";
+import { giveFirstLogin, PretendPrinter } from "./pretend-printer";
+
+// DS-109: a manager turns orders for later on, and a guest picks a time,
+// changes it and lets it go, against the real backend.
+const mail = process.env.E2E_MAIL_ORIGIN ?? "http://localhost:8025";
+/** An address the zone made here covers. */
+const home = {
+  line1: "1 Main Street",
+  city: "Springfield",
+  region: "IL",
+  postalCode: "62701",
+  countryCode: "US",
+};
+
+let undo: (() => Promise<unknown>)[] = [];
+test.afterEach(async () => {
+  for (const step of undo.reverse()) await step();
+  undo = [];
+});
+
+/** Adds a printer to the location and claims it, with its first login. */
+async function addPrinter(request: APIRequestContext, locationId: string) {
+  const printers = `/api/v1/locations/${locationId}/printers`;
+  const cpuId = `E2E${Date.now().toString(36).toUpperCase()}`;
+  const printer = new PretendPrinter(cpuId);
+  const headers = await asOwner(request);
+  const added = await request.post(printers, {
+    headers,
+    data: { cpuId, name: `Later ${cpuId.slice(-4)}`, role: "KITCHEN" },
+  });
+  expect(added.status(), await added.text()).toBeLessThan(300);
+  const { id } = await added.json();
+  undo.push(async () => {
+    await printer.switchOff();
+    const again = await asOwner(request);
+    await request.delete(`${printers}/${id}`, { headers: again });
+  });
+  await giveFirstLogin(cpuId, "first-login-of-this-run");
+  await printer.switchOn("first-login-of-this-run");
+  const code = () =>
+    /\b(\d{8})\b/.exec(printer.page(/PRINTER CODE/)?.text ?? "")?.[1];
+  if (!code()) await request.post(`${printers}/${id}/claim-code`, { headers });
+  await expect.poll(code, { timeout: 60_000 }).toBeTruthy();
+  const claimed = await request.post(`${printers}/${id}/claim`, {
+    headers,
+    data: { code: code() },
+  });
+  expect(claimed.status(), await claimed.text()).toBeLessThan(300);
+  return printer;
+}
+
+/** The nth time offered tomorrow in the menu's list, as an instant. */
+const tomorrows = async (picker: Locator, nth: number) =>
+  (await picker
+    .locator('optgroup[label="Tomorrow"] option')
+    .nth(nth)
+    .getAttribute("value")) ?? "";
+
+for (const way of ["pickup", "delivery"] as const)
+  test(`a guest picks a later time for ${way}, changes it, and it reaches the kitchen`, async ({
+    page,
+    browser,
+    request,
+  }) => {
+    test.setTimeout(240_000);
+    const [location] = (await (await request.get("/api/v1/locations")).json())
+      .content;
+    const zone: string = location.timeZone;
+    const clock = (instant: string) =>
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        hour: "numeric",
+        minute: "2-digit",
+      })
+        .format(new Date(instant))
+        // Some versions put a narrow space before AM and PM.
+        .replace(/\s/g, " ");
+    const cashWas = await setCashOnPickup(request, location.id, true);
+    undo.push(() => setCashOnPickup(request, location.id, cashWas));
+    const menu = await (
+      await request.get(`/api/v1/locations/${location.id}/menu`)
+    ).json();
+    const dish = menu.categories
+      .flatMap((category: { items?: object[] }) => category.items ?? [])
+      .find((item: { available: boolean }) => item.available);
+
+    // A new location takes orders for as soon as possible only, and the
+    // guest has nothing to change.
+    const guest = await (
+      await browser.newContext({
+        baseURL: test.info().project.use.baseURL,
+        viewport: page.viewportSize(),
+      })
+    ).newPage();
+    const guestProblems = watch(guest);
+    const picker = guest
+      .getByRole("combobox", {
+        name: way === "pickup" ? "Pickup time" : "Delivery time",
+      })
+      .filter({ visible: true });
+    await guest.goto(`/menu?item=${dish.id}`);
+    const sheet = guest.getByRole("dialog", { name: dish.name });
+    await sheet.getByRole("button", { name: /Add to order/ }).click();
+    await expect(sheet).toBeHidden();
+    await expect(picker).toHaveCount(0);
+
+    // The manager turns it on.
+    const problems = watch(page);
+    await page.goto("/admin/orders");
+    await page.getByLabel("Email").fill(accounts.manager);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await pressSignIn(page);
+    const settings = `/admin/settings?location=${location.id}`;
+    await page.goto(settings);
+    const ordering = page.getByRole("region", { name: "Ordering" });
+    const later = ordering.getByRole("switch", { name: "Orders for later" });
+    const save = async () => {
+      await ordering.getByRole("button", { name: "Save ordering" }).click();
+      await expect(ordering.getByText(/^Saved\./)).toBeVisible();
+    };
+    await expect(later).toHaveAttribute("aria-checked", "false");
+    await later.click();
+    await expect(ordering.getByLabel("Days ahead")).toHaveValue("14");
+    await ordering.getByLabel("Days ahead").fill("5");
+    if (way === "delivery") {
+      const headers = await asOwner(request);
+      const zones = `/api/v1/admin/locations/${location.id}/delivery-zones`;
+      const made = await request.post(zones, {
+        headers,
+        data: {
+          name: "E2E around town",
+          kind: "AREA",
+          boundary: [
+            { latitude: 39.7, longitude: -89.8 },
+            { latitude: 39.9, longitude: -89.8 },
+            { latitude: 39.9, longitude: -89.5 },
+            { latitude: 39.7, longitude: -89.5 },
+          ],
+          deliveryFee: "3.99",
+        },
+      });
+      expect(made.status(), await made.text()).toBeLessThan(300);
+      const { id } = await made.json();
+      undo.push(async () =>
+        request.delete(`${zones}/${id}`, { headers: await asOwner(request) }),
+      );
+      await ordering.getByRole("switch", { name: "Delivery" }).click();
+      await ordering.getByLabel("Cash on delivery").check();
+    }
+    await save();
+    await checkPage(page, `later-admin-${way}`);
+    await page.reload();
+    await expect(later).toHaveAttribute("aria-checked", "true");
+    await expect(ordering.getByLabel("Days ahead")).toHaveValue("5");
+    if (way === "delivery") {
+      const check = await request.post(
+        `/api/v1/locations/${location.id}/delivery-check`,
+        { headers: await asOwner(request), data: { address: home } },
+      );
+      // Off again before leaving, so the next test starts as this one did.
+      if (check.status() !== 200) await turnOff();
+      test.skip(
+        check.status() !== 200,
+        "The backend cannot look addresses up: it has no Google Maps key",
+      );
+    }
+
+    // The guest picks a time on the menu.
+    await expect(async () => {
+      await guest.goto("/menu");
+      if (way === "delivery")
+        await guest
+          .getByRole("group", { name: "Pickup or delivery" })
+          .getByText("Delivery", { exact: true })
+          .click({ timeout: 3_000 });
+      await expect(picker).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 60_000 });
+    await expect(picker).toHaveValue("");
+    await expect
+      .poll(() => picker.locator('optgroup[label="Tomorrow"] option').count())
+      .toBeGreaterThan(5);
+    const first = await tomorrows(picker, 2);
+    await picker.selectOption(first);
+    await checkPage(guest, `later-menu-${way}`);
+
+    // The cart says it, and so does checkout.
+    const said = (instant: string) =>
+      `Tomorrow, ${clock(instant).toLowerCase()}`;
+    await guest.goto("/cart");
+    await expect(
+      guest.getByText(said(first), { exact: true }).first(),
+    ).toBeVisible();
+    await checkPage(guest, `later-cart-${way}`);
+    await guest.goto("/checkout");
+    const form = guest.getByRole("form", { name: "Checkout" });
+    await expect(form.getByText(said(first), { exact: true })).toBeVisible();
+
+    // They change it there, starting on the day they had.
+    const change = guest.getByRole("button", { name: "Change the time" });
+    const time = guest.getByRole("combobox", { name: "Time", exact: true });
+    await change.click();
+    await expect(
+      guest.getByRole("combobox", { name: "Day" }).locator("option:checked"),
+    ).toHaveText("Tomorrow");
+    await expect(time).toHaveValue(first);
+    await expect(
+      guest.getByRole("combobox", { name: "Day" }).locator("option"),
+    ).toHaveCount(6);
+    await checkPage(guest, `later-checkout-${way}`);
+    const second = await time.locator("option").nth(5).getAttribute("value");
+    if (!second) throw new Error("The backend offered too few times");
+    expect(second).not.toBe(first);
+    await time.selectOption(second);
+    await expect(form.getByText(said(second), { exact: true })).toBeVisible();
+
+    // Back to as soon as possible, and then to the later time again.
+    await change.click();
+    await guest
+      .getByRole("button", { name: "Order for as soon as possible instead" })
+      .click();
+    await expect(
+      form.getByText("As soon as possible", { exact: true }),
+    ).toBeVisible();
+    await change.click();
+    await guest.getByRole("combobox", { name: "Day" }).selectOption({
+      label: "Tomorrow",
+    });
+    await time.selectOption(second);
+    await expect(form.getByText(said(second), { exact: true })).toBeVisible();
+
+    if (way === "delivery") {
+      await guest.getByLabel("Street address").fill(home.line1);
+      await guest.getByLabel("City").fill(home.city);
+      await guest.getByLabel("State or region").fill(home.region);
+      await guest.getByLabel("ZIP or postal code").fill(home.postalCode);
+      await guest.getByRole("button", { name: "Check this address" }).click();
+      await expect(guest.getByText(/Delivery fee \$3\.99/)).toBeVisible();
+      await guest.getByRole("radio", { name: "Cash on delivery" }).check();
+    } else await guest.getByRole("radio", { name: "Pay at pickup" }).check();
+    const name = `Later ${Date.now()}`;
+    await guest.getByLabel("Full name").fill(name);
+    await guest.getByLabel("Email").fill("e2e-later@example.test");
+    await guest.getByLabel("Mobile number").fill("+12175550142");
+    const placing = guest.waitForResponse(
+      (response) =>
+        response.url().endsWith("/orders") &&
+        response.request().method() === "POST",
+    );
+    await guest
+      .getByRole("button", { name: new RegExp(`Place ${way} order`) })
+      .click();
+    const response = await placing;
+    expect(response.status(), await response.text()).toBe(201);
+    const order = await response.json();
+    undo.push(() => cancelOrder(request, order.id));
+    expect(Date.parse(order.requestedTime)).toBe(Date.parse(second));
+
+    // The guest's confirmation, on the page and in the email.
+    await expect(guest).toHaveURL(/\/orders\/lookup\?token=/);
+    await expect(guest.locator("[data-asked-for]")).toHaveText(
+      `Scheduled for ${way} tomorrow at ${clock(second)}.`,
+    );
+    await checkPage(guest, `later-confirmed-${way}`);
+    await expect(async () => {
+      const found = await request.get(
+        `${mail}/api/v1/search?query=${encodeURIComponent(`"${order.orderNumber}"`)}`,
+      );
+      const { messages } = await found.json();
+      const texts = await Promise.all(
+        messages.map(async ({ ID }: { ID: string }) => {
+          const message = await request.get(`${mail}/api/v1/message/${ID}`);
+          return (await message.json()).Text as string;
+        }),
+      );
+      expect(texts.join("\n")).toMatch(
+        new RegExp(
+          `${way === "pickup" ? "Pickup" : "Delivery"} on .* at ${clock(second)}`,
+        ),
+      );
+    }).toPass({ timeout: 60_000 });
+
+    // Staff: the order's page and the kitchen's view.
+    await page.goto(`/admin/orders/${order.id}`);
+    await expect(page.getByText("Scheduled order")).toBeVisible();
+    await expect(
+      page.getByText(`tomorrow at ${clock(second)}`).first(),
+    ).toBeVisible();
+    await checkPage(page, `later-order-${way}`);
+    if (process.env.E2E_PRINTING) {
+      const printer = await addPrinter(request, location.id);
+      await page.getByRole("button", { name: "Print ticket again" }).click();
+      const ticket = () =>
+        printer.pages
+          .find(
+            ({ text }) =>
+              text.includes("*** KITCHEN ***") &&
+              text.includes(order.orderNumber),
+          )
+          ?.text.replace(/\s+/g, " ") ?? "";
+      await expect
+        .poll(ticket, { timeout: 60_000 })
+        .toMatch(
+          new RegExp(
+            `${way === "pickup" ? "READY" : "DELIVER"} BY .*${clock(second)}`,
+          ),
+        );
+      await test.info().attach(`later-ticket-${way}`, {
+        body: ticket(),
+        contentType: "text/plain",
+      });
+    }
+    await page.goto(`/admin/orders/kitchen?location=${location.id}`);
+    const row = page.locator("[data-order]").filter({ hasText: name });
+    await expect(row.first()).toContainText(`For tomorrow at ${clock(second)}`);
+    await checkPage(page, `later-kitchen-${way}`);
+
+    // Switched off, a guest has nothing to pick any more.
+    await page.goto(settings);
+    await turnOff();
+    await expect(async () => {
+      await guest.goto("/menu");
+      await expect(guest.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(picker).toHaveCount(0, { timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
+    expect(problems).toEqual([]);
+    expect(guestProblems).toEqual([]);
+
+    async function turnOff() {
+      await later.click();
+      if (way === "delivery") {
+        await ordering.getByRole("switch", { name: "Delivery" }).click();
+        await ordering.getByLabel("Cash on delivery").uncheck();
+      }
+      await save();
+    }
+  });

@@ -478,9 +478,12 @@ describe("ordering", () => {
     expect(within(ordering).getByLabelText("Smallest order (USD)")).toHaveValue(
       "10.00",
     );
-    // Scheduled orders and catering inquiries have no controls here yet.
+    expect(
+      within(ordering).getByRole("switch", { name: "Orders for later" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(within(ordering).getByLabelText("Days ahead")).toHaveValue("3");
+    // Catering inquiries have no control here yet.
     expect(within(ordering).queryByText(/catering/i)).not.toBeInTheDocument();
-    expect(within(ordering).queryByText(/scheduled/i)).not.toBeInTheDocument();
   });
 
   it("saves its own part and sends the rest back as it was", async () => {
@@ -534,6 +537,66 @@ describe("ordering", () => {
         cateringInquiries: true,
         tips: { enabled: true, percentages: [10, 15, 20] },
       },
+    });
+  });
+
+  it("turns orders for later on, two weeks ahead to start with", async () => {
+    // What the backend holds for a new location: off.
+    (places["loc-maple"].settings as Place).scheduledOrders = {
+      enabled: false,
+      daysAhead: 14,
+    };
+    const user = userEvent.setup();
+    show();
+    const ordering = await card("Ordering");
+    const later = within(ordering).getByRole("switch", {
+      name: "Orders for later",
+    });
+    expect(later).toHaveAttribute("aria-checked", "false");
+    expect(within(ordering).queryByLabelText("Days ahead")).toBeNull();
+    await user.click(later);
+    const days = within(ordering).getByLabelText("Days ahead");
+    expect(days).toHaveValue("14");
+    const save = within(ordering).getByRole("button", {
+      name: "Save ordering",
+    });
+    for (const refused of ["0", "31", "two", ""]) {
+      await user.clear(days);
+      if (refused) await user.type(days, refused);
+      await user.click(save);
+      await waitFor(() =>
+        expect(days).toHaveAccessibleDescription(
+          /Enter a whole number from 1 to 30\./,
+        ),
+      );
+    }
+    expect(sent).toEqual([]);
+    await user.clear(days);
+    await user.type(days, "7");
+    await user.click(save);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].body).toMatchObject({
+      scheduledOrders: { enabled: true, daysAhead: 7 },
+    });
+  });
+
+  it("turns orders for later off and keeps the days it had", async () => {
+    const user = userEvent.setup();
+    show();
+    const ordering = await card("Ordering");
+    // A number that cannot be saved does not stand in the way once hidden.
+    const days = within(ordering).getByLabelText("Days ahead");
+    await user.clear(days);
+    await user.type(days, "99");
+    await user.click(
+      within(ordering).getByRole("switch", { name: "Orders for later" }),
+    );
+    await user.click(
+      within(ordering).getByRole("button", { name: "Save ordering" }),
+    );
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].body).toMatchObject({
+      scheduledOrders: { enabled: false, daysAhead: 3 },
     });
   });
 

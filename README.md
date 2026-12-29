@@ -273,7 +273,9 @@ E2E_PRINTING=1
 backend's own local broker, prints its code, reports its faults and takes a
 kitchen ticket (`e2e/local/pretend-printer.ts`). No paper is tried. Set
 `E2E_BROKER_CONTAINER` when the broker's container is not
-`dishpatch-mosquitto-1`.
+`dishpatch-mosquitto-1`. It also adds the kitchen ticket to the test of orders
+for later, whose delivery half needs a Google Maps server key in the backend
+and is left out without one.
 
 If the backend is not running, the command says so and stops. It refuses any
 `E2E_API_ORIGIN` that is not on this computer, because the tests change data:
