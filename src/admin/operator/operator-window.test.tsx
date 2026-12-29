@@ -477,6 +477,9 @@ describe("an operator's window", () => {
     expect(
       await screen.findByText("Your operator role opens only the printers"),
     ).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Restaurant admin",
+    );
     expect(
       screen.getByRole("link", { name: "Go to the printers" }),
     ).toHaveAttribute("href", "/admin/settings");

@@ -424,6 +424,7 @@ export function AdminShell({
             children
           ) : misplaced ? null : (
             <main id="main" className="p-[clamp(16px,2.4vw,28px)]">
+              <h1 className="sr-only">Restaurant admin</h1>
               {closed && onlyPrinters ? (
                 <Notice
                   title="Your operator role opens only the printers"
