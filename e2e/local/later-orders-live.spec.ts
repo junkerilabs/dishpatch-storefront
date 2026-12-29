@@ -361,16 +361,18 @@ for (const way of ["pickup", "delivery"] as const)
         return saved.kitchenCopies as number;
       };
       const ordersOf = `/admin/orders?location=${location.id}`;
-      await page.goto(ordersOf);
-      await expect(bar).toContainText(
-        "kitchen printer online, a ticket prints for each one",
-      );
+      // A new location prints receipts and no kitchen tickets.
       const copiesWere = await copies(0);
       undo.push(() => copies(copiesWere));
       await page.goto(ordersOf);
       await expect(bar).toContainText("kitchen printer online");
       await expect(bar).not.toContainText("a ticket prints");
       await checkPage(page, `move-bar-no-ticket-${way}`);
+      await copies(1);
+      await page.goto(ordersOf);
+      await expect(bar).toContainText(
+        "kitchen printer online, a ticket prints for each one",
+      );
       await page.goto(`/admin/orders/${order.id}`);
     }
 
