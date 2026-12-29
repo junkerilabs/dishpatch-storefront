@@ -567,9 +567,9 @@ const storedPhoto = readFileSync(
 function themedDesign(
   theme: string,
   slug: string,
-  { long = false, bare = false, stored = false } = {},
+  { long = false, bare = false, stored = false, strip = false } = {},
 ) {
-  const whole = themedDesignWith(theme, slug, stored);
+  const whole = themedDesignWith(theme, slug, stored, strip);
   if (!long && !bare) return whole;
   // Without photos, every image a section could carry is left out. With
   // long names, every heading and text runs long.
@@ -608,11 +608,20 @@ function themedDesign(
   };
   return reshape(whole) as typeof whole;
 }
-function themedDesignWith(theme: string, slug: string, stored: boolean) {
+function themedDesignWith(
+  theme: string,
+  slug: string,
+  stored: boolean,
+  strip: boolean,
+) {
   const design = designs[slug] as { content: { top: object } };
   const photo = (file: string) => photoAt(theme, file, stored);
   return {
-    look: { theme: theme.toUpperCase(), top: "STILL_PHOTO" },
+    look: {
+      theme: theme.toUpperCase(),
+      top: "STILL_PHOTO",
+      ...(strip ? { header: "INFO_STRIP" } : {}),
+    },
     content: {
       top: {
         ...design.content.top,
@@ -1237,11 +1246,15 @@ createServer(async (request, response) => {
   // "-long" is the demo restaurant with long names and a large menu, and
   // "-bare" is it with no photo anywhere and a single location: the two ends
   // a theme has to hold together at (DS-83). "-stored" is the demo restaurant
-  // with its photos on the picture storage (DS-86).
-  const themed = /^([a-z]+)-(demo|lotus|long|bare|stored)$/.exec(asked ?? "");
+  // with its photos on the picture storage (DS-86). "-strip" is it with the
+  // Info strip header, which an operator can pick in any theme.
+  const themed = /^([a-z]+)-(demo|lotus|long|bare|stored|strip)$/.exec(
+    asked ?? "",
+  );
   const stored = themed?.[2] === "stored";
   const long = themed?.[2] === "long";
   const bare = themed?.[2] === "bare";
+  const strip = themed?.[2] === "strip";
   // "cards" and "cardsonly" are Lotus on a backend with KAN-338: the
   // location says how to start Stripe, so the card form is on checkout.
   const cardsFirst = asked === "cards" || asked === "cardsonly";
@@ -1290,7 +1303,10 @@ createServer(async (request, response) => {
       ...(withMaps ? { publicKeys: { mapsBrowserKey: "test-maps-key" } } : {}),
     });
   if (route === "GET /site-design" && themed)
-    return send(200, themedDesign(themed[1], slug, { long, bare, stored }));
+    return send(
+      200,
+      themedDesign(themed[1], slug, { long, bare, stored, strip }),
+    );
   if (route === "GET /site-design")
     return send(200, designs[slug], { "Cache-Control": "max-age=60, public" });
   // A preview an owner or a manager made on the Website screen.
