@@ -14,6 +14,7 @@ test("a guest orders with the keyboard alone, from home to the order's page", as
   test.setTimeout(120_000);
   const problems = watch(page);
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
   // The first stop jumps over the header.
   await tabTo(page, page.getByRole("link", { name: "Skip to the page" }), 1);
   await page.keyboard.press("Enter");

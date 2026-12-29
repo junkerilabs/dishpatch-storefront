@@ -106,7 +106,7 @@ async function settled(page: Page) {
 export async function tabTo(page: Page, control: Locator, most = 120) {
   for (let presses = 0; presses < most; presses++) {
     await page.keyboard.press(key());
-    // The first key on a page just opened can land on the page itself.
+    // In Firefox the first key on a new page can land on the page itself.
     if (!presses && !(await stop(page))) await page.keyboard.press(key());
     if (
       await control
