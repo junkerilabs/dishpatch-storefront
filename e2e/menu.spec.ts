@@ -66,10 +66,13 @@ test("the button that adds a dish does not move when the price arrives", async (
   });
   await page.goto("/menu");
   await page.getByRole("link", { name: "Add Chicken momo" }).click();
-  const add = page
-    .getByRole("dialog", { name: "Chicken momo" })
-    .getByRole("button", { name: /Add to order/ });
+  const sheet = page.getByRole("dialog", { name: "Chicken momo" });
+  const add = sheet.getByRole("button", { name: /Add to order/ });
   await expect(add).toHaveAccessibleName("Add to order");
+  // The sheet grows a little as it opens.
+  await sheet.evaluate((one) =>
+    Promise.all(one.getAnimations().map(({ finished }) => finished)),
+  );
   const before = await add.boundingBox();
   answer();
   await expect(add).toHaveAccessibleName(/\$12\.50/);
