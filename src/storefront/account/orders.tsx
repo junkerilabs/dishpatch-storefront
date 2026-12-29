@@ -12,6 +12,7 @@ import { useCart } from "@/storefront/ordering/cart-store";
 import { Photo } from "@/storefront/photo";
 import type { Dish } from "@/storefront/site/dishes";
 import { pages } from "@/storefront/site/pages";
+import { StepDot } from "@/storefront/tracking/step-dot";
 import { trackHref, trackingOf } from "@/storefront/tracking/track-rules";
 import {
   accountCard,
@@ -43,6 +44,22 @@ const total = (order: OrderSummaryResponse) =>
   formatMoney({ amount: order.total, currency: order.currency });
 const fulfillmentWords = (order: OrderSummaryResponse) =>
   order.fulfillment === "DELIVERY" ? "Delivery" : "Pickup";
+
+/** "6:22 PM" in the restaurant's own time, or nothing. */
+function timeOf(at: string | undefined, timeZone: string | undefined) {
+  if (!at) return undefined;
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return undefined;
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone,
+    }).format(date);
+  } catch {
+    return undefined;
+  }
+}
 
 type Again = { orderId: string; added: number; leftOut: LeftOut[] };
 
@@ -95,7 +112,7 @@ function Photos({
           src={url}
           alt=""
           loading="lazy"
-          className={`size-14 rounded-full border-2 border-card object-cover ${index > 0 ? "-ml-4" : ""}`}
+          className={`size-14 rounded-full border-[3px] border-card bg-slot object-cover ${index > 0 ? "-ml-4" : ""}`}
         />
       ))}
     </span>
@@ -176,20 +193,17 @@ export function Orders({
             key={order.id}
             data-order
             aria-label={`Order ${order.orderNumber} in progress`}
-            className={accountCard.replace(
-              "border border-line",
-              "border-2 border-brand",
-            )}
+            className="rounded-panel border-2 border-brand bg-card p-[clamp(18px,2.4cqi,28px)]"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="grid min-w-0 gap-1.5">
-                <p className="m-0 font-bold text-[13px] text-brand uppercase tracking-wider">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3.5">
+              <div className="min-w-0">
+                <p className="sf-eb text-brand">
                   In progress · order #{order.orderNumber}
                 </p>
-                <h2 className="sf-h m-0 text-[clamp(24px,4cqi,34px)]">
+                <h2 className="sf-h mt-2 mb-0 text-[clamp(26px,3.2cqi,40px)]">
                   {tracking.headline}
                 </h2>
-                <p className="m-0 text-quiet">
+                <p className="mt-1.5 mb-0 text-quiet">
                   {[fulfillmentWords(order), where(order)]
                     .filter(Boolean)
                     .join(" · ")}
@@ -198,45 +212,56 @@ export function Orders({
               {order.id && (
                 <Link
                   href={trackHref({ id: order.id })}
-                  className="sf-btn sf-btn-o no-underline"
+                  className="sf-btn sf-btn-o min-h-[46px] px-[18px] text-[15px] no-underline"
                 >
                   Track this order
                 </Link>
               )}
             </div>
             {tracking.steps.length > 0 && (
-              <ol className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0">
-                {tracking.steps.map((step) => (
+              <ol
+                className="mt-6 mb-0 grid list-none gap-2 p-0"
+                style={{
+                  gridTemplateColumns: `repeat(${tracking.steps.length},minmax(0,1fr))`,
+                }}
+              >
+                {tracking.steps.map((step, index) => (
                   <li
                     key={step.key}
                     aria-current={step.state === "now" ? "step" : undefined}
-                    className={`flex items-center gap-2 text-[15px] ${
-                      step.state === "later" ? "text-quiet" : "font-bold"
-                    }`}
+                    className="relative flex flex-col gap-2"
                   >
-                    <span
-                      aria-hidden
-                      className={`size-3.5 rounded-full border-2 ${
-                        step.state === "done"
-                          ? "border-brand bg-brand"
-                          : step.state === "now"
-                            ? "border-brand"
-                            : "border-line"
-                      }`}
-                    />
-                    {step.label}
-                    <span className="sr-only">
-                      {step.state === "done"
-                        ? " (done)"
-                        : step.state === "now"
-                          ? " (now)"
-                          : ""}
+                    {index > 0 && (
+                      <span
+                        aria-hidden
+                        className={`absolute top-3.5 right-[calc(100%-4px)] h-[3px] w-[calc(100%-38px)] rounded-sm ${step.state === "later" ? "bg-line" : "bg-brand"}`}
+                      />
+                    )}
+                    <span aria-hidden>
+                      <StepDot step={step} />
                     </span>
+                    <span
+                      className={`text-[clamp(13px,1.3cqi,16px)] [overflow-wrap:anywhere] ${step.state === "later" ? "font-medium text-quiet" : "font-bold"}`}
+                    >
+                      {step.label}
+                      <span className="sr-only">
+                        {step.state === "done"
+                          ? " (done)"
+                          : step.state === "now"
+                            ? " (now)"
+                            : ""}
+                      </span>
+                    </span>
+                    {step.state !== "later" && timeOf(step.at, timeZone) && (
+                      <span className="text-[13px] text-quiet">
+                        {timeOf(step.at, timeZone)}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ol>
             )}
-            <div className="flex flex-wrap items-baseline justify-between gap-3 border-line border-t pt-4">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 border-line border-t pt-4">
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 {linesInWords(order.lines)}
               </span>
@@ -246,25 +271,30 @@ export function Orders({
         );
       })}
       {past.length > 0 && (
-        <section aria-labelledby="past-orders" className="grid gap-3.5">
-          <h2 id="past-orders" className="sf-h m-0 mt-2 text-[26px]">
+        <section aria-labelledby="past-orders" className="grid gap-4">
+          <h2
+            id="past-orders"
+            className="sf-h m-0 mt-6 text-[clamp(22px,2.6cqi,32px)]"
+          >
             Past orders
           </h2>
-          <ul className="m-0 grid list-none gap-3.5 p-0">
+          <ul className="m-0 grid list-none gap-3 p-0">
             {past.map((order) => (
               <li
                 key={order.id}
                 data-order
-                className="grid gap-3 rounded-panel border border-line bg-card p-[clamp(14px,2.4cqi,22px)]"
+                className="grid gap-3 rounded-panel border border-line bg-card px-5 py-4"
               >
-                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3.5">
                   <Photos order={order} menu={menu} />
-                  <div className="grid min-w-0 flex-[1_1_260px] gap-0.5 [overflow-wrap:anywhere]">
+                  <div className="grid min-w-0 flex-[1_1_240px] [overflow-wrap:anywhere]">
                     <span className="font-bold">
                       {dayInWords(order.placedAt, timeZone)}
                       {order.status === "CANCELLED" && " · Cancelled"}
                     </span>
-                    <span>{linesInWords(order.lines)}</span>
+                    <span className="text-[15px] text-quiet">
+                      {linesInWords(order.lines)}
+                    </span>
                     <span className="text-[14px] text-quiet">
                       {[
                         fulfillmentWords(order),
@@ -276,11 +306,11 @@ export function Orders({
                         .join(" · ")}
                     </span>
                   </div>
-                  <div className="flex items-center gap-5">
+                  <div className="flex items-center gap-4">
                     {order.id && (
                       <Link
                         href={trackHref({ id: order.id })}
-                        className="flex min-h-[44px] items-center font-bold text-[15px] underline"
+                        className="flex min-h-[44px] items-center font-semibold text-[15px] underline"
                       >
                         Receipt
                         <span className="sr-only">
@@ -293,7 +323,7 @@ export function Orders({
                     {(!order.locationId || order.locationId === locationId) && (
                       <button
                         type="button"
-                        className={accountPrimary}
+                        className={`${accountPrimary} min-h-[46px] px-5 text-[15px]`}
                         onClick={() => addAgain(order)}
                       >
                         Order again

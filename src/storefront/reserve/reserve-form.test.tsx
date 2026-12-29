@@ -78,7 +78,7 @@ test("a party over the largest size is told to call", async () => {
     "Tables for 7 or more are not booked online. Please call Maple Avenue on (217) 555-0100.",
   );
   expect(
-    screen.queryByRole("button", { name: "Confirm reservation" }),
+    screen.queryByRole("button", { name: /^Confirm reservation/ }),
   ).toBeNull();
 });
 
@@ -91,7 +91,7 @@ test("a day with no open times says so", async () => {
     ),
   ).toBeVisible();
   expect(
-    screen.getByRole("button", { name: "Confirm reservation" }),
+    screen.getByRole("button", { name: /^Confirm reservation/ }),
   ).toBeDisabled();
 });
 
@@ -130,7 +130,7 @@ test("one press makes one booking, with the same key when it is sent again", asy
     "A high chair, please.",
   );
   await userEvent.click(
-    screen.getByRole("button", { name: "Confirm reservation" }),
+    screen.getByRole("button", { name: /^Confirm reservation/ }),
   );
   // The connection dropped: every word stays, and the guest presses again.
   expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -139,7 +139,7 @@ test("one press makes one booking, with the same key when it is sent again", asy
   expect(screen.getByLabelText("Full name")).toHaveValue("Asha Rai");
   fail = false;
   await userEvent.click(
-    screen.getByRole("button", { name: "Confirm reservation" }),
+    screen.getByRole("button", { name: /^Confirm reservation/ }),
   );
   expect(
     await screen.findByRole("heading", { name: "Your table is booked" }),
@@ -182,7 +182,7 @@ test("a time taken a moment ago is explained, and the others are offered", async
   await userEvent.click(await screen.findByRole("radio", { name: "7:00 pm" }));
   await fillGuest();
   await userEvent.click(
-    screen.getByRole("button", { name: "Confirm reservation" }),
+    screen.getByRole("button", { name: /^Confirm reservation/ }),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "That time was taken a moment ago. Here are the times still open: please pick another.",
@@ -192,7 +192,7 @@ test("a time taken a moment ago is explained, and the others are offered", async
     .toBeNull();
   expect(screen.getByRole("radio", { name: "7:30 pm" })).not.toBeChecked();
   expect(
-    screen.getByRole("button", { name: "Confirm reservation" }),
+    screen.getByRole("button", { name: /^Confirm reservation/ }),
   ).toBeDisabled();
   expect(screen.getByLabelText("Full name")).toHaveValue("Asha Rai");
 });

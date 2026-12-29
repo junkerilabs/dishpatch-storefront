@@ -55,5 +55,6 @@ export const table: ThemeInput = {
     heroAspect: "4 / 5",
     featured: "list",
     spotlight: "inset",
+    simpleFooter: "centered",
   },
 };

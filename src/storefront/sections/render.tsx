@@ -2,6 +2,7 @@ import { Fragment, type ReactNode, Suspense } from "react";
 import { Announcements } from "@/storefront/announce/announcements";
 import { CartLocationProvider } from "@/storefront/site/cart-location";
 import { SessionStart } from "@/storefront/site/session-start";
+import { LegalFooter, PhoneOrderBar } from "./footers";
 import { registry as builtIn } from "./registry";
 import { SectionBoundary } from "./section-boundary";
 import type { Registry, Site } from "./types";
@@ -59,6 +60,8 @@ export function SiteShell({
   site,
   header = true,
   own,
+  footer = "site",
+  orderBar = false,
   registry = builtIn,
   children,
 }: {
@@ -70,6 +73,13 @@ export function SiteShell({
    * checkout keeps the guest on the order, with no menu of links to leave by.
    */
   own?: { header: ReactNode; footer: ReactNode };
+  /**
+   * "order" is the tracking page: the site's footer, and the legal line
+   * alone once the order is cancelled, as on the boards.
+   */
+  footer?: "site" | "order";
+  /** The phone's Start order bar, on the pages for looking round. */
+  orderBar?: boolean;
   registry?: Registry;
   children: ReactNode;
 }) {
@@ -94,8 +104,20 @@ export function SiteShell({
       <main id="main" tabIndex={-1}>
         {children}
       </main>
-      {!own && <div className="sf-band-bottom" aria-hidden="true" />}
-      {own ? own.footer : <Footer site={site} />}
+      {own ? (
+        own.footer
+      ) : (
+        <div className={footer === "order" ? "sf-foot-site" : "contents"}>
+          <div className="sf-band-bottom" aria-hidden="true" />
+          <Footer site={site} />
+        </div>
+      )}
+      {footer === "order" && (
+        <div className="sf-foot-legal">
+          <LegalFooter site={site} />
+        </div>
+      )}
+      {orderBar && <PhoneOrderBar site={site} />}
     </CartLocationProvider>
   );
 }
@@ -111,7 +133,7 @@ export async function HomePage({
   const Top = registry.tops[look.top];
   const sections = await renderSections(site, { registry, report });
   return (
-    <SiteShell site={site} header={false} registry={registry}>
+    <SiteShell site={site} header={false} registry={registry} orderBar>
       <Top site={site} Header={Header} />
       {sections.map((section, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the order is the identity

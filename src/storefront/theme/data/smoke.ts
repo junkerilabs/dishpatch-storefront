@@ -58,5 +58,6 @@ export const smoke: ThemeInput = {
     hero: "bleed",
     featured: "list",
     spotlight: "bleed",
+    overHeader: "pill",
   },
 };

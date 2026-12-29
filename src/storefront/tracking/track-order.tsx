@@ -12,9 +12,12 @@ import { useSession } from "@/api/session";
 import { askedFor } from "@/lib/asked-for";
 import { formatMoney } from "@/lib/money";
 import { CardPayment } from "@/storefront/ordering/card-payment";
+import { Fact } from "@/storefront/ordering/checkout-frame";
+import { Icon } from "@/storefront/sections/icons";
 import { phoneLabel } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
 import { FindOrder } from "./find-order";
+import { StepDot } from "./step-dot";
 import {
   askEveryMs,
   type Cancellation,
@@ -39,7 +42,27 @@ function useHidden() {
   return hidden;
 }
 
-const card = "grid gap-3 rounded-panel border border-line bg-card p-[22px]";
+const card =
+  "grid content-start gap-3.5 rounded-panel border border-line bg-card p-[clamp(18px,2.2cqi,26px)]";
+/** A panel's heading: plain and bold, as on the boards. */
+const panelTitle = "m-0 font-bold text-[20px]";
+const tapLink =
+  "inline-flex min-h-11 items-center font-semibold text-[15px] underline";
+
+/**
+ * "Your order is ready", with the word that changes in the main colour.
+ * A headline with no such word is left whole.
+ */
+function Headline({ text }: { text: string }) {
+  const parts = /^(.*\b(?:is|was) )(.+)$/.exec(text);
+  if (!parts) return <>{text}</>;
+  return (
+    <>
+      {parts[1]}
+      <em>{parts[2]}</em>
+    </>
+  );
+}
 
 /**
  * Where an order is, for the guest who placed it. A guest opens it with the
@@ -51,8 +74,16 @@ export function TrackOrder({
   location,
   restaurant,
   turnstileSiteKey,
+  mapHref,
+  openText,
+  registerHref,
 }: {
   location: Location | undefined;
+  /** The map for the location's address, and "until 10 pm" when it is open. */
+  mapHref?: string;
+  openText?: string;
+  /** Where a guest makes an account. */
+  registerHref?: string;
   /** The restaurant's name, for "… cancelled it". */
   restaurant?: string;
   turnstileSiteKey?: string;
@@ -105,8 +136,11 @@ export function TrackOrder({
   };
   const phone = location?.phone;
   const call = phone ? (
-    <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="font-bold">
-      {phone}
+    <a
+      href={`tel:${phone.replace(/[^+\d]/g, "")}`}
+      className="font-semibold text-ink underline"
+    >
+      {phoneLabel(phone)}
     </a>
   ) : (
     "the restaurant"
@@ -176,254 +210,392 @@ export function TrackOrder({
   const toPay =
     order.payment === "AWAITING_CARD_PAYMENT" && !tracking.cancelled;
 
+  const count = (order.lines ?? []).reduce(
+    (sum, line) => sum + (line.quantity ?? 0),
+    0,
+  );
+  const atCounter =
+    !isDelivery &&
+    (order.status === "READY_FOR_PICKUP" || order.status === "READY");
+  const guestEmail =
+    token && session.status !== "signedIn" && order.guest?.email;
+  const dial = phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : undefined;
+  const lede = "m-0 max-w-[36em] text-[19px] text-quiet";
+
   return (
-    <div className="flex flex-wrap items-start gap-[clamp(24px,3cqi,40px)]">
-      <div className="grid min-w-0 flex-[1_1_340px] gap-6">
-        <div className="grid gap-2">
-          <p className="m-0 text-quiet">
-            Order #{order.orderNumber}
-            {placed ? ` · placed at ${placed}` : ""}
+    <div data-order-ended={tracking.cancelled ? "" : undefined}>
+      <div className="grid gap-3.5">
+        <p className="sf-eb text-brand">
+          Order #{order.orderNumber}
+          {placed ? ` · placed at ${placed}` : ""}
+        </p>
+        {/* Read out when the order moves on. */}
+        <div aria-live="polite" aria-atomic="true" className="-mt-0.5">
+          <h1 className="sf-h m-0 text-(length:--sf-h2)">
+            <Headline text={tracking.headline} />
+          </h1>
+        </div>
+        {askedTime && !tracking.finished && (
+          <p className="m-0 font-semibold" data-asked-for="">
+            {isDelivery ? "Scheduled for delivery " : "Scheduled for pickup "}
+            {askedTime}.
           </p>
-          {/* Read out when the order moves on. */}
-          <div aria-live="polite" aria-atomic="true">
-            <h1 className="sf-h m-0 text-(length:--sf-h2)">
-              {tracking.headline}
-            </h1>
-          </div>
-          {askedTime && !tracking.finished && (
-            <p className="m-0 font-semibold" data-asked-for="">
-              {isDelivery ? "Scheduled for delivery " : "Scheduled for pickup "}
-              {askedTime}.
-            </p>
+        )}
+        {tracking.detail && <p className={lede}>{tracking.detail}</p>}
+        {tracking.cancellation && (
+          <p className={lede}>
+            {cancelledLine(tracking.cancellation, restaurant, time)}
+          </p>
+        )}
+        {!tracking.cancelled && address?.line1 && (
+          <p className={lede}>
+            {isDelivery
+              ? "Going to "
+              : `Collect it from ${location?.name ?? "the restaurant"}, `}
+            {address.line1}
+            {address.city ? `, ${address.city}` : ""}.
+          </p>
+        )}
+        {found.isError && (
+          <p role="alert" className="m-0 font-semibold">
+            Connection lost. This is the last we heard. Reload the page to try
+            again.
+          </p>
+        )}
+      </div>
+
+      <div className="mt-[clamp(20px,3.2cqi,40px)] flex flex-wrap items-start gap-[clamp(16px,2.8cqi,36px)]">
+        <div className="grid min-w-0 flex-[1.5_1_420px] gap-4">
+          {toPay && (
+            <section aria-label="Payment" className={card}>
+              <h2 className={panelTitle}>Pay for your order</h2>
+              {paying ? (
+                <CardPayment
+                  orderId={order.id}
+                  guestToken={token}
+                  onPaid={() => void found.refetch()}
+                />
+              ) : (
+                <>
+                  {/* A payment made a moment ago can take a few seconds to
+                      show, so the card form opens only when asked for. */}
+                  <p className="m-0">
+                    This order is not paid yet. If you have just paid, wait a
+                    moment: this page updates by itself.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setPaying(true)}
+                    className="sf-btn sf-btn-o cursor-pointer justify-self-start bg-transparent"
+                  >
+                    Pay by card
+                  </button>
+                </>
+              )}
+            </section>
           )}
-          {tracking.detail && <p className="m-0">{tracking.detail}</p>}
+
+          {atCounter && (
+            <section
+              aria-label="Pickup details"
+              className="flex flex-wrap items-center justify-between gap-x-7 gap-y-[18px] rounded-panel bg-brand p-[clamp(20px,3cqi,36px)] text-on-brand"
+            >
+              <div className="min-w-0">
+                <p className="sf-eb">Give this number at the counter</p>
+                <p className="sf-h mt-1.5 mb-0 text-[clamp(48px,7cqi,84px)] leading-none">
+                  #{order.orderNumber}
+                </p>
+                <p className="mt-2.5 mb-0">
+                  {[
+                    order.guest?.name,
+                    `${count} ${count === 1 ? "item" : "items"}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </div>
+              {(mapHref || dial) && (
+                <div className="flex flex-wrap gap-2.5 print:hidden">
+                  {mapHref && (
+                    <a className="sf-btn bg-on-brand text-brand" href={mapHref}>
+                      Get directions
+                    </a>
+                  )}
+                  {dial && (
+                    <a className="sf-btn sf-btn-o" href={dial}>
+                      Call {phoneLabel(phone)}
+                    </a>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
           {tracking.cancellation && (
-            <p className="m-0">
-              {cancelledLine(tracking.cancellation, restaurant, time)}
-            </p>
+            <>
+              <Money
+                money={tracking.cancellation.money}
+                amount={money}
+                total={totals?.total}
+                call={call}
+              />
+              {tracking.cancellation.reason && (
+                <section aria-labelledby="track-why" className={card}>
+                  <h2 id="track-why" className={panelTitle}>
+                    Why it was cancelled
+                  </h2>
+                  <blockquote className="m-0 border-brand border-l-4 pl-3.5">
+                    <p className="m-0">{tracking.cancellation.reason}</p>
+                  </blockquote>
+                </section>
+              )}
+              <div className="flex flex-wrap gap-2.5 print:hidden">
+                <Link
+                  className="sf-btn sf-btn-p flex-[1_1_auto] justify-center"
+                  href={pages.menu}
+                >
+                  Order something else
+                </Link>
+                {dial && (
+                  <a
+                    className="sf-btn sf-btn-o flex-[1_1_auto] justify-center"
+                    href={dial}
+                  >
+                    Call {phoneLabel(phone)}
+                  </a>
+                )}
+              </div>
+            </>
           )}
+
+          {tracking.steps.length > 0 && (
+            <section aria-labelledby="track-steps" className={card}>
+              <h2 id="track-steps" className={panelTitle}>
+                {tracking.cancelled ? "What happened" : "Order progress"}
+              </h2>
+              <ol className="m-0 mt-0.5 list-none p-0">
+                {tracking.steps.map((step, index) => {
+                  const next = tracking.steps[index + 1];
+                  return (
+                    <li
+                      key={step.key}
+                      aria-current={step.state === "now" ? "step" : undefined}
+                      className={`relative flex gap-3.5 ${next ? "pb-[22px]" : ""}`}
+                    >
+                      {next && (
+                        <span
+                          aria-hidden="true"
+                          className={`absolute top-7 -bottom-0.5 left-[13px] w-1 ${next.state === "later" ? "bg-line" : "bg-brand"}`}
+                        />
+                      )}
+                      <span className="relative flex-none" aria-hidden="true">
+                        <StepDot step={step} />
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 pt-0.5">
+                        <span
+                          className={
+                            step.state === "later"
+                              ? "font-medium text-quiet"
+                              : "font-bold"
+                          }
+                        >
+                          {step.label}
+                          <span className="sr-only">
+                            {step.key === "cancelled"
+                              ? ""
+                              : step.state === "done"
+                                ? ", done"
+                                : step.state === "now"
+                                  ? ", now"
+                                  : ", not yet"}
+                          </span>
+                        </span>
+                        <span className="text-[14px] text-quiet">
+                          {step.state !== "later" && time(step.at)}
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
           {!tracking.cancelled && address?.line1 && (
-            <p className="m-0 text-quiet">
-              {isDelivery
-                ? "Going to "
-                : `Collect it from ${location?.name ?? "the restaurant"}, `}
-              {address.line1}
-              {address.city ? `, ${address.city}` : ""}.
-            </p>
-          )}
-          {found.isError && (
-            <p role="alert" className="m-0 font-semibold">
-              Connection lost. This is the last we heard. Reload the page to try
-              again.
-            </p>
+            <section aria-labelledby="track-where" className={card}>
+              <h2 id="track-where" className={panelTitle}>
+                {isDelivery ? "Delivery details" : "Where to collect"}
+              </h2>
+              {isDelivery ? (
+                <>
+                  <Fact
+                    icon={<Icon name="home" size={20} />}
+                    title="Delivering to"
+                    detail={[address.line1, address.line2]
+                      .filter(Boolean)
+                      .join(", ")}
+                  />
+                  {order.deliveryAddress?.instructions && (
+                    <Fact
+                      icon={<Icon name="check" size={20} />}
+                      title="Drop-off instructions"
+                      detail={order.deliveryAddress.instructions}
+                    />
+                  )}
+                  {location?.name && (
+                    <Fact
+                      icon={<Icon name="pin" size={20} />}
+                      title="From"
+                      detail={location.name}
+                    />
+                  )}
+                </>
+              ) : (
+                <>
+                  <Fact
+                    icon={<Icon name="pin" size={20} />}
+                    title={location?.name ?? restaurant ?? "The restaurant"}
+                    detail={address.line1}
+                    action={
+                      mapHref && (
+                        <a href={mapHref} className={`${tapLink} print:hidden`}>
+                          Directions
+                        </a>
+                      )
+                    }
+                  />
+                  {openText && (
+                    <Fact
+                      icon={<Icon name="clock" size={20} />}
+                      title="Open today"
+                      detail={openText}
+                    />
+                  )}
+                </>
+              )}
+            </section>
           )}
         </div>
 
-        {toPay && (
-          <section aria-label="Payment" className={card}>
-            <h2 className="sf-h m-0 text-[24px]">Pay for your order</h2>
-            {paying ? (
-              <CardPayment
-                orderId={order.id}
-                guestToken={token}
-                onPaid={() => void found.refetch()}
-              />
-            ) : (
-              <>
-                {/* A payment made a moment ago can take a few seconds to
-                    show, so the card form opens only when asked for. */}
-                <p className="m-0">
-                  This order is not paid yet. If you have just paid, wait a
-                  moment: this page updates by itself.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setPaying(true)}
-                  className="sf-btn sf-btn-o cursor-pointer justify-self-start bg-transparent"
-                >
-                  Pay by card
-                </button>
-              </>
-            )}
-          </section>
-        )}
-
-        {tracking.cancellation && (
-          <>
-            <Money
-              money={tracking.cancellation.money}
-              amount={money}
-              total={totals?.total}
-              call={call}
-            />
-            {tracking.cancellation.reason && (
-              <section aria-labelledby="track-why" className={card}>
-                <h2 id="track-why" className="sf-h m-0 text-[24px]">
-                  Why it was cancelled
-                </h2>
-                <p className="m-0 border-brand border-l-[3px] pl-4">
-                  {tracking.cancellation.reason}
-                </p>
-              </section>
-            )}
-            <div className="flex flex-wrap gap-3 print:hidden">
-              <Link className="sf-btn sf-btn-p" href={pages.menu}>
-                Order something else
-              </Link>
-              {phone && (
-                <a
-                  className="sf-btn sf-btn-o"
-                  href={`tel:${phone.replace(/[^+\d]/g, "")}`}
-                >
-                  Call {phoneLabel(phone)}
-                </a>
-              )}
-            </div>
-          </>
-        )}
-
-        {tracking.steps.length > 0 && (
-          <section aria-labelledby="track-steps" className={card}>
-            <h2 id="track-steps" className="sf-h m-0 text-[24px]">
-              {tracking.cancelled ? "What happened" : "Order progress"}
+        <aside
+          aria-label="Order details"
+          className="grid min-w-0 flex-[1_1_340px] gap-4"
+        >
+          <section aria-labelledby="track-order" className={card}>
+            <h2 id="track-order" className={panelTitle}>
+              Order #{order.orderNumber}
             </h2>
-            <ol className="m-0 grid list-none gap-0 p-0">
-              {tracking.steps.map((step, index) => (
-                <li
-                  key={step.key}
-                  aria-current={step.state === "now" ? "step" : undefined}
-                  className="grid grid-cols-[28px_1fr_auto] items-start gap-x-3"
-                >
-                  <span className="grid justify-items-center" aria-hidden>
-                    <span
-                      className={`grid size-[22px] place-items-center rounded-full border-2 text-[13px] font-bold ${
-                        step.state === "later"
-                          ? "border-line text-transparent"
-                          : step.key === "cancelled"
-                            ? "border-ink bg-ink text-page"
-                            : "border-brand bg-brand text-on-brand"
-                      }`}
-                    >
-                      {step.key === "cancelled"
-                        ? "×"
-                        : step.state === "done"
-                          ? "✓"
-                          : "•"}
-                    </span>
-                    {index < tracking.steps.length - 1 && (
-                      <span
-                        className={`h-7 w-0.5 ${step.state === "done" ? "bg-brand" : "bg-line"}`}
-                      />
-                    )}
-                  </span>
-                  <span
-                    className={
-                      step.state === "later"
-                        ? "text-quiet"
-                        : step.state === "now"
-                          ? "font-bold"
-                          : ""
-                    }
-                  >
-                    {step.label}
-                    <span className="sr-only">
-                      {step.key === "cancelled"
-                        ? ""
-                        : step.state === "done"
-                          ? ", done"
-                          : step.state === "now"
-                            ? ", now"
-                            : ", not yet"}
-                    </span>
-                  </span>
-                  <span className="text-[14px] text-quiet">
-                    {step.state !== "later" && time(step.at)}
-                  </span>
+            <ul className="m-0 list-none border-line border-t p-0">
+              {(order.lines ?? []).map((line) => (
+                <li key={line.lineId} className="border-line border-b py-3">
+                  <div className="flex justify-between gap-3">
+                    <b>
+                      {line.quantity} × {line.itemName}
+                    </b>
+                    <span className="font-bold">{money(line.lineTotal)}</span>
+                  </div>
+                  {(line.modifiers?.length ?? 0) > 0 && (
+                    <p className="mt-0.5 mb-0 text-[14px] text-quiet">
+                      {line.modifiers
+                        ?.map((choice) => choice.choiceName)
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
                 </li>
               ))}
-            </ol>
-          </section>
-        )}
-
-        <section aria-labelledby="track-help" className={card}>
-          <h2 id="track-help" className="sf-h m-0 text-[24px]">
-            Something not right?
-          </h2>
-          <p className="m-0">
-            Call {call} and mention order #{order.orderNumber}.
-            {!tracking.finished &&
-              " To change or cancel your order, call straight away."}
-          </p>
-        </section>
-      </div>
-
-      <aside
-        aria-label="Your order"
-        className={`${card} flex-[1_1_300px] gap-4`}
-      >
-        <h2 className="sf-h m-0 text-[24px]">Order #{order.orderNumber}</h2>
-        <ul className="m-0 grid list-none gap-2.5 border-line border-y p-0 py-3">
-          {(order.lines ?? []).map((line) => (
-            <li key={line.lineId} className="grid grid-cols-[1fr_auto] gap-x-3">
-              <span>
-                <b>{line.quantity} ×</b> {line.itemName}
-              </span>
-              <span>{money(line.lineTotal)}</span>
-              {(line.modifiers?.length ?? 0) > 0 && (
-                <span className="col-span-2 text-[14px] text-quiet">
-                  {line.modifiers
-                    ?.map((choice) => choice.choiceName)
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
+            </ul>
+            <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
+              {rows.map(
+                ([name, amount, show]) =>
+                  show &&
+                  amount !== undefined && (
+                    <div key={name} className="contents">
+                      <dt className="text-quiet">{name}</dt>
+                      <dd className="m-0 text-right">
+                        {name === "Discount" && !amount.startsWith("-")
+                          ? "−"
+                          : ""}
+                        {money(amount)}
+                      </dd>
+                    </div>
+                  ),
               )}
-            </li>
-          ))}
-        </ul>
-        <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
-          {rows.map(
-            ([name, amount, show]) =>
-              show &&
-              amount !== undefined && (
-                <div key={name} className="contents">
-                  <dt className="text-quiet">{name}</dt>
-                  <dd className="m-0">
-                    {name === "Discount" && !amount.startsWith("-") ? "−" : ""}
-                    {money(amount)}
-                  </dd>
+              <dt className="mt-1.5 border-line border-t pt-2.5 font-bold text-[19px]">
+                Total
+              </dt>
+              <dd className="m-0 mt-1.5 border-line border-t pt-2.5 text-right font-bold text-[19px]">
+                {money(totals?.total)}
+              </dd>
+              {charged(totals?.refunded) && (
+                <div className="contents">
+                  <dt className="text-quiet">Refunded</dt>
+                  <dd className="m-0 text-right">{money(totals?.refunded)}</dd>
                 </div>
-              ),
-          )}
-          <dt className="font-bold text-[19px]">Total</dt>
-          <dd className="m-0 font-bold text-[19px]">{money(totals?.total)}</dd>
-          {charged(totals?.refunded) && (
-            <div className="contents">
-              <dt className="text-quiet">Refunded</dt>
-              <dd className="m-0">{money(totals?.refunded)}</dd>
+              )}
+            </dl>
+            {paymentLine(order.payment) && (
+              <p className="m-0 flex items-center gap-2 text-[15px]">
+                <Icon name="card" size={18} />
+                <span>
+                  {paymentLine(order.payment)}
+                  {order.payment === "CASH_DUE" &&
+                    (isDelivery ? " on delivery" : " when you collect it")}
+                </span>
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2.5 print:hidden">
+              {/* A cancelled order has "Order something else" beside it. */}
+              {!tracking.cancelled && (
+                <Link
+                  className="sf-btn sf-btn-p min-h-12 flex-[1_1_auto] justify-center"
+                  href={pages.menu}
+                >
+                  Back to the menu
+                </Link>
+              )}
+              <button
+                type="button"
+                className="sf-btn sf-btn-o min-h-12 flex-[1_1_auto] cursor-pointer justify-center"
+                onClick={() => window.print()}
+              >
+                Print receipt
+              </button>
             </div>
+          </section>
+
+          {guestEmail && registerHref && !tracking.cancelled && (
+            <section
+              aria-labelledby="track-keep"
+              className="grid gap-2.5 rounded-panel bg-band p-[clamp(18px,2.2cqi,26px)] print:hidden"
+            >
+              <h2 id="track-keep" className={panelTitle}>
+                Keep this order handy
+              </h2>
+              <p className="m-0 text-[15px]">
+                We emailed a link to this page to {guestEmail}. Create an
+                account to check out faster next time.
+              </p>
+              <div className="mt-1">
+                <Link className="sf-btn sf-btn-o min-h-12" href={registerHref}>
+                  Create an account
+                </Link>
+              </div>
+            </section>
           )}
-        </dl>
-        {paymentLine(order.payment) && (
-          <p className="m-0 text-quiet">
-            {paymentLine(order.payment)}
-            {order.payment === "CASH_DUE" &&
-              (isDelivery ? " on delivery" : " when you collect it")}
-          </p>
-        )}
-        <button
-          type="button"
-          className="sf-btn sf-btn-o cursor-pointer justify-center print:hidden"
-          onClick={() => window.print()}
-        >
-          Print receipt
-        </button>
-        <Link
-          className="sf-btn sf-btn-o justify-center print:hidden"
-          href={pages.menu}
-        >
-          Back to the menu
-        </Link>
-      </aside>
+
+          <section aria-labelledby="track-help" className={card}>
+            <h2 id="track-help" className={panelTitle}>
+              Something not right?
+            </h2>
+            <p className="m-0 text-[15px] text-quiet">
+              Call {call} and mention order #{order.orderNumber}.
+              {!tracking.finished &&
+                " To change or cancel your order, call straight away."}
+            </p>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -475,9 +647,10 @@ function Money({
   return (
     <section
       aria-labelledby="track-money"
-      className="grid gap-2 rounded-panel border-2 border-ink bg-card p-[22px]"
+      className="grid gap-2.5 rounded-panel border-2 border-ink bg-card p-[clamp(18px,2.4cqi,28px)]"
     >
-      <h2 id="track-money" className="sf-eb">
+      <h2 id="track-money" className="sf-eb flex items-center gap-2">
+        <Icon name="card" size={18} />
         {money.kind === "refunded"
           ? "Refund on its way"
           : money.kind === "partly"
@@ -486,7 +659,11 @@ function Money({
               ? "About your payment"
               : "Nothing to pay"}
       </h2>
-      {refund && <p className="sf-h m-0 text-[36px] leading-none">{refund}</p>}
+      {refund && (
+        <p className="sf-h m-0 text-[clamp(40px,6cqi,64px)] leading-none">
+          {refund}
+        </p>
+      )}
       <p className="m-0 text-quiet">
         {money.kind === "refunded" &&
           "Going back to the card you paid with. Banks usually show it within 3 to 5 working days."}

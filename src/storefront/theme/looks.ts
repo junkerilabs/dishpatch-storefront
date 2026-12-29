@@ -27,17 +27,18 @@ export const themeLooks: Record<
     footer: "COLUMNS",
     menu: "SIDE_CATEGORIES",
   },
-  // Table's board has a centred footer, which is not one of the four.
+  // Table's, Kaito's and Olea's boards centre the Simple footer: the theme
+  // says so in layout.simpleFooter.
   TABLE: {
     header: "CENTERED",
     top: "SILENT_VIDEO",
     footer: "SIMPLE",
     menu: "PRINTED_MENU",
   },
-  // Marquee's and Smoke's boards put the logo outside a floating bar, which
-  // is not one of the six headers. The floating header is the nearest.
+  // Marquee's and Smoke's boards put the logo on the photo and the links in
+  // a pill beside it: the theme says so in layout.overHeader.
   MARQUEE: {
-    header: "FLOATING",
+    header: "OVER_PHOTO",
     top: "SILENT_VIDEO",
     footer: "BIG_NAME",
     menu: "CARDS_WITH_CART",
@@ -49,7 +50,7 @@ export const themeLooks: Record<
     menu: "PHOTO_GRID",
   },
   SMOKE: {
-    header: "FLOATING",
+    header: "OVER_PHOTO",
     top: "SILENT_VIDEO",
     footer: "BIG_NAME",
     menu: "SIDE_CATEGORIES",
@@ -72,7 +73,6 @@ export const themeLooks: Record<
     footer: "SIMPLE",
     menu: "PHOTO_GRID",
   },
-  // Kaito's board has a centred footer, as Table's does.
   KAITO: {
     header: "MINIMAL",
     top: "STILL_PHOTO",
@@ -115,7 +115,6 @@ export const themeLooks: Record<
     footer: "BIG_NAME",
     menu: "SIDE_CATEGORIES",
   },
-  // Olea's board has a centred footer, as Table's does.
   OLEA: {
     header: "OVER_PHOTO",
     top: "CHANGING_PHOTOS",

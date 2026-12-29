@@ -57,5 +57,6 @@ export const marquee: ThemeInput = {
     hero: "bleed",
     featured: "square",
     spotlight: "bleed",
+    overHeader: "pill",
   },
 };
