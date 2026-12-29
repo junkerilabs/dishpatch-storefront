@@ -13,6 +13,7 @@ import {
 } from "@/api/generated/endpoints/profile-controller/profile-controller";
 import { ApiProblem } from "@/api/http";
 import { changeOwnPassword, profileChanged, useSession } from "@/api/session";
+import { useCustomer } from "@/storefront/customer";
 import {
   accountCard,
   accountHeading,
@@ -339,8 +340,13 @@ function OrderEmails() {
   );
 }
 
-/** The signed-in customer's own details, addresses and settings. */
+/**
+ * The signed-in person's own details and settings. Saved addresses and order
+ * emails belong to customers: the backend keeps none for someone who works
+ * here, so they are not shown them.
+ */
 export function Account({ countryCode }: { countryCode: string }) {
+  const customer = useCustomer() !== undefined;
   return (
     <>
       {/* Two stacks, so a short card never leaves a hole beside a tall one:
@@ -348,11 +354,17 @@ export function Account({ countryCode }: { countryCode: string }) {
       <div className="grid min-w-0 gap-4">
         <Details />
         <Email />
-        <Password />
+        {customer && <Password />}
       </div>
       <div className="grid min-w-0 gap-4">
-        <Addresses countryCode={countryCode} />
-        <OrderEmails />
+        {customer ? (
+          <>
+            <Addresses countryCode={countryCode} />
+            <OrderEmails />
+          </>
+        ) : (
+          <Password />
+        )}
       </div>
     </>
   );
