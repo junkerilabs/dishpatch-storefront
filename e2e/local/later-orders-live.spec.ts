@@ -135,7 +135,14 @@ for (const way of ["pickup", "delivery"] as const)
     };
     await expect(later).toHaveAttribute("aria-checked", "false");
     await later.click();
-    await expect(ordering.getByLabel("Days ahead")).toHaveValue("14");
+    // Two weeks for a new location, or what it had when last switched off.
+    const { scheduledOrders } = await (
+      await request.get(`/api/v1/locations/${location.id}`)
+    ).json();
+    expect(scheduledOrders.enabled).toBe(false);
+    await expect(ordering.getByLabel("Days ahead")).toHaveValue(
+      String(scheduledOrders.daysAhead),
+    );
     await ordering.getByLabel("Days ahead").fill("5");
     if (way === "delivery") {
       const headers = await asOwner(request);
