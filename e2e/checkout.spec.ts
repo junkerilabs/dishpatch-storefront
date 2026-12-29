@@ -341,7 +341,8 @@ test("someone who works here orders as a guest and stays signed in", async ({
   await signIn.getByLabel("Email").fill("owner@demo.example");
   await signIn.getByLabel("Password", { exact: true }).fill("right");
   await signIn.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/menu$/);
+  // The whole address: the sign-in page's own ends in "next=/menu".
+  await expect(page).toHaveURL("/menu");
 
   // The backend refuses an order sent with a staff account's sign-in.
   const signIns: (string | undefined)[] = [];
