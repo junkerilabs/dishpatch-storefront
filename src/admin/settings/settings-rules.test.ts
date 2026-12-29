@@ -62,6 +62,7 @@ describe("fees", () => {
 
   it("writes a rate as a percentage without rounding it away", () => {
     expect(percent("0.0825")).toBe("8.25%");
+    expect(percent("0.08875")).toBe("8.875%");
     expect(percent("0.03")).toBe("3%");
     expect(percent("0.1")).toBe("10%");
     expect(percent("0")).toBe("0%");

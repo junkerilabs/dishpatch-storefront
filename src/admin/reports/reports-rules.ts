@@ -307,6 +307,8 @@ export const SALES_WORDS = "Sales with tax and tips";
 export const SALES_MEANS = "With tax, tips and fees, before refunds";
 export const FOOD_WORDS = "Food and drink";
 export const FOOD_MEANS = "After discounts, before tax, tips and fees";
+export const TAX_WORDS = "Sales tax";
+export const TAX_MEANS = "Charged on these orders, before refunds";
 export const AVERAGE_MEANS = "Food and drink, before tax and tips";
 const salesColumn = "Sales (with tax, tips and fees, before refunds)";
 const foodColumn =
@@ -333,6 +335,7 @@ export function reportCsv(
       [`Totals (${currency})`, "This period", "The period before"],
       [salesColumn, totals?.sales, previous?.sales],
       [foodColumn, totals?.foodSales, previous?.foodSales],
+      ["Sales tax (before refunds)", totals?.tax, previous?.tax],
       ["Orders", totals?.orders, previous?.orders],
       [averageColumn, totals?.averageOrder, previous?.averageOrder],
       [

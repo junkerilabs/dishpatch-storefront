@@ -18,4 +18,5 @@ export interface SalesTotalsResponse {
   refunded?: string;
   returningGuestOrders?: number;
   sales?: string;
+  tax?: string;
 }

@@ -7,6 +7,7 @@ import type {
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { platformName } from "@/lib/platform";
+import { rateToPercent } from "@/lib/rate";
 import { atLeast, operatorOf, printersOnly, type Role } from "../permissions";
 
 // The words and rules of the Settings screen. What each role may do follows
@@ -93,12 +94,10 @@ export function feePayerWords(payer: string | undefined) {
   }
 }
 
-/** "0.0825" is "8.25%". A rate is a fraction of one, as the backend sends it. */
+/** "0.08875" is "8.875%". A rate is a fraction of one, as the backend sends it. */
 export function percent(rate: string | undefined) {
   if (!rate || !/^\d+(\.\d+)?$/.test(rate)) return undefined;
-  // Whole steps of a hundredth of a percent, so 0.0825 never shows as 8.249…
-  const hundredths = Math.round(Number(rate) * 1_000_000) / 100;
-  return `${(hundredths / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
+  return `${rateToPercent(rate)}%`;
 }
 
 export const cardWords = (card: Preview["card"]) =>

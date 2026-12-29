@@ -226,6 +226,27 @@ const show = (owner = true) =>
   );
 const card = (name: RegExp | string) => screen.findByRole("region", { name });
 
+describe("a location without a tax rate", () => {
+  it("says that guests are charged no sales tax, with the way to set it", async () => {
+    places["loc-maple"].taxRate = "0.00000";
+    show();
+    const link = await screen.findByRole("link", { name: "Set the tax rate" });
+    expect(link).toHaveAttribute(
+      "href",
+      "/admin/settings?location=loc-maple&tab=fees",
+    );
+    expect(link.closest("p")).toHaveTextContent(
+      "Maple Avenue charges guests no sales tax: its rate is 0.",
+    );
+  });
+
+  it("says nothing once there is a rate", async () => {
+    show();
+    await card(/Opening hours · Maple Avenue/);
+    expect(screen.queryByText(/no sales tax/)).toBeNull();
+  });
+});
+
 describe("opening hours", () => {
   it("show the saved week, closed days, and hours past midnight", async () => {
     show();

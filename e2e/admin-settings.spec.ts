@@ -53,13 +53,50 @@ test("an owner turns an order email off, and it stays off", async ({
   expect(problems).toEqual([]);
 });
 
+test("an owner sets the sales tax of a new location that charges none", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "owner", `/admin/settings?location=${downtown}&tab=fees`);
+  const rate = page.getByLabel("Sales tax rate (%)");
+  await expect(rate).toHaveValue("8.25");
+  const warning = page.getByText("Guests are charged no sales tax");
+  await expect(warning).toHaveCount(0);
+  const save = page.getByRole("button", { name: "Save tax rate" });
+  await rate.fill("0");
+  await save.click();
+  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  await expect(warning).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-settings-tax-none");
+
+  // The location's own screen says so too, and leads back here.
+  await page.getByRole("tab", { name: "Location and hours" }).click();
+  await expect(
+    page.getByText(/Downtown charges guests no sales tax/),
+  ).toBeVisible();
+  await checkPage(page, "admin-settings-location-no-tax");
+  await page.getByRole("link", { name: "Set the tax rate" }).click();
+
+  await rate.fill("8.875");
+  await expect(
+    page.getByText(/A \$20\.00 order gets \$1\.78 in tax/),
+  ).toBeVisible();
+  await save.click();
+  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  await expect(warning).toHaveCount(0);
+  await checkPage(page, "admin-settings-tax-saved");
+  await page.reload();
+  await expect(rate).toHaveValue("8.875");
+  expect(problems).toEqual([]);
+});
+
 test("an owner reads the fees and the plan, and accepts the surcharge notice", async ({
   page,
 }) => {
   const problems = watch(page);
   await signIn(page, "owner", `/admin/settings?location=${downtown}&tab=fees`);
   await expect(page.getByText("Guests pay a service fee.")).toBeVisible();
-  await expect(page.getByText("8.25%")).toBeVisible();
   const gap = page.getByRole("table", { name: "A $40.00 order, by card" });
   await expect(gap.getByRole("row", { name: /Credit card/ })).toContainText(
     "$42.68",

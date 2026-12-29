@@ -44,6 +44,7 @@ const usd = {
     // The sales hold tax and tips; the food and drink does not.
     sales: "49250.00",
     foodSales: "42830.40",
+    tax: "3801.20",
     orders: 1718,
     averageOrder: "28.66",
     returningGuestOrders: 996,
@@ -53,6 +54,7 @@ const usd = {
   previous: {
     sales: "45183.49",
     foodSales: "39310.00",
+    tax: "3489.10",
     orders: 1621,
     averageOrder: "27.92",
     returningGuestOrders: 875,
@@ -269,6 +271,9 @@ describe("the numbers", () => {
     );
     expect(tile("Food and drink")).toHaveTextContent(
       "$42,830.40After discounts, before tax, tips and fees",
+    );
+    expect(tile("Sales tax")).toHaveTextContent(
+      "Sales tax$3,801.20Charged on these orders, before refunds9% up",
     );
     expect(tile("Average order")).toHaveTextContent(
       "Food and drink, before tax and tips",
