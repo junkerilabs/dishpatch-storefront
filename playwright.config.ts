@@ -33,6 +33,7 @@ const browserTests = [
   "admin-sign-in.spec.ts",
   "admin-shell.spec.ts",
   "admin-operator.spec.ts",
+  "admin-operator-printers.spec.ts",
   "admin-orders.spec.ts",
   "admin-order.spec.ts",
   "admin-kitchen.spec.ts",

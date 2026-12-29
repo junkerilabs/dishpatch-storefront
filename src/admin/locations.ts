@@ -1,16 +1,25 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
+import { useListAdminLocations } from "@/api/generated/endpoints/location-management-controller/location-management-controller";
 import { useListLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import type { LocationSummary, ProfileResponse } from "@/api/generated/model";
 import { useSession } from "@/api/session";
 import { formatDate } from "@/lib/format";
-import { locationsFor, sectionAt } from "./permissions";
+import { locationsFor, printersOnly, sectionAt } from "./permissions";
 
-/** The restaurant's locations this person may pick, by name. */
+/**
+ * The restaurant's locations this person may pick, by name. An operator who
+ * gets only the printers reads the admin's own list: the backend refuses
+ * them the public one. It does not say whether a location is open now.
+ */
 export function useMyLocations(profile: ProfileResponse | undefined) {
-  const query = useListLocations({ size: 50 });
-  const all = query.data?.data.content ?? [];
+  const fromAdmin = printersOnly(profile);
+  const page = { size: 50 };
+  const open = useListLocations(page, { query: { enabled: !fromAdmin } });
+  const admin = useListAdminLocations(page, { query: { enabled: fromAdmin } });
+  const query = fromAdmin ? admin : open;
+  const all: LocationSummary[] = query.data?.data.content ?? [];
   return {
     locations: locationsFor(profile, all).sort((a, b) =>
       (a.name ?? "").localeCompare(b.name ?? ""),

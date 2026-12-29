@@ -178,6 +178,8 @@ export function sectionsFor(profile: ProfileResponse | undefined) {
 // activity log, the team and sign-in settings, and opening a location.
 // Payouts and the payment account are open to them (KAN-409): only
 // connecting a Stripe account the restaurant already has stays the owner's.
+// That is an administrator. Support and billing operators open one screen, a
+// location's printers, because every operator may set printers up (KAN-408).
 
 export type OperatorRole = OperatorVisitResponseRole;
 
@@ -194,11 +196,28 @@ export const operatorRoleNames: Record<OperatorRole, string> = {
   ADMIN: "Administrator",
 };
 
+/** How much of the admin each operator role opens. */
+const operatorOpens: Record<OperatorRole, "everything" | "printers"> = {
+  SUPPORT: "printers",
+  BILLING: "printers",
+  ADMIN: "everything",
+};
+
+/** A role this build does not know opens nothing. */
+export const operatorMayUseAdmin = (role: OperatorRole) =>
+  Object.hasOwn(operatorOpens, role);
+
 /**
- * Only an operator administrator gets the code that opens the admin, and
- * only their role may call what its screens need (KAN-354).
+ * Whether the person is an operator who gets the printers and nothing else:
+ * the backend refuses them what every other screen asks for.
  */
-export const operatorMayUseAdmin = (role: OperatorRole) => role === "ADMIN";
+export function printersOnly(profile: ProfileResponse | undefined) {
+  const role = operatorOf(profile);
+  return role !== undefined && operatorOpens[role] !== "everything";
+}
+
+/** The printers are a part of Settings, and the only part these operators see. */
+const printersAddress = /^\/admin\/settings\/?$/;
 
 const closedToOperators = [
   /^\/admin\/activity(\/|$)/,
@@ -206,11 +225,12 @@ const closedToOperators = [
   /^\/admin\/settings\/locations\/new(\/|$)/,
 ];
 
-/** Whether the address is a screen no operator may use. */
+/** Whether the address is a screen this operator may not use. */
 export function closedToOperator(
   profile: ProfileResponse | undefined,
   pathname: string,
 ) {
+  if (printersOnly(profile)) return !printersAddress.test(pathname);
   return (
     operatorOf(profile) !== undefined &&
     closedToOperators.some((closed) => closed.test(pathname))
