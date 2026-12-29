@@ -462,7 +462,7 @@ export const getLoginUrl = () => {
 }
 
 /**
- * An account with an authenticator app answers 403 SECOND_FACTOR_REQUIRED; send the same request again with the app's code, or a recovery code, in code. A wrong code answers 422 INVALID_SECOND_FACTOR_CODE.
+ * An account with an authenticator app answers 403 SECOND_FACTOR_REQUIRED; send the same request again with the app's code, or a recovery code, in code. A wrong code answers 422 INVALID_SECOND_FACTOR_CODE. A Turnstile token works once, so each request needs a new one.
  * @summary Sign in with email and password
  */
 export const login = async (loginRequest: LoginRequest,
@@ -516,7 +516,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type LoginMutationVariables = {data: LoginRequest;headers?: LoginHeaders}
 
     /**
- * An account with an authenticator app answers 403 SECOND_FACTOR_REQUIRED; send the same request again with the app's code, or a recovery code, in code. A wrong code answers 422 INVALID_SECOND_FACTOR_CODE.
+ * An account with an authenticator app answers 403 SECOND_FACTOR_REQUIRED; send the same request again with the app's code, or a recovery code, in code. A wrong code answers 422 INVALID_SECOND_FACTOR_CODE. A Turnstile token works once, so each request needs a new one.
  * @summary Sign in with email and password
  */
 export const useLogin = <TError = Problem,

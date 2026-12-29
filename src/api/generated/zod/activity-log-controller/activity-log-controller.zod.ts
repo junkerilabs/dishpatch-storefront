@@ -29,7 +29,7 @@ export const listPlatformAuditEventsQuerySizeMax = 100;
 export const ListPlatformAuditEventsQueryParams = zod.object({
   "tenantId": zod.uuid().optional().describe('Only events in or about this restaurant'),
   "actorId": zod.uuid().optional().describe('Only events by this operator or restaurant user'),
-  "actorType": zod.enum(['USER', 'OPERATOR', 'SYSTEM']).optional().describe('Only events by this kind of actor'),
+  "actorType": zod.enum(['USER', 'OPERATOR', 'SYSTEM', 'DEVICE']).optional().describe('Only events by this kind of actor'),
   "action": zod.string().min(listPlatformAuditEventsQueryActionMin).max(listPlatformAuditEventsQueryActionMax).optional().describe('Only this action'),
   "from": zod.iso.datetime({"offset":true}).optional().describe('Only events at or after this time'),
   "to": zod.iso.datetime({"offset":true}).optional().describe('Only events before this time'),
@@ -55,7 +55,7 @@ export const exportPlatformAuditEventsQueryQMax = 100;
 export const ExportPlatformAuditEventsQueryParams = zod.object({
   "tenantId": zod.uuid().optional().describe('Only events in or about this restaurant'),
   "actorId": zod.uuid().optional().describe('Only events by this operator or restaurant user'),
-  "actorType": zod.enum(['USER', 'OPERATOR', 'SYSTEM']).optional().describe('Only events by this kind of actor'),
+  "actorType": zod.enum(['USER', 'OPERATOR', 'SYSTEM', 'DEVICE']).optional().describe('Only events by this kind of actor'),
   "action": zod.string().min(exportPlatformAuditEventsQueryActionMin).max(exportPlatformAuditEventsQueryActionMax).optional().describe('Only this action'),
   "from": zod.iso.datetime({"offset":true}).optional().describe('Only events at or after this time'),
   "to": zod.iso.datetime({"offset":true}).optional().describe('Only events before this time'),

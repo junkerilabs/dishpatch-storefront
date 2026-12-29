@@ -34,7 +34,7 @@ export const EndOperatorAccessResponse = zod.void()
 export const GetOperatorAccessResponse = zod.unknown()
 
 /**
- * Works once, for a minute; a new code replaces the last one. Give it to the admin's window with postMessage, addressed to the admin's exact origin, never in an address. For operator administrators.
+ * Works once, for a minute; a new code replaces the last one. Give it to the admin's window with postMessage, addressed to the admin's exact origin, never in an address. What the operator then reaches in the admin goes by their role.
  * @summary Get a code that opens the tenant's admin
  */
 export const HandOverOperatorAccessResponse = zod.unknown()

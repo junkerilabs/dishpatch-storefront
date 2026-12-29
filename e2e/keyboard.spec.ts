@@ -130,6 +130,8 @@ for (const [name, path] of [
   ["Settings", "/admin/settings"],
   ["Printers", "/admin/settings?tab=printers"],
   ["Security", "/admin/settings?tab=security"],
+  ["Stations", "/admin/settings?tab=stations"],
+  ["Devices", "/admin/settings?tab=devices"],
   ["Activity log", "/admin/activity"],
 ])
   test(`every control on the admin's ${name} screen is reached and shows it`, async ({

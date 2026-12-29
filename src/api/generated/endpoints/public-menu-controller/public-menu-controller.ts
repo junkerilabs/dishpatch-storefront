@@ -470,3 +470,136 @@ export function useSearchLocationMenu<TData = Awaited<ReturnType<typeof searchLo
 
 
 
+export type getStaffMenuResponse200 = {
+  data: PublicMenu
+  status: 200
+}
+
+export type getStaffMenuResponse304 = {
+  data: void
+  status: 304
+}
+
+export type getStaffMenuResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getStaffMenuResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getStaffMenuResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 304 | 404 | 500>
+}
+
+export type getStaffMenuResponseSuccess = (getStaffMenuResponse200) & {
+  headers: Headers;
+};
+export type getStaffMenuResponseError = (getStaffMenuResponse304 | getStaffMenuResponse404 | getStaffMenuResponse500 | getStaffMenuResponseDefault) & {
+  headers: Headers;
+};
+
+export const getGetStaffMenuUrl = (locationId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/staff-menu`
+}
+
+/**
+ * @summary Read what staff can sell at a location, items hidden from the website included
+ */
+export const getStaffMenu = async (locationId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getStaffMenuResponseSuccess> => {
+
+  return apiFetch<getStaffMenuResponseSuccess>(getGetStaffMenuUrl(locationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStaffMenuQueryKey = (locationId: string,) => {
+    const queryKey = [
+    `/api/v1/locations/${locationId}/staff-menu`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getStaffMenu>>, void | Problem>;
+    }
+
+
+export const getGetStaffMenuQueryOptions = <TData = Awaited<ReturnType<typeof getStaffMenu>>, TError = void | Problem>(locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStaffMenu>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStaffMenuQueryKey(locationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStaffMenu>>> = ({ signal }) => getStaffMenu(locationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: locationId !== null && locationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStaffMenu>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStaffMenu>>, TError> }
+}
+
+export type GetStaffMenuQueryResult = NonNullable<Awaited<ReturnType<typeof getStaffMenu>>>
+export type GetStaffMenuQueryError = void | Problem
+
+
+/** @summary Read what staff can sell at a location, items hidden from the website included */
+export function useGetStaffMenu<TData = Awaited<ReturnType<typeof getStaffMenu>>, TError = void | Problem>(
+ locationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStaffMenu>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStaffMenu>>,
+          TError,
+          Awaited<ReturnType<typeof getStaffMenu>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStaffMenu>>, TError> }
+/** @summary Read what staff can sell at a location, items hidden from the website included */
+export function useGetStaffMenu<TData = Awaited<ReturnType<typeof getStaffMenu>>, TError = void | Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStaffMenu>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStaffMenu>>,
+          TError,
+          Awaited<ReturnType<typeof getStaffMenu>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStaffMenu>>, TError> }
+/** @summary Read what staff can sell at a location, items hidden from the website included */
+export function useGetStaffMenu<TData = Awaited<ReturnType<typeof getStaffMenu>>, TError = void | Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStaffMenu>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStaffMenu>>, TError> }
+/** @summary Read what staff can sell at a location, items hidden from the website included */
+export function useGetStaffMenu<TData = Awaited<ReturnType<typeof getStaffMenu>>, TError = void | Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStaffMenu>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStaffMenu>>, TError> } {
+
+  const queryOptions = getGetStaffMenuQueryOptions(locationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getStaffMenu>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

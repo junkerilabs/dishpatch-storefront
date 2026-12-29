@@ -13,4 +13,5 @@ export const ListPlatformAuditEventsActorType = {
   USER: 'USER',
   OPERATOR: 'OPERATOR',
   SYSTEM: 'SYSTEM',
+  DEVICE: 'DEVICE',
 } as const;

@@ -42,7 +42,7 @@ export const VerifyEmailBody = zod.object({
 export const VerifyEmailResponse = zod.void()
 
 /**
- * An account with an authenticator app answers 403 SECOND_FACTOR_REQUIRED; send the same request again with the app's code, or a recovery code, in code. A wrong code answers 422 INVALID_SECOND_FACTOR_CODE.
+ * An account with an authenticator app answers 403 SECOND_FACTOR_REQUIRED; send the same request again with the app's code, or a recovery code, in code. A wrong code answers 422 INVALID_SECOND_FACTOR_CODE. A Turnstile token works once, so each request needs a new one.
  * @summary Sign in with email and password
  */
 export const loginHeaderXTurnstileTokenMax = 2048;
@@ -50,7 +50,7 @@ export const loginHeaderXTurnstileTokenMax = 2048;
 
 
 export const LoginHeader = zod.object({
-  "X-Turnstile-Token": zod.string().max(loginHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
+  "X-Turnstile-Token": zod.string().max(loginHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
 })
 
 export const loginBodyCodeMin = 0;
@@ -108,7 +108,7 @@ export const forgotPasswordHeaderXTurnstileTokenMax = 2048;
 
 
 export const ForgotPasswordHeader = zod.object({
-  "X-Turnstile-Token": zod.string().max(forgotPasswordHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
+  "X-Turnstile-Token": zod.string().max(forgotPasswordHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
 })
 
 export const forgotPasswordBodyEmailMin = 0;
@@ -153,7 +153,7 @@ export const registerHeaderXTurnstileTokenMax = 2048;
 
 
 export const RegisterHeader = zod.object({
-  "X-Turnstile-Token": zod.string().max(registerHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
+  "X-Turnstile-Token": zod.string().max(registerHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
 })
 
 export const registerBodyEmailMin = 0;

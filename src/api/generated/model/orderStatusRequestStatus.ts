@@ -21,5 +21,6 @@ export const OrderStatusRequestStatus = {
   OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
   PICKED_UP: 'PICKED_UP',
   DELIVERED: 'DELIVERED',
+  SERVED: 'SERVED',
   CANCELLED: 'CANCELLED',
 } as const;

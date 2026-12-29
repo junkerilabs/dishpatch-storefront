@@ -150,10 +150,11 @@ export const orderStatusWords: Record<
   OUT_FOR_DELIVERY: "Out for delivery",
   PICKED_UP: "Picked up",
   DELIVERED: "Delivered",
+  SERVED: "Served",
   CANCELLED: "Cancelled",
 };
 /** An order that went the whole way needs no word for it. */
-const done = new Set(["PICKED_UP", "DELIVERED"]);
+const done = new Set(["PICKED_UP", "DELIVERED", "SERVED"]);
 
 /** "Dec 16 · Delivery · Part refund" */
 export function orderWords(

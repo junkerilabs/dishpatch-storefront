@@ -9,6 +9,6 @@
 export interface OrderContact {
   email?: string;
   name?: string;
-  /** Absent when a signed-in customer has none on their account */
+  /** Absent when a signed-in customer has none on their account, or a walk-in gave none */
   phone?: string;
 }

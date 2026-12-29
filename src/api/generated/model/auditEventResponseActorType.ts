@@ -12,4 +12,5 @@ export type AuditEventResponseActorType = typeof AuditEventResponseActorType[key
 export const AuditEventResponseActorType = {
   USER: 'USER',
   OPERATOR: 'OPERATOR',
+  DEVICE: 'DEVICE',
 } as const;

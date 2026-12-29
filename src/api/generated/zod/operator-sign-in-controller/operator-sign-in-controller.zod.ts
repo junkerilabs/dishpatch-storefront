@@ -16,6 +16,14 @@ export const GetOperatorCsrfResponse = zod.void()
 /**
  * @summary Check an operator's password, the first of two sign-in steps
  */
+export const signInOperatorHeaderXTurnstileTokenMax = 2048;
+
+
+
+export const SignInOperatorHeader = zod.object({
+  "X-Turnstile-Token": zod.string().max(signInOperatorHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
+})
+
 export const signInOperatorBodyCodeMin = 0;
 export const signInOperatorBodyCodeMax = 20;
 
