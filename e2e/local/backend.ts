@@ -29,7 +29,9 @@ export async function asOwner(request: APIRequestContext) {
   };
   if (!ownerToken || Date.now() - ownerToken.at > 4 * 60_000) {
     const login = await request.post("/api/v1/auth/login", {
-      headers,
+      // The token Cloudflare publishes for its test keys, which a local
+      // backend has.
+      headers: { ...headers, "X-Turnstile-Token": "XXXX.DUMMY.TOKEN.XXXX" },
       data: { email: accounts.owner, password },
     });
     expect(login.status(), await login.text()).toBe(200);
@@ -177,16 +179,15 @@ export async function openAllDay(
 }
 
 /**
- * Presses "Sign in" and sees it through, as a person would. The backend
- * allows only a few sign-ins a minute from one address, and asks for its bot
- * check after wrong passwords from that address. When the page says to wait,
- * or shows the check, this waits until the page gives the button back and
- * presses again.
+ * Presses "Sign in" and sees it through, as a person would. The button waits
+ * for the bot check, and the backend allows only a few sign-ins a minute from
+ * one address. When the page says to wait, or to do the check again, this
+ * waits until the page gives the button back and presses again.
  */
 export async function pressSignIn(page: Page) {
   const button = page.getByRole("button", { name: "Sign in" });
   const wait = page.getByRole("alert").filter({ hasText: "Too many tries" });
-  const botCheck = page.getByText("confirm you are a person");
+  const botCheck = page.getByText(/then sign in\.$/);
   const settled = page
     .getByRole("heading", { name: /Orders|restaurant staff/ })
     .or(page.getByText("don’t match"));

@@ -1,11 +1,11 @@
 "use client";
 
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { register } from "@/api/generated/endpoints/sign-in-controller/sign-in-controller";
 import { signIn, useSession } from "@/api/session";
+import { checkNotLoaded, useBotCheck } from "@/lib/use-bot-check";
 import { input } from "@/storefront/fields";
 import { pages } from "@/storefront/site/pages";
 import { type AuthProblem, authProblem, returnPath } from "./auth-problems";
@@ -79,14 +79,21 @@ function Password({
   );
 }
 
-function Problem({ problem }: { problem: AuthProblem | undefined }) {
+function Problem({
+  problem,
+  checkMissing,
+}: {
+  problem: AuthProblem | undefined;
+  /** There is no bot check on the page to do again. */
+  checkMissing: boolean;
+}) {
   if (!problem || problem.field) return null;
   return (
     <p
       role="alert"
       className="m-0 rounded-[calc(var(--sf-r)*0.5)] border border-destructive px-3.5 py-2.5 font-semibold"
     >
-      {problem.text}
+      {problem.botCheck && checkMissing ? checkNotLoaded : problem.text}
       {problem.requestId && (
         <span className="block font-normal text-[13px] text-quiet">
           Reference {problem.requestId}
@@ -136,13 +143,11 @@ export function SignIn({ turnstileSiteKey }: AuthProps) {
   const { goBack, otherHref } = useReturn(pages.register);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<AuthProblem>();
-  const [askBot, setAskBot] = useState(false);
-  const [botToken, setBotToken] = useState<string>();
-  const botCheck = useRef<TurnstileInstance | null>(null);
+  const bot = useBotCheck(turnstileSiteKey, "sign-in");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || bot.waiting) return;
     const form = new FormData(event.currentTarget);
     setBusy(true);
     setProblem(undefined);
@@ -152,16 +157,12 @@ export function SignIn({ turnstileSiteKey }: AuthProps) {
           email: String(form.get("email")).trim(),
           password: String(form.get("password")),
         },
-        botToken,
+        bot.token,
       );
       goBack();
     } catch (thrown) {
-      const next = authProblem(thrown, "signIn");
-      setProblem(next);
-      if (next.botCheck) setAskBot(true);
-      // A bot check's token works once.
-      setBotToken(undefined);
-      botCheck.current?.reset();
+      setProblem(authProblem(thrown, "signIn"));
+      bot.renew();
     } finally {
       setBusy(false);
     }
@@ -177,7 +178,7 @@ export function SignIn({ turnstileSiteKey }: AuthProps) {
       <h1 id={`${ids}-title`} className="sf-h m-0 text-[32px]">
         Sign in
       </h1>
-      <Problem problem={problem} />
+      <Problem problem={problem} checkMissing={bot.missing} />
       <div className={label}>
         <label htmlFor={`${ids}-email`}>Email</label>
         <input
@@ -205,14 +206,8 @@ export function SignIn({ turnstileSiteKey }: AuthProps) {
           Forgot password?
         </Link>
       )}
-      {askBot && turnstileSiteKey && (
-        <Turnstile
-          ref={botCheck}
-          siteKey={turnstileSiteKey}
-          onSuccess={setBotToken}
-        />
-      )}
-      <button type="submit" disabled={busy} className={primary}>
+      {bot.check}
+      <button type="submit" disabled={busy || bot.waiting} className={primary}>
         {busy ? "Signing in…" : "Sign in"}
       </button>
       {otherHref && (
@@ -234,13 +229,12 @@ export function Register({ legal, turnstileSiteKey }: AuthProps) {
   const { otherHref } = useReturn(pages.signIn);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<AuthProblem>();
-  const [botToken, setBotToken] = useState<string>();
-  const botCheck = useRef<TurnstileInstance | null>(null);
+  const bot = useBotCheck(turnstileSiteKey, "sign-up");
   const [sentTo, setSentTo] = useState<string>();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || bot.waiting) return;
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email")).trim();
     setBusy(true);
@@ -252,15 +246,14 @@ export function Register({ legal, turnstileSiteKey }: AuthProps) {
           email,
           password: String(form.get("password")),
         },
-        botToken ? { "X-Turnstile-Token": botToken } : undefined,
+        bot.token ? { "X-Turnstile-Token": bot.token } : undefined,
       );
       // The same answer for a new address and one already in use, as the
       // backend gives: nobody learns here who has an account.
       setSentTo(email);
     } catch (thrown) {
       setProblem(authProblem(thrown, "register"));
-      setBotToken(undefined);
-      botCheck.current?.reset();
+      bot.renew();
     } finally {
       setBusy(false);
     }
@@ -302,7 +295,7 @@ export function Register({ legal, turnstileSiteKey }: AuthProps) {
       <h1 id={`${ids}-title`} className="sf-h m-0 text-[32px]">
         Create an account
       </h1>
-      <Problem problem={problem} />
+      <Problem problem={problem} checkMissing={bot.missing} />
       <div className={label}>
         <label htmlFor={`${ids}-name`}>Full name</label>
         <input
@@ -352,14 +345,8 @@ export function Register({ legal, turnstileSiteKey }: AuthProps) {
         hint="At least 8 characters."
         problem={fieldProblem("password")}
       />
-      {turnstileSiteKey && (
-        <Turnstile
-          ref={botCheck}
-          siteKey={turnstileSiteKey}
-          onSuccess={setBotToken}
-        />
-      )}
-      <button type="submit" disabled={busy} className={primary}>
+      {bot.check}
+      <button type="submit" disabled={busy || bot.waiting} className={primary}>
         {busy ? "Creating your account…" : "Create account"}
       </button>
       {(legal?.termsUrl || legal?.privacyUrl) && (

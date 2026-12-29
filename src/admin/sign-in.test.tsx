@@ -1,16 +1,23 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiProblem } from "@/api/http";
 import { server } from "@/api/mock-server";
 import { signInProblem, waitMessage } from "./sign-in-problems";
 
 // The real widget loads Cloudflare's script. Here it is a button that hands
-// over a token, which is all the form needs from it.
+// over a new token each time, which is all the form needs from it.
+let made = 0;
 vi.mock("@marsidev/react-turnstile", () => ({
   Turnstile: ({ onSuccess }: { onSuccess: (token: string) => void }) => (
-    <button type="button" onClick={() => onSuccess("bot-token")}>
+    <button
+      type="button"
+      onClick={() => {
+        made += 1;
+        onSuccess(`bot-${made}`);
+      }}
+    >
       I am a person
     </button>
   ),
@@ -23,6 +30,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
+beforeEach(() => {
+  made = 0;
+});
 afterEach(() => vi.useRealTimers());
 
 // The code boxes look for a password manager's badge beside them. jsdom has
@@ -31,7 +41,7 @@ document.elementFromPoint = () => null;
 
 const site = {
   restaurant: "Example Kitchen",
-  turnstileSiteKey: "site-key",
+  turnstileSiteKey: undefined as string | undefined,
   consoleOrigin: "",
 };
 
@@ -156,34 +166,76 @@ describe("the admin's sign-in page", () => {
     );
   });
 
-  it("shows the bot check only when the backend asks, and sends its token", async () => {
+  it("shows the bot check from the first try, and sends a new token with each", async () => {
     const tokens: (string | null)[] = [];
     server.use(
       ...noSessionYet,
       http.post("*/api/v1/auth/login", ({ request }) => {
-        const token = request.headers.get("X-Turnstile-Token");
-        tokens.push(token);
-        return token
-          ? HttpResponse.json({ accessToken: "t" })
-          : refuse(400, "TURNSTILE_REQUIRED");
+        tokens.push(request.headers.get("X-Turnstile-Token"));
+        return [
+          refuse(401, "INVALID_CREDENTIALS"),
+          refuse(400, "TURNSTILE_FAILED"),
+          HttpResponse.json({ accessToken: "t" }),
+        ][tokens.length - 1];
       }),
       http.get("*/api/v1/me", () =>
         HttpResponse.json({ email: "a@example.test", roles: ["STAFF"] }),
       ),
     );
     const user = userEvent.setup();
-    await show();
-    await screen.findByLabelText("Email");
-    expect(screen.queryByRole("button", { name: "I am a person" })).toBeNull();
-    await fill(user);
+    await show({ turnstileSiteKey: "site-key" });
     const check = await screen.findByRole("button", { name: "I am a person" });
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
+    // The check itself, and no words about it.
+    expect(screen.getByRole("main")).toHaveTextContent(
+      /^Sign inEmailPasswordI am a personSign inForgot password\?$/,
+    );
+    await fill(user);
+    const send = screen.getByRole("button", { name: "Sign in" });
+    expect(send).toBeDisabled();
+    expect(tokens).toEqual([]);
     await user.click(check);
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.click(send);
+    await waitFor(() =>
+      expect(screen.getByLabelText("Password")).toBeInvalid(),
+    );
+    expect(send).toBeDisabled();
+    await user.click(check);
+    await user.click(send);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The check did not pass. Do it again, then sign in.",
+    );
+    await user.click(check);
+    await user.click(send);
     expect(
       await screen.findByRole("heading", { name: "Dashboard" }),
     ).toBeVisible();
-    expect(tokens).toEqual([null, "bot-token"]);
+    expect(tokens).toEqual(["bot-1", "bot-2", "bot-3"]);
+  });
+
+  it("says so when the backend wants a check the page does not have", async () => {
+    server.use(
+      ...noSessionYet,
+      http.post("*/api/v1/auth/login", () => refuse(400, "TURNSTILE_REQUIRED")),
+    );
+    const user = userEvent.setup();
+    await show();
+    await fill(user);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The security check could not load. Reload the page, then try again.",
+    );
+  });
+
+  it("asks for a new check when coming back from the reset form", async () => {
+    server.use(...noSessionYet);
+    const user = userEvent.setup();
+    await show({ turnstileSiteKey: "site-key" });
+    await user.click(
+      await screen.findByRole("button", { name: "I am a person" }),
+    );
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Forgot password?" }));
+    await user.click(screen.getByRole("button", { name: "Back to sign in" }));
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
   });
 
   it("lets staff, a manager and an owner in, on the page they asked for", async () => {
@@ -249,6 +301,37 @@ describe("the admin's sign-in page", () => {
       { email: "a@example.test", password: "pw" },
       { email: "a@example.test", password: "pw", code: "123456" },
     ]);
+  });
+
+  it("sends a code typed before the next bot check is done as soon as it is", async () => {
+    const sent: unknown[] = [];
+    const tokens: (string | null)[] = [];
+    server.use(...secondStep(sent));
+    server.events.on("request:start", ({ request }) => {
+      if (request.url.endsWith("/auth/login"))
+        tokens.push(request.headers.get("X-Turnstile-Token"));
+    });
+    const user = userEvent.setup();
+    await show({ turnstileSiteKey: "site-key" });
+    const check = await screen.findByRole("button", { name: "I am a person" });
+    await user.click(check);
+    await fill(user);
+    await user.type(await screen.findByLabelText("Code"), "123456");
+    expect(sent).toHaveLength(1);
+    // Going back drops the code: the password is not sent by itself.
+    await user.click(screen.getByRole("button", { name: "Back to sign in" }));
+    await user.click(check);
+    expect(sent).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await user.type(await screen.findByLabelText("Code"), "123456");
+    expect(sent).toHaveLength(2);
+    await user.click(check);
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
+    expect(sent.at(-1)).toMatchObject({ code: "123456" });
+    expect(tokens).toEqual(["bot-1", "bot-2", "bot-3"]);
+    server.events.removeAllListeners();
   });
 
   it("says in plain words that a code is wrong or too old, and takes another", async () => {

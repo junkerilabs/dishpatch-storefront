@@ -13,6 +13,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { checkNotLoaded, useBotCheck } from "@/lib/use-bot-check";
 import { CardTitle, Eyebrow } from "./sign-in-frame";
 import {
   type SignInProblem,
@@ -83,9 +84,7 @@ export function SignIn({
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<SignInProblem>();
-  const [askBot, setAskBot] = useState(false);
-  const [botToken, setBotToken] = useState<string>();
-  const botCheck = useRef<TurnstileInstance | null>(null);
+  const bot = useBotCheck(turnstileSiteKey, "sign-in");
   const passwordInput = useRef<HTMLInputElement>(null);
   // The second step. The email and password that passed wait here, in memory
   // only, and go again with the code.
@@ -93,6 +92,18 @@ export function SignIn({
   const [byRecovery, setByRecovery] = useState(false);
   const [code, setCode] = useState("");
   const form = useRef<HTMLFormElement>(null);
+  // The six digits can be in before the bot check has its next token. The
+  // form is then sent as soon as it has.
+  const codeWaits = useRef(false);
+  useEffect(() => {
+    if (bot.waiting || !codeWaits.current) return;
+    codeWaits.current = false;
+    form.current?.requestSubmit();
+  }, [bot.waiting]);
+  function typeCode(next: string) {
+    codeWaits.current = false;
+    setCode(next);
+  }
 
   const waitUntil = problem?.kind === "wait" ? problem.until : undefined;
   const now = useNow(problem);
@@ -104,19 +115,27 @@ export function SignIn({
         restaurant={restaurant}
         turnstileSiteKey={turnstileSiteKey}
         email={email}
-        onBack={() => setStep("signIn")}
+        onBack={() => {
+          // The form comes back with a new check.
+          bot.renew();
+          setStep("signIn");
+        }}
       />
     );
 
   function leaveSecondStep() {
     setPassed(undefined);
     setByRecovery(false);
-    setCode("");
+    typeCode("");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || waiting) return;
+    if (bot.waiting) {
+      codeWaits.current = passed !== undefined;
+      return;
+    }
     const sent = new FormData(event.currentTarget);
     const credentials = passed ?? {
       email: String(sent.get("email")).trim(),
@@ -129,28 +148,24 @@ export function SignIn({
     try {
       await signIn(
         passed ? { ...credentials, code: typed } : credentials,
-        botToken,
+        bot.token,
       );
     } catch (thrown) {
       const next = signInProblem(thrown);
       if (next.kind === "secondStep") {
         setPassed(credentials);
-        setCode("");
+        typeCode("");
       } else setProblem(next);
       // The password stopped being right while the code was typed.
       if (next.kind === "credentials") leaveSecondStep();
-      if (next.kind === "code") setCode("");
-      if (next.kind === "botCheck") setAskBot(true);
-      // A bot check's token works once.
-      setBotToken(undefined);
-      botCheck.current?.reset();
+      if (next.kind === "code") typeCode("");
+      bot.renew();
       if (next.kind === "credentials") passwordInput.current?.select();
     } finally {
       setBusy(false);
     }
   }
 
-  const needsBot = askBot && turnstileSiteKey !== undefined;
   return (
     <>
       <CardTitle>{passed ? "Enter your code" : "Sign in"}</CardTitle>
@@ -200,7 +215,7 @@ export function SignIn({
                   maxLength={20}
                   autoFocus
                   value={code}
-                  onChange={(event) => setCode(event.target.value)}
+                  onChange={(event) => typeCode(event.target.value)}
                 />
               ) : (
                 <InputOTP
@@ -212,7 +227,7 @@ export function SignIn({
                   autoComplete="one-time-code"
                   autoFocus
                   value={code}
-                  onChange={setCode}
+                  onChange={typeCode}
                   // The sixth digit sends the form: nothing else is asked.
                   onComplete={() => form.current?.requestSubmit()}
                 >
@@ -263,35 +278,19 @@ export function SignIn({
             )}
           </Field>
         </div>
-        {needsBot ? (
-          <div className="grid gap-1.5">
-            <p
-              role={problem?.kind === "botCheck" ? "alert" : undefined}
-              className="text-[13px] font-semibold"
-            >
-              {(problem?.kind === "botCheck" && problem.text) ||
-                "One more step: confirm you are a person, then sign in."}
-            </p>
-            <BotCheck
-              ref={botCheck}
-              siteKey={turnstileSiteKey}
-              onToken={setBotToken}
-            />
-          </div>
-        ) : null}
-        {askBot && !turnstileSiteKey ? (
-          <Notice>
-            <p className="font-semibold">
-              Sign-in needs a check this site cannot show right now. Try again
-              later.
-            </p>
-          </Notice>
+        {bot.check}
+        {problem?.kind === "botCheck" ? (
+          <p role="alert" className="text-[13px] font-semibold">
+            {bot.missing
+              ? checkNotLoaded
+              : (problem.text ?? "Complete the check, then sign in.")}
+          </p>
         ) : null}
         <Button
           type="submit"
           variant="primary"
           busy={busy}
-          disabled={waiting || (needsBot && !botToken)}
+          disabled={waiting || bot.waiting}
         >
           {busy ? "Signing in…" : "Sign in"}
         </Button>
@@ -301,7 +300,7 @@ export function SignIn({
           <LinkButton
             onClick={() => {
               setByRecovery(!byRecovery);
-              setCode("");
+              typeCode("");
               setProblem(undefined);
             }}
           >
