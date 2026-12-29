@@ -67,15 +67,11 @@ function Contact({ site }: { site: Site }) {
   const phone = site.location?.phone;
   if (!address && !phone) return null;
   return (
-    <p className="m-0 text-[15px]">
+    // A finger needs 24 px to hit a link, so each line is that high.
+    <p className="m-0 text-[15px] leading-6 [&>a]:inline-block">
       {address && map && <a href={map}>{address}</a>}
       {address && phone && <br />}
-      {/* A line of this text is 22.5 px. A finger needs 24 to hit. */}
-      {phone && (
-        <a href={`tel:${phone}`} className="-my-px inline-block py-px">
-          {phoneLabel(phone)}
-        </a>
-      )}
+      {phone && <a href={`tel:${phone}`}>{phoneLabel(phone)}</a>}
     </p>
   );
 }
