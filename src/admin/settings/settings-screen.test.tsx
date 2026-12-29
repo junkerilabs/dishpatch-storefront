@@ -44,6 +44,10 @@ let emails: Record<string, unknown> & { version: number };
 let sent: { body: Record<string, unknown>; version: string | null }[];
 let autoAccept: boolean;
 let acknowledgedAt: string | undefined;
+/** The location as saved, its version, and each change sent to it. */
+let place: Record<string, unknown>;
+let placeVersion: number;
+let changes: { body: Record<string, unknown>; version: string | null }[];
 beforeEach(() => {
   address.pathname = "/admin/settings";
   address.search = "";
@@ -61,6 +65,17 @@ beforeEach(() => {
   sent = [];
   autoAccept = false;
   acknowledgedAt = undefined;
+  placeVersion = 7;
+  changes = [];
+  place = {
+    id: "loc-maple",
+    name: "Maple Avenue",
+    currency: "USD",
+    timeZone: "America/Chicago",
+    taxRate: "0.08250",
+    restaurantFee: "1.50",
+    termsOfService: "Our terms",
+  };
   server.use(
     http.get("*/api/v1/locations", () =>
       HttpResponse.json({
@@ -71,15 +86,22 @@ beforeEach(() => {
       HttpResponse.json({ id: "loc-maple", name: "Maple Avenue" }),
     ),
     http.get("*/api/v1/admin/locations/:id", () =>
-      HttpResponse.json({
-        id: "loc-maple",
-        name: "Maple Avenue",
-        currency: "USD",
-        timeZone: "America/Chicago",
-        taxRate: "0.0825",
-        autoAcceptOrders: autoAccept,
-      }),
+      HttpResponse.json(
+        { ...place, autoAcceptOrders: autoAccept },
+        { headers: { ETag: `"${placeVersion}"` } },
+      ),
     ),
+    http.put("*/api/v1/admin/locations/:id", async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      const version = request.headers.get("If-Match");
+      changes.push({ body, version });
+      if (version !== `"${placeVersion}"`) return refuse(412, "STALE_VERSION");
+      place = { ...place, ...body };
+      placeVersion += 1;
+      return HttpResponse.json(place, {
+        headers: { ETag: `"${placeVersion}"` },
+      });
+    }),
     http.get("*/api/v1/locations/:id/email-settings", () => {
       const { version, ...body } = emails;
       return HttpResponse.json(body, { headers: { ETag: `"${version}"` } });
@@ -297,19 +319,118 @@ describe("fees and tax", () => {
     expect(screen.getByText("guests pay a service fee")).toBeVisible();
     const fee = screen.getByRole("table", { name: "The Coneeko fee" });
     expect(within(fee).getByText("$0.99")).toBeVisible();
-    // Nothing on the tab changes a fee.
-    expect(screen.queryByRole("textbox")).toBeNull();
+    // Nothing on the tab changes a fee: its one box is the tax rate's.
+    expect(screen.getAllByRole("textbox")).toEqual([
+      screen.getByLabelText("Sales tax rate (%)"),
+    ]);
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 
-  it("shows the tax rate and where it is changed", async () => {
+  it("an owner sets the tax rate, and the rest of the location stays as it was", async () => {
+    const user = userEvent.setup();
     open("fees");
-    expect(await screen.findByText("8.25%")).toBeVisible();
+    const rate = await screen.findByLabelText("Sales tax rate (%)");
+    expect(rate).toHaveValue("8.25");
+    await user.clear(rate);
+    await user.type(rate, "8.875");
+    // What it comes to, so a slip of the decimal point is seen.
     expect(
-      screen.getByText(
-        /An owner sets the tax rate with the location’s details/,
+      screen.getByText(/A \$20\.00 order gets \$1\.78 in tax/),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+    expect(
+      await screen.findByText(
+        "Saved. It counts for orders placed from now on.",
       ),
     ).toBeVisible();
+    expect(changes).toHaveLength(1);
+    expect(changes[0].version).toBe('"7"');
+    expect(changes[0].body).toMatchObject({
+      taxRate: "0.08875",
+      restaurantFee: "1.50",
+      termsOfService: "Our terms",
+    });
+    expect(rate).toHaveValue("8.875");
+  });
+
+  it("warns while the rate is 0, and stops once it is set", async () => {
+    place.taxRate = "0.00000";
+    const user = userEvent.setup();
+    open("fees");
+    expect(
+      await screen.findByText("Guests are charged no sales tax"),
+    ).toBeVisible();
+    const rate = screen.getByLabelText("Sales tax rate (%)");
+    expect(rate).toHaveValue("0");
+    await user.clear(rate);
+    await user.type(rate, "6");
+    // It counts once saved, not while it is typed.
+    expect(screen.getByText("Guests are charged no sales tax")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+    expect(await screen.findByText(/^Saved\./)).toBeVisible();
+    expect(screen.queryByText("Guests are charged no sales tax")).toBeNull();
+  });
+
+  it("does not send a rate the backend would refuse", async () => {
+    const user = userEvent.setup();
+    open("fees");
+    const rate = await screen.findByLabelText("Sales tax rate (%)");
+    for (const bad of ["8.8755", "101", "-1", "8,25", ""]) {
+      await user.clear(rate);
+      if (bad) await user.type(rate, bad);
+      await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+      expect(
+        await screen.findByText(
+          "Enter a percentage from 0 to 100, with up to three decimals.",
+        ),
+      ).toBeVisible();
+    }
+    expect(changes).toEqual([]);
+  });
+
+  it("keeps the typed rate when someone else changed the location first", async () => {
+    const user = userEvent.setup();
+    open("fees");
+    const rate = await screen.findByLabelText("Sales tax rate (%)");
+    await user.clear(rate);
+    await user.type(rate, "7.5");
+    // Someone renames the location and changes its fee in the meantime.
+    place = { ...place, name: "Maple Ave", restaurantFee: "2.00" };
+    placeVersion = 8;
+    await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+    expect(await screen.findByText("Someone else changed this")).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Load the newer version" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Someone else changed this")).toBeNull(),
+    );
+    expect(rate).toHaveValue("7.5");
+    await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+    expect(await screen.findByText(/^Saved\./)).toBeVisible();
+    expect(changes.at(-1)?.body).toMatchObject({
+      taxRate: "0.075",
+      name: "Maple Ave",
+      restaurantFee: "2.00",
+    });
+  });
+
+  it("says so when the server refuses the rate", async () => {
+    server.use(
+      http.put("*/api/v1/admin/locations/:id", () =>
+        refuse(400, "VALIDATION_FAILED", [
+          { field: "taxRate", message: "must be at most 1" },
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    open("fees");
+    const rate = await screen.findByLabelText("Sales tax rate (%)");
+    await user.clear(rate);
+    await user.type(rate, "9");
+    await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+    expect(await screen.findByText("must be at most 1")).toBeVisible();
+    expect(screen.queryByText(/^Saved\./)).toBeNull();
   });
 
   it("lets an owner read the surcharge notice, with the server's figures, and accept it", async () => {
@@ -351,6 +472,8 @@ describe("fees and tax", () => {
     );
     open("fees");
     expect(await screen.findByText("8.25%")).toBeVisible();
+    expect(screen.getByText("Only an owner sets the tax rate.")).toBeVisible();
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(
       screen.getByText("Only an owner sees who pays the fees."),
     ).toBeVisible();

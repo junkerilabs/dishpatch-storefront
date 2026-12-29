@@ -29,6 +29,7 @@ test("an owner reads how the last 30 days went at one location", async ({
   await expect(page.getByText(/ to .* · Downtown$/)).toBeVisible();
   const totals = page.getByLabel("Totals");
   await expect(totals.getByText("$2,890.75")).toBeVisible();
+  await expect(totals.getByText("$208.73")).toBeVisible();
   // 2,890.75 against 2,610.20, and 131 orders against 120.
   await expect(totals).toContainText("11% up");
   await expect(totals).toContainText("9% up");

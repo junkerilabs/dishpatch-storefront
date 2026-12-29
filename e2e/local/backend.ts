@@ -79,6 +79,42 @@ const locationFields = [
   "cateringInquiries",
 ];
 
+type Location = Record<string, unknown> & {
+  settings: {
+    paymentMethods: Record<string, boolean>;
+    [setting: string]: unknown;
+  };
+};
+
+/** Changes part of a location, and returns it as it was before. */
+async function changeLocation(
+  request: APIRequestContext,
+  locationId: string,
+  change: (location: Location) => Record<string, unknown>,
+) {
+  const headers = await asOwner(request);
+  const url = `/api/v1/admin/locations/${locationId}`;
+  const read = await request.get(url, { headers });
+  expect(read.status(), await read.text()).toBe(200);
+  const location: Location = await read.json();
+  const { settings } = location;
+  const data: Record<string, unknown> = {
+    paymentMethods: settings.paymentMethods,
+    tips: settings.tips,
+    socialLinks: settings.socialLinks,
+    sendOrderEmails: settings.sendOrderEmails,
+    scheduledOrders: settings.scheduledOrders,
+  };
+  for (const field of locationFields)
+    if (location[field] !== undefined) data[field] = location[field];
+  const changed = await request.put(url, {
+    headers: { ...headers, "If-Match": read.headers().etag ?? "" },
+    data: { ...data, ...change(location) },
+  });
+  expect(changed.status(), await changed.text()).toBe(200);
+  return location;
+}
+
 /**
  * The demo restaurant takes cards only, and a local backend has no Stripe
  * keys. Turns "pay at pickup" on or off for a location and returns what it
@@ -89,29 +125,20 @@ export async function setCashOnPickup(
   locationId: string,
   on: boolean,
 ) {
-  const headers = await asOwner(request);
-  const url = `/api/v1/admin/locations/${locationId}`;
-  const read = await request.get(url, { headers });
-  expect(read.status(), await read.text()).toBe(200);
-  const location = await read.json();
-  const { settings } = location;
-  const was: boolean = settings.paymentMethods.cashOnPickup;
-  if (was === on) return was;
-  const data: Record<string, unknown> = {
+  const was = await changeLocation(request, locationId, ({ settings }) => ({
     paymentMethods: { ...settings.paymentMethods, cashOnPickup: on },
-    tips: settings.tips,
-    socialLinks: settings.socialLinks,
-    sendOrderEmails: settings.sendOrderEmails,
-    scheduledOrders: settings.scheduledOrders,
-  };
-  for (const field of locationFields)
-    if (location[field] !== undefined) data[field] = location[field];
-  const change = await request.put(url, {
-    headers: { ...headers, "If-Match": read.headers().etag ?? "" },
-    data,
-  });
-  expect(change.status(), await change.text()).toBe(200);
-  return was;
+  }));
+  return was.settings.paymentMethods.cashOnPickup;
+}
+
+/** Sets a location's tax rate and returns the one it had. */
+export async function setTaxRate(
+  request: APIRequestContext,
+  locationId: string,
+  taxRate: string,
+) {
+  const was = await changeLocation(request, locationId, () => ({ taxRate }));
+  return String(was.taxRate);
 }
 
 /**
