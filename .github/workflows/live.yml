@@ -1,0 +1,164 @@
+name: Live photo uploads
+
+# Temporary, for this scratch branch only: the image as deploy.sh builds it,
+# the real backend and an S3-compatible server, in a real browser.
+on:
+  push:
+    branches: [test/DS-113-live]
+
+permissions: {}
+
+concurrency:
+  group: live-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live:
+    name: Path style ${{ matrix.path_style }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { path_style: "false", upload: "http://pictures.storage.localhost:8333" }
+          - { path_style: "true", upload: "http://storage.localhost:8333" }
+    env:
+      UPLOAD: ${{ matrix.upload }}
+      PATH_STYLE: ${{ matrix.path_style }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: junkerilabs/dishpatch
+          path: backend
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Settings for this run only
+        working-directory: backend
+        run: |
+          echo "127.0.0.1 storage.localhost pictures.storage.localhost demo.localhost photos.localhost" | sudo tee -a /etc/hosts
+          python3 - <<'PY'
+          import base64, json, os, re, secrets
+          s = open(".env.example").read()
+          def put(key, value):
+              global s
+              s, n = re.subn(rf"(?m)^{key}=.*$", lambda _: f"{key}={value}", s)
+              if not n: s += f"\n{key}={value}\n"
+          owner = secrets.token_hex(12)
+          seed = "Seed-" + secrets.token_hex(10)
+          key, secret = secrets.token_hex(10), secrets.token_hex(20)
+          put("POSTGRES_PASSWORD", owner)
+          put("DATABASE_MIGRATION_PASSWORD", owner)
+          put("DATABASE_PASSWORD", secrets.token_hex(12))
+          put("MQTT_WORKER_PASSWORD", secrets.token_hex(12))
+          for audience in ("CUSTOMER", "STAFF", "OPERATOR"):
+              put(f"ACCESS_TOKEN_{audience}_KEYS", secrets.token_urlsafe(48))
+          key_id = secrets.randbelow(2**31 - 1) + 1
+          raw = base64.b64encode(b"\x1a\x20" + secrets.token_bytes(32)).decode()
+          put("SECRETS_KEYSET", json.dumps({"primaryKeyId": key_id, "key": [{"keyData": {"typeUrl": "type.googleapis.com/google.crypto.tink.AesGcmKey", "value": raw, "keyMaterialType": "SYMMETRIC"}, "status": "ENABLED", "keyId": key_id, "outputPrefixType": "TINK"}]}, separators=(",", ":")))
+          put("DISHPATCH_SEED_PASSWORD", seed)
+          put("TURNSTILE_ENABLED", "false")
+          put("RATE_LIMIT_SIGN_IN", "1000")
+          put("RATE_LIMIT_UNAUTHORIZED", "1000")
+          put("RATE_LIMIT_GLOBAL", "100000")
+          put("RATE_LIMIT_AUTHENTICATED", "100000")
+          put("MEDIA_BUCKET_ENDPOINT", "http://storage.localhost:8333")
+          put("MEDIA_BUCKET_REGION", "auto")
+          put("MEDIA_BUCKET_NAME", "pictures")
+          put("MEDIA_BUCKET_ACCESS_KEY_ID", key)
+          put("MEDIA_BUCKET_SECRET_ACCESS_KEY", secret)
+          put("MEDIA_BUCKET_PATH_STYLE", os.environ["PATH_STYLE"])
+          put("MEDIA_PUBLIC_URL", "https://photos.localhost:9443/pictures")
+          open(".env", "w").write(s)
+          os.makedirs("/tmp/s3", exist_ok=True)
+          json.dump({"identities": [
+              {"name": "app", "actions": ["Admin", "Read", "Write", "List"], "credentials": [{"accessKey": key, "secretKey": secret}]},
+              {"name": "anonymous", "actions": ["Read:pictures"]}]}, open("/tmp/s3/s3.json", "w"))
+          open(os.environ["GITHUB_ENV"], "a").write(f"E2E_SEED_PASSWORD={seed}\nS3_USER={key}:{secret}\n")
+          print(f"::add-mask::{seed}\n::add-mask::{key}\n::add-mask::{secret}")
+          PY
+
+      - name: Bucket
+        run: |
+          docker run -d --name s3 -p 127.0.0.1:8333:8333 -v /tmp/s3/s3.json:/etc/seaweedfs/s3.json:ro chrislusf/seaweedfs:4.58 \
+            server -s3 -s3.config=/etc/seaweedfs/s3.json -s3.domainName=storage.localhost
+          # The public address, over HTTPS as every real one is.
+          docker run -d --name photos --network host caddy:2 \
+            caddy reverse-proxy --from https://photos.localhost:9443 --to 127.0.0.1:8333 --internal-certs
+          for _ in $(seq 40); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' -X PUT --aws-sigv4 aws:amz:us-east-1:s3 --user "$S3_USER" http://storage.localhost:8333/pictures)" = 200 ] && exit 0
+            sleep 2
+          done
+          docker logs s3 | tail -n 30; exit 1
+
+      - name: Backend and storefront packages
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          (npm ci && npx playwright install --with-deps chromium) > npm.log 2>&1 & npm=$!
+          cd backend
+          docker compose up -d --wait postgres mailpit
+          ./mvnw -B -ntp -q -DskipTests package
+          nohup "$JAVA_HOME/bin/java" -jar target/dishpatch-*-SNAPSHOT.jar --spring.profiles.active=local,seed > ../backend.log 2>&1 &
+          for _ in $(seq 60); do curl -fsS localhost:8080/actuator/health && break; sleep 2; done
+          curl -fsS localhost:8080/actuator/health || { tail -n 50 ../backend.log; exit 1; }
+          wait $npm || { tail -n 40 ../npm.log; exit 1; }
+
+      - name: Deploy without a picture storage
+        run: |
+          cp deploy/.env.example deploy/.env
+          sh deploy/deploy.sh
+          curl -sI http://demo.localhost:3100/admin/menu | grep -i '^content-security-policy' | tee /tmp/csp-off
+          ! grep -q storage.localhost /tmp/csp-off
+      - name: Photos are not available
+        run: EXPECT=off npx playwright test -c e2e/live-uploads/playwright.config.ts
+
+      - name: A wrong value stops the deploy and leaves the site running
+        run: |
+          before="$(docker ps -q --filter name=storefront)"
+          sed -i "s#^MEDIA_UPLOAD_ORIGIN=.*#MEDIA_UPLOAD_ORIGIN=$UPLOAD/#" deploy/.env
+          if sh deploy/deploy.sh > wrong.log 2>&1; then echo "It deployed"; exit 1; fi
+          grep "must be one origin" wrong.log
+          [ "$(docker ps -q --filter name=storefront)" = "$before" ]
+          curl -fsS http://demo.localhost:3100/api/health
+
+      - name: Deploy the same commit with the picture storage
+        run: |
+          before="$(docker ps -q --filter name=storefront)"
+          sed -i "s#^MEDIA_UPLOAD_ORIGIN=.*#MEDIA_UPLOAD_ORIGIN=$UPLOAD#" deploy/.env
+          sh deploy/deploy.sh
+          [ "$(docker ps -q --filter name=storefront)" != "$before" ]
+          curl -sI http://demo.localhost:3100/admin/menu | grep -i '^content-security-policy' | grep -F "$UPLOAD"
+          # Guests' pages may not send anything there.
+          ! curl -sI http://demo.localhost:3100/ | grep -i '^content-security-policy' | grep -F storage.localhost
+
+      - name: The bucket's browser rule leaves this site out
+        run: |
+          rule() {
+            printf '<CORSConfiguration><CORSRule><AllowedOrigin>%s</AllowedOrigin><AllowedMethod>PUT</AllowedMethod><AllowedHeader>Content-Type</AllowedHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule></CORSConfiguration>' "$1" > cors.xml
+            curl -fsS -X PUT --aws-sigv4 aws:amz:us-east-1:s3 --user "$S3_USER" -H 'Content-Type: application/xml' --data-binary @cors.xml 'http://storage.localhost:8333/pictures?cors='
+          }
+          rule http://other.localhost:3100
+          EXPECT=refused npx playwright test -c e2e/live-uploads/playwright.config.ts
+          rule http://demo.localhost:3100
+      - name: Photos upload
+        run: EXPECT=on npx playwright test -c e2e/live-uploads/playwright.config.ts
+
+      - name: Keep the pictures
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: uploads-${{ matrix.path_style }}
+          path: |
+            shots/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
