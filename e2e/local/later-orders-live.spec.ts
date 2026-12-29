@@ -301,6 +301,13 @@ for (const way of ["pickup", "delivery"] as const)
       );
     }).toPass({ timeout: 60_000 });
 
+    // The time went with the order: their next one starts as soon as possible.
+    await guest.goto("/menu");
+    await expect(picker).toHaveValue("");
+    await expect(picker.locator("option:checked")).toHaveText(
+      /^As soon as possible/,
+    );
+
     // Staff: the order's page and the kitchen's view.
     await page.goto(`/admin/orders/${order.id}`);
     await expect(page.getByText("Scheduled order")).toBeVisible();
