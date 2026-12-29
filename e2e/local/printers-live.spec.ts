@@ -54,7 +54,7 @@ test("a new printer goes from its box to a kitchen ticket", async ({
   });
 
   const problems = watch(page);
-  await page.goto(`/admin/settings?location=${location.id}&tab=printers`);
+  await page.goto("/admin/orders");
   await page.getByLabel("Email").fill(accounts.manager);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await pressSignIn(page);
