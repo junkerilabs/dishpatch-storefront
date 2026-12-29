@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { besideBoard, boardsDir } from "../boards";
 import { checkPage, watch } from "../check-page";
-import { cancelOrder, openAllDay, setCashOnPickup } from "./backend";
+import { cancelOrder, csrfToken, openAllDay, setCashOnPickup } from "./backend";
 
 let undo: (() => Promise<unknown>)[] = [];
 test.afterEach(async () => {
@@ -100,14 +100,10 @@ test("the backend answers the two questions checkout asks before pricing", async
   expect(times.status(), await times.text()).toBe(200);
   expect(Array.isArray((await times.json()).times)).toBe(true);
   // Whether an address can be delivered to. It saves nothing either.
-  await request.get("/api/v1/auth/csrf");
-  const csrf = (await request.storageState()).cookies.find(
-    ({ name }) => name === "XSRF-TOKEN",
-  )?.value;
   const check = await request.post(
     `/api/v1/locations/${location.id}/delivery-check`,
     {
-      headers: { "X-XSRF-TOKEN": csrf ?? "" },
+      headers: { "X-XSRF-TOKEN": await csrfToken(request) },
       data: {
         address: {
           line1: "1 Main Street",

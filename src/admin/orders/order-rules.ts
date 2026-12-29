@@ -247,6 +247,16 @@ export const isFinished = (status: string | undefined) =>
   status === "PICKED_UP" || status === "DELIVERED" || status === "CANCELLED";
 
 /**
+ * An order whose card payment went through. Cancelling it gives money back,
+ * so the backend leaves that to managers and owners.
+ */
+export const holdsCardPayment = (
+  order: Pick<OrderSummaryResponse, "payment" | "paymentMethod">,
+) =>
+  order.paymentMethod === "ONLINE" &&
+  (order.payment === "PAID" || order.payment === "PARTIALLY_REFUNDED");
+
+/**
  * What cancelling does to the money, said before the order is cancelled.
  * The backend closes an open card payment and refunds one that arrived.
  */

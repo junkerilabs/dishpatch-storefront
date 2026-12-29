@@ -9,16 +9,24 @@ export const accounts = {
 };
 export const password = process.env.E2E_SEED_PASSWORD ?? "";
 
+/** The CSRF token, from the `__Host-` cookie or else from its old name. */
+export async function csrfToken(request: APIRequestContext) {
+  await request.get("/api/v1/auth/csrf");
+  const { cookies } = await request.storageState();
+  const named = (name: string) =>
+    cookies.find((cookie) => cookie.name === name)?.value;
+  return named("__Host-XSRF-TOKEN") ?? named("XSRF-TOKEN") ?? "";
+}
+
 // The backend allows only a few sign-ins a minute, so one is shared by every
 // call a test file makes while its access token is fresh.
 let ownerToken: { value: string; at: number } | undefined;
 
 /** Calls the API as the owner, through the storefront like a browser does. */
 export async function asOwner(request: APIRequestContext) {
-  await request.get("/api/v1/auth/csrf");
-  const cookies = await request.storageState();
-  const csrf = cookies.cookies.find(({ name }) => name === "XSRF-TOKEN")?.value;
-  const headers: Record<string, string> = { "X-XSRF-TOKEN": csrf ?? "" };
+  const headers: Record<string, string> = {
+    "X-XSRF-TOKEN": await csrfToken(request),
+  };
   if (!ownerToken || Date.now() - ownerToken.at > 4 * 60_000) {
     const login = await request.post("/api/v1/auth/login", {
       headers,

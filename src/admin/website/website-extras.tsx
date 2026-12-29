@@ -30,7 +30,8 @@ const day: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
  * change in words here, and sees whether it was done.
  */
 export function DesignRequests({ timeZone }: { timeZone: string | undefined }) {
-  const query = { size: 20, sort: ["sentAt,desc"] };
+  // The backend's own order is the newest first.
+  const query = { size: 20 };
   const found = useListDesignRequests(query, {
     query: { queryKey: getListDesignRequestsQueryKey(query) },
   });
