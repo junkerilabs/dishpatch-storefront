@@ -333,9 +333,12 @@ const covered = (page: Page) =>
 for (const theme of themes)
   test(`nothing covers the home page's header in the ${theme.name} theme`, async ({
     page,
+    request,
   }, { project }) => {
     // The test sets each width itself, so one project is enough.
     test.skip(project.name !== "desktop");
+    // No pop-up left by an earlier test: one lies over the whole page.
+    await request.post("http://localhost:4010/test/reset");
     const problems = watch(page);
     await page.route("https://photos.test/**", (route) =>
       route.fulfill({
