@@ -116,8 +116,51 @@ export function acceptInvitation(
   return true;
 }
 
+/** The recovery codes left of each person who has a code app on. */
+const codeApps = new Map<string, number>();
+/** A picture of one white dot. The real one is the backend's own QR code. */
+const noPicture =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=";
+
+/** A person's own code app. Its app always shows 123456. */
+function codeAppRoutes({ route, slug, role, body, send, refuse }: Call) {
+  const [method, path] = route.split(" ");
+  if (!path.startsWith("/me/authenticator")) return false;
+  const who = `${slug}-${role}`;
+  const recoveryCodes = Array.from(
+    { length: 10 },
+    (_, index) => `AAAA${index}-BBBB${index}`,
+  );
+  const sent = body ? JSON.parse(body) : {};
+  if (method === "GET")
+    send(200, {
+      enabled: codeApps.has(who),
+      required: false,
+      recoveryCodesLeft: codeApps.get(who) ?? 0,
+    });
+  else if (path === "/me/authenticator") {
+    if (sent.currentPassword !== "right")
+      refuse(422, "CURRENT_PASSWORD_INCORRECT");
+    else
+      send(200, {
+        secret: "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
+        otpauthUri: "otpauth://totp/Example",
+        qrCode: noPicture,
+      });
+  } else if (sent.code !== "123456") refuse(422, "INVALID_SECOND_FACTOR_CODE");
+  else if (path.endsWith("/removal")) {
+    codeApps.delete(who);
+    send(204);
+  } else {
+    codeApps.set(who, recoveryCodes.length);
+    send(200, { recoveryCodes });
+  }
+  return true;
+}
+
 /** Each browser test starts from the same settings. */
 export function resetSettings() {
+  codeApps.clear();
   emails.clear();
   acknowledged.clear();
   teams.clear();
@@ -154,6 +197,7 @@ export function settingsRoutes(call: Call): boolean {
     call.refuse(status, code, errors);
     return true;
   };
+  if (codeAppRoutes(call)) return true;
   const location = /^(GET|PUT|POST) \/locations\/([^/]+)\/(.+)$/.exec(route);
 
   if (location?.[3] === "email-settings") {
@@ -329,6 +373,8 @@ export function settingsRoutes(call: Call): boolean {
     send(200, shown(person));
     return true;
   }
+  if (/^DELETE \/admin\/users\/[^/]+\/authenticator$/.test(route))
+    return refuse(409, "SECOND_FACTOR_NOT_SET_UP");
   const theirPlaces = /^GET \/users\/([^/]+)\/locations$/.exec(route);
   if (theirPlaces) {
     if (role !== "OWNER") return refuse(403, "FORBIDDEN");

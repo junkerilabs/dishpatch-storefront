@@ -26,7 +26,7 @@ async function sections(page: Page) {
 }
 
 const menus = {
-  staff: ["Orders"],
+  staff: ["Orders", "Your sign-in"],
   manager: [
     "Dashboard",
     "Orders",

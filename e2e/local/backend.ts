@@ -21,6 +21,10 @@ export async function csrfToken(request: APIRequestContext) {
 // The backend allows only a few sign-ins a minute, so one is shared by every
 // call a test file makes while its access token is fresh.
 let ownerToken: { value: string; at: number } | undefined;
+/** For a test that ends the owner's sessions, which this token is one of. */
+export const forgetOwnerToken = () => {
+  ownerToken = undefined;
+};
 
 /** Calls the API as the owner, through the storefront like a browser does. */
 export async function asOwner(request: APIRequestContext) {

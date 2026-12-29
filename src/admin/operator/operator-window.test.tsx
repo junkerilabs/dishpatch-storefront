@@ -549,8 +549,9 @@ describe("what an operator may open", () => {
     ]);
   });
 
-  it("closes the activity log, the team and a new location, and no more", () => {
+  it("closes the activity log, the team, a person's sign-in and a new location, and no more", () => {
     for (const path of [
+      "/admin/account",
       "/admin/activity",
       "/admin/settings/team/user-1",
       "/admin/settings/locations/new",

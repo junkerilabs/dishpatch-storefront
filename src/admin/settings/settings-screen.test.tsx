@@ -157,6 +157,13 @@ beforeEach(() => {
         surcharge: { allowedHere: true, acknowledgedAt },
       });
     }),
+    http.get("*/api/v1/me/authenticator", () =>
+      HttpResponse.json({
+        enabled: false,
+        required: false,
+        recoveryCodesLeft: 0,
+      }),
+    ),
     http.get("*/api/v1/admin/billing", () =>
       HttpResponse.json({
         content: [
