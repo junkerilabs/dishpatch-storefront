@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { checkPage, watch } from "./check-page";
 
 // What each theme must put on the page, read from the design source.
@@ -298,6 +298,100 @@ for (const theme of themes)
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
     await expect(button).toBeFocused();
+    expect(problems).toEqual([]);
+  });
+
+/**
+ * The header's texts, links and buttons that something else is drawn over, or
+ * that reach past the screen, and how many were looked at.
+ */
+const covered = (page: Page) =>
+  page.evaluate(() => {
+    const wide = document.documentElement.clientWidth;
+    const names: string[] = [];
+    let seen = 0;
+    for (const part of document.querySelectorAll<HTMLElement>(
+      "[data-header] :is(a[href], button, .sf-open)",
+    )) {
+      const box = part.getBoundingClientRect();
+      if (!part.checkVisibility({ visibilityProperty: true })) continue;
+      if (box.width === 0 || box.height === 0) continue;
+      seen++;
+      const top = document.elementFromPoint(
+        box.x + box.width / 2,
+        box.y + box.height / 2,
+      );
+      if (part.contains(top) && box.left >= 0 && box.right <= wide + 1)
+        continue;
+      names.push(
+        (part.getAttribute("aria-label") ?? part.textContent ?? "").trim(),
+      );
+    }
+    return { seen, names };
+  });
+
+for (const theme of themes)
+  test(`nothing covers the home page's header in the ${theme.name} theme`, async ({
+    page,
+  }, { project }) => {
+    // The test sets each width itself, so one project is enough.
+    test.skip(project.name !== "desktop");
+    const problems = watch(page);
+    await page.route("https://photos.test/**", (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 12"><rect width="16" height="12" fill="#b9b2a6"/></svg>',
+      }),
+    );
+    // With the theme's own header, and with the Info strip, which an operator
+    // can pick in any theme.
+    for (const restaurant of ["demo", "strip"]) {
+      await page.goto(`http://${theme.name}-${restaurant}.localhost:3100/`);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [360, 390, 768, 1280, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(async () => {
+          const { seen, names } = await covered(page);
+          expect(names, `in ${restaurant} at ${width} px`).toEqual([]);
+          // The logo, the cart and the menu button or links, at the least.
+          expect(seen).toBeGreaterThanOrEqual(3);
+        }).toPass({ timeout: 5_000 });
+      }
+    }
+
+    // The strip is a bar in the theme's ink, above the header, as on the
+    // boards that have one. A wide screen has the address too.
+    const strip = page.getByRole("region", { name: "Hours and contact" });
+    await expect(strip.locator(".sf-open")).toBeVisible();
+    await expect(strip.getByRole("link", { name: /Alder/ })).toBeVisible();
+    const ink = await page
+      .getByRole("heading", { level: 2 })
+      .first()
+      .evaluate((heading) => {
+        const probe = document.createElement("i");
+        probe.style.color = "var(--sf-ink)";
+        heading.append(probe);
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return color;
+      });
+    await expect(strip).toHaveCSS("background-color", ink);
+    const bar = await strip.boundingBox();
+    const header = await page.locator("header").boundingBox();
+    expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeLessThanOrEqual(
+      (header?.y ?? 0) + 1,
+    );
+
+    // This check sees the fault it is here for: where the photo lies under
+    // the header, a strip with no position of its own is behind the photo.
+    const onPhoto = await page
+      .locator("header")
+      .evaluate((element) => getComputedStyle(element).position === "relative");
+    await strip.evaluate((element) => {
+      element.style.position = "static";
+    });
+    expect((await covered(page)).names.length > 0).toBe(onPhoto);
     expect(problems).toEqual([]);
   });
 
