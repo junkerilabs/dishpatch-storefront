@@ -1,9 +1,18 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import { setAccessToken } from "@/api/http";
 import { server } from "@/api/mock-server";
+import type { Session } from "@/api/session";
 import { ReserveForm } from "./reserve-form";
+
+let session: Session = { status: "signedOut" };
+vi.mock("@/api/session", () => ({ useSession: () => session }));
+afterEach(() => {
+  setAccessToken(undefined);
+  session = { status: "signedOut" };
+});
 
 const show = () =>
   render(
@@ -164,6 +173,31 @@ test("one press makes one booking, with the same key when it is sent again", asy
     partySize: 4,
     startsAt: seven.startsAt,
   });
+});
+
+test.each([
+  ["OWNER", null],
+  ["CUSTOMER", "Bearer a-token"],
+] as const)("a booking by someone signed in as %s", async (role, sentAs) => {
+  setAccessToken("a-token");
+  session = { status: "signedIn", profile: { id: "p1", roles: [role] } };
+  const signIns: (string | null)[] = [];
+  server.use(
+    openTimes([seven]),
+    http.post("*/api/v1/locations/loc/reservations", ({ request }) => {
+      signIns.push(request.headers.get("Authorization"));
+      return HttpResponse.json({ linkToken: "link-1", reservation: {} });
+    }),
+  );
+  show();
+  await userEvent.click(await screen.findByRole("radio", { name: "7:00 pm" }));
+  await fillGuest();
+  await userEvent.click(
+    screen.getByRole("button", { name: /^Confirm reservation/ }),
+  );
+  await screen.findByRole("heading", { name: "Your table is booked" });
+  // The backend takes a booking from a customer or a guest, never from staff.
+  expect(signIns).toEqual([sentAs]);
 });
 
 test("a time taken a moment ago is explained, and the others are offered", async () => {

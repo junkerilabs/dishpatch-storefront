@@ -307,7 +307,7 @@ describe("your order, with the location's details", () => {
     priceWith();
     quoteWith(() => HttpResponse.json({ ...quoted, pointsToEarn: 1250 }));
     saved([line("a", "momo")]);
-    session = { status: "signedIn", profile: {} };
+    session = { status: "signedIn", profile: { roles: ["CUSTOMER"] } };
     const { unmount } = page();
     const summary = () =>
       screen.getByRole("complementary", { name: "Order summary" });
@@ -328,11 +328,22 @@ describe("your order, with the location's details", () => {
     ).toHaveAttribute("href", "/sign-in?next=%2Fcart");
   });
 
+  it("promises no points to someone who works here, and does not ask them to sign in", async () => {
+    priceWith();
+    quoteWith(() => HttpResponse.json({ ...quoted, pointsToEarn: 1250 }));
+    saved([line("a", "momo")]);
+    session = { status: "signedIn", profile: { roles: ["OWNER"] } };
+    page();
+    await screen.findByTestId("total");
+    expect(screen.queryByText(/points/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+  });
+
   it("says nothing about points the server does not count", async () => {
     priceWith();
     quoteWith();
     saved([line("a", "momo")]);
-    session = { status: "signedIn", profile: {} };
+    session = { status: "signedIn", profile: { roles: ["CUSTOMER"] } };
     page();
     await screen.findByTestId("total");
     expect(screen.queryByText(/points/)).toBeNull();
@@ -600,7 +611,10 @@ describe("what no longer fits", () => {
   });
 
   it("has a plain message for a code it does not know", () => {
-    expect(read("A_CODE_ADDED_LATER").message).toMatch(/no longer fits/);
+    for (const code of ["A_CODE_ADDED_LATER", "ACCESS_DENIED"]) {
+      expect(read(code).message).toMatch(/^We could not /);
+      expect(read(code).notTheOrder).toBe(true);
+    }
   });
 });
 
