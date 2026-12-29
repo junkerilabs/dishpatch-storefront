@@ -151,9 +151,11 @@ function TypeTop({ site, Header, mode }: TopProps & { mode: Mode }) {
       <Header site={site} />
       {/* The word is wider than the page on purpose. It must not widen it. */}
       <section className="relative overflow-x-clip [contain:inline-size] px-[clamp(20px,4.4cqi,56px)] pt-[clamp(4px,1.6cqi,20px)] pb-[clamp(40px,6cqi,72px)] text-center">
+        {/* Its letters are taller than its line, so its box reaches up over the
+            header. A tap there is for the header, not for the word. */}
         <p
           aria-hidden="true"
-          className="sf-h mx-[-30cqi] my-0 whitespace-nowrap text-[clamp(84px,24cqi,320px)] text-transparent leading-[.82]"
+          className="sf-h pointer-events-none mx-[-30cqi] my-0 whitespace-nowrap text-[clamp(84px,24cqi,320px)] text-transparent leading-[.82]"
           style={{ WebkitTextStroke: "2px var(--sf-line)" }}
         >
           {site.name}
