@@ -1407,6 +1407,22 @@ describe("a location with no way to pay", () => {
     expect(screen.getByRole("link", { name: "See the menu" })).toBeVisible();
   });
 
+  it("shows the same while online orders are switched off", () => {
+    backend();
+    show({
+      location: {
+        ...location,
+        paymentMethods: { cashOnPickup: true },
+        openNow: false,
+        nextOpening: undefined,
+      },
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "This location is not taking online orders right now.",
+    );
+    expect(screen.queryByLabelText("Full name")).toBeNull();
+  });
+
   it("is unchanged with one way to pay", async () => {
     backend();
     show({ location: { ...location, paymentMethods: { cashOnPickup: true } } });

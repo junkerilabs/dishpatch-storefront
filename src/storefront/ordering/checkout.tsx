@@ -83,7 +83,7 @@ import { charged, money, OrderTotals as Totals } from "./order-totals";
 import {
   cardSetupOf,
   minorUnits,
-  noWayToPay,
+  ordersOff,
   paymentChoices,
 } from "./payment-rules";
 import { tipFor, tipPercentages } from "./tip-rules";
@@ -645,8 +645,8 @@ export function Checkout({
       </div>
     );
 
-  // No way to pay at all: the one message, and no form to fill in for nothing.
-  if (noWayToPay(location))
+  // No order can be placed: the one message, and no form to fill in for nothing.
+  if (ordersOff(location))
     return (
       <div className={`${frame} grid justify-items-start gap-4`}>
         <h1 className={title}>Checkout</h1>

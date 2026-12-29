@@ -665,6 +665,26 @@ describe("a location with no way to pay", () => {
     ).toHaveAttribute("href", "tel:+12175550123");
   });
 
+  it("says the same when online orders are switched off", async () => {
+    saved([line("a", "momo")]);
+    priceWith();
+    quotes();
+    // The backend then calls it closed, and names no next opening.
+    showAt({
+      ...closed,
+      paymentMethods: { cashOnPickup: true },
+      openNow: false,
+    });
+    expect(
+      await screen.findByText(/not taking online orders right now/),
+    ).toHaveTextContent(message);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("link", { name: /Go to checkout/ }),
+      ).toHaveAttribute("aria-disabled", "true"),
+    );
+  });
+
   it("says nothing when there is one way to pay", async () => {
     saved([line("a", "momo")]);
     priceWith();
