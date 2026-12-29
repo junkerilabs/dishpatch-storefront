@@ -10,6 +10,7 @@ export default defineConfig({
     baseURL: "http://demo.localhost:3100",
     // Only for the stand-in picture host's own certificate.
     ignoreHTTPSErrors: true,
+    actionTimeout: 15_000,
     trace: "retain-on-failure",
   },
 });

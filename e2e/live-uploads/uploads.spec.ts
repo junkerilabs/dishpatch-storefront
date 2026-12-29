@@ -73,6 +73,11 @@ if (mode === "on") {
     const name = `Aloo chop ${Date.now()}`;
     await signIn(page);
     await page.goto("/admin/menu");
+    // The demo restaurant's dishes are its one location's own.
+    await page
+      .getByRole("group", { name: "Which menu" })
+      .getByRole("button", { name: / only$/ })
+      .click();
     await page.getByRole("link", { name: "Add item" }).click();
     await page.getByLabel("Name").fill(name);
     await page.getByLabel("Price").fill("6.5");
