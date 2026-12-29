@@ -141,7 +141,7 @@ export function OrdersBar({
 }) {
   const session = useSession();
   const profile = session.status === "signedIn" ? session.profile : undefined;
-  const mayPause = atLeast(profile, "MANAGER");
+  const manager = atLeast(profile, "MANAGER");
   const { locationId, location } = useScreenLocation();
   const queries = useQueryClient();
   const sound = useOrderSound();
@@ -176,7 +176,7 @@ export function OrdersBar({
 
   const admin = useGetAdminLocation(locationId ?? "", {
     query: {
-      enabled: mayPause && Boolean(locationId),
+      enabled: manager && Boolean(locationId),
       refetchInterval: stateEveryMs,
     },
   });
@@ -191,8 +191,9 @@ export function OrdersBar({
       },
     },
   );
+  // Managers and owners read the print settings; the backend refuses staff.
   const printing = useGetPrinterSettings(locationId ?? "", {
-    query: { enabled: Boolean(locationId), retry: false },
+    query: { enabled: Boolean(locationId) && manager, retry: false },
   });
 
   const [now, setNow] = useState(() => Date.now());
@@ -320,7 +321,7 @@ export function OrdersBar({
             </>
           )}
         </p>
-        {!mayPause || !locationId || !place ? null : until ? (
+        {!manager || !locationId || !place ? null : until ? (
           <Button variant="dark" busy={busy} onClick={() => change("open")}>
             Open again
           </Button>

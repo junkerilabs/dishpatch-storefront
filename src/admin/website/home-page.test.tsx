@@ -434,8 +434,12 @@ describe("asking for a design change", () => {
       },
     ];
     server.use(
-      http.get("*/api/v1/admin/design-requests", () =>
-        HttpResponse.json({
+      http.get("*/api/v1/admin/design-requests", ({ request }) => {
+        // As the real backend: it sorts by `createdAt`, and refuses the name
+        // the answer uses.
+        if (/sentAt/.test(new URL(request.url).search))
+          return problem(400, "MALFORMED_REQUEST");
+        return HttpResponse.json({
           content: requests,
           page: {
             size: 20,
@@ -443,8 +447,8 @@ describe("asking for a design change", () => {
             totalElements: requests.length,
             totalPages: 1,
           },
-        }),
-      ),
+        });
+      }),
       http.post("*/api/v1/admin/design-requests", async ({ request }) => {
         const { note } = (await request.json()) as { note: string };
         if (note === "too many")

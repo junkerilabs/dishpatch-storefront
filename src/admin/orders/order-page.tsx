@@ -43,6 +43,7 @@ import {
   cannotCancelWords,
   fulfillmentWords,
   historyWords,
+  holdsCardPayment,
   isFinished,
   isUnpaid,
   nextStep,
@@ -73,8 +74,9 @@ export function OrderPage() {
   const back = adminHref("/orders", params.filters.location);
   const session = useSession();
   const me = session.status === "signedIn" ? session.profile.id : undefined;
-  // Refunds are a manager's or an owner's to make.
-  const mayRefund =
+  // Refunds are a manager's or an owner's to make, and so is cancelling an
+  // order that is paid by card.
+  const manager =
     session.status === "signedIn" && atLeast(session.profile, "MANAGER");
 
   const found = useGetOrder(id, {
@@ -269,7 +271,7 @@ export function OrderPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
         <div className="grid min-w-0 gap-4">
           {/* Managers and owners answer disputes; others are not told. */}
-          {mayRefund && <OrderDisputes orderId={id} timeZone={timeZone} />}
+          {manager && <OrderDisputes orderId={id} timeZone={timeZone} />}
 
           <Card aria-labelledby="order-next">
             <CardHead id="order-next" title="Next step" />
@@ -291,6 +293,11 @@ export function OrderPage() {
               ) : null}
               {finished ? (
                 <p className="text-mut text-sm">{cannotCancelWords(order)}</p>
+              ) : holdsCardPayment(order) && !manager ? (
+                <p className="text-mut text-sm">
+                  This order is paid by card, so only a manager or an owner can
+                  cancel it.
+                </p>
               ) : (
                 <Button
                   variant="danger"
@@ -372,7 +379,7 @@ export function OrderPage() {
             </dl>
           </Card>
 
-          {mayRefund && (
+          {manager && (
             <RefundPanel
               order={order}
               timeZone={places.isPending ? null : timeZone}

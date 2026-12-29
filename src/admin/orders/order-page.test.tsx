@@ -12,11 +12,12 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
+let roles = ["OWNER"];
 vi.mock("@/api/session", async (original) => ({
   ...(await original<typeof import("@/api/session")>()),
   useSession: () => ({
     status: "signedIn",
-    profile: { id: "o", roles: ["OWNER"] },
+    profile: { id: "o", roles },
   }),
 }));
 
@@ -24,6 +25,7 @@ let zone: string | undefined;
 /** Who ordered, as the backend sends it to staff. */
 let who: Record<string, unknown>;
 beforeEach(() => {
+  roles = ["OWNER"];
   zone = "Asia/Kathmandu";
   who = {};
   server.use(
@@ -210,5 +212,42 @@ describe("a finished order paid in cash", () => {
     expect(within(payment).getByText("Paid")).toBeVisible();
     expect(screen.getByText(/To give money back, use a refund/)).toBeVisible();
     expect(screen.getByText(/goes back to the card/)).toBeVisible();
+  });
+});
+
+describe("cancelling an order that is paid by card", () => {
+  const nextStep = async () =>
+    within(await screen.findByRole("region", { name: "Next step" }));
+  const paidByCard = { status: "CONFIRMED", paymentMethod: "ONLINE" };
+
+  it.each(["MANAGER", "OWNER"])("is offered to %s", async (role) => {
+    roles = [role];
+    who = paidByCard;
+    show();
+    expect(
+      (await nextStep()).getByRole("button", { name: "Cancel order" }),
+    ).toBeEnabled();
+  });
+
+  it("is not offered to staff, who are told who can", async () => {
+    roles = ["STAFF"];
+    who = paidByCard;
+    show();
+    const card = await nextStep();
+    expect(card.getByText(/only a manager or an owner can/)).toBeVisible();
+    expect(card.queryByRole("button", { name: "Cancel order" })).toBeNull();
+  });
+
+  it("does not stop staff from cancelling an order paid at pickup", async () => {
+    roles = ["STAFF"];
+    who = {
+      status: "CONFIRMED",
+      paymentMethod: "CASH_ON_PICKUP",
+      payment: "CASH_DUE",
+    };
+    show();
+    expect(
+      (await nextStep()).getByRole("button", { name: "Cancel order" }),
+    ).toBeEnabled();
   });
 });
