@@ -5,6 +5,8 @@ import { server } from "./mock-server";
 const consoleOrigin = "https://console.example.com";
 /** How long the backend's session lasts. An hour, unless a test says less. */
 let lifetimeMs = 3_600_000;
+/** The operator's role, as the backend names it. */
+let role: string | undefined = "ADMIN";
 const inAnHour = () => new Date(Date.now() + lifetimeMs).toISOString();
 
 /** The window that opened this one: the console, or something else. */
@@ -73,7 +75,7 @@ function backend() {
       mine(request)
         ? HttpResponse.json({
             operatorName: "Asha Karki",
-            role: "ADMIN",
+            role,
             expiresAt: inAnHour(),
           })
         : ended(),
@@ -181,6 +183,7 @@ const stored = () =>
 
 beforeEach(() => {
   lifetimeMs = 3_600_000;
+  role = "ADMIN";
   sessionStorage.clear();
   localStorage.clear();
 });
@@ -217,6 +220,28 @@ it("asks the console for a code at its exact origin, and takes the code it sends
     status: "signedIn",
     profile: { name: "Asha Karki", roles: ["OWNER"], operator: "ADMIN" },
   });
+});
+
+it("lets nobody in when the backend names no role", async () => {
+  role = undefined;
+  backend();
+  const { opener } = openedBy();
+  const page = await loadPage();
+  page.openOperatorAccess(consoleOrigin);
+  arrives(codeFrom("good"), { origin: consoleOrigin, source: opener });
+  await vi.waitFor(() =>
+    expect(page.state().access).toEqual({ status: "refused", why: "failed" }),
+  );
+  expect(page.state().session).toMatchObject({ status: "signedOut" });
+});
+
+it("closes the screens when the backend stops naming a role", async () => {
+  const { page } = await inside();
+  role = undefined;
+  document.dispatchEvent(new Event("visibilitychange"));
+  await vi.waitFor(() =>
+    expect(page.state().access).toEqual({ status: "ended", left: false }),
+  );
 });
 
 it("takes no code from another origin, however close its name", async () => {
@@ -580,6 +605,8 @@ it("knows which changes need a code and a reason", async () => {
     ["DELETE", `/api/v1/admin/locations/${id}/delivery-zones/${id}`],
     ["DELETE", `/api/v1/admin/locations/${id}/reservation-blocks/${id}`],
     ["DELETE", `/api/v1/locations/${id}/reviews/${id}`],
+    ["DELETE", `/api/v1/locations/${id}/printers/${id}`],
+    ["POST", `/api/v1/locations/${id}/printers/${id}/broker-login`],
     ["POST", `/api/v1/admin/locations/${id}/payments/onboarding`],
     ["POST", `/api/v1/coupons/${id}/archive`],
     ["POST", `/api/v1/menu/categories/${id}/archive`],
@@ -591,6 +618,10 @@ it("knows which changes need a code and a reason", async () => {
   for (const [method, url] of [
     ["POST", `/api/v1/orders/${id}/refunds/quote`],
     ["GET", `/api/v1/orders/${id}/refunds`],
+    ["POST", `/api/v1/locations/${id}/printers`],
+    ["POST", `/api/v1/locations/${id}/printers/${id}/claim`],
+    ["POST", `/api/v1/locations/${id}/printers/${id}/test-print`],
+    ["PUT", `/api/v1/locations/${id}/printer-settings`],
     ["PATCH", `/api/v1/orders/${id}/requested-time`],
     ["POST", `/api/v1/orders/${id}/receipt-emails`],
     ["POST", `/api/v1/menu/items/${id}/restore`],

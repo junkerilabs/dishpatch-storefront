@@ -142,18 +142,27 @@ start. Without it the admin takes no code from anyone.
 - A bar on every screen names the operator, says when the session ends and
   has the way out. When the session is over the screens close and the window
   says so; the way back in is the console.
-- A refund, an order status change, an archive, a delete or starting Stripe
-  setup first asks for a code from the operator's authenticator app and a
-  reason, which goes in `X-Operator-Reason`. A code counts for four minutes
-  here, five on the backend.
-- The activity log, the team and sign-in settings, and opening a location
-  are closed to operators, as on the backend (`src/admin/permissions.ts`).
-  They see a location's payment account and payouts, and start its Stripe
-  setup with a code and a reason. Connecting a Stripe account the restaurant
-  already has stays with the owner. Coming back from Stripe's pages loads
-  the admin again, so the window asks the console for a new code: the
-  console has to be open still. If Stripe's pages cut the window's link to
-  the console, the window says to open the admin from the console again.
+- A refund, an order status change, an archive, a delete, starting Stripe
+  setup or a new login for a printer first asks for a code from the
+  operator's authenticator app and a reason, which goes in
+  `X-Operator-Reason`. A code counts for four minutes here, five on the
+  backend.
+- How much of the admin opens goes by the operator's role, as on the backend
+  (`src/admin/permissions.ts`). An administrator gets the owner's admin
+  without the activity log, the team and sign-in settings, and opening a
+  location. Support and billing operators get one screen, a location's
+  printers (KAN-408): they add one, claim it with the code it prints, print a
+  test page and change the print settings, and give it a new login or remove
+  it with a code and a reason. Every other address says that it is closed to
+  them, and its requests are not sent. The console gets a code for them only
+  once the backend gives their roles one: today
+  `POST /api/v1/operator-access/handover` answers administrators alone.
+- An administrator sees a location's payment account and payouts, and starts
+  its Stripe setup with a code and a reason. Connecting a Stripe account the
+  restaurant already has stays with the owner. Coming back from Stripe's pages
+  loads the admin again, so the window asks the console for a new code: the
+  console has to be open still. If Stripe's pages cut the window's link to the
+  console, the window says to open the admin from the console again.
 
 ## Check it
 

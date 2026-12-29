@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
@@ -6,8 +7,11 @@ import type { ProfileResponse } from "@/api/generated/model";
 import { server } from "@/api/mock-server";
 import {
   closedToOperator,
+  homeFor,
+  operatorMayUseAdmin,
   operatorOf,
   ownerOnly,
+  printersOnly,
   sectionsFor,
 } from "../permissions";
 import { settingsTabsFor } from "../settings/settings-rules";
@@ -51,6 +55,7 @@ function backend(role = "ADMIN") {
     over: false,
     refreshes: 0,
     refunds: [] as (string | null)[],
+    publicLocations: 0,
   };
   const live = (request: Request) =>
     !world.over &&
@@ -102,8 +107,19 @@ function backend(role = "ADMIN") {
       world.refunds.push(request.headers.get("X-Operator-Reason"));
       return HttpResponse.json({ id: "refund-1" });
     }),
-    http.get("*/api/v1/locations", ({ request }) =>
-      live(request) ? HttpResponse.json({ content: [] }) : ended(),
+    http.get("*/api/v1/locations", ({ request }) => {
+      world.publicLocations += 1;
+      return live(request) ? HttpResponse.json({ content: [] }) : ended();
+    }),
+    http.get("*/api/v1/admin/locations", ({ request }) =>
+      live(request)
+        ? HttpResponse.json({
+            content: [
+              { id: "loc-maple", name: "Maple Avenue" },
+              { id: "loc-east", name: "Eastgate" },
+            ],
+          })
+        : ended(),
     ),
     http.post("*/api/v1/auth/refresh", () => {
       world.refreshes += 1;
@@ -397,8 +413,78 @@ describe("an operator's window", () => {
     expect(world.refunds).toEqual([]);
   });
 
-  it("tells an operator whose role does not open the admin", async () => {
+  it.each(["SUPPORT", "BILLING"])(
+    "takes a %s operator from the entry page to the printers",
+    async (role) => {
+      backend(role);
+      const send = openedByConsole();
+      await show();
+      send("good");
+      await bar();
+      await waitFor(() =>
+        expect(replace).toHaveBeenCalledWith("/admin/settings"),
+      );
+      expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
+    },
+  );
+
+  it.each(["SUPPORT", "BILLING"])(
+    "gives a %s operator one section, their locations and no opening hours",
+    async (role) => {
+      const world = backend(role);
+      const send = openedByConsole();
+      sessionStorage.setItem("dishpatch-operator-window", "1");
+      address.pathname = "/admin/settings";
+      await show();
+      send("good");
+      expect(
+        await screen.findByRole("heading", { name: "Dashboard" }),
+      ).toBeVisible();
+      const sidebar = screen.getByRole("complementary", { name: "Admin" });
+      const sections = within(sidebar).getByRole("navigation", {
+        name: "Sections",
+      });
+      expect(
+        within(sections)
+          .getAllByRole("link")
+          .map((link) => link.textContent),
+      ).toEqual(["Settings"]);
+      expect(
+        await within(sidebar).findByRole("button", {
+          name: /Eastgate.*Switch location/,
+        }),
+      ).toBeVisible();
+      // The list they may read has no hours: nothing says open or closed.
+      expect(screen.queryByTestId("open-line")).toBeNull();
+      expect(screen.queryByText(/closed/i)).toBeNull();
+      // The backend refuses them the public list, so it is never asked for.
+      expect(world.publicLocations).toBe(0);
+    },
+  );
+
+  it.each([
+    "/admin/orders",
+    "/admin/orders/kitchen",
+    "/admin/activity",
+    "/admin/nothing-here",
+  ])("shows a support operator nothing of %s", async (path) => {
     backend("SUPPORT");
+    const send = openedByConsole();
+    sessionStorage.setItem("dishpatch-operator-window", "1");
+    address.pathname = path;
+    await show();
+    send("good");
+    expect(
+      await screen.findByText("Your operator role opens only the printers"),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Go to the printers" }),
+    ).toHaveAttribute("href", "/admin/settings");
+    expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
+  });
+
+  it("tells an operator whose role this build does not know", async () => {
+    backend("AUDITOR");
     const send = openedByConsole();
     await show();
     send("good");
@@ -499,6 +585,57 @@ describe("what an operator may open", () => {
       "fees",
       "plan",
     ]);
+  });
+});
+
+describe("what a support or billing operator may open", () => {
+  const as = (role: string) =>
+    ({
+      id: "operator-access",
+      name: "Asha Karki",
+      roles: ["OWNER"],
+      operator: role,
+    }) as ProfileResponse;
+  /** Every page of the admin, from its folders, with an id where one goes. */
+  const pages = readdirSync("src/app/admin", { recursive: true })
+    .map(String)
+    .filter((file) => /(^|\/)page\.tsx$/.test(file))
+    .map((file) =>
+      `/admin/${file}`
+        .replace(/\/page\.tsx$/, "")
+        .replace("/(signed-in)", "")
+        .replace(/\[[^\]]+\]/g, "some-id"),
+    );
+
+  it.each(["SUPPORT", "BILLING"])("is the printers, for %s", (role) => {
+    const operator = as(role);
+    expect(operatorMayUseAdmin(role as never)).toBe(true);
+    expect(printersOnly(operator)).toBe(true);
+    expect(homeFor(operator)).toBe("/admin/settings");
+    expect(sectionsFor(operator).map((section) => section.id)).toEqual([
+      "settings",
+    ]);
+    expect(settingsTabsFor(operator).map((tab) => tab.id)).toEqual([
+      "printers",
+    ]);
+    expect(pages.length).toBeGreaterThan(30);
+    expect(pages.filter((page) => !closedToOperator(operator, page))).toEqual([
+      "/admin/settings",
+    ]);
+  });
+
+  it("does not touch an administrator or the restaurant's own people", () => {
+    expect(printersOnly(as("ADMIN"))).toBe(false);
+    for (const role of ["STAFF", "MANAGER", "OWNER"])
+      expect(printersOnly({ roles: [role] } as ProfileResponse)).toBe(false);
+    expect(printersOnly(undefined)).toBe(false);
+  });
+
+  it("is nothing for a role this build does not know", () => {
+    expect(operatorMayUseAdmin("AUDITOR" as never)).toBe(false);
+    expect(operatorMayUseAdmin("toString" as never)).toBe(false);
+    // Were it shown a screen all the same, it would be the printers.
+    expect(closedToOperator(as("AUDITOR"), "/admin/orders")).toBe(true);
   });
 });
 

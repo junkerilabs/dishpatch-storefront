@@ -25,6 +25,8 @@ function newSeen() {
     takeOverAuthorization: [] as boolean[],
     /** Each guarded change that went through, with its reason as it was read. */
     changes: [] as { change: string; reason: string }[],
+    /** Each call an operator's role does not cover. */
+    refused: [] as string[],
     left: 0,
   };
 }
@@ -44,6 +46,8 @@ const guarded = [
   `DELETE /admin/locations/${one}/delivery-zones/${one}`,
   `DELETE /admin/locations/${one}/reservation-blocks/${one}`,
   `DELETE /locations/${one}/reviews/${one}`,
+  `DELETE /locations/${one}/printers/${one}`,
+  `POST /locations/${one}/printers/${one}/broker-login`,
   `POST /admin/locations/${one}/payments/onboarding`,
   `POST /coupons/${one}/archive`,
   `POST /menu/categories/${one}/archive`,
@@ -51,6 +55,42 @@ const guarded = [
   `POST /menu/modifier-groups/${one}/archive`,
   `POST /menu/modifier-groups/${one}/choices/${one}/archive`,
 ].map((route) => new RegExp(`^${route}$`));
+
+/**
+ * What a support operator may call besides their own endpoints: the
+ * backend's `INSIDE_AS_SUPPORT` list, with the printers of KAN-408.
+ */
+const support = [
+  "GET /admin/locations",
+  `GET /admin/locations/${one}`,
+  "GET /admin/customers",
+  `GET /admin/customers/${one}`,
+  "GET /menu/(categories|items|modifier-groups)",
+  `GET /menu/(items|modifier-groups)/${one}/locations`,
+  "GET /orders",
+  "GET /orders/(upcoming|status-counts)",
+  "GET /orders/[0-9a-fA-F-]+(/(fee-split|refunds|disputes|events))?",
+  "GET /refunds",
+  `GET /locations/${one}/(disputes|order-events)`,
+  `GET /admin/locations/${one}/payments/account`,
+  `POST /orders/${one}/receipt-emails`,
+  `(GET|PUT) /locations/${one}/printer-settings`,
+  `(GET|POST) /locations/${one}/printers`,
+  `(GET|DELETE) /locations/${one}/printers/${one}`,
+  `POST /locations/${one}/printers/${one}/(claim|claim-code|test-print|broker-login)`,
+].map((route) => new RegExp(`^${route}$`));
+/** What a billing operator may call besides that. */
+const billing = [
+  `POST /orders/${one}/refunds(/quote)?`,
+  `PATCH /orders/${one}/status`,
+  `GET /admin/locations/${one}/payments/(overview|payouts)`,
+  `GET /admin/locations/${one}/payments/payouts/${one}`,
+].map((route) => new RegExp(`^${route}$`));
+const covers = (role: string, route: string) =>
+  role === "ADMIN"
+    ? !closed.some((rule) => rule.test(route))
+    : support.some((rule) => rule.test(route)) ||
+      (role === "BILLING" && billing.some((rule) => rule.test(route)));
 
 /** Left out for every operator, whatever their role. */
 const closed = [
@@ -176,8 +216,10 @@ export function operatorRoutes({
     revoke(token);
     return issue(visit);
   }
-  if (visit.role !== "ADMIN" || closed.some((rule) => rule.test(route)))
+  if (!covers(visit.role, route)) {
+    seen.refused.push(route);
     return refuse(403, "FORBIDDEN");
+  }
   if (guarded.some((rule) => rule.test(route))) {
     if (!visit.fresh) return refuse(403, "STEP_UP_REQUIRED");
     const reason = header("x-operator-reason");

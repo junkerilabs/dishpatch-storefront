@@ -204,12 +204,11 @@ async function takeOver(code: string) {
 function show(visit: OperatorVisitResponse, fallbackEnd?: string) {
   const expiresAt = visit.expiresAt ?? fallbackEnd ?? "";
   const operatorName = visit.operatorName || "Operator";
-  // The backend's rule is the one that counts. With no role named, the
-  // window opens nothing.
-  const role = visit.role ?? "SUPPORT";
+  const { role } = visit;
   clearTimeout(expiry);
   const left = Date.parse(expiresAt) - Date.now();
-  if (Number.isNaN(left) || left <= 0) {
+  // With no role named there is no telling what may be shown: nothing is.
+  if (!role || Number.isNaN(left) || left <= 0) {
     ended();
     return false;
   }
@@ -308,9 +307,10 @@ const adminLocation = `/api/v1/admin/locations/${segment}`;
 const menu = "/api/v1/menu";
 /**
  * The changes the backend takes from an operator only with a code entered
- * just now and a reason: refunds, order status changes, archives, deletes
- * and starting Stripe setup. The list is `OperatorAccessRules` in the
- * backend (KAN-350, KAN-352, KAN-354, KAN-355, KAN-409). A change missing
+ * just now and a reason: refunds, order status changes, archives, deletes,
+ * starting Stripe setup and a new login for a printer. The list is
+ * `OperatorAccessRules` in the backend (KAN-350, KAN-352, KAN-354, KAN-355,
+ * KAN-408, KAN-409). A change missing
  * here is still asked for, after the backend refuses it once.
  */
 const guarded: readonly [method: string, path: string][] = [
@@ -321,6 +321,8 @@ const guarded: readonly [method: string, path: string][] = [
   ["DELETE", `${adminLocation}/delivery-zones/${segment}`],
   ["DELETE", `${adminLocation}/reservation-blocks/${segment}`],
   ["DELETE", `${location}/reviews/${segment}`],
+  ["DELETE", `${location}/printers/${segment}`],
+  ["POST", `${location}/printers/${segment}/broker-login`],
   ["POST", `${adminLocation}/payments/onboarding`],
   ["POST", `/api/v1/coupons/${segment}/archive`],
   ["POST", `${menu}/categories/${segment}/archive`],

@@ -7,7 +7,7 @@ import type {
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { platformName } from "@/lib/platform";
-import { atLeast, operatorOf, type Role } from "../permissions";
+import { atLeast, operatorOf, printersOnly, type Role } from "../permissions";
 
 // The words and rules of the Settings screen. What each role may do follows
 // the backend: managers and owners set a location's order emails and read
@@ -48,10 +48,12 @@ const notForOperators: readonly SettingsTabId[] = ["team", "security"];
 
 export function settingsTabsFor(profile: ProfileResponse | undefined) {
   const operator = operatorOf(profile) !== undefined;
+  const printers = printersOnly(profile);
   return settingsTabs.filter(
     (tab) =>
       atLeast(profile, tab.needs) &&
-      !(operator && notForOperators.includes(tab.id)),
+      !(operator && notForOperators.includes(tab.id)) &&
+      (!printers || tab.id === "printers"),
   );
 }
 

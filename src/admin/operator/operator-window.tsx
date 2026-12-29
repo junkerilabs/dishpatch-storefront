@@ -10,7 +10,7 @@ import {
 import { useSession } from "@/api/session";
 import { Notice } from "@/components/admin/notice";
 import { AdminShell } from "../admin-shell";
-import { homeFor, operatorMayUseAdmin } from "../permissions";
+import { closedToOperator, homeFor, operatorMayUseAdmin } from "../permissions";
 import { CardTitle, Eyebrow, SignInFrame } from "../sign-in-frame";
 import { OperatorBar, operatorBarHeight } from "./operator-bar";
 import { OperatorQuestionDialog } from "./operator-question";
@@ -116,12 +116,13 @@ export function OperatorWindow({
         <main id="main" className="p-[clamp(16px,2.4vw,28px)]">
           <Notice title="Your operator role does not open the admin" quiet>
             <p>
-              Only an operator administrator works in a restaurant’s admin. Use
+              This version of the admin does not know your operator role. Use
               the console for this restaurant.
             </p>
           </Notice>
         </main>
-      ) : !profile || arriving ? null : bare ? (
+      ) : !profile || arriving ? null : bare &&
+        !closedToOperator(profile, pathname) ? (
         children
       ) : (
         <AdminShell restaurant={restaurant} profile={profile}>
