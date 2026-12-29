@@ -351,10 +351,10 @@ are in the backend's `docs/operations/picture-storage.md`.
    bucket's name in front of the host, and with `true` it is
    `MEDIA_BUCKET_ENDPOINT` as it is:
 
-   | Backend's endpoint | Path style | `MEDIA_UPLOAD_ORIGIN` |
-   | --- | --- | --- |
-   | `https://storage.example.com` | `false` | `https://<bucket>.storage.example.com` |
-   | `https://storage.example.com` | `true` | `https://storage.example.com` |
+   | Backend's endpoint            | Path style | `MEDIA_UPLOAD_ORIGIN`                  |
+   | ----------------------------- | ---------- | -------------------------------------- |
+   | `https://storage.example.com` | `false`    | `https://<bucket>.storage.example.com` |
+   | `https://storage.example.com` | `true`     | `https://storage.example.com`          |
 
    No path and no slash at the end. A value of another shape stops the build
    and leaves the running storefront as it is.
