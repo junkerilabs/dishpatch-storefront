@@ -118,8 +118,8 @@ test("with online orders switched off, the menu, a dish, the cart and checkout s
   for (const look of looks) {
     const off = `http://${look}-off.localhost:3100`;
     await page.goto(`${off}/menu`);
-    await expect(notice, look).toHaveCount(1);
-    await expect(notice, look).toContainText(message);
+    await expect(notice, look).toBeVisible();
+    await expect(notice).toContainText(message);
     await expect(page.getByText(/We are closed right now/)).toHaveCount(0);
     await checkPage(page, `off-${look}-menu`);
 
@@ -139,14 +139,14 @@ test("with online orders switched off, the menu, a dish, the cart and checkout s
 
     await anOrder(page);
     await page.goto(`${off}/cart`);
-    await expect(notice, look).toHaveCount(1);
+    await expect(notice, look).toBeVisible();
     await expect(
       page.getByRole("link", { name: /Go to checkout/ }),
     ).toHaveAttribute("aria-disabled", "true");
     await checkPage(page, `off-${look}-cart`);
 
     await page.goto(`${off}/checkout`);
-    await expect(notice, look).toHaveCount(1);
+    await expect(notice, look).toBeVisible();
     await expect(page.getByLabel("Full name")).toHaveCount(0);
     await checkPage(page, `off-${look}-checkout`);
   }
