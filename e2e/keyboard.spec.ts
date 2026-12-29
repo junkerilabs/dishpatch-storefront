@@ -21,6 +21,7 @@ test("a guest orders with the keyboard alone, from home to the order's page", as
   await expect(page.locator("#main")).toBeFocused();
 
   await page.goto("/menu");
+  await page.waitForLoadState("networkidle");
   await tabTo(page, page.getByRole("link", { name: "Add Chicken momo" }));
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Chicken momo" });
