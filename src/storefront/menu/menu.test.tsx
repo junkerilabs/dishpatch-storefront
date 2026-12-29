@@ -206,6 +206,21 @@ describe("the menu page", () => {
     ).toBeVisible();
   });
 
+  it("says that no order can be placed while online orders are switched off", async () => {
+    const site = await siteFixture("HIMAL", {
+      locations: [
+        { ...locationsFixture[0], openNow: false, nextOpening: undefined },
+      ],
+    });
+    render(
+      <MenuPage site={{ ...site, ordersOff: true }} categories={categories} />,
+    );
+    const main = screen.getByRole("main");
+    expect(main).toHaveTextContent("not taking online orders right now");
+    // One message, not two.
+    expect(main).not.toHaveTextContent("We are closed right now");
+  });
+
   it("says so when there is no menu yet", async () => {
     render(<MenuPage site={await siteFixture("HIMAL")} categories={[]} />);
     expect(screen.getByText(/menu is not online yet/)).toBeInTheDocument();

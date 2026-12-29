@@ -509,6 +509,16 @@ test("the home page offers an order only while one can be placed", async ({
   undo.push(() => setAcceptingOrders(request, location.id, true));
   await home(false);
   await checkPage(page, "home-switched-off");
+  // The menu says so, and a dish opens to be read, not ordered.
+  await page.goto("/menu");
+  const off = /This location is not taking online orders right now/;
+  await expect(page.locator("[data-no-orders]")).toContainText(off);
+  await page.getByRole("link", { name: /^Add / }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(off);
+  await expect(
+    dialog.getByRole("button", { name: /Add to order/ }),
+  ).toHaveCount(0);
   await setAcceptingOrders(request, location.id, true);
   await home(true);
 

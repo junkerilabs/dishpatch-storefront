@@ -1256,9 +1256,10 @@ createServer(async (request, response) => {
   // a theme has to hold together at (DS-83). "-stored" is the demo restaurant
   // with its photos on the picture storage (DS-86). "-strip" is it with the
   // Info strip header, which an operator can pick in any theme.
-  const themed = /^([a-z]+)-(demo|lotus|long|bare|stored|strip|nopay)$/.exec(
-    asked ?? "",
-  );
+  const themed =
+    /^([a-z]+)-(demo|lotus|long|bare|stored|strip|nopay|off|shut)$/.exec(
+      asked ?? "",
+    );
   const stored = themed?.[2] === "stored";
   const long = themed?.[2] === "long";
   const bare = themed?.[2] === "bare";
@@ -1271,6 +1272,14 @@ createServer(async (request, response) => {
   // "nopay" is the demo restaurant taking neither cards nor cash, and
   // "himal-nopay" is it in a theme.
   const noPay = asked === "nopay" || themed?.[2] === "nopay";
+  // "-off" is the demo restaurant with online orders switched off: the backend
+  // calls it closed and names no next opening. "-shut" is only closed for now.
+  const hours =
+    themed?.[2] === "off"
+      ? { openNow: false }
+      : themed?.[2] === "shut"
+        ? { openNow: false, nextOpening: "2026-12-26T17:00:00.000Z" }
+        : undefined;
   // "guarded" is the demo restaurant with the bot check on.
   const guarded = asked === "guarded";
   const slug = cardsFirst
@@ -1352,7 +1361,8 @@ createServer(async (request, response) => {
           // whose day is closed specially.
           ...(pauses.has(slug)
             ? { openNow: false, nextOpening: pauses.get(slug) }
-            : (guestView(slug, uuid(9)).closed ?? {
+            : (hours ??
+              guestView(slug, uuid(9)).closed ?? {
                 openNow: true,
                 nextClosing: "2026-12-26T04:00:00.000Z",
               })),
@@ -1454,6 +1464,7 @@ createServer(async (request, response) => {
         : {}),
       tips: { enabled: true, percentages: [10, 15, 20] },
       socialLinks: { instagram: "https://instagram.example.test/demo" },
+      ...hours,
       weeklyHours: guestView(slug, uuid(9)).weeklyHours,
       specialHours: guestView(slug, uuid(9)).specialHours,
     });

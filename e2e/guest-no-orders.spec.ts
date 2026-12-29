@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { knownThemes } from "@/storefront/site/options";
 import { checkPage, onPhone, watch } from "./check-page";
 
@@ -35,18 +35,7 @@ test("a restaurant with no way to pay says so on the menu, before anything is ad
 test("the cart and checkout show the same single message", async ({ page }) => {
   await page.goto(`${site}/cart`);
   // An order started earlier, before the restaurant stopped taking payment.
-  await page.evaluate(
-    ([id, item]) =>
-      localStorage.setItem(
-        `dishpatch.cart.${id}`,
-        JSON.stringify({
-          v: 1,
-          savedAt: Date.now(),
-          lines: [{ key: "a", itemId: item, choiceIds: [], quantity: 1 }],
-        }),
-      ),
-    [uuid(9), uuid(1)],
-  );
+  await anOrder(page);
   await page.reload();
   const notice = page.locator("[data-no-orders]");
   await expect(notice).toHaveCount(1);
@@ -103,4 +92,88 @@ test("a restaurant with a way to pay shows no such message", async ({
     page.getByRole("heading", { level: 1, name: /menu$/ }),
   ).toBeVisible();
   await expect(page.locator("[data-no-orders]")).toHaveCount(0);
+});
+
+// Themes with different menus and headers, by the first word of their address.
+const looks = ["himal", "corner", "stack", "kaito", "chowk"];
+const anOrder = (page: Page) =>
+  page.evaluate(
+    ([id, item]) =>
+      localStorage.setItem(
+        `dishpatch.cart.${id}`,
+        JSON.stringify({
+          v: 1,
+          savedAt: Date.now(),
+          lines: [{ key: "a", itemId: item, choiceIds: [], quantity: 1 }],
+        }),
+      ),
+    [uuid(9), uuid(1)],
+  );
+
+test("with online orders switched off, the menu, a dish, the cart and checkout say so", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const notice = page.locator("[data-no-orders]");
+  for (const look of looks) {
+    const off = `http://${look}-off.localhost:3100`;
+    await page.goto(`${off}/menu`);
+    await expect(notice, look).toBeVisible();
+    await expect(notice).toContainText(message);
+    await expect(page.getByText(/We are closed right now/)).toHaveCount(0);
+    await checkPage(page, `off-${look}-menu`);
+
+    // The plus on the home page opens the dish: to read, not to order.
+    await page.goto(off);
+    await page
+      .getByRole("link", { name: /^(Add|Choose options for) / })
+      .filter({ visible: true })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog, look).toContainText(message);
+    await expect(
+      dialog.getByRole("button", { name: /Add to order/ }),
+    ).toHaveCount(0);
+    await checkPage(page, `off-${look}-dish`);
+
+    await anOrder(page);
+    await page.goto(`${off}/cart`);
+    await expect(notice, look).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /Go to checkout/ }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await checkPage(page, `off-${look}-cart`);
+
+    await page.goto(`${off}/checkout`);
+    await expect(notice, look).toBeVisible();
+    await expect(page.getByLabel("Full name")).toHaveCount(0);
+    await checkPage(page, `off-${look}-checkout`);
+  }
+});
+
+test("a location that is only closed right now still takes dishes for later", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  for (const look of looks) {
+    const shut = `http://${look}-shut.localhost:3100`;
+    await page.goto(shut);
+    await page
+      .getByRole("link", { name: /^(Add|Choose options for) / })
+      .filter({ visible: true })
+      .first()
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("button", { name: /Add to order/ }),
+      look,
+    ).toBeVisible();
+    await expect(page.locator("[data-no-orders]")).toHaveCount(0);
+
+    await anOrder(page);
+    await page.goto(`${shut}/checkout`);
+    await expect(page.getByLabel("Full name"), look).toBeVisible();
+    await expect(page.locator("[data-no-orders]")).toHaveCount(0);
+  }
 });

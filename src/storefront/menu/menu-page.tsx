@@ -63,7 +63,7 @@ export function MenuPage({
               )}
             </p>
           )}
-          {open && !open.open && (
+          {open && !open.open && !site.ordersOff && (
             <p className="mt-4 mb-0 rounded-panel bg-band px-4 py-3 font-semibold">
               We are closed right now. You can still read the menu.
             </p>
