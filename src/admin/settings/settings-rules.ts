@@ -12,13 +12,15 @@ import { atLeast, operatorOf, printersOnly, type Role } from "../permissions";
 
 // The words and rules of the Settings screen. What each role may do follows
 // the backend: managers and owners set a location's order emails and read
-// its plan, and add its printers; only an owner reads the fees and the
+// its plan, add its printers and set its kitchen up; only an owner reads the fees and the
 // activity log.
 
 export type SettingsTabId =
   | "location"
   | "delivery"
   | "printers"
+  | "stations"
+  | "devices"
   | "emails"
   | "fees"
   | "plan"
@@ -37,6 +39,8 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: "location", label: "Location and hours", needs: "MANAGER" },
   { id: "delivery", label: "Delivery zones", needs: "MANAGER" },
   { id: "printers", label: "Printers", needs: "MANAGER" },
+  { id: "stations", label: "Stations", needs: "MANAGER" },
+  { id: "devices", label: "Devices", needs: "MANAGER" },
   { id: "emails", label: "Order emails", needs: "MANAGER" },
   { id: "fees", label: "Fees and tax", needs: "MANAGER" },
   { id: "plan", label: "Plan", needs: "MANAGER" },
@@ -44,8 +48,16 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: "security", label: "Security", needs: "MANAGER" },
 ];
 
-/** People, their roles and their sign-in are closed to operators (DS-106). */
-const notForOperators: readonly SettingsTabId[] = ["team", "security"];
+/**
+ * People, their roles and their sign-in are closed to operators (DS-106), and
+ * so is the kitchen's setup: the backend refuses them.
+ */
+const notForOperators: readonly SettingsTabId[] = [
+  "stations",
+  "devices",
+  "team",
+  "security",
+];
 
 export function settingsTabsFor(profile: ProfileResponse | undefined) {
   const operator = operatorOf(profile) !== undefined;
@@ -206,6 +218,9 @@ const actions: Record<string, string> = {
   PRINTER_LOGIN_ISSUED: "Gave a printer a new login",
   PRINTER_TEST_REQUESTED: "Printed a test page",
   PRINTER_SETTINGS_CHANGED: "Changed the print settings",
+  KITCHEN_SETUP_CHANGED: "Changed the kitchen’s stations or late times",
+  DEVICE_PAIRED: "Paired a till or a kitchen screen",
+  DEVICE_UNPAIRED: "Unpaired a till or a kitchen screen",
   SITE_DESIGN_PUBLISHED: "Published the home page",
   SITE_LOOK_CHANGED: "Changed the site’s look",
   DESIGN_REQUEST_SENT: `Asked ${platformName} for a design change`,

@@ -30,6 +30,9 @@ const { printerRoutes, printerTestRoutes, resetPrinters, setPrinterProblems } =
   (await import(
     new URL("./mock-printers.ts", import.meta.url).href
   )) as typeof import("./mock-printers");
+const { kitchenRoutes, resetKitchen } = (await import(
+  new URL("./mock-kitchen.ts", import.meta.url).href
+)) as typeof import("./mock-kitchen");
 const { paymentsRoutes, resetPayments, setAccountState } = (await import(
   new URL("./mock-payments.ts", import.meta.url).href
 )) as typeof import("./mock-payments");
@@ -1096,6 +1099,7 @@ createServer(async (request, response) => {
     soldOutAtFirst = new Set();
     pictureStorage = true;
     resetPrinters();
+    resetKitchen();
     memberPoints = 175;
     resetRewards();
     resetSettings();
@@ -2225,6 +2229,8 @@ createServer(async (request, response) => {
   if (settingsRoutes(call)) return;
   // Printers: the list, adding one, its code, test pages and print settings.
   if (printerRoutes(call)) return;
+  // The kitchen's stations and late times, and the devices paired to it.
+  if (kitchenRoutes(call)) return;
   // Payments: the Stripe account, payouts, refunds and flagged payments.
   if (paymentsRoutes(call)) return;
   // Promo codes, for owners only.
