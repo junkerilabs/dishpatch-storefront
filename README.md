@@ -311,7 +311,8 @@ certificates.
    the staging backend's loopback address, and `TRUSTED_PROXY_HOPS=1` for one
    web server in front. To have the server resize photos, also set
    `PHOTO_RESIZE=1` and `MEDIA_PUBLIC_ORIGIN` (see "Photos can be resized"
-   above). The file holds no secret.
+   above). For photo uploads, see "Connect a picture bucket" below. The file
+   holds no secret.
 3. `sh deploy/deploy.sh`. It builds the image from the checked-out commit,
    starts it, and waits until `/api/health` answers.
 4. In the web server, send each restaurant's domain to
@@ -336,6 +337,37 @@ certificates.
    step 4 above.
 3. Open the site. An address the backend does not know answers "There is no
    restaurant at this address", which means step 1 is not done.
+
+**Connect a picture bucket**
+
+Until this is done the admin says that photos are not available, and
+everything else works. The bucket's own rules, and Cloudflare R2 step by step,
+are in the backend's `docs/operations/picture-storage.md`.
+
+1. Set the backend's `MEDIA_` settings in its own `.env` and restart it.
+2. In `deploy/.env` here, set `MEDIA_UPLOAD_ORIGIN` to the origin of the
+   upload addresses the backend signs. With the backend's
+   `MEDIA_BUCKET_PATH_STYLE=false` that is `MEDIA_BUCKET_ENDPOINT` with the
+   bucket's name in front of the host, and with `true` it is
+   `MEDIA_BUCKET_ENDPOINT` as it is:
+
+   | Backend's endpoint            | Path style | `MEDIA_UPLOAD_ORIGIN`                  |
+   | ----------------------------- | ---------- | -------------------------------------- |
+   | `https://storage.example.com` | `false`    | `https://<bucket>.storage.example.com` |
+   | `https://storage.example.com` | `true`     | `https://storage.example.com`          |
+
+   No path and no slash at the end. A value of another shape stops the build
+   and leaves the running storefront as it is.
+3. If this server resizes photos, set `MEDIA_PUBLIC_ORIGIN` to the origin of
+   the backend's `MEDIA_PUBLIC_URL`.
+4. `sh deploy/deploy.sh`. The settings are built into the image, so a restart
+   alone changes nothing.
+5. In the bucket's browser (CORS) rule, allow every address the admin is
+   opened at: each restaurant's own domain.
+6. In the admin, put a photo on a dish. "Photos are not available on this site
+   yet" means that `MEDIA_UPLOAD_ORIGIN` is not the backend's upload origin.
+   "The picture could not be sent to the picture storage" means that the
+   bucket's browser rule leaves out this address.
 
 **Update**
 
