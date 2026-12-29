@@ -24,7 +24,7 @@ export default async function HeadersPage({
   const site = await siteFixture(theme);
 
   return (
-    <main className="grid gap-10 py-8">
+    <main className="grid grid-cols-[minmax(0,1fr)] gap-10 py-8">
       <h1 className="sf-wrap sf-h m-0 text-(length:--sf-h2)">
         Headers in {site.theme.name}
       </h1>
@@ -34,7 +34,7 @@ export default async function HeadersPage({
           <section
             key={option}
             aria-label={names[option]}
-            className="grid gap-3"
+            className="grid grid-cols-[minmax(0,1fr)] gap-3"
           >
             <h2 className="sf-wrap sf-eb text-quiet">{names[option]}</h2>
             <div className="border-line border-y" data-testid={option}>

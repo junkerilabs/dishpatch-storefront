@@ -266,7 +266,12 @@ function Video({
         )
       )}
       {children}
-      <button type="button" className={`${controls} ${pill}`} onClick={toggle}>
+      <button
+        type="button"
+        // In a frame narrower than its words, the icon is what stays in view.
+        className={`${controls} ${pill} max-w-[calc(100%-8px)] overflow-hidden whitespace-nowrap [&>svg]:shrink-0`}
+        onClick={toggle}
+      >
         <Icon name={playing ? "pause" : "play"} size={18} />
         {playing ? "Pause video" : "Play video"}
       </button>

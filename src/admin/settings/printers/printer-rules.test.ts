@@ -70,14 +70,14 @@ describe("whether a printer can print", () => {
     expect(state.troubles.map((one) => one.id)).toEqual(["OFFLINE"]);
   });
 
-  it("says a printer that never connected has not connected yet", () => {
+  it("waits for a printer that was only just set up, with no trouble to fix", () => {
     const state = printerState(
       printer({ online: false, lastSeenAt: undefined }),
       now,
     );
-    expect(state.line).toBe(
-      "It has not connected yet. Check the power and the network cable.",
-    );
+    expect(state).toMatchObject({ tone: "warn", troubles: [] });
+    expect(state.line).toMatch(/^It has not reported in yet\./);
+    expect(state.line).toMatch(/check the power and the network cable\.$/);
   });
 
   it.each([
