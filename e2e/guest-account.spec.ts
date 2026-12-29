@@ -7,10 +7,10 @@ test.beforeEach(async ({ request }) => {
   await request.post(`${mock}/test/reset`);
 });
 
-async function signIn(page: Page, next: string) {
+async function signIn(page: Page, next: string, as = "customer") {
   await page.goto(`/sign-in?next=${next}`);
   const form = page.getByRole("form", { name: "Sign in" });
-  await form.getByLabel("Email").fill("customer@demo.example");
+  await form.getByLabel("Email").fill(`${as}@demo.example`);
   await form.getByLabel("Password", { exact: true }).fill("right");
   await form.getByRole("button", { name: "Sign in" }).click();
 }
@@ -183,3 +183,44 @@ test("a customer saves an address, changes their details and signs out", async (
   await expect(page).toHaveURL(/\/sign-in/);
   expect(problems).toEqual([]);
 });
+
+for (const role of ["owner", "staff"])
+  test(`the ${role} sees their own details, and nothing only a customer has`, async ({
+    page,
+  }) => {
+    const problems = watch(page);
+    const refused: string[] = [];
+    await signIn(page, "/account", role);
+    // Signed in before the page is opened again, or the sign-in is cut off.
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Your account" }),
+    ).toBeVisible();
+    page.on("response", (response) => {
+      if (response.status() >= 400) refused.push(response.url());
+    });
+    // Orders and rewards are a customer's: an old link leads to the profile.
+    for (const path of ["/account", "/account/orders", "/account/rewards"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL("/account");
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Your account" }),
+      ).toBeVisible();
+      await expect(page.getByRole("main").getByRole("region")).toHaveCount(3);
+      for (const name of [
+        "Personal details",
+        "Change email",
+        "Change password",
+      ])
+        await expect(page.getByRole("region", { name })).toBeVisible();
+      await expect(
+        page
+          .getByRole("navigation", { name: "Account pages" })
+          .getByRole("link"),
+      ).toHaveText(["Profile"]);
+      await page.waitForLoadState("networkidle");
+      await expect(page.getByText(/We could not/)).toHaveCount(0);
+    }
+    expect(refused).toEqual([]);
+    await checkPage(page, `account-${role}`);
+    expect(problems).toEqual([]);
+  });

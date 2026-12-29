@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { watch } from "../check-page";
+import { checkPage, watch } from "../check-page";
 import { accounts, password } from "./backend";
 
 test("a customer changes their name and keeps an address, on the real backend", async ({
@@ -97,3 +97,34 @@ test("a customer's order history reads from the real backend", async ({
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   expect(problems).toEqual([]);
 });
+
+for (const role of ["owner", "manager", "staff"] as const)
+  test(`the ${role}'s account page asks for nothing the real backend refuses`, async ({
+    page,
+  }) => {
+    const problems = watch(page);
+    await page.goto("/sign-in?next=/account");
+    const signIn = page.getByRole("form", { name: "Sign in" });
+    await signIn.getByLabel("Email").fill(accounts[role]);
+    await signIn.getByLabel("Password", { exact: true }).fill(password);
+    await signIn.getByRole("button", { name: "Sign in" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Your account" }),
+    ).toBeVisible();
+    const refused: string[] = [];
+    page.on("response", (response) => {
+      if (response.status() >= 400)
+        refused.push(`${response.status()} ${response.url()}`);
+    });
+    await page.reload();
+    await expect(
+      page.getByRole("region", { name: "Change password" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Full name")).not.toHaveValue("");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText(/We could not/)).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("region")).toHaveCount(3);
+    expect(refused).toEqual([]);
+    await checkPage(page, `account-live-${role}`);
+    expect(problems).toEqual([]);
+  });

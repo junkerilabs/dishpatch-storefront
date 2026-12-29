@@ -476,9 +476,9 @@ export function Checkout({
         const order = response.data;
         cart.clear();
         forgetPlaces();
-        // The time was this order's own: the next starts at as soon as possible.
-        if (requestedTime)
-          stored.set({ fulfillment, couponCode: plan.couponCode });
+        // The time and the promo code were this order's own: the next starts
+        // at as soon as possible, with no code.
+        stored.set({ fulfillment });
         const quotedTotal = seenTotal.current;
         if (order.payment === "AWAITING_CARD_PAYMENT") {
           sentOk.current = true;

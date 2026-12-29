@@ -2013,6 +2013,14 @@ createServer(async (request, response) => {
       return refuse(400, "PASSWORD_TOO_SHORT");
     return issue(who);
   }
+  // A customer's own things. Staff accounts have none, as on the backend.
+  if (
+    who.role !== "CUSTOMER" &&
+    /^\/api\/v1\/(me\/(addresses|email-preferences)|loyalty\/me)(\/|$)/.test(
+      pathname,
+    )
+  )
+    return refuse(403, "FORBIDDEN");
   if (route === "GET /me/email-preferences")
     return send(200, { orderUpdates: account.orderUpdates });
   if (route === "PUT /me/email-preferences") {
