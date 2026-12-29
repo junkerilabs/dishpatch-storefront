@@ -1,7 +1,7 @@
 // Prints pictures into the job's log, a line at a time: from a Playwright JSON report, or a folder.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 
-const wanted = /move-|home-|change-time|time-changed|order-scheduled/;
+const wanted = /^(off-(himal|kaito|corner)|home-switched)/;
 const print = (name, base64) => {
   for (let i = 0; i < base64.length; i += 4000)
     console.log(`PIC|${name}|${base64.slice(i, i + 4000)}`);
