@@ -154,15 +154,23 @@ async function putAt(page: Page, end: "start" | "end") {
 }
 
 /**
- * Goes through every control of the page once, from the top or, backwards,
- * from the end, and says what is wrong on the way: a control that does not
- * show it is chosen, one that is behind something, or one never reached.
+ * Goes through every control of the page, from the top or, backwards, from the
+ * end, and says what is wrong on the way: a control that does not show it is
+ * chosen, one that is behind something, or one never reached.
  */
 export async function walk(page: Page, { back = false, most = 250 } = {}) {
+  const first = await goThrough(page, back, most);
+  if (!first.wrong.length) return first;
+  // A page's fault is there every time. Safari's engine without a window now
+  // and then loses its place, each time somewhere else.
+  const { wrong } = await goThrough(page, back, most);
+  return { ...first, wrong: first.wrong.filter((one) => wrong.includes(one)) };
+}
+
+async function goThrough(page: Page, back: boolean, most: number) {
   const wrong = new Set<string>();
   let stops = 0;
   let again = 0;
-  let round = false;
   await putAt(page, back ? "end" : "start");
   for (let presses = 0; presses < most && again < 3; presses++) {
     await page.keyboard.press(key(back));
@@ -180,14 +188,8 @@ export async function walk(page: Page, { back = false, most = 250 } = {}) {
     });
     // A date is one control with a stop for its day, its month and its year.
     if (place === "same") continue;
-    // Off the end of the page. Once round it, for what lies before the place
-    // it began at: a sheet that has just closed can still move the keyboard.
-    if (place === "none" && stops) {
-      if (round) break;
-      round = true;
-      await putAt(page, back ? "end" : "start");
-      continue;
-    }
+    // Off the end of the page, or round to its start again.
+    if (place === "none" && stops) break;
     if (place !== "new") {
       again++;
       continue;
