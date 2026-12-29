@@ -731,6 +731,8 @@ const refreshCookie = (value: string, maxAge: number) =>
   `refresh_token=${value}; Path=/api/v1/auth; Max-Age=${maxAge}; HttpOnly;${secure} SameSite=Strict`;
 const placed = new Map<string, { body: string; order: object }>();
 const registered: string[] = [];
+/** Bot check tokens that were sent: each works once. */
+const checksUsed = new Set<string>();
 type MockBooking = Record<string, unknown> & {
   startsAt: string;
   status: string;
@@ -1264,9 +1266,11 @@ createServer(async (request, response) => {
   const withMaps = asked === "maps";
   // "nopay" is the demo restaurant taking neither cards nor cash.
   const noPay = asked === "nopay";
+  // "guarded" is the demo restaurant with the bot check on.
+  const guarded = asked === "guarded";
   const slug = cardsFirst
     ? "lotus"
-    : withMaps || noPay
+    : withMaps || noPay || guarded
       ? "demo"
       : themed
         ? themed[2] === "lotus"
@@ -1301,8 +1305,9 @@ createServer(async (request, response) => {
     return send(200, {
       name: long ? longName : tenant.name,
       branding: themed ? {} : { brandColor: "#c2380f" },
-      features: { botProtection: false },
+      features: { botProtection: guarded },
       ...(withMaps ? { publicKeys: { mapsBrowserKey: "test-maps-key" } } : {}),
+      ...(guarded ? { publicKeys: { turnstileSiteKey: "test-site-key" } } : {}),
     });
   if (route === "GET /site-design" && themed)
     return send(
@@ -1856,8 +1861,21 @@ createServer(async (request, response) => {
       { "Set-Cookie": refreshCookie(`${who.slug}:${who.role}`, 3600) },
     );
   };
+  // The bot check comes before the request is read. A token is good for one
+  // try, on the form it was made on.
+  const checkRefused = (action: string) => {
+    if (!guarded) return undefined;
+    const token = header("x-turnstile-token");
+    if (!token) return "TURNSTILE_REQUIRED";
+    if (checksUsed.has(token) || !token.startsWith(`${action}-`))
+      return "TURNSTILE_FAILED";
+    checksUsed.add(token);
+    return undefined;
+  };
   if (route === "POST /auth/login") {
     if (!csrfOk) return refuse(403, "FORBIDDEN");
+    const unchecked = checkRefused("sign-in");
+    if (unchecked) return refuse(400, unchecked);
     const { email, password } = JSON.parse(body);
     if (password === "too-many")
       return send(
@@ -1881,6 +1899,8 @@ createServer(async (request, response) => {
     return issue({ slug, role: invited ?? roleOf(email) });
   }
   if (route === "POST /auth/register") {
+    const unchecked = checkRefused("sign-up");
+    if (unchecked) return refuse(400, unchecked);
     const sent = JSON.parse(body);
     if (String(sent.password).length < 8)
       return refuse(400, "PASSWORD_TOO_SHORT");

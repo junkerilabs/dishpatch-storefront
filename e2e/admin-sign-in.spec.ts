@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { checkPage, watch } from "./check-page";
+import { guarded, standInForTurnstile } from "./turnstile-stand-in";
 
 const signIn = async (page: Page, email: string, password = "right") => {
   await page.getByLabel("Email").fill(email);
@@ -232,4 +233,34 @@ test("a used reset link says so", async ({ page }) => {
           ?.content,
     ),
   ).toBe("no-referrer");
+});
+
+test("with the bot check on, staff do it at every sign-in, and again for the code", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await standInForTurnstile(page);
+  await page.goto(`${guarded}/admin/orders`);
+  const check = page.getByRole("button", { name: "Verify you are human" });
+  const send = page.getByRole("button", { name: "Sign in", exact: true });
+  await expect(check).toBeVisible();
+  await expect(page.getByRole("main")).toHaveText(
+    /^\s*Sign in\s*Email\s*Password\s*Verify you are human\s*Sign in\s*Forgot password\?\s*$/,
+  );
+  await checkPage(page, "admin-sign-in-check");
+  await page.getByLabel("Email").fill("twostep@demo.example");
+  await page.getByLabel("Password").fill("right");
+  await expect(send).toBeDisabled();
+  await check.click();
+  await send.click();
+  await expect(
+    page.getByRole("heading", { name: "Enter your code" }),
+  ).toBeVisible();
+  await checkPage(page, "admin-sign-in-code-check");
+  // The code can be typed first: it goes once the check is done.
+  await page.getByLabel("Code", { exact: true }).pressSequentially("123456");
+  await expect(send).toBeDisabled();
+  await check.click();
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
+  expect(problems).toEqual([]);
 });

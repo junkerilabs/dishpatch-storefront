@@ -15,6 +15,34 @@ vi.mock("@/api/session", () => ({
   useSession: () => session,
   signIn: (...sent: unknown[]) => signIn(...sent),
 }));
+// Cloudflare's widget as a button that hands over a new token each time.
+let made = 0;
+vi.mock("@marsidev/react-turnstile", () => ({
+  Turnstile: ({
+    onSuccess,
+    onError,
+    options,
+  }: {
+    onSuccess: (token: string) => void;
+    onError: () => void;
+    options: { action: string };
+  }) => (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          made += 1;
+          onSuccess(`${options.action}-${made}`);
+        }}
+      >
+        I am a person
+      </button>
+      <button type="button" onClick={onError}>
+        Break the check
+      </button>
+    </>
+  ),
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace }),
   useSearchParams: () => new URLSearchParams(search),
@@ -30,6 +58,7 @@ const legal = {
 beforeEach(() => {
   session = { status: "signedOut" };
   search = "";
+  made = 0;
   replace.mockReset();
   signIn.mockReset();
 });
@@ -196,4 +225,86 @@ test("without a place to go back to, the links are plain and the guest goes home
     "href",
     "/sign-in",
   );
+});
+
+test("the sign-in page has the check from the first try, and sends a new token with each", async () => {
+  signIn.mockRejectedValueOnce(refusal(401, "INVALID_CREDENTIALS"));
+  signIn.mockResolvedValueOnce(undefined);
+  const user = userEvent.setup();
+  render(<SignIn turnstileSiteKey="key-1" />);
+  const check = screen.getByRole("button", { name: "I am a person" });
+  const send = screen.getByRole("button", { name: "Sign in" });
+  await user.type(screen.getByLabelText("Email"), "asha@example.test");
+  await user.type(screen.getByLabelText("Password"), "wrong{Enter}");
+  expect(send).toBeDisabled();
+  expect(signIn).not.toHaveBeenCalled();
+  await user.click(check);
+  await user.click(send);
+  await vi.waitFor(() =>
+    expect(screen.getByLabelText("Password")).toBeInvalid(),
+  );
+  // The token was used: the next try needs its own.
+  expect(send).toBeDisabled();
+  await user.click(check);
+  await user.click(send);
+  expect(signIn.mock.calls.map(([, token]) => token)).toEqual([
+    "sign-in-1",
+    "sign-in-2",
+  ]);
+  expect(replace).toHaveBeenCalledWith("/");
+});
+
+test("registering sends the check's token, and a refused one is done again", async () => {
+  const tokens: (string | null)[] = [];
+  server.use(
+    http.post("*/api/v1/auth/register", ({ request }) => {
+      tokens.push(request.headers.get("X-Turnstile-Token"));
+      return tokens.length > 1
+        ? new HttpResponse(null, { status: 202 })
+        : HttpResponse.json(
+            { code: "TURNSTILE_FAILED", status: 400, title: "Refused" },
+            {
+              status: 400,
+              headers: { "Content-Type": "application/problem+json" },
+            },
+          );
+    }),
+  );
+  const user = userEvent.setup();
+  render(<Register turnstileSiteKey="key-1" />);
+  const check = screen.getByRole("button", { name: "I am a person" });
+  const send = screen.getByRole("button", { name: "Create account" });
+  await user.type(screen.getByLabelText("Full name"), "Asha Rai");
+  await user.type(screen.getByLabelText("Email"), "asha@example.test");
+  await user.type(screen.getByLabelText("Password"), "long enough 1");
+  expect(send).toBeDisabled();
+  await user.click(check);
+  await user.click(send);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The check did not pass. Please do it again.",
+  );
+  expect(send).toBeDisabled();
+  await user.click(check);
+  await user.click(send);
+  expect(
+    await screen.findByRole("heading", { level: 1, name: "Check your email" }),
+  ).toBeVisible();
+  expect(tokens).toEqual(["sign-up-1", "sign-up-2"]);
+});
+
+test("a check that does not load does not lock anyone out, and a refusal says what to do", async () => {
+  signIn.mockRejectedValueOnce(refusal(400, "TURNSTILE_REQUIRED"));
+  signIn.mockResolvedValueOnce(undefined);
+  const user = userEvent.setup();
+  render(<SignIn turnstileSiteKey="key-1" />);
+  await user.type(screen.getByLabelText("Email"), "asha@example.test");
+  await user.type(screen.getByLabelText("Password"), "right");
+  await user.click(screen.getByRole("button", { name: "Break the check" }));
+  const send = screen.getByRole("button", { name: "Sign in" });
+  await user.click(send);
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "The security check could not load. Reload the page, then try again.",
+  );
+  await user.click(send);
+  expect(replace).toHaveBeenCalledWith("/");
 });
