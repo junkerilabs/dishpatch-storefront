@@ -15,7 +15,7 @@ export function OrdersPage({
 }) {
   return (
     <SiteShell site={site}>
-      <div className="sf-wrap pt-7 pb-16">
+      <div className="sf-wrap pt-8 pb-[72px]">
         <AccountFrame title="Your orders" columns={false} rewards={rewards}>
           <Orders
             dishes={dishes}

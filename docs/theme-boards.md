@@ -72,6 +72,14 @@ See each pull request named DS-83 for the pictures beside the boards.
    map or arrival time (the backend has none), "Back to the menu" and "Print
    receipt" where the board has "Order again" and "View receipt".
 
+3. **Order history and the account pages.** The side column is the board's
+   (264 px, 46 px rows, a quiet Sign out) and folds into a row of pills on a
+   phone. The order in progress has the board's steps across the card, with
+   times. Past orders, panels and headings take the board's sizes and gaps.
+   Still different: "Track this order" where the board has "Get directions"
+   and "Call us"; no points under the name; the account's panels are the
+   app's own (no saved cards, no data download); the site footer stays.
+
 ## Each theme's own values
 
 Every colour, font, size, radius, button shape and layout choice in

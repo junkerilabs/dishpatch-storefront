@@ -6,7 +6,7 @@ import { Rewards } from "./rewards";
 export function RewardsPage({ site, lines }: { site: Site; lines: string[] }) {
   return (
     <SiteShell site={site}>
-      <div className="sf-wrap pt-7 pb-16">
+      <div className="sf-wrap pt-8 pb-[72px]">
         <AccountFrame title="Rewards" rewards>
           <Rewards
             restaurant={site.name}
