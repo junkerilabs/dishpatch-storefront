@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { useListOrders } from "@/api/generated/endpoints/order-controller/order-controller";
 import { useGetSalesReport } from "@/api/generated/endpoints/sales-report-controller/sales-report-controller";
 import type { SalesCurrencyResponse } from "@/api/generated/model";
+import { useSession } from "@/api/session";
 import { linkClass } from "@/components/admin/button";
 import { Card, CardHead } from "@/components/admin/card";
 import { Notice } from "@/components/admin/notice";
@@ -21,6 +22,7 @@ import {
 import { formatMoney } from "@/lib/money";
 import { adminHref, useScreenLocation } from "../locations";
 import { openStatuses, sortOpen } from "../orders/order-rules";
+import { atLeast } from "../permissions";
 import { useListParams } from "../use-list-params";
 import {
   busyHours,
@@ -44,6 +46,11 @@ const tableClass = "dp-table w-full text-sm";
  * nothing up, shows each currency apart, and leaves out what it cannot fill.
  */
 export function Dashboard() {
+  const session = useSession();
+  const owner = atLeast(
+    session.status === "signedIn" ? session.profile : undefined,
+    "OWNER",
+  );
   const { params, go } = useListParams({ filters: ["period"] });
   const period: Period = periods.includes(params.filters.period as Period)
     ? (params.filters.period as Period)
@@ -124,6 +131,16 @@ export function Dashboard() {
                 Set up card payments
               </Link>
             </li>
+            {owner ? (
+              <li>
+                <Link
+                  className={linkClass}
+                  href={`${adminHref("/settings", kept)}${kept ? "&" : "?"}tab=fees`}
+                >
+                  Set your sales tax rate
+                </Link>
+              </li>
+            ) : null}
             <li>
               <Link className={linkClass} href={adminHref("/website", kept)}>
                 Finish your website

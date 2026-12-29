@@ -358,6 +358,10 @@ export function tipsOf(text: string): number[] | undefined {
   return [...new Set(values)].sort((a, b) => a - b);
 }
 
+/** Whether guests are charged no sales tax here. A new location starts so. */
+export const chargesNoTax = (place: AdminLocation) =>
+  place.taxRate !== undefined && Number(place.taxRate) === 0;
+
 /** A name as the last part of a web address: "Maple Avenue" is "maple-avenue". */
 export function slugFrom(name: string) {
   return name

@@ -201,8 +201,13 @@ describe("the CSV", () => {
       [
         {
           currency: "USD",
-          totals: { sales: "2890.75", orders: 131, averageOrder: "22.07" },
-          previous: { sales: "2610.20", orders: 120 },
+          totals: {
+            sales: "2890.75",
+            tax: "224.54",
+            orders: 131,
+            averageOrder: "22.07",
+          },
+          previous: { sales: "2610.20", tax: "203.10", orders: 120 },
           byHour: [
             { hour: 12, orders: 7, sales: "150.25" },
             { hour: 3, orders: 0, sales: "0.00" },
@@ -241,6 +246,7 @@ describe("the CSV", () => {
       '"Food and drink (after discounts, before tax, tips and fees)"',
     );
     expect(csv).not.toMatch(/(^|,)Sales(,|\r)/m);
+    expect(lines).toContain("Sales tax (before refunds),224.54,203.10");
     expect(lines).toContain("Orders,131,120");
     expect(lines).toContain("2026-12-21,0,0.00");
     expect(lines).toContain("2026-12-22,3,60.30");
