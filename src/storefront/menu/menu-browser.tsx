@@ -304,7 +304,7 @@ export function MenuBrowser({
         {!searching && (
           <nav
             aria-label="Menu categories"
-            className={`flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] ${
+            className={`flex min-w-0 flex-1 scroll-px-10 gap-2 overflow-x-auto [scrollbar-width:none] ${
               side ? "roomy:flex-none roomy:flex-col roomy:gap-0" : ""
             }`}
           >

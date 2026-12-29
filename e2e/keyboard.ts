@@ -40,6 +40,11 @@ export async function stop(page: Page) {
       here.closest("label"),
       here.parentElement,
     ].filter(seen) as Element[];
+    // The small calendar or clock inside a date or time field is a stop too,
+    // and the browser draws its mark.
+    const itsButton =
+      /^(date|time)$/.test((here as HTMLInputElement).type) &&
+      !here.matches(":focus-visible");
     const marked = drawn.some((one) => {
       const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(one);
       return (
@@ -71,7 +76,9 @@ export async function stop(page: Page) {
     return {
       what,
       wrong: [
-        ...(marked ? [] : [`${what} does not show that it is chosen`]),
+        ...(marked || itsButton
+          ? []
+          : [`${what} does not show that it is chosen`]),
         ...(covered
           ? [`${what} is behind ${[...inTheWay].slice(0, 2).join(" and ")}`]
           : []),

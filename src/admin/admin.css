@@ -190,7 +190,7 @@
   /*
    * A table as a stacked list on a phone: each row is a card, its first
    * column the title, every other value beside its column's name. The header
-   * row stays for screen readers.
+   * row stays for screen readers and the keyboard.
    */
   @media (max-width: 767px) {
     .dp-stacked thead {
@@ -199,6 +199,18 @@
       height: 1px;
       overflow: hidden;
       clip-path: inset(50%);
+    }
+    /* Its buttons sort the list, so it shows while the keyboard is on one. */
+    .dp-stacked thead:has(:focus-visible) {
+      position: static;
+      display: block;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+    .dp-stacked thead:has(:focus-visible) th {
+      display: inline-block;
     }
     .dp-stacked,
     .dp-stacked tbody,
