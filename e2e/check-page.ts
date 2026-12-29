@@ -13,6 +13,34 @@ export function watch(page: Page) {
   return problems;
 }
 
+/** Whether the page is as narrow as a phone, where menus fold away. */
+export const onPhone = (page: Page) =>
+  (page.viewportSize()?.width ?? 1280) < 768;
+
+/**
+ * What the accessibility scan finds on the page as it is now, a line for each
+ * place. The size of what a finger has to hit is part of WCAG 2.2 AA, and the
+ * scan leaves it out unless asked.
+ */
+export async function faults(page: Page, notApplicable: string[] = []) {
+  const { violations } = await new AxeBuilder({ page })
+    .options({
+      rules: {
+        "target-size": { enabled: true },
+        ...Object.fromEntries(
+          notApplicable.map((id) => [id, { enabled: false }]),
+        ),
+      },
+    })
+    .analyze();
+  return violations.flatMap(({ id, nodes }) =>
+    nodes.map(
+      ({ target, html, any, all, none }) =>
+        `${id}: ${target.join(" ")} ${html.slice(0, 160)} (${[...any, ...all, ...none].map(({ message }) => message).join("; ")})`,
+    ),
+  );
+}
+
 /**
  * Scans the page for accessibility problems once its animations have ended,
  * and keeps a screenshot with the test's report.
@@ -36,10 +64,8 @@ export async function checkPage(
   // A page's title can stream in after its first paint. Every page has one,
   // so wait for it instead of failing on a page that is still arriving.
   await expect(page).toHaveTitle(/\S/);
-  const { violations } = await new AxeBuilder({ page })
-    .disableRules(notApplicable)
-    .analyze();
-  expect(violations).toEqual([]);
+  // Soft, so that one run names every fault on every page it opens.
+  expect.soft(await faults(page, notApplicable), name).toEqual([]);
   await test.info().attach(name, {
     body: await page.screenshot({ fullPage }),
     contentType: "image/png",

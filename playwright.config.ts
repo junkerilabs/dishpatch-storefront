@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const browserTests = [
   "speed.spec.ts",
+  "keyboard.spec.ts",
   "photos.spec.ts",
   "stack.spec.ts",
   "theme.spec.ts",

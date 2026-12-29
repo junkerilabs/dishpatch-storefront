@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { checkPage, watch } from "./check-page";
+import { checkPage, onPhone, watch } from "./check-page";
 
 // An operator comes into the admin from the console (DS-106). The console
 // here is a stand-in page of the mock backend, at the origin the test
@@ -56,7 +56,6 @@ const signInAsOwner = async (page: Page) => {
 
 test("the console opens the admin, and a bar on every screen says whose session it is", async ({
   page,
-  isMobile,
 }) => {
   const admin = await openAdmin(page);
   const problems = watch(admin);
@@ -86,7 +85,7 @@ test("the console opens the admin, and a bar on every screen says whose session 
 
   // The operator is the person in the sidebar, with no sign-out of their
   // own and no activity log.
-  if (!isMobile) {
+  if (!onPhone(page)) {
     const sidebar = admin.getByRole("complementary", { name: "Admin" });
     await expect(sidebar).toContainText("Asha Karki");
     await expect(sidebar).toContainText("Operator");
@@ -103,7 +102,7 @@ test("the console opens the admin, and a bar on every screen says whose session 
   await expect(bar(admin)).toContainText("Asha Karki");
   // A phone has no link to the kitchen's tablet view: by its address then,
   // which loads the page anew and takes a new code from the console.
-  if (isMobile) await admin.goto("/admin/orders/kitchen");
+  if (onPhone(page)) await admin.goto("/admin/orders/kitchen");
   else await admin.getByRole("link", { name: "Kitchen view" }).click();
   await expect(admin.getByRole("heading", { name: /Kitchen/ })).toBeVisible();
   await expect(bar(admin)).toContainText("Asha Karki");
@@ -118,7 +117,7 @@ test("the console opens the admin, and a bar on every screen says whose session 
   await expect(admin.getByRole("heading", { name: /Kitchen/ })).toBeVisible();
   await expect(bar(admin)).toContainText("Asha Karki");
   expect((await seen(page)).takeOverAuthorization).toEqual(
-    isMobile ? [false, false, false] : [false, false],
+    onPhone(page) ? [false, false, false] : [false, false],
   );
 
   // A screen that is closed to operators says so.

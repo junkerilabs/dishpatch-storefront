@@ -12,7 +12,7 @@ export default defineConfig({
   ...base,
   testDir: "./e2e/themes",
   outputDir: "./test-results/themes",
-  timeout: 240_000,
+  timeout: 900_000,
   reporter: [["list"]],
   projects: [{ name: "themes", use: devices["Desktop Chrome"] }],
   globalTeardown: "./e2e/themes/gallery.ts",

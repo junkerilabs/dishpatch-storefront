@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkPage, watch } from "./check-page";
+import { checkPage, onPhone, watch } from "./check-page";
 
 // The admin's look, read from the design source (dp-core.mjs), not from a
 // screenshot.
@@ -29,7 +29,7 @@ const style = (page: import("@playwright/test").Page, selector: string) =>
       };
     });
 
-test("every admin component, in the admin look", async ({ page, isMobile }) => {
+test("every admin component, in the admin look", async ({ page }) => {
   const problems = watch(page);
   await page.goto("/admin/kit");
   await expect(
@@ -98,7 +98,7 @@ test("every admin component, in the admin look", async ({ page, isMobile }) => {
       label: getComputedStyle(td, "::before").content,
     };
   });
-  if (isMobile) {
+  if (onPhone(page)) {
     expect(cellStyle).toEqual({ display: "flex", label: '"Count"' });
     // The header row is hidden from sight, not from screen readers.
     await expect(page.getByRole("columnheader", { name: "Count" })).toHaveCount(
