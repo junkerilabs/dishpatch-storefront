@@ -284,4 +284,21 @@ describe("the Order button", () => {
       inner.unmount();
     }
   });
+
+  it("names the menu where nobody can order, in the phone's menu too", async () => {
+    const site = { ...(await siteFixture()), ordersOff: true };
+    const Header = registry.headers.CLASSIC;
+    render(<Header site={site} />);
+    expect(screen.queryByRole("link", { name: "Order online" })).toBeNull();
+    expect(screen.getByRole("link", { name: "View the menu" })).toHaveAttribute(
+      "href",
+      pages.menu,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Open navigation" }),
+    );
+    const menu = within(screen.getByRole("dialog"));
+    expect(menu.queryByRole("link", { name: "Order online" })).toBeNull();
+    expect(menu.getByRole("link", { name: "View the menu" })).toBeVisible();
+  });
 });

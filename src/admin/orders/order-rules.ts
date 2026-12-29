@@ -4,6 +4,7 @@ import type {
   OrderStatusRequestStatus,
   OrderSummaryResponse,
 } from "@/api/generated/model";
+import { ApiProblem } from "@/api/http";
 
 // What the kitchen's list shows and does. The backend decides which moves
 // are allowed (its OrderTransitions); this picks the one next step a row
@@ -83,6 +84,64 @@ export function nextStep(order: OrderSummaryResponse): Step | undefined {
         : { label: "Picked up", to: "PICKED_UP" };
     case "out":
       return { label: "Delivered", to: "DELIVERED" };
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Whether staff can move the order to another time: it was asked for one,
+ * its card payment has gone through, and the kitchen has not started it.
+ */
+export const canChangeTime = (
+  order: Pick<OrderSummaryResponse, "requestedTime" | "status" | "payment">,
+) =>
+  Boolean(order.requestedTime) && stageOf(order) === "new" && !isUnpaid(order);
+
+export const changedByOther =
+  "Someone else changed this order a moment ago. Nothing was changed.";
+
+/**
+ * Why the backend would not move an order to a time. `final` when no other
+ * time would do either. Undefined for a failure that is not about the time.
+ */
+export function timeRefusal(
+  error: unknown,
+): { text: string; final: boolean } | undefined {
+  if (!(error instanceof ApiProblem)) return undefined;
+  if (error.status === 412) return { text: changedByOther, final: true };
+  switch (error.code) {
+    case "ORDER_RESCHEDULE_TOO_LATE":
+      return {
+        text: "The kitchen has started this order, or it was cancelled, so its time can no longer change.",
+        final: true,
+      };
+    case "ORDER_NOT_SCHEDULED":
+    case "ORDER_NOT_PAID":
+      return { text: "This order’s time cannot change now.", final: true };
+    case "REQUESTED_TIME_TOO_SOON":
+    case "REQUESTED_TIME_TOO_FAR_AHEAD":
+    case "REQUESTED_TIME_NOT_AVAILABLE":
+      return {
+        text: "That time is no longer offered. Choose another.",
+        final: false,
+      };
+    case "CATERING_DAY_FULL":
+      return {
+        text: "That day has all the catering orders it can take. Choose another day.",
+        final: false,
+      };
+    case "LOCATION_CLOSED":
+      return {
+        text: "Online orders are switched off for this location, so no order can move to another time.",
+        final: false,
+      };
+    case "SCHEDULED_ORDERS_NOT_OFFERED":
+    case "CATERING_NOT_OFFERED":
+      return {
+        text: "This location no longer takes orders for later, so no order can move to another time.",
+        final: false,
+      };
     default:
       return undefined;
   }

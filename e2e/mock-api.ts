@@ -218,6 +218,8 @@ function couponDiscount(coupon: MockCoupon, subtotal: number) {
   off = Math.min(off, subtotal);
   return off > 0 ? off : "COUPON_NO_DISCOUNT";
 }
+/** The two times a day that this backend offers. */
+const offeredTime = /T(23:30|00:00):00Z$/;
 function quoteFor(order: {
   lines: { quantity?: number }[];
   couponCode?: string;
@@ -236,7 +238,7 @@ function quoteFor(order: {
     if (order.delivery.address.postalCode === outsideZip)
       return "OUTSIDE_DELIVERY_ZONES";
   }
-  if (order.requestedTime && !/T(23:30|00:00):00Z$/.test(order.requestedTime))
+  if (order.requestedTime && !offeredTime.test(order.requestedTime))
     return "REQUESTED_TIME_NOT_AVAILABLE";
   const key = [
     order.lines[0]?.quantity ?? 1,
@@ -297,6 +299,8 @@ type MockOrder = {
   lines: object[];
   specialInstructions?: string;
   locationId: string;
+  /** Set on an order for a set time. */
+  requestedTime?: string;
   version: number;
 };
 const minutesAgo = (minutes: number) =>
@@ -1252,7 +1256,7 @@ createServer(async (request, response) => {
   // a theme has to hold together at (DS-83). "-stored" is the demo restaurant
   // with its photos on the picture storage (DS-86). "-strip" is it with the
   // Info strip header, which an operator can pick in any theme.
-  const themed = /^([a-z]+)-(demo|lotus|long|bare|stored|strip)$/.exec(
+  const themed = /^([a-z]+)-(demo|lotus|long|bare|stored|strip|nopay)$/.exec(
     asked ?? "",
   );
   const stored = themed?.[2] === "stored";
@@ -1264,8 +1268,9 @@ createServer(async (request, response) => {
   const cardsFirst = asked === "cards" || asked === "cardsonly";
   // "maps" is the demo restaurant with a Google Maps key in its settings.
   const withMaps = asked === "maps";
-  // "nopay" is the demo restaurant taking neither cards nor cash.
-  const noPay = asked === "nopay";
+  // "nopay" is the demo restaurant taking neither cards nor cash, and
+  // "himal-nopay" is it in a theme.
+  const noPay = asked === "nopay" || themed?.[2] === "nopay";
   // "guarded" is the demo restaurant with the bot check on.
   const guarded = asked === "guarded";
   const slug = cardsFirst
@@ -1698,6 +1703,8 @@ createServer(async (request, response) => {
     next.setUTCDate(next.getUTCDate() + 1);
     return send(200, {
       date,
+      // As many days ahead as the location says it takes.
+      lastDate: dayInChicago(2),
       timeZone: "America/Chicago",
       // 5:30 pm and 6:00 pm in Chicago in winter, an hour later in summer.
       times: [
@@ -3006,6 +3013,27 @@ createServer(async (request, response) => {
   if (header("if-match") !== etag) return refuse(412, "PRECONDITION_FAILED");
   if (["PICKED_UP", "DELIVERED", "CANCELLED"].includes(order.status))
     return refuse(422, "ORDER_STATUS_NOT_ALLOWED");
+  // Staff move an order for a set time, until the kitchen starts it.
+  if (pathname.endsWith("/requested-time")) {
+    const { requestedTime } = JSON.parse(body);
+    if (!order.requestedTime) return refuse(422, "ORDER_NOT_SCHEDULED");
+    if (!["PENDING", "CONFIRMED"].includes(order.status))
+      return refuse(422, "ORDER_RESCHEDULE_TOO_LATE");
+    if (!offeredTime.test(requestedTime))
+      return refuse(422, "REQUESTED_TIME_NOT_AVAILABLE");
+    Object.assign(order, {
+      requestedTime,
+      kitchenAt: new Date(
+        Date.parse(requestedTime) - 20 * 60_000,
+      ).toISOString(),
+      version: order.version + 1,
+    });
+    return send(
+      200,
+      { ...detail, requestedTime },
+      { ETag: `"${order.version}"` },
+    );
+  }
   const change = JSON.parse(body);
   histories.set(order.id, [
     ...(histories.get(order.id) ?? []),

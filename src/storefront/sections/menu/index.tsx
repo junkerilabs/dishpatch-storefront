@@ -230,10 +230,12 @@ export function DishSpotlightsView({
   section,
   theme,
   dishes,
+  ordersOff,
 }: {
   section: SiteSection;
   theme: Theme;
   dishes: Dishes;
+  ordersOff?: boolean;
 }) {
   const chosen = picked(section, dishes);
   if (chosen.length === 0) return null;
@@ -283,6 +285,10 @@ export function DishSpotlightsView({
               <div className="mt-1.5 flex flex-wrap items-center gap-x-[18px] gap-y-2.5">
                 {dish.soldOut ? (
                   <Add dish={dish} />
+                ) : ordersOff ? (
+                  <a className="sf-btn sf-btn-p" href={pages.menu}>
+                    View the menu
+                  </a>
                 ) : (
                   <a className="sf-btn sf-btn-p" href={dishHref(dish.id)}>
                     Order now
@@ -300,7 +306,7 @@ export function DishSpotlightsView({
 }
 
 /** The offer of the week. Its button carries the code on to the menu. */
-export function OfferSection({ section }: SectionProps) {
+export function OfferSection({ section, site }: SectionProps) {
   const { heading, text, couponCode, imageUrl } = section;
   if (!heading && !couponCode) return null;
   return (
@@ -318,9 +324,13 @@ export function OfferSection({ section }: SectionProps) {
             )}
             <a
               className="sf-btn bg-on-brand text-brand"
-              href={offerHref(couponCode)}
+              href={site.ordersOff ? pages.menu : offerHref(couponCode)}
             >
-              {couponCode ? "Add to my order" : "Order now"}
+              {site.ordersOff
+                ? "View the menu"
+                : couponCode
+                  ? "Add to my order"
+                  : "Order now"}
             </a>
           </div>
         </div>
@@ -395,6 +405,7 @@ export async function DishSpotlightsSection({ section, site }: SectionProps) {
       section={section}
       theme={site.theme}
       dishes={await menuOf(site)}
+      ordersOff={site.ordersOff}
     />
   );
 }

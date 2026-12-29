@@ -137,6 +137,18 @@ export async function setCashOnPickup(
   return was.settings.paymentMethods.cashOnPickup;
 }
 
+/** Switches a location's online orders on or off, and returns what it was. */
+export async function setAcceptingOrders(
+  request: APIRequestContext,
+  locationId: string,
+  on: boolean,
+) {
+  const was = await changeLocation(request, locationId, () => ({
+    acceptingOrders: on,
+  }));
+  return was.acceptingOrders === true;
+}
+
 /** Sets a location's tax rate and returns the one it had. */
 export async function setTaxRate(
   request: APIRequestContext,

@@ -27,6 +27,7 @@ import {
   pausedUntil,
   pauseUntil,
   printerLine,
+  printsEachTicket,
   titleWithCount,
   untilWords,
 } from "./order-alerts";
@@ -244,7 +245,7 @@ export function OrdersBar({
   const printer = printers.data
     ? printerLine(
         printers.data.data.content ?? [],
-        printing.data ? printing.data.data.autoPrint !== "OFF" : undefined,
+        printing.data ? printsEachTicket(printing.data.data) : undefined,
       )
     : undefined;
   const taking = until

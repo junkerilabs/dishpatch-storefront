@@ -226,6 +226,15 @@ test("a manager pauses online orders, the storefront says so, and one press open
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(`${lotus}/menu`);
   await expect(guest.getByText(/Closed · opens/).first()).toBeVisible();
+  // Closed for now is not closed for good: the home page still takes orders.
+  await guest.goto(lotus);
+  await expect(
+    guest
+      .getByRole("link", { name: /Order online|Start order/ })
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
+  await guest.goto(`${lotus}/menu`);
 
   await bar(page).getByRole("button", { name: "Open again" }).click();
   await expect(

@@ -37,10 +37,12 @@ import { formatMoney } from "@/lib/money";
 import { adminHref, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
 import { useListParams } from "../use-list-params";
+import { ChangeTime } from "./change-time";
 import { OrderDisputes } from "./order-disputes";
 import {
   cancelMoneyWords,
   cannotCancelWords,
+  changedByOther,
   fulfillmentWords,
   historyWords,
   holdsCardPayment,
@@ -153,10 +155,7 @@ export function OrderPage() {
         (error.status === 412 ||
           error.status === 409 ||
           error.code === "ORDER_STATUS_NOT_ALLOWED");
-      if (beaten)
-        setNote(
-          "Someone else changed this order a moment ago. Nothing was changed.",
-        );
+      if (beaten) setNote(changedByOther);
       else if (to === "CANCELLED") setCancelFailure(error);
       else setFailure(error);
       return beaten && to === "CANCELLED";
@@ -248,6 +247,9 @@ export function OrderPage() {
   const contact = orderContact(order);
   const jobs = prints.data?.data.content ?? [];
   const lastPrint = jobs[0];
+  const ticketPrinted = jobs.some(
+    (job) => job.document === "KITCHEN_TICKET" && job.outcome === "PRINTED",
+  );
 
   return (
     <PageMain>
@@ -269,10 +271,25 @@ export function OrderPage() {
         </Notice>
       )}
       {askedWords && (
-        <Notice tone="info" title="Scheduled order">
-          <p>
-            The guest asked for this order for <b>{askedWords}</b>, not for now.
-          </p>
+        <Notice tone="info" title="Scheduled order" quiet>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p>
+              This order is for <b>{askedWords}</b>, not for now.
+            </p>
+            {!places.isPending && (
+              <ChangeTime
+                order={order}
+                timeZone={timeZone}
+                now={now}
+                ticketPrinted={ticketPrinted}
+                onDone={(words) => {
+                  setFailure(undefined);
+                  setNote(words);
+                  return found.refetch();
+                }}
+              />
+            )}
+          </div>
         </Notice>
       )}
       {failure ? <ProblemNotice error={failure} /> : null}

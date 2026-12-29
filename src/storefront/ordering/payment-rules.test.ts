@@ -3,6 +3,7 @@ import {
   cardSetupOf,
   minorUnits,
   noWayToPay,
+  ordersOff,
   paymentChoices,
   paymentRefusal,
   phaseOf,
@@ -161,4 +162,23 @@ test("one way to pay for one kind of order is enough", () => {
   ).toBe(false);
   // A location that is not known yet: nothing is said about it.
   expect(noWayToPay(undefined)).toBe(false);
+});
+
+test("knows a location nobody can order from, now or for later", () => {
+  const paymentMethods = { cashOnPickup: true };
+  // Not known, open, and closed with a next opening: orders can be placed.
+  expect(ordersOff(undefined)).toBe(false);
+  expect(ordersOff({ paymentMethods })).toBe(false);
+  expect(ordersOff({ paymentMethods, openNow: true })).toBe(false);
+  expect(
+    ordersOff({
+      paymentMethods,
+      openNow: false,
+      nextOpening: "2026-12-30T15:00:00Z",
+    }),
+  ).toBe(false);
+  // No way to pay, or online orders switched off: the backend then names no
+  // next opening.
+  expect(ordersOff({ paymentMethods: {}, openNow: true })).toBe(true);
+  expect(ordersOff({ paymentMethods, openNow: false })).toBe(true);
 });

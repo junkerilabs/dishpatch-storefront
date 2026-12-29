@@ -12,12 +12,15 @@ type Mode = "STILL_PHOTO" | "CHANGING_PHOTOS" | "SILENT_VIDEO";
 /** A round photo has no corner to put its buttons in: bottom, in the middle. */
 const insideRound = "bottom-[7%] left-1/2 -translate-x-1/2";
 
-/** Pickup and delivery, each only if this location offers it. */
+/**
+ * Pickup and delivery, each only if this location offers it. The menu alone
+ * where nobody can order.
+ */
 function OrderButtons({ site, second }: { site: Site; second: "p" | "o" }) {
-  const { location } = site;
+  const { location, ordersOff } = site;
   const pickup = location?.acceptsPickup === true;
   const delivery = location?.acceptsDelivery === true;
-  if (!pickup && !delivery)
+  if (ordersOff || (!pickup && !delivery))
     return (
       <a className="sf-btn sf-btn-p" href={pages.menu}>
         View the menu

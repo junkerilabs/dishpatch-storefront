@@ -11,12 +11,14 @@ import {
   cancelOrder,
   password,
   pressSignIn,
+  setAcceptingOrders,
   setCashOnPickup,
 } from "./backend";
 import { giveFirstLogin, PretendPrinter } from "./pretend-printer";
 
 // DS-109: a manager turns orders for later on, and a guest picks a time,
-// changes it and lets it go, against the real backend.
+// changes it and lets it go, against the real backend. Staff then move the
+// order to another time (DS-112).
 const mail = process.env.E2E_MAIL_ORIGIN ?? "http://localhost:8025";
 /** An address the zone made here covers. */
 const home = {
@@ -282,19 +284,23 @@ for (const way of ["pickup", "delivery"] as const)
     await expect(guest.locator("[data-asked-for]")).toHaveText(
       `Scheduled for ${way} tomorrow at ${clock(second)}.`,
     );
+    const orderPage = guest.url();
     await checkPage(guest, `later-confirmed-${way}`);
-    await expect(async () => {
+    const mails = async () => {
       const found = await request.get(
         `${mail}/api/v1/search?query=${encodeURIComponent(`"${order.orderNumber}"`)}`,
       );
       const { messages } = await found.json();
-      const texts = await Promise.all(
+      return Promise.all(
         messages.map(async ({ ID }: { ID: string }) => {
           const message = await request.get(`${mail}/api/v1/message/${ID}`);
-          return (await message.json()).Text as string;
+          const { Subject, Text } = await message.json();
+          return `${Subject}\n${Text}`;
         }),
       );
-      expect(texts.join("\n")).toMatch(
+    };
+    await expect(async () => {
+      expect((await mails()).join("\n")).toMatch(
         new RegExp(
           `${way === "pickup" ? "Pickup" : "Delivery"} on .* at ${clock(second)}`,
         ),
@@ -337,10 +343,99 @@ for (const way of ["pickup", "delivery"] as const)
         body: ticket(),
         contentType: "text/plain",
       });
+      // The orders screen says a ticket prints for each order only while the
+      // location's settings print one.
+      const bar = page.getByRole("region", {
+        name: "Sound, pause and printer",
+      });
+      const copies = async (count: number) => {
+        const url = `/api/v1/locations/${location.id}/printer-settings`;
+        const headers = await asOwner(request);
+        const was = await request.get(url, { headers });
+        const saved = await was.json();
+        const put = await request.put(url, {
+          headers: { ...headers, "If-Match": was.headers().etag ?? "" },
+          data: { ...saved, kitchenCopies: count },
+        });
+        expect(put.status(), await put.text()).toBe(200);
+        return saved.kitchenCopies as number;
+      };
+      const ordersOf = `/admin/orders?location=${location.id}`;
+      // A new location prints receipts and no kitchen tickets.
+      const copiesWere = await copies(0);
+      undo.push(() => copies(copiesWere));
+      await page.goto(ordersOf);
+      await expect(bar).toContainText("kitchen printer online");
+      await expect(bar).not.toContainText("a ticket prints");
+      await checkPage(page, `move-bar-no-ticket-${way}`);
+      await copies(1);
+      await page.goto(ordersOf);
+      await expect(bar).toContainText(
+        "kitchen printer online, a ticket prints for each one",
+      );
+      await page.goto(`/admin/orders/${order.id}`);
     }
+
+    // Staff move it to another time the location offers.
+    await page.getByRole("button", { name: "Change time" }).click();
+    const dialog = page.getByRole("dialog", {
+      name: /Change the time of order/,
+    });
+    await expect(dialog).toContainText(
+      `It is for tomorrow at ${clock(second)} now.`,
+    );
+    const newTime = dialog.getByLabel("New time");
+    await expect(newTime).toBeEnabled();
+    await expect(dialog.getByLabel("Day").locator("option")).toHaveCount(6);
+    await expect(
+      newTime.locator("option", { hasText: "(now)" }),
+    ).toHaveAttribute("value", second);
+    // The same times as the guest was offered for that day.
+    const offered = await (
+      await request.get(
+        `/api/v1/locations/${location.id}/order-times?fulfillment=${way.toUpperCase()}&date=${await dialog.getByLabel("Day").inputValue()}`,
+      )
+    ).json();
+    expect(
+      await newTime
+        .locator("option")
+        .evaluateAll((options) =>
+          options.slice(1).map((one) => (one as HTMLOptionElement).value),
+        ),
+    ).toEqual(offered.times);
+    const third = await newTime.locator("option").nth(9).getAttribute("value");
+    if (!third) throw new Error("The backend offered too few times");
+    expect(third).not.toBe(second);
+    await newTime.selectOption(third);
+    await checkPage(page, `move-dialog-${way}`, false);
+    await dialog.getByRole("button", { name: "Change time" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByText(
+        `This order is now for tomorrow at ${clock(third)}. The customer gets an email.`,
+      ),
+    ).toBeVisible();
+    await checkPage(page, `move-done-${way}`);
+    const read = await request.get(`/api/v1/orders/${order.id}`, {
+      headers: await asOwner(request),
+    });
+    expect(Date.parse((await read.json()).requestedTime)).toBe(
+      Date.parse(third),
+    );
+    await expect(async () => {
+      const moved = (await mails()).find((one) =>
+        one.startsWith(`Your order ${order.orderNumber} has a new time`),
+      );
+      expect(moved).toContain(clock(third));
+    }).toPass({ timeout: 60_000 });
+    await guest.goto(orderPage);
+    await expect(guest.locator("[data-asked-for]")).toHaveText(
+      `Scheduled for ${way} tomorrow at ${clock(third)}.`,
+    );
+
     await page.goto(`/admin/orders/kitchen?location=${location.id}`);
     const row = page.locator("[data-order]").filter({ hasText: name });
-    await expect(row.first()).toContainText(`For tomorrow at ${clock(second)}`);
+    await expect(row.first()).toContainText(`For tomorrow at ${clock(third)}`);
     await checkPage(page, `later-kitchen-${way}`);
 
     // Switched off, a guest has nothing to pick any more.
@@ -363,3 +458,63 @@ for (const way of ["pickup", "delivery"] as const)
       await save();
     }
   });
+
+test("the home page offers an order only while one can be placed", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  const problems = watch(page);
+  const [location] = (await (await request.get("/api/v1/locations")).json())
+    .content;
+  const cashWas = await setCashOnPickup(request, location.id, true);
+  undo.push(() => setCashOnPickup(request, location.id, cashWas));
+  const orders = page
+    .getByRole("link", { name: /order (pickup|delivery|online)|start order/i })
+    .filter({ visible: true });
+  const menu = page
+    .getByRole("link", { name: "View the menu" })
+    .filter({ visible: true });
+  /** The storefront and the backend each keep a location for a short while. */
+  const home = async (takesOrders: boolean) =>
+    expect(async () => {
+      await page.goto("/");
+      await expect(takesOrders ? orders.first() : menu.first()).toBeVisible({
+        timeout: 3_000,
+      });
+      await expect(takesOrders ? menu : orders).toHaveCount(0);
+    }).toPass({ timeout: 90_000 });
+
+  await home(true);
+
+  // Paused for an hour, it is closed now and opens again: it takes orders.
+  const closure = `/api/v1/admin/locations/${location.id}/closure`;
+  const reopen = async () =>
+    request.delete(closure, { headers: await asOwner(request) });
+  const paused = await request.post(closure, {
+    headers: await asOwner(request),
+    data: { until: new Date(Date.now() + 3600_000).toISOString() },
+  });
+  expect(paused.status(), await paused.text()).toBeLessThan(300);
+  undo.push(reopen);
+  await expect(async () => {
+    const now = await request.get(`/api/v1/locations/${location.id}`);
+    expect((await now.json()).openNow).toBe(false);
+  }).toPass({ timeout: 60_000 });
+  await home(true);
+  await reopen();
+
+  // Online orders switched off: nobody can order, now or for later.
+  await setAcceptingOrders(request, location.id, false);
+  undo.push(() => setAcceptingOrders(request, location.id, true));
+  await home(false);
+  await checkPage(page, "home-switched-off");
+  await setAcceptingOrders(request, location.id, true);
+  await home(true);
+
+  // No way to pay: the same.
+  await setCashOnPickup(request, location.id, false);
+  await home(false);
+  await checkPage(page, "home-no-way-to-pay");
+  expect(problems).toEqual([]);
+});
