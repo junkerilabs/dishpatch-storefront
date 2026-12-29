@@ -1,0 +1,125 @@
+diff --git a/src/storefront/account/account-frame.tsx b/src/storefront/account/account-frame.tsx
+index 1e1ba92..1f68af9 100644
+--- a/src/storefront/account/account-frame.tsx
++++ b/src/storefront/account/account-frame.tsx
+@@ -5,6 +5,7 @@ import Link from "next/link";
+ import { usePathname, useRouter } from "next/navigation";
+ import { type ReactNode, useEffect, useState } from "react";
+ import { signOut, useSession } from "@/api/session";
++import { useCustomer } from "@/storefront/customer";
+ import { input } from "@/storefront/fields";
+ import { pages } from "@/storefront/site/pages";
+ 
+@@ -28,7 +29,8 @@ export const accountQuiet =
+ /**
+  * The account pages' frame: who is signed in, the pages of the account, and
+  * signing out. Someone who is not signed in is sent to sign in, and comes
+- * back here afterwards.
++ * back here afterwards. Someone who works here has no orders or rewards of
++ * their own, so they get their profile and nothing else.
+  */
+ export function AccountFrame({
+   title,
+@@ -44,6 +46,7 @@ export function AccountFrame({
+   children: ReactNode;
+ }) {
+   const session = useSession();
++  const customer = useCustomer() !== undefined;
+   const router = useRouter();
+   const pathname = usePathname();
+   const [leaving, setLeaving] = useState(false);
+@@ -56,7 +59,12 @@ export function AccountFrame({
+         `${pages.signIn ?? "/"}?next=${encodeURIComponent(pathname)}`,
+       );
+   }, [signedOut, leaving, router, pathname]);
+-  if (session.status !== "signedIn")
++  const away =
++    session.status === "signedIn" && !customer && pathname !== pages.account;
++  useEffect(() => {
++    if (away) router.replace(pages.account ?? pages.home);
++  }, [away, router]);
++  if (session.status !== "signedIn" || away)
+     return (
+       <p className="m-0 text-quiet" aria-busy>
+         Opening your account…
+@@ -65,13 +73,13 @@ export function AccountFrame({
+ 
+   const { profile } = session;
+   const links = [
+-    ...(pages.orders
++    ...(customer && pages.orders
+       ? [{ href: pages.orders, label: "Orders", Icon: ReceiptText }]
+       : []),
+     ...(pages.account
+       ? [{ href: pages.account, label: "Profile", Icon: UserRound }]
+       : []),
+-    ...(rewards && pages.rewards
++    ...(customer && rewards && pages.rewards
+       ? [{ href: pages.rewards, label: "Rewards", Icon: Star }]
+       : []),
+   ];
+diff --git a/src/storefront/account/account.tsx b/src/storefront/account/account.tsx
+index 93bf9b0..6921462 100644
+--- a/src/storefront/account/account.tsx
++++ b/src/storefront/account/account.tsx
+@@ -13,6 +13,7 @@ import {
+ } from "@/api/generated/endpoints/profile-controller/profile-controller";
+ import { ApiProblem } from "@/api/http";
+ import { changeOwnPassword, profileChanged, useSession } from "@/api/session";
++import { useCustomer } from "@/storefront/customer";
+ import {
+   accountCard,
+   accountHeading,
+@@ -339,8 +340,13 @@ function OrderEmails() {
+   );
+ }
+ 
+-/** The signed-in customer's own details, addresses and settings. */
++/**
++ * The signed-in person's own details and settings. Saved addresses and order
++ * emails belong to customers: the backend keeps none for someone who works
++ * here, so they are not shown them.
++ */
+ export function Account({ countryCode }: { countryCode: string }) {
++  const customer = useCustomer() !== undefined;
+   return (
+     <>
+       {/* Two stacks, so a short card never leaves a hole beside a tall one:
+@@ -348,11 +354,17 @@ export function Account({ countryCode }: { countryCode: string }) {
+       <div className="grid min-w-0 gap-4">
+         <Details />
+         <Email />
+-        <Password />
++        {customer && <Password />}
+       </div>
+       <div className="grid min-w-0 gap-4">
+-        <Addresses countryCode={countryCode} />
+-        <OrderEmails />
++        {customer ? (
++          <>
++            <Addresses countryCode={countryCode} />
++            <OrderEmails />
++          </>
++        ) : (
++          <Password />
++        )}
+       </div>
+     </>
+   );
+diff --git a/src/storefront/ordering/checkout.tsx b/src/storefront/ordering/checkout.tsx
+index 3934888..5a61d45 100644
+--- a/src/storefront/ordering/checkout.tsx
++++ b/src/storefront/ordering/checkout.tsx
+@@ -476,9 +476,9 @@ export function Checkout({
+         const order = response.data;
+         cart.clear();
+         forgetPlaces();
+-        // The time was this order's own: the next starts at as soon as possible.
+-        if (requestedTime)
+-          stored.set({ fulfillment, couponCode: plan.couponCode });
++        // The time and the promo code were this order's own: the next starts
++        // at as soon as possible, with no code.
++        stored.set({ fulfillment });
+         const quotedTotal = seenTotal.current;
+         if (order.payment === "AWAITING_CARD_PAYMENT") {
+           sentOk.current = true;
