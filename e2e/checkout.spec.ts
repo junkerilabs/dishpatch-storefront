@@ -335,12 +335,13 @@ test("someone who works here orders as a guest and stays signed in", async ({
   page,
 }) => {
   const problems = watch(page);
-  await page.goto("/admin/orders");
-  await page.getByLabel("Email").fill("owner@demo.example");
-  await page.getByLabel("Password").fill("right");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  const orders = page.getByRole("heading", { name: "Orders" });
-  await expect(orders).toBeVisible();
+  // Signed in on the guests' pages: a sign-in at /admin alone is not one here.
+  await page.goto("/sign-in?next=/menu");
+  const signIn = page.getByRole("form", { name: "Sign in" });
+  await signIn.getByLabel("Email").fill("owner@demo.example");
+  await signIn.getByLabel("Password", { exact: true }).fill("right");
+  await signIn.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/menu$/);
 
   // The backend refuses an order sent with a staff account's sign-in.
   const signIns: (string | undefined)[] = [];
@@ -374,6 +375,6 @@ test("someone who works here orders as a guest and stays signed in", async ({
 
   // The admin is still open to them.
   await page.goto("/admin/orders");
-  await expect(orders).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
   expect(problems).toEqual([]);
 });
