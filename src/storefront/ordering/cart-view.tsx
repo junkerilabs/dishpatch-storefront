@@ -20,7 +20,7 @@ import { NoOrders } from "./no-orders";
 import { OrderDetails } from "./order-details";
 import { fittingPlan, useOrderPlan } from "./order-plan";
 import { requestedLabel, soonLine } from "./order-times";
-import { noWayToPay } from "./payment-rules";
+import { ordersOff } from "./payment-rules";
 
 type Props = {
   dishes: Dish[];
@@ -381,7 +381,7 @@ export function CartView({
       </div>
     );
 
-  const closed = noWayToPay(location);
+  const closed = ordersOff(location);
   // The dish sheet opens on the page the guest is on.
   const on = compact ? pages.menu : (pages.cart ?? pages.menu);
   const oldNote = old && (

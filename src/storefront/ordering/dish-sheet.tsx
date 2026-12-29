@@ -24,7 +24,7 @@ import {
   stillValid,
   toggled,
 } from "./option-rules";
-import { noWayToPay } from "./payment-rules";
+import { ordersOff } from "./payment-rules";
 
 const noteLength = 500;
 
@@ -371,7 +371,7 @@ export function DishSheetHost({
           locationId={locationId}
           line={line}
           closed={
-            noWayToPay(location) ? <NoOrders location={location} /> : undefined
+            ordersOff(location) ? <NoOrders location={location} /> : undefined
           }
           onClose={close}
           onDone={(next) => {

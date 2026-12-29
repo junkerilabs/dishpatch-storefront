@@ -1,12 +1,12 @@
 import type { Location } from "@/api/generated/model";
 import { phoneLabel } from "@/storefront/site/location-lines";
-import { noWayToPay } from "./payment-rules";
+import { ordersOff } from "./payment-rules";
 
 /**
- * The one message for a location that takes no payment of any kind, so no
- * order can be placed online. The menu, the dish pop-up, the cart and
- * checkout all show this and nothing else about it. Renders nothing for a
- * location with a way to pay.
+ * The one message for a location where no order can be placed online: it takes
+ * no payment of any kind, or online orders are switched off. The menu, the
+ * dish pop-up, the cart and checkout all show this and nothing else about it.
+ * Renders nothing for any other location, a closed or paused one included.
  */
 export function NoOrders({
   location,
@@ -15,7 +15,7 @@ export function NoOrders({
   location: Location | undefined;
   className?: string;
 }) {
-  if (!noWayToPay(location)) return null;
+  if (!ordersOff(location)) return null;
   const phone = location?.phone;
   return (
     <p
