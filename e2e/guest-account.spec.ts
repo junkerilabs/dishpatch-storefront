@@ -29,6 +29,44 @@ test("someone who is not signed in is sent to sign in, and comes back", async ({
   ).toBeVisible();
 });
 
+test("the account's cards stand in two stacks on a wide screen", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone has one stack");
+  await page.setViewportSize({ width: 1962, height: 1158 });
+  await signIn(page, "/account");
+  const box = async (name: string) => {
+    const card = page.getByRole("region", { name, exact: true });
+    await expect(card).toBeVisible();
+    const found = await card.boundingBox();
+    if (!found) throw new Error(`${name} is not drawn`);
+    return found;
+  };
+  await expect(page.getByRole("switch")).toBeEnabled();
+  const stacks = [
+    ["Personal details", "Change email", "Change password"],
+    ["Saved addresses", "Notifications"],
+  ];
+  const tops: number[] = [];
+  const lefts: number[] = [];
+  for (const names of stacks) {
+    const cards = [];
+    for (const name of names) cards.push(await box(name));
+    tops.push(cards[0].y);
+    lefts.push(cards[0].x);
+    for (const [index, card] of cards.entries()) {
+      if (index === 0) continue;
+      const above = cards[index - 1];
+      expect(card.x).toBeCloseTo(above.x, 0);
+      // The same gap under every card, however short its neighbour is.
+      expect(card.y - (above.y + above.height)).toBeCloseTo(16, 0);
+    }
+  }
+  expect(tops[1]).toBeCloseTo(tops[0], 0);
+  expect(lefts[1]).toBeGreaterThan(lefts[0]);
+});
+
 test("a customer saves an address, changes their details and signs out", async ({
   page,
   browser,

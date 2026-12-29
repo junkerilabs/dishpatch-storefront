@@ -343,11 +343,17 @@ function OrderEmails() {
 export function Account({ countryCode }: { countryCode: string }) {
   return (
     <>
-      <Details />
-      <Addresses countryCode={countryCode} />
-      <OrderEmails />
-      <Email />
-      <Password />
+      {/* Two stacks, so a short card never leaves a hole beside a tall one:
+          who you are and how you sign in, then what ordering uses. */}
+      <div className="grid min-w-0 gap-4">
+        <Details />
+        <Email />
+        <Password />
+      </div>
+      <div className="grid min-w-0 gap-4">
+        <Addresses countryCode={countryCode} />
+        <OrderEmails />
+      </div>
     </>
   );
 }
