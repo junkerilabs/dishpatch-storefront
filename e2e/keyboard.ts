@@ -104,10 +104,17 @@ async function settled(page: Page) {
 
 /** Goes from control to control until this one, as a person does. */
 export async function tabTo(page: Page, control: Locator, most = 120) {
-  for (let presses = 0; presses < most; presses++) {
+  let presses = 0;
+  let nowhere = 0;
+  while (presses < most && nowhere < 6) {
     await page.keyboard.press(key());
-    // In Firefox the first key on a new page can land on the page itself.
-    if (!presses && !(await stop(page))) await page.keyboard.press(key());
+    // Off the page the keyboard is in the browser's own bar. From there the
+    // next key goes to the page's first control, but not in every test browser.
+    if (!(await stop(page))) {
+      if (++nowhere > 1) await putAt(page, "start");
+      continue;
+    }
+    presses++;
     if (
       await control
         .evaluate((one) => one === document.activeElement, null, {
@@ -206,8 +213,5 @@ export async function walk(page: Page, { back = false, most = 250 } = {}) {
     return names;
   }, skip);
   if (stops < most) for (const one of missed) wrong.add(one);
-  // Past the last control the keyboard is in the browser's own bar, and in
-  // Firefox a test does not get it back from there.
-  await putAt(page, "start");
   return { stops, wrong: [...wrong] };
 }
