@@ -33,7 +33,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, firefox-phone, safari, iphone, edge, edge-phone, zoom]
+        browser:
+          [firefox, firefox-phone, safari, iphone, edge, edge-phone, zoom]
         part: [1, 2, 3]
         # Edge comes with GitHub's Ubuntu machines.
         include:

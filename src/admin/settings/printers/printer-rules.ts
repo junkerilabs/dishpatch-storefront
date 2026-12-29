@@ -100,6 +100,16 @@ export function printerState(
       setUp: false,
     };
   }
+  // A printer reports every half minute, and nothing it said before its code
+  // was typed in counts. So a new one is silent at first, and nothing is wrong.
+  if (!printer.online && !printer.lastSeenAt)
+    return {
+      tone: "warn",
+      label: "Waiting for it",
+      line: "It has not reported in yet. A new printer does within a minute. If this stays, check the power and the network cable.",
+      troubles: [],
+      setUp: true,
+    };
   if (!printer.online) {
     const ago = agoWords(printer.lastSeenAt, now);
     const trouble = {
@@ -110,7 +120,9 @@ export function printerState(
     return {
       tone: "bad",
       label: trouble.label,
-      line: `${ago ? `No contact for ${ago}.` : "It has not connected yet."} ${trouble.advice}`,
+      line: [ago && `No contact for ${ago}.`, trouble.advice]
+        .filter(Boolean)
+        .join(" "),
       troubles: [trouble],
       setUp: true,
     };

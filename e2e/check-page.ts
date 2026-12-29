@@ -7,7 +7,12 @@ export function watch(page: Page) {
   page.on("pageerror", (error) => problems.push(error.message));
   page.on("console", (message) => {
     // The browser logs each 4xx itself; the tests cause those on purpose.
-    if (message.type() === "error" && !/status of 4\d\d/.test(message.text()))
+    // Firefox also logs that the page's security rules stopped an eval: zod
+    // tries one to see whether it may, and carries on without.
+    if (
+      message.type() === "error" &&
+      !/status of 4\d\d|blocked a JavaScript eval/.test(message.text())
+    )
       problems.push(message.text());
   });
   return problems;
