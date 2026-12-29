@@ -282,7 +282,7 @@ export function MenuBrowser({
       >
         <label
           htmlFor={searchId}
-          className={`flex min-h-11 flex-[0_1_220px] items-center gap-2 rounded-full border border-line bg-card px-3.5 phone:flex-[1_0_150px] ${
+          className={`flex min-h-11 flex-[0_1_220px] items-center gap-2 rounded-full border border-line bg-card px-3.5 phone:flex-[1_0_150px] @max-[359px]:min-w-0 @max-[359px]:flex-[1_1_0]! ${
             side ? "roomy:flex-none roomy:rounded-button" : ""
           }`}
         >

@@ -241,6 +241,9 @@ function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
                   video={top.videoUrl}
                   sizes={frameSizes}
                   className="aspect-[4/5] w-full rounded-hero"
+                  // On a phone the frame is narrower than the three buttons
+                  // are, and the first one would be cut away.
+                  controlsClassName="right-3.5 bottom-3.5 @max-[560px]:right-1 @max-[560px]:bottom-1 @max-[560px]:gap-0.5 @max-[560px]:p-0.5 @max-[560px]:[&>button]:size-[clamp(24px,7cqi,40px)]"
                   style={{ background: "var(--sf-acc)" }}
                 />
               ) : (

@@ -27,7 +27,7 @@ const look = (page: Page) =>
     return `${here.tagName} "${(here.getAttribute("aria-label") ?? here.textContent ?? "").slice(0, 30)}" w=${innerWidth} vv=${visualViewport?.offsetLeft},${visualViewport?.scale} sy=${scrollY} top=${top?.outerHTML.slice(0, 160)} in ${top?.closest("section,header")?.className.slice(0, 80)}\n   ${up.join("\n   ")}`;
   });
 
-for (const theme of ["chowk", "pantry", "himal"])
+for (const theme of ["chowk", "forno"])
   for (const [name, path, most, want] of [
     ["account", `http://${theme}-lotus.localhost:3100/account`, 40, /Sign out/],
     ["menu", `http://${theme}-long.localhost:3100/menu`, 25, /Momo and/],
@@ -61,11 +61,12 @@ for (const theme of ["chowk", "pantry", "himal"])
       await page.waitForTimeout(500);
       for (let i = 0; i < most; i++) {
         await page.keyboard.press("Tab");
-        const at = await page.evaluate(
-          () =>
-            document.activeElement?.getAttribute("aria-label") ??
-            document.activeElement?.textContent ??
-            "",
+        const at = await page.evaluate(() =>
+          document.activeElement === document.body
+            ? ""
+            : (document.activeElement?.getAttribute("aria-label") ??
+              document.activeElement?.textContent ??
+              ""),
         );
         if (!want.test(at)) continue;
         for (const wait of [50, 1000]) {
@@ -75,3 +76,57 @@ for (const theme of ["chowk", "pantry", "himal"])
         if (name !== "tops") break;
       }
     });
+
+test("admin customers and dates", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 800 },
+    isMobile: true,
+    hasTouch: true,
+    baseURL: "http://demo.localhost:3100",
+  });
+  const page = await context.newPage();
+  await page.request.post("http://localhost:4010/test/reset");
+  const signIn = async (path: string) => {
+    await page.goto(path);
+    await page.getByLabel("Email").fill("owner@demo.example");
+    await page.getByLabel("Password", { exact: true }).fill("right");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(1000);
+  };
+  await signIn("/admin/customers");
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press("Tab");
+    const at = await page.evaluate(
+      () => document.activeElement?.textContent ?? "",
+    );
+    if (!/^(Orders|Last order)$/.test(at)) continue;
+    await page.waitForTimeout(1000);
+    console.log("DBG", "customers", await look(page));
+  }
+  await page.goto("/admin/reviews");
+  await page.waitForLoadState("networkidle");
+  const date = page.locator("input[type=date]").first();
+  const shot = () => date.screenshot({ animations: "disabled" });
+  const plain = await shot();
+  await date.focus();
+  for (let i = 0; i < 6; i++) {
+    const now = await shot();
+    console.log(
+      "DBG date",
+      i,
+      "changed",
+      !now.equals(plain),
+      now.length,
+      plain.length,
+      await date.evaluate((d) => [
+        document.activeElement === d,
+        d.matches(":focus-visible"),
+        d.matches(":focus"),
+        getComputedStyle(d).outline,
+        getComputedStyle(d).boxShadow.slice(0, 80),
+      ]),
+    );
+    await page.keyboard.press("Tab");
+  }
+});
