@@ -173,11 +173,13 @@ export async function walk(page: Page, { back = false, most = 250 } = {}) {
   }
   // Whatever a mouse can press has to be on the way round. One radio button
   // of a group is: the arrow keys go to the others.
-  const missed = await page.evaluate(() => {
+  // Safari's keys pass over a colour picker; its code can be typed beside it.
+  const skip = key() === "Tab" ? "" : ":not([type=color])";
+  const missed = await page.evaluate((notColour) => {
     const names: string[] = [];
     const inside = document.querySelector("[role=dialog]") ?? document;
     for (const one of inside.querySelectorAll<HTMLElement>(
-      "a[href], button, input:not([type=radio]), select, textarea, summary",
+      `a[href], button, input:not([type=radio])${notColour}, select, textarea, summary`,
     )) {
       if (one.hasAttribute("data-walked") || one.tabIndex < 0) continue;
       if (
@@ -195,7 +197,7 @@ export async function walk(page: Page, { back = false, most = 250 } = {}) {
     for (const one of document.querySelectorAll("[data-walked]"))
       one.removeAttribute("data-walked");
     return names;
-  });
+  }, skip);
   if (stops < most) for (const one of missed) wrong.add(one);
   return { stops, wrong: [...wrong] };
 }

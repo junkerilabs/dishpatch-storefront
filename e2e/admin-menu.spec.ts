@@ -234,9 +234,10 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
   await expect(page.getByText("Sent when the item is saved.")).toBeVisible();
 
   // The preview is the storefront's own card, in its theme.
-  const preview = page.frameLocator(
-    'iframe[title="The item as guests see it"]',
-  );
+  const frame = page.locator('iframe[title="The item as guests see it"]');
+  // Safari's engine draws a frame only once it is on the screen.
+  await frame.scrollIntoViewIfNeeded();
+  const preview = frame.contentFrame();
   await expect(
     preview.getByRole("heading", { name: "Aloo chop" }),
   ).toBeVisible();
