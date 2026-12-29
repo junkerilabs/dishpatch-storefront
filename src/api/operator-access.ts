@@ -310,8 +310,8 @@ const menu = "/api/v1/menu";
  * just now and a reason: refunds, order status changes, archives, deletes,
  * starting Stripe setup and a new login for a printer. The list is
  * `OperatorAccessRules` in the backend (KAN-350, KAN-352, KAN-354, KAN-355,
- * KAN-408, KAN-409). A change missing
- * here is still asked for, after the backend refuses it once.
+ * KAN-408, KAN-409). A change missing here is still asked for, after the
+ * backend refuses it once.
  */
 const guarded: readonly [method: string, path: string][] = [
   ["POST", `${order}/refunds`],
