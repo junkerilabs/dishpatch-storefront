@@ -21,6 +21,7 @@ test("a guest orders with the keyboard alone, from home to the order's page", as
   await expect(page.locator("#main")).toBeFocused();
 
   await page.goto("/menu");
+  await page.waitForLoadState("networkidle");
   await tabTo(page, page.getByRole("link", { name: "Add Chicken momo" }));
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Chicken momo" });
@@ -28,6 +29,11 @@ test("a guest orders with the keyboard alone, from home to the order's page", as
   await tabTo(page, sheet.getByRole("button", { name: /Add to order/ }), 30);
   await page.keyboard.press("Enter");
   await expect(sheet).toBeHidden();
+  // The keyboard is back on the dish the guest came from.
+  await expect(
+    page.getByRole("link", { name: "Add Chicken momo" }),
+  ).toBeFocused();
+  await page.waitForLoadState("networkidle");
 
   // With a dish in the order, a phone has a bar over the end of the screen.
   expect.soft((await walk(page)).wrong).toEqual([]);

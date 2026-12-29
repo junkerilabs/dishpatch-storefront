@@ -14,8 +14,6 @@ on:
       - playwright.themes.config.ts
       - e2e/check-page.ts
       - e2e/keyboard.ts
-  push:
-    branches: [test/DS-85-browsers]
 
 permissions: {}
 

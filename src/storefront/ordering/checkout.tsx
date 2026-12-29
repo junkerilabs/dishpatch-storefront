@@ -219,6 +219,17 @@ function Placed({
 }
 
 /**
+ * Runs a field's check once the press that left the field has ended. The check
+ * shows or takes away a line, and the button under the mouse would move before
+ * it is let go, so that the press does nothing.
+ */
+function afterPress(check: () => void) {
+  if (document.querySelector(":active"))
+    addEventListener("mouseup", () => setTimeout(check), { once: true });
+  else check();
+}
+
+/**
  * Checkout on one page, as numbered steps: how the order is handed over and
  * when, who it is for, and the way to pay, beside the order and its full
  * price from the server. Pressing the button places the order once, then
@@ -655,12 +666,14 @@ export function Checkout({
             onBlur: (event: FocusEvent<HTMLInputElement>) => {
               const typed = event.target.value;
               const read = typed.trim() ? readPhone(typed, country) : undefined;
-              if (read && !read.ok)
-                form.setError("phone", {
-                  type: "validate",
-                  message: read.message,
-                });
-              else form.clearErrors("phone");
+              afterPress(() => {
+                if (read && !read.ok)
+                  form.setError("phone", {
+                    type: "validate",
+                    message: read.message,
+                  });
+                else form.clearErrors("phone");
+              });
             },
           }
         : undefined,
@@ -681,7 +694,9 @@ export function Checkout({
       aria-invalid={formState.errors.tip ? true : undefined}
       aria-describedby={formState.errors.tip ? `${ids}-tip-error` : undefined}
       className={`${coInput} max-w-[180px]`}
-      {...register("tip", { onBlur: () => form.trigger("tip") })}
+      {...register("tip", {
+        onBlur: () => afterPress(() => form.trigger("tip")),
+      })}
     />
   );
   const failure =
