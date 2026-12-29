@@ -43,7 +43,8 @@ export type SectionId =
   | "payments"
   | "website"
   | "settings"
-  | "activity";
+  | "activity"
+  | "account";
 
 export type Section = {
   id: SectionId;
@@ -53,6 +54,8 @@ export type Section = {
   group: "Today" | "Menu" | "Guests" | "Business" | "Setup";
   /** The lowest role that sees it. */
   needs: Role;
+  /** Only this role has it in the sidebar. */
+  listedFor?: Role;
   /** Whether the screen can show every location at once. */
   allLocations: boolean;
   /** On the phone's bottom bar, under this shorter name. */
@@ -160,6 +163,17 @@ export const sections: readonly Section[] = [
     needs: "OWNER",
     allLocations: true,
   },
+  {
+    // A person's own password, code app and devices. Managers and owners
+    // have them under Settings, Security, which staff do not see.
+    id: "account",
+    label: "Your sign-in",
+    path: "/account",
+    group: "Setup",
+    needs: "STAFF",
+    listedFor: "STAFF",
+    allLocations: true,
+  },
 ];
 
 /** The screens this person sees, in order. */
@@ -167,6 +181,7 @@ export function sectionsFor(profile: ProfileResponse | undefined) {
   return sections.filter(
     (section) =>
       atLeast(profile, section.needs) &&
+      (!section.listedFor || section.listedFor === roleOf(profile)) &&
       !closedToOperator(profile, `/admin${section.path}`),
   );
 }
@@ -220,6 +235,7 @@ export function printersOnly(profile: ProfileResponse | undefined) {
 const printersAddress = /^\/admin\/settings\/?$/;
 
 const closedToOperators = [
+  /^\/admin\/account(\/|$)/,
   /^\/admin\/activity(\/|$)/,
   /^\/admin\/settings\/team(\/|$)/,
   /^\/admin\/settings\/locations\/new(\/|$)/,

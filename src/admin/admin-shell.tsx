@@ -9,6 +9,7 @@ import {
   ExternalLinkIcon,
   GlobeIcon,
   HouseIcon,
+  KeyRoundIcon,
   type LucideIcon,
   MenuIcon,
   ReceiptTextIcon,
@@ -75,6 +76,7 @@ const icons: Record<SectionId, LucideIcon> = {
   website: GlobeIcon,
   settings: SettingsIcon,
   activity: ActivityIcon,
+  account: KeyRoundIcon,
 };
 
 export function initials(name: string) {

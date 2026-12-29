@@ -109,6 +109,26 @@ export function mayChangeStatus(
   return yes;
 }
 
+/**
+ * Whether the signed-in person may take this person's code app off after they
+ * lost their phone, and why not. Nobody resets their own: they turn it off
+ * with a code.
+ */
+export function mayResetCodeApp(
+  me: ProfileResponse | undefined,
+  person: AdminUserResponse,
+): Allowed {
+  const mine = roleOf(me);
+  const theirs = staffRole(person);
+  if (!mine || !theirs || rank[mine] < rank.MANAGER)
+    return no("Your role does not allow this.");
+  if (person.id === me?.id)
+    return no("Your own code app is under Settings, Security.");
+  if (rank[theirs] > rank[mine])
+    return no("Only an owner resets an owner’s code app.");
+  return yes;
+}
+
 export type Standing = {
   label: string;
   tone: "ok" | "warn" | "plain" | "info";
@@ -139,6 +159,8 @@ export function teamProblem(error: unknown): string | undefined {
       return "Your role does not allow this change. Only an owner makes someone a manager or an owner, and nobody changes their own role.";
     case "LOCATION_NOT_ASSIGNED":
       return "This person also works at a location that is not yours, so only an owner can change them.";
+    case "SECOND_FACTOR_NOT_SET_UP":
+      return "This person has no code app, so there is nothing to reset. They sign in with their password.";
     case "INVITATION_RATE_LIMITED":
       return "Too many invitations were sent today. Try again tomorrow.";
     default:

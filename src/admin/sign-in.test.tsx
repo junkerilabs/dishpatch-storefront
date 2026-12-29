@@ -383,6 +383,56 @@ describe("the admin's sign-in page", () => {
     expect(sent.at(-1)).toMatchObject({ code: "k7m2-p9xq-4tzw" });
   });
 
+  it("has someone set up the code app their restaurant asks for, before any screen", async () => {
+    server.use(
+      ...noSessionYet,
+      http.post("*/api/v1/auth/login", () =>
+        HttpResponse.json({
+          accessToken: "no-roles",
+          secondFactorSetupRequired: true,
+        }),
+      ),
+      http.get("*/api/v1/me", () =>
+        HttpResponse.json({ id: "s", name: "Sam", roles: ["STAFF"] }),
+      ),
+      http.post("*/api/v1/me/authenticator", () =>
+        HttpResponse.json({
+          secret: "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
+          otpauthUri: "otpauth://totp/Example",
+          qrCode: "data:image/png;base64,",
+        }),
+      ),
+      http.post("*/api/v1/me/authenticator/confirmation", () =>
+        HttpResponse.json({
+          accessToken: "with-roles",
+          recoveryCodes: ["AAAAA-BBBBB"],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    await show();
+    await fill(user);
+    expect(
+      await screen.findByRole("heading", { name: "Set up your code app" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
+    await user.type(screen.getByLabelText("Your password"), "pw");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.type(
+      await screen.findByLabelText("Code from your app"),
+      "123456",
+    );
+    await user.click(screen.getByRole("button", { name: "Turn on" }));
+    // The codes stay on the page until they are put away.
+    expect(await screen.findByText("AAAAA-BBBBB")).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "I have saved them" }));
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeVisible();
+  });
+
   it("goes back to the password from the code step", async () => {
     server.use(...secondStep([]));
     const user = userEvent.setup();

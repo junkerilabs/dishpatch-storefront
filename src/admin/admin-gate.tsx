@@ -8,13 +8,19 @@ import {
   useOperatorAccess,
   wasOperatorWindow,
 } from "@/api/operator-access";
-import { restoreSession, signOut, useSession } from "@/api/session";
-import { Button, buttonClass } from "@/components/admin/button";
+import {
+  profileChanged,
+  restoreSession,
+  signOut,
+  useSession,
+} from "@/api/session";
+import { Button, buttonClass, LinkButton } from "@/components/admin/button";
 import { Notice } from "@/components/admin/notice";
 import { canOpenAdmin } from "./access";
 import { AdminShell } from "./admin-shell";
 import type { AdminSite } from "./get-restaurant";
 import { OperatorWindow } from "./operator/operator-window";
+import { CodeAppSetup } from "./settings/code-app";
 import { SignIn } from "./sign-in";
 import { CardTitle, Eyebrow, SignInFrame } from "./sign-in-frame";
 
@@ -42,6 +48,11 @@ export function AdminGate({
   const session = useSession();
   const operator = useOperatorAccess();
   const pathname = usePathname();
+  // Holds the recovery codes on the page until they are put away, also when a
+  // renewal says meanwhile that the code app is on.
+  const [codesShown, setCodesShown] = useState(false);
+  // Whoever signs in next is not shown a page held for the last person.
+  if (codesShown && session.status === "signedOut") setCodesShown(false);
   const decided = useRef(false);
   useEffect(() => {
     if (decided.current) return;
@@ -89,6 +100,20 @@ export function AdminGate({
         />
       </SignInFrame>
     );
+  if (session.codeAppNeeded || codesShown)
+    return (
+      <SignInFrame restaurant={site.restaurant}>
+        <CodeAppNeeded
+          restaurant={site.restaurant}
+          onCodes={() => setCodesShown(true)}
+          onDone={() => {
+            // The session no longer needs one: the screens open.
+            profileChanged(session.profile);
+            setCodesShown(false);
+          }}
+        />
+      </SignInFrame>
+    );
   // The kitchen's tablet shows the orders and nothing around them.
   if (pathname === kitchenPath) return children;
   return (
@@ -98,14 +123,7 @@ export function AdminGate({
   );
 }
 
-/** A guest's account signed in. It gets no further than this card. */
-function StaffOnly({
-  restaurant,
-  email,
-}: {
-  restaurant: string;
-  email: string;
-}) {
+function useSignOut() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   async function leave() {
@@ -118,6 +136,74 @@ function StaffOnly({
       setBusy(false);
     }
   }
+  return { busy, failed, leave };
+}
+
+const SignOutFailed = () => (
+  <Notice>
+    <p className="font-semibold">
+      Could not sign out. You are still signed in. Try again.
+    </p>
+  </Notice>
+);
+
+/**
+ * The restaurant asks everyone for a sign-in code, and this person has no
+ * code app yet. The backend opens nothing else to them until they do.
+ */
+function CodeAppNeeded({
+  restaurant,
+  onCodes,
+  onDone,
+}: {
+  restaurant: string;
+  onCodes: () => void;
+  onDone: () => void;
+}) {
+  const { busy, failed, leave } = useSignOut();
+  const [codes, setCodes] = useState(false);
+  return (
+    <>
+      <Eyebrow>Restaurant admin</Eyebrow>
+      <CardTitle>
+        {codes ? "Your recovery codes" : "Set up your code app"}
+      </CardTitle>
+      {codes ? null : (
+        <p>
+          {restaurant} asks everyone who works here for a code when they sign
+          in. Set yours up to carry on.
+        </p>
+      )}
+      <CodeAppSetup
+        onCodes={() => {
+          setCodes(true);
+          onCodes();
+        }}
+        onDone={onDone}
+      />
+      {failed ? <SignOutFailed /> : null}
+      {codes ? null : (
+        <LinkButton
+          className="-my-2.5 justify-self-start"
+          disabled={busy}
+          onClick={() => void leave()}
+        >
+          Sign out
+        </LinkButton>
+      )}
+    </>
+  );
+}
+
+/** A guest's account signed in. It gets no further than this card. */
+function StaffOnly({
+  restaurant,
+  email,
+}: {
+  restaurant: string;
+  email: string;
+}) {
+  const { busy, failed, leave } = useSignOut();
   return (
     <>
       <Eyebrow>Restaurant admin</Eyebrow>
@@ -126,13 +212,7 @@ function StaffOnly({
         {email} is a guest account. It can order from {restaurant}, but it
         cannot open the admin.
       </p>
-      {failed ? (
-        <Notice>
-          <p className="font-semibold">
-            Could not sign out. You are still signed in. Try again.
-          </p>
-        </Notice>
-      ) : null}
+      {failed ? <SignOutFailed /> : null}
       <a href="/" className={buttonClass("dark")}>
         Go to {restaurant}’s site
       </a>
