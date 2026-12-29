@@ -229,7 +229,10 @@ test("a manager pauses online orders, the storefront says so, and one press open
   // Closed for now is not closed for good: the home page still takes orders.
   await guest.goto(lotus);
   await expect(
-    guest.getByRole("link", { name: "Order online" }).first(),
+    guest
+      .getByRole("link", { name: /Order online|Start order/ })
+      .filter({ visible: true })
+      .first(),
   ).toBeVisible();
   await guest.goto(`${lotus}/menu`);
 
