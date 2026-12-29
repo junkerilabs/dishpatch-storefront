@@ -297,6 +297,25 @@
     height: var(--sf-band-bottom-h);
     background: var(--sf-band-bottom);
   }
+
+  /* The patterns some themes draw behind a section, over its colour. */
+  .sf-art-hero {
+    background: var(--sf-art-hero);
+  }
+  .sf-art-band {
+    background-image: var(--sf-art-band);
+  }
+  .sf-art-offer {
+    background-image: var(--sf-art-offer);
+  }
+  .sf-strip-top {
+    height: var(--sf-strip-top-h);
+    background: var(--sf-strip-top);
+  }
+  .sf-strip-bottom {
+    height: var(--sf-strip-bottom-h);
+    background: var(--sf-strip-bottom);
+  }
 }
 
 /* An order that has ended, cancelled, keeps the legal line and drops the

@@ -24,6 +24,7 @@ import type {
   OperatorAccessResponse,
   OperatorHandoverResponse,
   OperatorVisitResponse,
+  StartOperatorAccessRequest,
   TakeOverRequest
 } from '../../model';
 
@@ -35,6 +36,8 @@ export const getGetOperatorAccessResponseMock = (overrideResponse: Partial<Extra
 export const getHandOverOperatorAccessResponseMock = (overrideResponse: Partial<Extract<OperatorHandoverResponse, object>> = {}): OperatorHandoverResponse => ({code: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expiresAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
 
 export const getStepUpOperatorAccessResponseMock = (overrideResponse: Partial<Extract<OperatorAccessResponse, object>> = {}): OperatorAccessResponse => ({accessToken: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expiresAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), tokenType: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
+
+export const getStartOperatorAccessResponseMock = (overrideResponse: Partial<Extract<OperatorAccessResponse, object>> = {}): OperatorAccessResponse => ({accessToken: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expiresAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), tokenType: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
 
 
 export const getTakeOverOperatorAccessMockHandler = (overrideResponse?: OperatorAccessResponse | ((info: Parameters<HttpResponseResolver<PathParams, TakeOverRequest>>[0]) => Promise<OperatorAccessResponse> | OperatorAccessResponse), options?: RequestHandlerOptions) => {
@@ -94,10 +97,23 @@ export const getStepUpOperatorAccessMockHandler = (overrideResponse?: OperatorAc
       })
   }, options)
 }
+
+export const getStartOperatorAccessMockHandler = (overrideResponse?: OperatorAccessResponse | ((info: Parameters<HttpResponseResolver<{ tenantId: string }, StartOperatorAccessRequest>>[0]) => Promise<OperatorAccessResponse> | OperatorAccessResponse), options?: RequestHandlerOptions) => {
+  return http.post<{ tenantId: string }, StartOperatorAccessRequest>('*/api/v1/platform/tenants/:tenantId/operator-access', async (info: Parameters<HttpResponseResolver<{ tenantId: string }, StartOperatorAccessRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getStartOperatorAccessResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
 export const getOperatorAccessControllerMock = () => [
   getTakeOverOperatorAccessMockHandler(),
   getEndOperatorAccessMockHandler(),
   getGetOperatorAccessMockHandler(),
   getHandOverOperatorAccessMockHandler(),
-  getStepUpOperatorAccessMockHandler()
+  getStepUpOperatorAccessMockHandler(),
+  getStartOperatorAccessMockHandler()
 ]

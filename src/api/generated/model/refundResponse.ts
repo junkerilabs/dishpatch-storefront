@@ -21,6 +21,8 @@ export interface RefundResponse {
   reason?: string;
   requestedAt?: string;
   requestedBy?: string;
+  /** The platform operator who asked, when one did from inside the tenant */
+  requestedByOperator?: string;
   source?: RefundResponseSource;
   status?: RefundResponseStatus;
 }

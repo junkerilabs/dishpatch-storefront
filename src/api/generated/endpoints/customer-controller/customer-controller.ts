@@ -100,7 +100,7 @@ export const getListCustomersUrl = (params?: ListCustomersParams,) => {
 }
 
 /**
- * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers get masked emails and phone numbers.
+ * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers and platform operators get masked emails and phone numbers.
  * @summary Page the people who ordered, with their orders and spend
  */
 export const listCustomers = async (params?: ListCustomersParams, options?: Parameters<typeof apiFetch>[1]): Promise<listCustomersResponseSuccess> => {
@@ -149,7 +149,7 @@ export type ListCustomersQueryError = Problem
 
 
 /**
- * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers get masked emails and phone numbers.
+ * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers and platform operators get masked emails and phone numbers.
  * @summary Page the people who ordered, with their orders and spend
  */
 export function useListCustomers<TData = Awaited<ReturnType<typeof listCustomers>>, TError = Problem>(
@@ -163,7 +163,7 @@ export function useListCustomers<TData = Awaited<ReturnType<typeof listCustomers
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCustomers>>, TError> }
 /**
- * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers get masked emails and phone numbers.
+ * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers and platform operators get masked emails and phone numbers.
  * @summary Page the people who ordered, with their orders and spend
  */
 export function useListCustomers<TData = Awaited<ReturnType<typeof listCustomers>>, TError = Problem>(
@@ -177,7 +177,7 @@ export function useListCustomers<TData = Awaited<ReturnType<typeof listCustomers
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCustomers>>, TError> }
 /**
- * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers get masked emails and phone numbers.
+ * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers and platform operators get masked emails and phone numbers.
  * @summary Page the people who ordered, with their orders and spend
  */
 export function useListCustomers<TData = Awaited<ReturnType<typeof listCustomers>>, TError = Problem>(
@@ -185,7 +185,7 @@ export function useListCustomers<TData = Awaited<ReturnType<typeof listCustomers
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCustomers>>, TError> }
 /**
- * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers get masked emails and phone numbers.
+ * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers and platform operators get masked emails and phone numbers.
  * @summary Page the people who ordered, with their orders and spend
  */
 export function useListCustomers<TData = Awaited<ReturnType<typeof listCustomers>>, TError = Problem>(

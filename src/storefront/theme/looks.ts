@@ -121,6 +121,24 @@ export const themeLooks: Record<
     footer: "SIMPLE",
     menu: "CARDS_WITH_CART",
   },
+  TIFFIN: {
+    header: "FLOATING",
+    top: "STILL_PHOTO",
+    footer: "ORDER_BUTTON",
+    menu: "CARDS_WITH_CART",
+  },
+  DUM: {
+    header: "OVER_PHOTO",
+    top: "STILL_PHOTO",
+    footer: "BIG_NAME",
+    menu: "SIDE_CATEGORIES",
+  },
+  CHOWK: {
+    header: "CLASSIC",
+    top: "STILL_PHOTO",
+    footer: "COLUMNS",
+    menu: "PHOTO_GRID",
+  },
 };
 
 /**

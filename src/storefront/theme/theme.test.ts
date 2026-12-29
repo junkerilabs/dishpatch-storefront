@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   contrast,
@@ -107,6 +108,25 @@ describe("the values a theme puts on the page", () => {
       "repeating-linear-gradient(90deg,var(--sf-pri) 0 28px,var(--sf-card) 28px 56px)",
     );
     expect(variables["--sf-band-bottom-h"]).toBe("16px");
+  });
+
+  it("carry Chowk's drawn patterns, each a file the site serves", async () => {
+    const { variables } = themeVariables(await loadTheme("CHOWK"));
+    const files = Object.values(variables).flatMap((value) =>
+      [...value.matchAll(/url\(([^)]+)\)/g)].map(([, file]) => file),
+    );
+    expect(new Set(files).size).toBe(6);
+    for (const file of files)
+      expect(existsSync(`public${file}`), file).toBe(true);
+    // A theme without patterns keeps the plain colours and the plain strip.
+    expect(themeVariables(await loadTheme("OLEA")).variables).toMatchObject({
+      "--sf-art-hero": "none",
+      "--sf-art-band": "none",
+      "--sf-art-offer": "none",
+      "--sf-strip-top-h": "0px",
+      "--sf-strip-pad": "14px 0",
+      "--sf-strip-bottom-h": "0px",
+    });
   });
 
   it("set the same names in every theme, so no component depends on one", async () => {
@@ -300,8 +320,8 @@ describe("the themes on file", () => {
   });
   const all = Object.values(files).flatMap((file) => Object.values(file));
 
-  it("are all 17, in the checked shape", () => {
-    expect(all).toHaveLength(17);
+  it("are all 20, in the checked shape", () => {
+    expect(all).toHaveLength(20);
     for (const input of all)
       expect(themeSchema.safeParse(input).error?.issues).toBeUndefined();
   });
@@ -312,6 +332,6 @@ describe("the themes on file", () => {
         .map((input) => input.id.toUpperCase())
         .filter((id) => !isThemeName(id)),
     ).toEqual([]);
-    expect(themeNames).toHaveLength(17);
+    expect(themeNames).toHaveLength(20);
   });
 });

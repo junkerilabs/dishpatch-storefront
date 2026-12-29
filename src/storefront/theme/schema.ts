@@ -99,6 +99,28 @@ export const themeSchema = z.strictObject({
     ),
     /** The board a dish illustration sits on. */
     board: colour.default("#2C2622"),
+    /**
+     * Drawn patterns, from files in public/theme-art. Each is a CSS
+     * background, and a theme without one leaves the plain colour.
+     */
+    art: z
+      .strictObject({
+        /** Behind the framed home page top. */
+        hero: css.default("none"),
+        /** Over the second background, behind the story and the reviews. */
+        band: css.default("none"),
+        /** Over the main colour, on the offer's card. */
+        offer: css.default("none"),
+        /** The moving strip: a band above its words and one under them. */
+        strip: z
+          .strictObject({
+            top: band.optional(),
+            padding: css.default("14px 0"),
+            bottom: band.optional(),
+          })
+          .prefault({}),
+      })
+      .prefault({}),
   }),
   layout: z.strictObject({
     hero: z.enum(["bleed", "split", "type", "framed"]),

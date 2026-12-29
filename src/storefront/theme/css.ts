@@ -56,6 +56,14 @@ export function themeVariables(
     "--sf-band-top-h": decor.top?.height ?? "0px",
     "--sf-band-bottom": decor.bottom?.background ?? "none",
     "--sf-band-bottom-h": decor.bottom?.height ?? "0px",
+    "--sf-art-hero": decor.art.hero,
+    "--sf-art-band": decor.art.band,
+    "--sf-art-offer": decor.art.offer,
+    "--sf-strip-top": decor.art.strip.top?.background ?? "none",
+    "--sf-strip-top-h": decor.art.strip.top?.height ?? "0px",
+    "--sf-strip-pad": decor.art.strip.padding,
+    "--sf-strip-bottom": decor.art.strip.bottom?.background ?? "none",
+    "--sf-strip-bottom-h": decor.art.strip.bottom?.height ?? "0px",
   };
   return { variables, adjustments };
 }

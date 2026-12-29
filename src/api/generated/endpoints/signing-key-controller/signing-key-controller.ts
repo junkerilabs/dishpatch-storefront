@@ -81,7 +81,7 @@ export type getSigningKeysResponseError = (getSigningKeysResponse404 | getSignin
   headers: Headers;
 };
 
-export const getGetSigningKeysUrl = (audience: 'customer' | 'staff' | 'operator',) => {
+export const getGetSigningKeysUrl = (audience: 'customer' | 'staff' | 'operator' | 'operator-access',) => {
 
 
 
@@ -93,7 +93,7 @@ export const getGetSigningKeysUrl = (audience: 'customer' | 'staff' | 'operator'
  * A JSON Web Key Set. It is empty while that audience's tokens are signed with a shared secret. Tokens name their key in the kid header.
  * @summary Get the public keys that verify one audience's access tokens
  */
-export const getSigningKeys = async (audience: 'customer' | 'staff' | 'operator', options?: Parameters<typeof apiFetch>[1]): Promise<getSigningKeysResponseSuccess> => {
+export const getSigningKeys = async (audience: 'customer' | 'staff' | 'operator' | 'operator-access', options?: Parameters<typeof apiFetch>[1]): Promise<getSigningKeysResponseSuccess> => {
 
   return apiFetch<getSigningKeysResponseSuccess>(getGetSigningKeysUrl(audience),
   {
@@ -108,7 +108,7 @@ export const getSigningKeys = async (audience: 'customer' | 'staff' | 'operator'
 
 
 
-export const getGetSigningKeysQueryKey = (audience: 'customer' | 'staff' | 'operator',) => {
+export const getGetSigningKeysQueryKey = (audience: 'customer' | 'staff' | 'operator' | 'operator-access',) => {
     const queryKey = [
     `/.well-known/jwks/${audience}`
     ] as const;
@@ -116,7 +116,7 @@ export const getGetSigningKeysQueryKey = (audience: 'customer' | 'staff' | 'oper
     }
 
 
-export const getGetSigningKeysQueryOptions = <TData = Awaited<ReturnType<typeof getSigningKeys>>, TError = Problem>(audience: 'customer' | 'staff' | 'operator', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningKeys>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+export const getGetSigningKeysQueryOptions = <TData = Awaited<ReturnType<typeof getSigningKeys>>, TError = Problem>(audience: 'customer' | 'staff' | 'operator' | 'operator-access', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningKeys>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -143,7 +143,7 @@ export type GetSigningKeysQueryError = Problem
  * @summary Get the public keys that verify one audience's access tokens
  */
 export function useGetSigningKeys<TData = Awaited<ReturnType<typeof getSigningKeys>>, TError = Problem>(
- audience: 'customer' | 'staff' | 'operator', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningKeys>>, TError, TData>> & Pick<
+ audience: 'customer' | 'staff' | 'operator' | 'operator-access', options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningKeys>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSigningKeys>>,
           TError,
@@ -157,7 +157,7 @@ export function useGetSigningKeys<TData = Awaited<ReturnType<typeof getSigningKe
  * @summary Get the public keys that verify one audience's access tokens
  */
 export function useGetSigningKeys<TData = Awaited<ReturnType<typeof getSigningKeys>>, TError = Problem>(
- audience: 'customer' | 'staff' | 'operator', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningKeys>>, TError, TData>> & Pick<
+ audience: 'customer' | 'staff' | 'operator' | 'operator-access', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningKeys>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getSigningKeys>>,
           TError,
@@ -171,7 +171,7 @@ export function useGetSigningKeys<TData = Awaited<ReturnType<typeof getSigningKe
  * @summary Get the public keys that verify one audience's access tokens
  */
 export function useGetSigningKeys<TData = Awaited<ReturnType<typeof getSigningKeys>>, TError = Problem>(
- audience: 'customer' | 'staff' | 'operator', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningKeys>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ audience: 'customer' | 'staff' | 'operator' | 'operator-access', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningKeys>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSigningKeys>>, TError> }
 /**
@@ -179,7 +179,7 @@ export function useGetSigningKeys<TData = Awaited<ReturnType<typeof getSigningKe
  * @summary Get the public keys that verify one audience's access tokens
  */
 export function useGetSigningKeys<TData = Awaited<ReturnType<typeof getSigningKeys>>, TError = Problem>(
- audience: 'customer' | 'staff' | 'operator', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningKeys>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ audience: 'customer' | 'staff' | 'operator' | 'operator-access', options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSigningKeys>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSigningKeys>>, TError> } {
 

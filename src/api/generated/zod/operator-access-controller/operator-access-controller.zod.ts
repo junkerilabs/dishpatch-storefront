@@ -55,3 +55,22 @@ export const StepUpOperatorAccessBody = zod.object({
 
 export const StepUpOperatorAccessResponse = zod.unknown()
 
+/**
+ * Needs an authenticator code entered just now, and a reason, which the tenant's owner reads in their audit log. Send the token to the tenant's own endpoints, with its slug in X-Tenant. It stops working after an hour, when the operator leaves or signs out, and when their account or the tenant changes.
+ * @summary Start working inside a tenant for an hour
+ */
+export const StartOperatorAccessParams = zod.object({
+  "tenantId": zod.uuid()
+})
+
+export const startOperatorAccessBodyReasonMin = 0;
+export const startOperatorAccessBodyReasonMax = 300;
+
+
+
+export const StartOperatorAccessBody = zod.object({
+  "reason": zod.string().min(startOperatorAccessBodyReasonMin).max(startOperatorAccessBodyReasonMax)
+})
+
+export const StartOperatorAccessResponse = zod.unknown()
+

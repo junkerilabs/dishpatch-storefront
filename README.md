@@ -194,7 +194,7 @@ built for each request, so a menu change shows on the next visit.
 
 ## Check every page in every theme
 
-One run opens every guest page in each of the 17 themes at 360, 390, 768, 1280
+One run opens every guest page in each of the 20 themes at 360, 390, 768, 1280
 and 1920 px, and has each theme place an order, pay by card and follow it. It
 fails when a page is wider than its screen, when a link, button or field is cut
 off at the side, when a script fails or when a page does not open. It also
@@ -338,7 +338,7 @@ nowhere and places no order.
 ## What is where
 
 - `src/storefront`: the storefront's sections and themes.
-- `src/storefront/theme`: a theme is data. `data/` holds all 17 themes from the
+- `src/storefront/theme`: a theme is data. `data/` holds all 20 themes from the
   design source; `index.ts` lists the ones this version can draw. `css.ts` turns
   a theme into CSS variables (`--sf-*`), and `storefront.css` is the only place
   that reads them. `contrast.ts` checks a restaurant's brand colour.

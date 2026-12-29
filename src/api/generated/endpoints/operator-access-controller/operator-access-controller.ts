@@ -30,6 +30,7 @@ import type {
   OperatorHandoverResponse,
   OperatorVisitResponse,
   Problem,
+  StartOperatorAccessRequest,
   TakeOverRequest
 } from '../../model';
 
@@ -608,4 +609,112 @@ export const useStepUpOperatorAccess = <TError = Problem,
         TContext
       > => {
       return useMutation(getStepUpOperatorAccessMutationOptions(options), queryClient);
+    }
+    export type startOperatorAccessResponse200 = {
+  data: OperatorAccessResponse
+  status: 200
+}
+
+export type startOperatorAccessResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type startOperatorAccessResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type startOperatorAccessResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type startOperatorAccessResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 403 | 409 | 500>
+}
+
+export type startOperatorAccessResponseSuccess = (startOperatorAccessResponse200) & {
+  headers: Headers;
+};
+export type startOperatorAccessResponseError = (startOperatorAccessResponse403 | startOperatorAccessResponse409 | startOperatorAccessResponse500 | startOperatorAccessResponseDefault) & {
+  headers: Headers;
+};
+
+export const getStartOperatorAccessUrl = (tenantId: string,) => {
+
+
+
+
+  return `/api/v1/platform/tenants/${tenantId}/operator-access`
+}
+
+/**
+ * Needs an authenticator code entered just now, and a reason, which the tenant's owner reads in their audit log. Send the token to the tenant's own endpoints, with its slug in X-Tenant. It stops working after an hour, when the operator leaves or signs out, and when their account or the tenant changes.
+ * @summary Start working inside a tenant for an hour
+ */
+export const startOperatorAccess = async (tenantId: string,
+    startOperatorAccessRequest: StartOperatorAccessRequest, options?: Parameters<typeof apiFetch>[1]): Promise<startOperatorAccessResponseSuccess> => {
+
+  return apiFetch<startOperatorAccessResponseSuccess>(getStartOperatorAccessUrl(tenantId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(startOperatorAccessRequest)
+  }
+);}
+
+
+
+
+
+export const getStartOperatorAccessMutationKey = () => ['startOperatorAccess'] as const;
+
+export const getStartOperatorAccessMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startOperatorAccess>>, TError,StartOperatorAccessMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startOperatorAccess>>, TError,StartOperatorAccessMutationVariables, TContext> => {
+
+const mutationKey = getStartOperatorAccessMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startOperatorAccess>>, StartOperatorAccessMutationVariables> = (props) => {
+          const {tenantId,data} = props ?? {};
+
+          return  startOperatorAccess(tenantId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartOperatorAccessMutationResult = NonNullable<Awaited<ReturnType<typeof startOperatorAccess>>>
+    export type StartOperatorAccessMutationBody = StartOperatorAccessRequest
+    export type StartOperatorAccessMutationError = Problem
+    export type StartOperatorAccessMutationVariables = {tenantId: string;data: StartOperatorAccessRequest}
+
+    /**
+ * Needs an authenticator code entered just now, and a reason, which the tenant's owner reads in their audit log. Send the token to the tenant's own endpoints, with its slug in X-Tenant. It stops working after an hour, when the operator leaves or signs out, and when their account or the tenant changes.
+ * @summary Start working inside a tenant for an hour
+ */
+export const useStartOperatorAccess = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startOperatorAccess>>, TError,StartOperatorAccessMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startOperatorAccess>>,
+        TError,
+        StartOperatorAccessMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartOperatorAccessMutationOptions(options), queryClient);
     }

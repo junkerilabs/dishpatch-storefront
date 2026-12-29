@@ -27,6 +27,9 @@ const every = [
   "sprout",
   "detour",
   "olea",
+  "tiffin",
+  "dum",
+  "chowk",
 ];
 const asked = (name: string) =>
   process.env[name]

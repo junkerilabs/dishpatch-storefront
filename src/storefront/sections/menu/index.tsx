@@ -305,7 +305,7 @@ export function OfferSection({ section }: SectionProps) {
   if (!heading && !couponCode) return null;
   return (
     <section className="sf-wrap sf-sec">
-      <div className="flex flex-wrap overflow-hidden rounded-panel bg-brand text-on-brand">
+      <div className="flex flex-wrap sf-art-offer overflow-hidden rounded-panel bg-brand text-on-brand">
         <div className="flex min-w-0 flex-[1_1_340px] flex-col items-start gap-3.5 p-[clamp(28px,4.4cqi,56px)]">
           {heading && <h2 className="sf-h m-0">{heading}</h2>}
           {text && <p className="m-0 max-w-[28em]">{text}</p>}
@@ -356,13 +356,14 @@ export function MovingStripSection({ section, site }: SectionProps) {
       aria-label={section.heading ?? "In short"}
       className={site.theme.layout.tiltStrip ? "overflow-x-clip py-2" : ""}
     >
+      <div className="sf-strip-top" aria-hidden="true" />
       <StripMotion
         className={site.theme.layout.tiltStrip ? "-mx-5 -rotate-[1.5deg]" : ""}
         wide={site.theme.layout.tiltStrip}
       >
         <div
           aria-hidden="true"
-          className="sf-h overflow-hidden bg-second py-3.5 text-[clamp(18px,2.2cqi,28px)] text-on-second"
+          className="sf-h overflow-hidden bg-second [padding:var(--sf-strip-pad)] text-[clamp(18px,2.2cqi,28px)] text-on-second"
         >
           <div className="sf-strip-track flex w-max">
             {half}
@@ -370,6 +371,7 @@ export function MovingStripSection({ section, site }: SectionProps) {
           </div>
         </div>
       </StripMotion>
+      <div className="sf-strip-bottom" aria-hidden="true" />
       <p className="sr-only">{phrases.join(". ")}.</p>
     </section>
   );

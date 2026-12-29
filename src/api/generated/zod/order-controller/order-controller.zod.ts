@@ -14,6 +14,9 @@ import * as zod from 'zod';
 export const listOrdersQueryOrderNumberMin = 0;
 export const listOrdersQueryOrderNumberMax = 40;
 
+export const listOrdersQuerySearchMin = 0;
+export const listOrdersQuerySearchMax = 100;
+
 export const listOrdersQueryCursorMin = 0;
 export const listOrdersQueryCursorMax = 200;
 
@@ -31,11 +34,34 @@ export const ListOrdersQueryParams = zod.object({
   "from": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed at or after this time'),
   "to": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed before this time'),
   "orderNumber": zod.string().min(listOrdersQueryOrderNumberMin).max(listOrdersQueryOrderNumberMax).optional().describe('Only the order with this number'),
+  "search": zod.string().min(listOrdersQuerySearchMin).max(listOrdersQuerySearchMax).optional().describe('Part of the order number or the customer\'s name, their email, or the phone number of a guest\'s order. Only owners find a part of an email or phone; for everyone else on the staff it is a whole email or a phone number of at least 10 digits.'),
   "cursor": zod.string().min(listOrdersQueryCursorMin).max(listOrdersQueryCursorMax).optional().describe('The previous page\'s nextCursor'),
   "size": zod.int().min(listOrdersQuerySizeMin).max(listOrdersQuerySizeMax).default(listOrdersQuerySizeDefault).describe('The most orders on the page')
 })
 
 export const ListOrdersResponse = zod.unknown()
+
+/**
+ * @summary Count the orders of each status among those the same filters list
+ */
+export const countOrdersByStatusQueryOrderNumberMin = 0;
+export const countOrdersByStatusQueryOrderNumberMax = 40;
+
+export const countOrdersByStatusQuerySearchMin = 0;
+export const countOrdersByStatusQuerySearchMax = 100;
+
+
+
+export const CountOrdersByStatusQueryParams = zod.object({
+  "locationId": zod.uuid().optional().describe('Only this location'),
+  "fulfillment": zod.enum(['PICKUP', 'DELIVERY']).optional().describe('Only pickup or delivery orders'),
+  "from": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed at or after this time'),
+  "to": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed before this time'),
+  "orderNumber": zod.string().min(countOrdersByStatusQueryOrderNumberMin).max(countOrdersByStatusQueryOrderNumberMax).optional().describe('Only the order with this number'),
+  "search": zod.string().min(countOrdersByStatusQuerySearchMin).max(countOrdersByStatusQuerySearchMax).optional().describe('Part of the order number or the customer\'s name, their email, or the phone number of a guest\'s order. Only owners find a part of an email or phone; for everyone else on the staff it is a whole email or a phone number of at least 10 digits.')
+})
+
+export const CountOrdersByStatusResponse = zod.unknown()
 
 /**
  * Orders for a later time that are pending or accepted. An order's ticket prints at its kitchenAt; move the order to PREPARING to send it to the kitchen now. An online order is listed once its payment arrives.

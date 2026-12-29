@@ -202,7 +202,7 @@ function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
   return (
     <>
       <Header site={site} />
-      <section className="sf-wrap relative pt-[clamp(20px,4cqi,56px)] pb-[clamp(48px,7cqi,88px)] text-center">
+      <section className="sf-wrap sf-art-hero relative pt-[clamp(20px,4cqi,56px)] pb-[clamp(48px,7cqi,88px)] text-center">
         <h1 className="sf-h mx-auto my-0 max-w-[12em]">
           {top.heading ?? site.name}
         </h1>

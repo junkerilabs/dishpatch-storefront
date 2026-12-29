@@ -32,7 +32,7 @@ export const UpdateTenantSiteLookBody = zod.object({
   "footer": zod.enum(['SIMPLE', 'COLUMNS', 'BIG_NAME', 'ORDER_BUTTON']),
   "header": zod.enum(['CLASSIC', 'CENTERED', 'INFO_STRIP', 'MINIMAL', 'FLOATING', 'OVER_PHOTO']),
   "menu": zod.enum(['CARDS_WITH_CART', 'PHOTO_GRID', 'SIDE_CATEGORIES', 'PRINTED_MENU']).optional().describe('The theme\'s own when a request leaves it out. Every answer has it'),
-  "theme": zod.enum(['HIMAL', 'CORNER', 'TABLE', 'MARQUEE', 'STACK', 'SMOKE', 'FORNO', 'COMAL', 'SAIGON', 'KAITO', 'TAMARIND', 'LANTERN', 'PANTRY', 'BAKEHOUSE', 'SPROUT', 'DETOUR', 'OLEA']),
+  "theme": zod.enum(['HIMAL', 'CORNER', 'TABLE', 'MARQUEE', 'STACK', 'SMOKE', 'FORNO', 'COMAL', 'SAIGON', 'KAITO', 'TAMARIND', 'LANTERN', 'PANTRY', 'BAKEHOUSE', 'SPROUT', 'DETOUR', 'OLEA', 'TIFFIN', 'DUM', 'CHOWK']),
   "top": zod.enum(['STILL_PHOTO', 'CHANGING_PHOTOS', 'SILENT_VIDEO'])
 }).describe('How a restaurant\'s website looks, one name from each fixed list')
 
@@ -49,7 +49,7 @@ export const CreateTenantSitePreviewLinkBody = zod.object({
   "footer": zod.enum(['SIMPLE', 'COLUMNS', 'BIG_NAME', 'ORDER_BUTTON']),
   "header": zod.enum(['CLASSIC', 'CENTERED', 'INFO_STRIP', 'MINIMAL', 'FLOATING', 'OVER_PHOTO']),
   "menu": zod.enum(['CARDS_WITH_CART', 'PHOTO_GRID', 'SIDE_CATEGORIES', 'PRINTED_MENU']).optional().describe('The theme\'s own when a request leaves it out. Every answer has it'),
-  "theme": zod.enum(['HIMAL', 'CORNER', 'TABLE', 'MARQUEE', 'STACK', 'SMOKE', 'FORNO', 'COMAL', 'SAIGON', 'KAITO', 'TAMARIND', 'LANTERN', 'PANTRY', 'BAKEHOUSE', 'SPROUT', 'DETOUR', 'OLEA']),
+  "theme": zod.enum(['HIMAL', 'CORNER', 'TABLE', 'MARQUEE', 'STACK', 'SMOKE', 'FORNO', 'COMAL', 'SAIGON', 'KAITO', 'TAMARIND', 'LANTERN', 'PANTRY', 'BAKEHOUSE', 'SPROUT', 'DETOUR', 'OLEA', 'TIFFIN', 'DUM', 'CHOWK']),
   "top": zod.enum(['STILL_PHOTO', 'CHANGING_PHOTOS', 'SILENT_VIDEO'])
 }).describe('How a restaurant\'s website looks, one name from each fixed list')
 
