@@ -139,8 +139,14 @@ test("the Stripe and Turnstile scripts load", async ({ page }) => {
     ["https://js.stripe.com/v3/", "Stripe"],
     ["https://challenges.cloudflare.com/turnstile/v0/api.js", "turnstile"],
   ]) {
-    await page.addScriptTag({ url });
-    expect(await page.evaluate((name) => name in window, global)).toBe(true);
+    // Not addScriptTag: in Firefox that also fails on what a script tries and
+    // the page's security rules stop, though the script loads and works.
+    await page.evaluate((src) => {
+      document.head.append(
+        Object.assign(document.createElement("script"), { src }),
+      );
+    }, url);
+    await page.waitForFunction((name) => name in window, global);
   }
 });
 

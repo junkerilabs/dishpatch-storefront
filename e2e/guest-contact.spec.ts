@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { besideBoard, boardsDir } from "./boards";
-import { checkPage, watch } from "./check-page";
+import { checkPage, onPhone, watch } from "./check-page";
 
 const mock = "http://localhost:4010";
 test.beforeEach(async ({ request }) => {
@@ -77,12 +77,9 @@ test("a guest sends a message to one of the locations", async ({
   expect(problems).toEqual([]);
 });
 
-test("the site's navigation leads to the contact page", async ({
-  page,
-  isMobile,
-}) => {
+test("the site's navigation leads to the contact page", async ({ page }) => {
   await page.goto("/");
-  if (isMobile)
+  if (onPhone(page))
     await page.getByRole("button", { name: "Open navigation" }).click();
   await page
     .getByRole("link", { name: "Contact", exact: true })
