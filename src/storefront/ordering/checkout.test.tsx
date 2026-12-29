@@ -12,6 +12,7 @@ import type { Dish } from "@/storefront/site/dishes";
 import { cartKey } from "./cart-store";
 import { Checkout } from "./checkout";
 import { attemptKeptForMs, idempotencyKeyFor } from "./order-attempt";
+import { planKey } from "./order-plan";
 import { couponMessage } from "./order-quote";
 
 let session: Session = { status: "signedOut", ended: false };
@@ -875,6 +876,93 @@ describe("checkout", () => {
     await waitFor(() =>
       expect(quotes.at(-1)).toMatchObject({
         requestedTime: "2026-03-14T23:30:00Z",
+      }),
+    );
+  });
+
+  it("changes a chosen time, starting on its own day, and goes back to as soon as possible", async () => {
+    const { quotes } = backend();
+    server.use(
+      http.get("*/api/v1/locations/loc/order-times", ({ request }) => {
+        const date = new URL(request.url).searchParams.get("date");
+        return HttpResponse.json({
+          date,
+          lastDate: "2026-03-16",
+          timeZone: "America/Chicago",
+          times: [`${date}T23:00:00Z`, `${date}T23:30:00Z`],
+        });
+      }),
+    );
+    // Chosen on the menu, before checkout opened.
+    sessionStorage.setItem(
+      planKey("loc"),
+      JSON.stringify({
+        fulfillment: "PICKUP",
+        requestedTime: "2026-03-15T23:00:00Z",
+      }),
+    );
+    const user = show({
+      now: new Date("2026-03-14T18:00:00Z"),
+      location: {
+        ...location,
+        timeZone: "America/Chicago",
+        scheduledOrders: { enabled: true, daysAhead: 2 },
+      },
+    });
+    const change = screen.getByRole("button", { name: "Change the time" });
+    expect(screen.getByText("Tomorrow, 6:00 pm")).toBeVisible();
+    await user.click(change);
+    expect(screen.getByLabelText("Day")).toHaveDisplayValue("Tomorrow");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Time")).toHaveDisplayValue("6:00 pm"),
+    );
+    await user.selectOptions(screen.getByLabelText("Time"), "6:30 pm");
+    expect(screen.getByText("Tomorrow, 6:30 pm")).toBeVisible();
+    await waitFor(() =>
+      expect(quotes.at(-1)).toMatchObject({
+        requestedTime: "2026-03-15T23:30:00Z",
+      }),
+    );
+
+    await user.click(change);
+    await user.click(
+      screen.getByRole("button", {
+        name: "Order for as soon as possible instead",
+      }),
+    );
+    expect(screen.getByText("As soon as possible")).toBeVisible();
+    await waitFor(() =>
+      expect(quotes.at(-1)).not.toHaveProperty("requestedTime"),
+    );
+  });
+
+  it("lets the time go with the order, so the next one is for as soon as possible", async () => {
+    const { orders } = backend();
+    const requestedTime = "2026-03-15T23:00:00Z";
+    sessionStorage.setItem(
+      planKey("loc"),
+      JSON.stringify({ fulfillment: "PICKUP", requestedTime }),
+    );
+    const user = show({
+      now: new Date("2026-03-14T18:00:00Z"),
+      location: {
+        ...location,
+        timeZone: "America/Chicago",
+        paymentMethods: { cashOnPickup: true },
+        scheduledOrders: { enabled: true, daysAhead: 2 },
+      },
+    });
+    expect(screen.getByText("Tomorrow, 6:00 pm")).toBeVisible();
+    await screen.findByTestId("total");
+    await fill(user);
+    await user.click(
+      screen.getByRole("button", { name: /Place pickup order/ }),
+    );
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).toMatchObject({ requestedTime });
+    await waitFor(() =>
+      expect(JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "")).toEqual({
+        fulfillment: "PICKUP",
       }),
     );
   });

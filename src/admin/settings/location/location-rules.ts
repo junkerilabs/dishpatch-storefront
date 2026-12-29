@@ -271,7 +271,7 @@ export function specialProblem(
  * The whole location as a change request, every part sent back as it is.
  * A save changes its own part and leaves the rest, including what this
  * screen does not show: tax, the restaurant's fee, the legal text, order
- * emails, scheduled orders and catering inquiries.
+ * emails and catering inquiries.
  */
 export function requestFrom(place: AdminLocation): UpdateLocationRequest {
   const settings = place.settings ?? {};
@@ -341,6 +341,8 @@ export const moneyShape = /^\d{1,10}(\.\d{1,2})?$/;
 export const phoneShape = /^\+[1-9]\d{6,14}$/;
 export const slugShape = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 export const TIPS_MAX = 6;
+/** The furthest ahead the backend lets guests order. */
+export const DAYS_AHEAD_MAX = 30;
 
 /** "10, 15, 20" as tip percentages, or nothing when it does not read. */
 export function tipsOf(text: string): number[] | undefined {

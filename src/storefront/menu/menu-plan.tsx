@@ -8,7 +8,11 @@ import {
   type OrderPlan,
   useOrderPlan,
 } from "@/storefront/ordering/order-plan";
-import { orderDays, takesLaterOrders } from "@/storefront/ordering/order-times";
+import {
+  orderDays,
+  requestedLabel,
+  takesLaterOrders,
+} from "@/storefront/ordering/order-times";
 import {
   dayLabel,
   timeLabel,
@@ -77,7 +81,7 @@ export function PlanTime({
       {fulfillment === "DELIVERY" ? "Delivery time" : "Pickup time"}
       <select
         className="min-h-[50px] min-w-0 flex-1 cursor-pointer rounded-button border-0 bg-transparent pr-3 font-bold text-[16px] text-ink"
-        value={requestedTime && known ? requestedTime : ""}
+        value={requestedTime ?? ""}
         onChange={(event) =>
           onPlan({
             fulfillment,
@@ -92,6 +96,12 @@ export function PlanTime({
           As soon as possible
           {minutes && minutes > 0 ? ` · ${minutes} min` : ""}
         </option>
+        {/* A time chosen at checkout can be further ahead than these days. */}
+        {requestedTime && !known && (
+          <option value={requestedTime}>
+            {requestedLabel(requestedTime, zone, now)}
+          </option>
+        )}
         {days.map(({ day, times }) => (
           <optgroup key={day} label={dayLabel(day, today)}>
             {times.map((time) => (
