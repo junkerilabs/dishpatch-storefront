@@ -77,7 +77,7 @@ function BleedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
         />
       </TopMedia>
       <Header site={site} overPhoto />
-      <div className="sf-wrap sf-on-photo relative mt-auto pb-[clamp(32px,5cqi,64px)]">
+      <div className="sf-wrap sf-on-photo relative mt-auto pt-6 pb-[clamp(32px,5cqi,64px)]">
         <h1 className="sf-h m-0 max-w-[max(56cqi,330px)]">
           {top.heading ?? site.name}
         </h1>

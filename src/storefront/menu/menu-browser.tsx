@@ -123,9 +123,11 @@ function DishTile({ dish }: { dish: Dish }) {
         ) : (
           <div
             aria-hidden="true"
-            className="sf-h flex aspect-[4/3] w-full items-end overflow-hidden rounded-picture bg-band p-3.5 text-[clamp(17px,2.4cqi,24px)] leading-[1.1] [overflow-wrap:anywhere]"
+            // In the middle, because some themes cut the tile to a circle or
+            // an arch; the full name is under it.
+            className="sf-h grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-picture bg-band px-[14%] text-center text-[clamp(17px,2.4cqi,24px)] leading-[1.1] [overflow-wrap:anywhere]"
           >
-            {dish.name}
+            <span className="line-clamp-3">{dish.name}</span>
           </div>
         )}
         <span className="absolute right-2 bottom-2">

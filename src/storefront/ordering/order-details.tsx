@@ -13,7 +13,7 @@ import {
 import { formatMoney } from "@/lib/money";
 import { PlanTime, readyMinutes } from "@/storefront/menu/menu-plan";
 import { Icon } from "@/storefront/sections/icons";
-import { SheetClose } from "@/storefront/sheet-close";
+import { SheetClose, sheetTitle } from "@/storefront/sheet-close";
 import { addressLine } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
 import { dayLabel, timeLabel, todayIn } from "../reserve/reserve-rules";
@@ -152,7 +152,7 @@ export function OrderDetails({
           className="flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-0 overflow-hidden rounded-(--sf-r) bg-card p-0 text-[16px] text-ink sm:max-w-[480px]"
         >
           <div className="border-line border-b px-[22px] py-[18px] pr-16">
-            <DialogTitle className="sf-h m-0 text-[28px] leading-tight">
+            <DialogTitle className={`${sheetTitle} text-[28px]`}>
               Order details
             </DialogTitle>
             <DialogDescription className="sr-only">

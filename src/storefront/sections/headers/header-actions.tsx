@@ -155,7 +155,9 @@ function PhoneMenu({
       </SheetTrigger>
       <SheetContent side="right" className="gap-0 text-[17px]">
         <SheetHeader>
-          <SheetTitle className="sf-h text-[22px]">{name}</SheetTitle>
+          <SheetTitle className="sf-h font-[weight:var(--sf-display-weight)] text-[22px]">
+            {name}
+          </SheetTitle>
           <SheetDescription className={openText ? "text-[15px]" : "sr-only"}>
             {openText ?? "Navigation"}
           </SheetDescription>

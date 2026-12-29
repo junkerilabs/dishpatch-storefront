@@ -43,6 +43,8 @@ export async function besideBoard(
   const width = page.viewportSize()?.width ?? 1280;
   const context = await browser.newContext({
     viewport: { width, height: 800 },
+    // A board has no viewport tag, so a phone would lay it out 980 px wide.
+    isMobile: false,
   });
   const boardPage = await context.newPage();
   const file = boardFile(board, width);

@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatMoney } from "@/lib/money";
 import { Photo } from "@/storefront/photo";
-import { SheetClose } from "@/storefront/sheet-close";
+import { SheetClose, sheetTitle } from "@/storefront/sheet-close";
 import type { Dish, OptionGroup } from "@/storefront/site/dishes";
 import { type CartLine, type NewLine, useCart } from "./cart-store";
 import { NoOrders } from "./no-orders";
@@ -217,7 +217,7 @@ export function DishSheet({
             </div>
           )}
           <div className={dish.imageUrl ? "" : "pr-10"}>
-            <DialogTitle className="sf-h m-0 text-[30px] leading-tight">
+            <DialogTitle className={`${sheetTitle} text-[30px]`}>
               {dish.name}
             </DialogTitle>
             {dish.price && (
@@ -257,7 +257,7 @@ export function DishSheet({
           <div className="border-line border-t px-[22px] py-3.5">{closed}</div>
         )}
         {!closed && (
-          <div className="flex items-center gap-3 border-line border-t px-[22px] py-3.5">
+          <div className="flex flex-wrap items-center gap-3 border-line border-t px-[22px] py-3.5">
             {/* biome-ignore lint/a11y/useSemanticElements: a group of two buttons and a number, not a form field set */}
             <div
               role="group"

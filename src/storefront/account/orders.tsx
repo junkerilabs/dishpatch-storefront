@@ -65,7 +65,10 @@ type Again = { orderId: string; added: number; leftOut: LeftOut[] };
 
 function AgainNote({ again }: { again: Again }) {
   return (
-    <div role="status" className="grid gap-1.5 rounded-button bg-band p-3.5">
+    <div
+      role="status"
+      className="grid gap-1.5 rounded-[calc(var(--sf-r)*0.5)] bg-band p-3.5"
+    >
       <p className="m-0 font-bold">
         {again.added === 0
           ? "Nothing from this order can be ordered right now."
@@ -241,7 +244,7 @@ export function Orders({
                       <StepDot step={step} />
                     </span>
                     <span
-                      className={`text-[clamp(13px,1.3cqi,16px)] [overflow-wrap:anywhere] ${step.state === "later" ? "font-medium text-quiet" : "font-bold"}`}
+                      className={`text-[clamp(12px,1.3cqi,16px)] [overflow-wrap:anywhere] ${step.state === "later" ? "font-medium text-quiet" : "font-bold"}`}
                     >
                       {step.label}
                       <span className="sr-only">

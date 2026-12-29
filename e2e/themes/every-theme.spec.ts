@@ -104,8 +104,10 @@ async function signIn(page: Page, origin: string, next: string) {
   await form.getByLabel("Password", { exact: true }).fill("right");
   await form.getByRole("button", { name: "Sign in" }).click();
 }
-const h1 = (page: Page, name?: string | RegExp) =>
-  expect(page.getByRole("heading", { level: 1, name }).first()).toBeVisible();
+const h1 = (page: Page, name?: string | RegExp, timeout?: number) =>
+  expect(page.getByRole("heading", { level: 1, name }).first()).toBeVisible({
+    timeout,
+  });
 
 type Open = (page: Page, theme: string) => Promise<void>;
 /** Every page a guest can reach, and how to reach it. */
@@ -188,7 +190,8 @@ const pages: { name: string; fullPage?: boolean; open: Open }[] = [
           reason: "We ran out of this dish before we could start your order.",
         },
       });
-      await h1(page, "This order was cancelled");
+      // The page asks for the order's news every five seconds.
+      await h1(page, "This order was cancelled", 15_000);
     },
   },
   {
@@ -396,6 +399,18 @@ async function cutOff(page: Page) {
         if (/(auto|scroll)/.test(getComputedStyle(one).overflowX)) return true;
       return false;
     };
+    // The card or sheet the control stands in: the nearest box with a border.
+    const card = (element: Element) => {
+      let one = element.parentElement;
+      while (
+        one &&
+        one !== document.body &&
+        (Number.parseFloat(getComputedStyle(one).borderRightWidth) === 0 ||
+          one.clientWidth < 200)
+      )
+        one = one.parentElement;
+      return one?.getBoundingClientRect().right ?? wide;
+    };
     const names: string[] = [];
     for (const element of document.querySelectorAll<HTMLElement>(
       "a[href], button, input, select, textarea",
@@ -403,7 +418,8 @@ async function cutOff(page: Page) {
       const box = element.getBoundingClientRect();
       if (box.width < 8 || box.height < 8) continue;
       if (!element.checkVisibility({ visibilityProperty: true })) continue;
-      if (box.right <= wide + 1 && box.left >= -1) continue;
+      if (box.right <= Math.min(wide, card(element)) + 1 && box.left >= -1)
+        continue;
       // Off the screen on purpose: a closed drawer, or a link for keyboards.
       if (box.left >= wide || box.right <= 0) continue;
       if (sideways(element.parentElement)) continue;
@@ -415,7 +431,7 @@ async function cutOff(page: Page) {
       if (names.length === 3) break;
     }
     return names.length
-      ? `cut off at the side of the screen: ${names.map((one) => `"${one}"`).join(", ")}`
+      ? `past the side of the screen or of its card: ${names.map((one) => `"${one}"`).join(", ")}`
       : undefined;
   });
 }

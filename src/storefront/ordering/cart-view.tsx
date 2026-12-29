@@ -112,7 +112,7 @@ function Line({
               : "Sold out. Remove it to go on."}
           </p>
         )}
-        <div className="mt-2.5 flex items-center justify-between gap-3">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {why ? (
             <span />
           ) : (

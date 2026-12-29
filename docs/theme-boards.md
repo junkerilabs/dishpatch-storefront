@@ -114,6 +114,16 @@ or here.
   board's words are sample content.
 - Forms: no sample text inside the fields. The labels do that work.
 
+On Dec 29 every page was opened in all 17 themes at 360, 390, 768, 1280 and
+1920 px, with an order paid by card in each, and the phone pages were looked at
+beside the boards at 390 px. What that found is fixed: controls past the edge
+of their card at 360 px, location cards drawn as a pill, titles of pop-ups in a
+lighter weight than the board's, and a long dish name cut on a tile with no
+photo. One difference stays on purpose:
+
+- Dish options at 390 px: the boards let "Add to order" run past the sheet. The
+  button goes under the quantity when the two do not fit side by side.
+
 ## Each theme's own values
 
 Every colour, font, size, radius, button shape and layout choice in

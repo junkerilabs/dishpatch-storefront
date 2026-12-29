@@ -272,7 +272,7 @@ export function QuestionsSection({ section }: SectionProps) {
               {question.title}
               <span
                 aria-hidden="true"
-                className="transition-transform group-open:rotate-45 motion-reduce:transition-none"
+                className="self-start transition-transform group-open:rotate-45 motion-reduce:transition-none"
               >
                 +
               </span>
