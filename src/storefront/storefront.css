@@ -299,6 +299,21 @@
   }
 }
 
+/* An order that has ended, cancelled, keeps the legal line and drops the
+   rest of the footer: nothing there sends the guest off to browse. */
+.sf-foot-legal,
+.sf:has([data-order-ended]) .sf-foot-site {
+  display: none;
+}
+.sf:has([data-order-ended]) .sf-foot-legal {
+  display: block;
+}
+
+/* A focused link is never left under the phone's Start order bar. */
+html:has([data-order-bar]) {
+  scroll-padding-bottom: 84px;
+}
+
 /* A printed page, such as an order's receipt, is the page's own content:
    no site header, footer or decoration. */
 @media print {

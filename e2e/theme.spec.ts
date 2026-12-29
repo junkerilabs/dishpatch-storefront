@@ -230,9 +230,15 @@ for (const theme of themes)
     const phone = (page.viewportSize()?.width ?? 0) <= 700;
     const classic = page.getByTestId("CLASSIC");
 
-    // On a phone the header has the menu button and no Order button.
+    // The Order button is the home page's, where the header is on the
+    // photo: an inner page's header has none, and a phone's never has one.
     await expect(
       classic.getByRole("link", { name: "Order online" }),
+    ).toHaveCount(0);
+    await expect(
+      page
+        .getByTestId("CLASSIC-photo")
+        .getByRole("link", { name: "Order online" }),
     ).toBeVisible({ visible: !phone });
     await expect(
       classic.getByRole("button", { name: "Open navigation" }),

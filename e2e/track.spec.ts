@@ -96,6 +96,50 @@ test("a status added later shows Other, and a cancelled order says so", async ({
   });
 });
 
+test("an order ready at the counter shows its number, and a cancelled one drops the footer", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await placeCashOrder(page);
+  await expect(
+    page.getByRole("heading", { name: "Where to collect" }),
+  ).toBeVisible();
+  // A guest is told where the link went, and offered an account.
+  await expect(
+    page.getByText(/We emailed a link to this page to asha@example\.test/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Create an account" }),
+  ).toHaveAttribute("href", "/register");
+  // A live order keeps the site's footer.
+  await expect(page.locator(".sf-foot-site")).toBeVisible();
+  await expect(page.locator(".sf-foot-legal")).toBeHidden();
+
+  await moveTo(page, "READY_FOR_PICKUP");
+  await expect(headline(page)).toHaveText("Your order is ready", {
+    timeout: 12_000,
+  });
+  // The word that changed is the one picked out.
+  await expect(headline(page).locator("em")).toHaveText("ready");
+  const counter = page.getByRole("region", { name: "Pickup details" });
+  await expect(counter).toContainText("Give this number at the counter");
+  await expect(counter).toContainText("#A-200");
+  await expect(counter).toContainText("Asha Rai · 1 item");
+  await checkPage(page, "track-order-ready");
+
+  await moveTo(page, "CANCELLED");
+  await expect(headline(page)).toHaveText("This order was cancelled", {
+    timeout: 12_000,
+  });
+  await expect(counter).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Where to collect" }),
+  ).toHaveCount(0);
+  await expect(page.locator(".sf-foot-site")).toBeHidden();
+  await expect(page.locator(".sf-foot-legal")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 const findForm = (page: Page) =>
   page.getByRole("form", { name: "Find your order" });
 const find = async (page: Page, number: string, email: string) => {

@@ -52,6 +52,10 @@ function Nav({ site, className = "" }: { site: Site; className?: string }) {
   );
 }
 
+/**
+ * The Order button is the home page's: on every other page the boards leave
+ * it out, and the Menu link and the cart do its work.
+ */
 function actions(site: Site, extra: Partial<ActionsProps> = {}): ReactNode {
   return (
     <HeaderActions
@@ -84,7 +88,7 @@ export function ClassicHeader({ site, overPhoto, inner }: HeaderProps) {
     >
       <Logo site={site} />
       <Nav site={site} />
-      {actions(site)}
+      {actions(site, { noOrderButton: inner })}
     </header>
   );
 }
@@ -98,7 +102,9 @@ export function CenteredHeader({ site, overPhoto, inner }: HeaderProps) {
     >
       <Nav site={site} className="flex-1" />
       <Logo site={site} />
-      <div className="flex flex-1 justify-end">{actions(site)}</div>
+      <div className="flex flex-1 justify-end">
+        {actions(site, { noOrderButton: inner })}
+      </div>
     </header>
   );
 }
@@ -171,7 +177,7 @@ export function MinimalHeader({ site, overPhoto, inner }: HeaderProps) {
         >
           Menu
         </a>
-        {actions(site, { menuAlways: true })}
+        {actions(site, { menuAlways: true, noOrderButton: inner })}
       </div>
     </header>
   );
@@ -187,6 +193,22 @@ export function FloatingHeader({ site, overPhoto, inner }: HeaderProps) {
       <div className="flex items-center justify-between gap-x-7 gap-y-3 rounded-[calc(var(--sf-rb)+10px)] border border-line bg-card py-2 pr-2 pl-[clamp(14px,2.2cqi,26px)] text-ink shadow-[0_10px_28px_#0000001F]">
         <Logo site={site} />
         <Nav site={site} />
+        {actions(site, { noOrderButton: inner })}
+      </div>
+    </header>
+  );
+}
+
+/**
+ * On the photo: the logo in white at the left, and the links and buttons in
+ * a card-coloured pill at the right.
+ */
+function PillHeader({ site }: HeaderProps) {
+  return (
+    <header className={`sf-wrap relative ${row}`} data-header="over-photo">
+      <Logo site={site} className="text-white" />
+      <div className="flex items-center gap-1.5 rounded-[calc(var(--sf-rb)+6px)] bg-card p-1.5 text-ink shadow-[0_8px_24px_#00000033]">
+        <Nav site={site} className="pr-2.5 pl-4" />
         {actions(site)}
       </div>
     </header>
@@ -194,10 +216,13 @@ export function FloatingHeader({ site, overPhoto, inner }: HeaderProps) {
 }
 
 /**
- * See-through, with white text, when the home page's top lays it on a photo.
- * Everywhere else it is the classic header.
+ * See-through, with white text, when the home page's top lays it on a photo;
+ * a theme may ask for the pill instead. Everywhere else it is the classic
+ * header.
  */
 export function OverPhotoHeader(props: HeaderProps) {
+  if (props.overPhoto && props.site.theme.layout.overHeader === "pill")
+    return <PillHeader {...props} />;
   return (
     <div
       data-header={props.overPhoto ? "over-photo" : undefined}
