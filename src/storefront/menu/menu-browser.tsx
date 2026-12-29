@@ -237,6 +237,9 @@ export function MenuBrowser({
   const side = layout === "SIDE_CATEGORIES";
   const printed = layout === "PRINTED_MENU";
   const [query, setQuery] = useState("");
+  // A menu of a few screens is laid out in no time as a whole. Leaving parts
+  // of it out would only make it move as a guest scrolls or taps.
+  const large = categories.reduce((n, one) => n + one.dishes.length, 0) >= 40;
   const [current, setCurrent] = useState(categories[0]?.id);
   const shown = searchMenu(categories, useDeferredValue(query));
   const searching = query.trim() !== "";
@@ -367,11 +370,12 @@ export function MenuBrowser({
                 printed
                   ? // Columns cannot be balanced around sections not laid out.
                     "break-inside-avoid scroll-mt-24 pt-7"
-                  : // Off-screen categories are not laid out until they are near.
-                    // Their guessed height then changes, so only where the
-                    // browser holds the page still meanwhile. In a Safari that
-                    // does not, dishes would jump away from under a finger.
-                    "mt-7 scroll-mt-24 supports-[overflow-anchor:auto]:[contain-intrinsic-size:auto_600px] supports-[overflow-anchor:auto]:[content-visibility:auto]"
+                  : large
+                    ? // Off-screen categories are not laid out until near. Their
+                      // guessed height then changes, so only where the browser
+                      // can hold the page still meanwhile.
+                      "mt-7 scroll-mt-24 supports-[overflow-anchor:auto]:[contain-intrinsic-size:auto_600px] supports-[overflow-anchor:auto]:[content-visibility:auto]"
+                    : "mt-7 scroll-mt-24"
               }
             >
               <h2
