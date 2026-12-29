@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { confirmAuthenticatorSetup } from "./generated/endpoints/authenticator-controller/authenticator-controller";
 import { getProfile } from "./generated/endpoints/profile-controller/profile-controller";
 import {
   changePassword,
@@ -7,7 +8,7 @@ import {
   logoutEverywhere,
   refresh,
 } from "./generated/endpoints/sign-in-controller/sign-in-controller";
-import type { ProfileResponse } from "./generated/model";
+import type { ProfileResponse, TokenResponse } from "./generated/model";
 import {
   ApiProblem,
   isOperatorWindow,
@@ -23,7 +24,16 @@ import {
 export type Session =
   | { status: "loading" }
   | { status: "signedOut"; ended?: boolean }
-  | { status: "signedIn"; profile: ProfileResponse };
+  | {
+      status: "signedIn";
+      profile: ProfileResponse;
+      /**
+       * The restaurant asks everyone for a sign-in code and this person has
+       * no code app yet. Until they set one up, the backend opens nothing
+       * but their own account to them.
+       */
+      codeAppNeeded?: boolean;
+    };
 
 let state: Session = { status: "loading" };
 const listeners = new Set<() => void>();
@@ -46,7 +56,8 @@ export function useSession() {
 
 // Other tabs of the same site. A message never leaves the browser.
 type Message =
-  { type: "token"; token: string; signIn: boolean } | { type: "signedOut" };
+  | { type: "token"; token: string; signIn: boolean; codeAppNeeded: boolean }
+  | { type: "signedOut" };
 const channel =
   typeof BroadcastChannel === "undefined"
     ? undefined
@@ -60,9 +71,14 @@ if (channel)
     // A sign-in there starts a new session here too: anything still on its
     // way for the earlier one is thrown away. Then read who it is.
     if (data.signIn) epoch += 1;
-    accept(data.token);
+    accept(data.token, data.codeAppNeeded);
     void loadProfile().catch(() => {});
   };
+
+/** Hands the token this tab just got to the other tabs. */
+function tellOtherTabs(token: string, signIn: boolean) {
+  channel?.postMessage({ type: "token", token, signIn, codeAppNeeded });
+}
 
 let tokenAt = 0;
 let onToken: (() => void) | undefined;
@@ -73,10 +89,13 @@ let onToken: (() => void) | undefined;
 let epoch = 0;
 /** The backend refused the refresh cookie: there is no session behind it. */
 let gone = false;
+/** What the backend said about the current token's person. */
+let codeAppNeeded = false;
 
-function accept(token: string | undefined) {
+function accept(token: string | undefined, needsCodeApp = false) {
   // A token that was just given means there is a session behind it.
   if (token) gone = false;
+  codeAppNeeded = needsCodeApp;
   setAccessToken(token);
   tokenAt = Date.now();
   onToken?.();
@@ -88,10 +107,18 @@ function drop(ended: boolean) {
   set({ status: "signedOut", ended });
 }
 
+function show(profile: ProfileResponse) {
+  set({
+    status: "signedIn",
+    profile,
+    ...(codeAppNeeded ? { codeAppNeeded } : {}),
+  });
+}
+
 async function loadProfile() {
   const asked = epoch;
   const { data } = await getProfile();
-  if (asked === epoch) set({ status: "signedIn", profile: data });
+  if (asked === epoch) show(data);
 }
 
 type Renewal = "renewed" | "refused" | "failed";
@@ -128,12 +155,8 @@ async function renew(): Promise<Renewal> {
       const { data } = await refresh();
       // Signed out or in again while this was on its way: not wanted.
       if (!data.accessToken || session !== epoch) return "failed";
-      accept(data.accessToken);
-      channel?.postMessage({
-        type: "token",
-        token: data.accessToken,
-        signIn: false,
-      });
+      accept(data.accessToken, data.secondFactorSetupRequired);
+      tellOtherTabs(data.accessToken, false);
       return "renewed";
     } catch (error) {
       if (!(error instanceof ApiProblem && error.status === 401))
@@ -231,13 +254,8 @@ export async function signIn(
     );
     epoch += 1;
     gone = false;
-    accept(data.accessToken);
-    if (data.accessToken)
-      channel?.postMessage({
-        type: "token",
-        token: data.accessToken,
-        signIn: true,
-      });
+    accept(data.accessToken, data.secondFactorSetupRequired);
+    if (data.accessToken) tellOtherTabs(data.accessToken, true);
   };
   await (navigator.locks ? navigator.locks.request(lockName, run) : run());
   await loadProfile();
@@ -269,24 +287,44 @@ export async function signOut(everywhere = false) {
 
 /** The account page changed the profile: show the new one everywhere. */
 export function profileChanged(profile: ProfileResponse) {
-  if (state.status === "signedIn") set({ status: "signedIn", profile });
+  if (state.status === "signedIn") show(profile);
 }
 
 /**
- * Changes the password. The backend ends every other session and gives this
- * browser a new one, so the new access token replaces the old one here and in
- * the other tabs. Throws the backend's `ApiProblem` when it is refused.
+ * After a change that ends every other session of the person, the backend
+ * gives this browser a new one. Its token replaces the old one here and in
+ * the other tabs.
+ */
+function replaceToken({
+  accessToken,
+  secondFactorSetupRequired,
+}: Pick<TokenResponse, "accessToken" | "secondFactorSetupRequired">) {
+  if (!accessToken) return;
+  accept(accessToken, secondFactorSetupRequired);
+  tellOtherTabs(accessToken, false);
+}
+
+/**
+ * Changes the password, and signs the person out on their other devices.
+ * Throws the backend's `ApiProblem` when it is refused.
  */
 export async function changeOwnPassword(request: {
   currentPassword: string;
   newPassword: string;
 }) {
   const { data } = await changePassword(request);
-  if (!data.accessToken) return;
-  accept(data.accessToken);
-  channel?.postMessage({
-    type: "token",
-    token: data.accessToken,
-    signIn: false,
-  });
+  replaceToken(data);
+}
+
+/**
+ * Turns the person's code app on with its first code, and signs them out on
+ * their other devices. Returns the recovery codes, which the backend gives
+ * only this once: they are handed to the screen and kept nowhere. The session
+ * is not shown anew, so the screen that shows them stays. Throws the backend's
+ * `ApiProblem` when it is refused.
+ */
+export async function turnOnCodeApp(code: string) {
+  const { data } = await confirmAuthenticatorSetup({ code });
+  replaceToken(data);
+  return data.recoveryCodes ?? [];
 }

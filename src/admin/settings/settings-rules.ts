@@ -157,6 +157,13 @@ const actions: Record<string, string> = {
   PASSWORD_CHANGED: "Changed their password",
   EMAIL_CHANGED: "Changed their email address",
   EMAIL_VERIFIED: "Confirmed their email address",
+  SECOND_FACTOR_TURNED_ON: "Turned on their sign-in code app",
+  SECOND_FACTOR_TURNED_OFF: "Turned off their sign-in code app",
+  SECOND_FACTOR_RESET: "Reset a person’s sign-in code app",
+  SECOND_FACTOR_RECOVERY_CODES_REPLACED: "Made new recovery codes",
+  SECOND_FACTOR_RECOVERY_CODE_USED: "Used a recovery code",
+  STAFF_SECOND_FACTOR_REQUIRED: "Made a sign-in code required for everyone",
+  STAFF_SECOND_FACTOR_MADE_OPTIONAL: "Made the sign-in code optional again",
   USER_INVITED: "Invited a person",
   USER_INVITATION_RESENT: "Sent an invitation again",
   USER_INVITATION_REVOKED: "Withdrew an invitation",
@@ -278,3 +285,23 @@ export function passwordProblem(
     };
   return undefined;
 }
+
+/** Why the backend refused something about the code app, in plain words. */
+export function codeAppProblem(error: unknown): string | undefined {
+  if (!(error instanceof ApiProblem)) return undefined;
+  switch (error.code) {
+    case "CURRENT_PASSWORD_INCORRECT":
+      return "That is not your current password.";
+    case "INVALID_SECOND_FACTOR_CODE":
+      return "That code is not right, or it was used before. Wait for a new code and try again.";
+    // The restaurant's owner turned this on while the page was open.
+    case "SECOND_FACTOR_REQUIRED_BY_RESTAURANT":
+      return "Your restaurant now asks everyone for a code, so this stays on.";
+    default:
+      return undefined;
+  }
+}
+
+/** The key in groups of four, as code apps show it, to type it by hand. */
+export const groupedKey = (key: string) =>
+  key.match(/.{1,4}/g)?.join(" ") ?? key;

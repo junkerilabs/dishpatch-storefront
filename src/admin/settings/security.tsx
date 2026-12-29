@@ -10,6 +10,7 @@ import { Field, Input } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { adminHref } from "../locations";
+import { CodeApp } from "./code-app";
 import { passwordProblem } from "./settings-rules";
 
 /** The signed-in person's own password. */
@@ -168,7 +169,7 @@ function Sessions() {
   );
 }
 
-/** The person's password and sessions, and for an owner the way to the activity log. */
+/** The person's password, code app and sessions, and for an owner the way to the activity log. */
 export function Security({
   owner,
   locationId,
@@ -180,6 +181,7 @@ export function Security({
   return (
     <div className="grid max-w-3xl gap-4">
       <Password />
+      <CodeApp />
       <Sessions />
       {owner ? (
         <Card>

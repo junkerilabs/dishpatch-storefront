@@ -160,6 +160,59 @@ test("staff have no settings", async ({ page }) => {
   await expect(page.getByRole("tab")).toHaveCount(0);
 });
 
+test("staff set up their sign-in code app, save the recovery codes and turn it off", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "staff", "/admin/account");
+  const card = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Sign-in code app" }) });
+  await expect(card.getByText("Off", { exact: true })).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-code-app-off");
+
+  await card.getByRole("button", { name: "Set up" }).click();
+  await page.keyboard.type("wrong");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText("That is not your current password."),
+  ).toBeVisible();
+  await page.getByLabel("Your password", { exact: true }).fill("right");
+  await page.keyboard.press("Enter");
+  const code = page.getByLabel("Code from your app");
+  await expect(code).toBeFocused();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-code-app-scan");
+  await page.keyboard.type("123456");
+  await page.keyboard.press("Enter");
+
+  const codes = page.getByRole("region", { name: "Your recovery codes" });
+  await expect(codes).toBeFocused();
+  await expect(codes.getByRole("listitem")).toHaveCount(10);
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-code-app-codes");
+  const saving = page.waitForEvent("download");
+  await codes.getByRole("button", { name: "Download" }).click();
+  expect((await saving).suggestedFilename()).toBe("recovery-codes.txt");
+  await codes.getByRole("button", { name: "I have saved them" }).click();
+  await expect(
+    card.getByText("You have 10 recovery codes left."),
+  ).toBeVisible();
+  await expect(card.getByText("On", { exact: true })).toBeVisible();
+
+  await card.getByRole("button", { name: "Turn off" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("textbox")).toBeFocused();
+  await page.keyboard.type("123456");
+  await checkPage(page, "admin-code-app-turn-off", false);
+  await page.keyboard.press("Enter");
+  await expect(card.getByText("Your code app is off.")).toBeVisible();
+  // The keyboard goes on from here, not from the top of the page.
+  await expect(card.getByRole("button", { name: "Set up" })).toBeFocused();
+  expect(problems).toEqual([]);
+});
+
 test("a person changes their password and signs out everywhere", async ({
   page,
 }) => {

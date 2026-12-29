@@ -317,3 +317,48 @@ it("does not let an old refusal stand in for a later sign-out", async () => {
   await expect(page.signOut()).rejects.toThrow();
   expect(page.state()).toMatchObject({ status: "signedIn" });
 });
+
+it("swaps the token when a code app is turned on, and keeps the codes nowhere", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  server.use(
+    http.post("*/api/v1/me/authenticator/confirmation", async ({ request }) => {
+      expect(await request.json()).toEqual({ code: "123456" });
+      // The backend ends every earlier session, this one's token included.
+      world.token = "token-new";
+      return HttpResponse.json({
+        accessToken: "token-new",
+        recoveryCodes: ["AAAAA-BBBBB"],
+      });
+    }),
+  );
+  expect(await page.turnOnCodeApp("123456")).toEqual(["AAAAA-BBBBB"]);
+  await page.listOrders();
+  expect(world.calls.orders).toEqual(["Bearer token-new"]);
+  expect(world.calls.refresh).toBe(0);
+  expect(
+    JSON.stringify([page.state(), { ...localStorage }, { ...sessionStorage }]),
+  ).not.toContain("AAAAA-BBBBB");
+});
+
+it("says that a code app is needed, from the sign-in and from a renewal", async () => {
+  const world = backend();
+  const page = await loadPage();
+  await page.signIn(credentials);
+  expect(page.state()).not.toHaveProperty("codeAppNeeded");
+  // The owner asks a code of everyone while this person is working.
+  server.use(
+    http.post("*/api/v1/auth/refresh", () =>
+      HttpResponse.json({
+        accessToken: world.token,
+        secondFactorSetupRequired: true,
+      }),
+    ),
+  );
+  world.expire("token-2");
+  await page.listOrders();
+  await vi.waitFor(() =>
+    expect(page.state()).toMatchObject({ codeAppNeeded: true }),
+  );
+});

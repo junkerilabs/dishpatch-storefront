@@ -177,3 +177,19 @@ test("a manager invites staff only, and cannot change an owner", async ({
   await expect(page.getByRole("button", { name: /account/ })).toHaveCount(0);
   expect(problems).toEqual([]);
 });
+
+test("a manager resets the code app of someone who lost their phone", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto(team);
+  await signIn(page, "manager@demo.example");
+  await page.getByRole("link", { name: "Demo Staff", exact: true }).click();
+  await page.getByRole("button", { name: "Reset code app" }).click();
+  const dialog = page.getByRole("dialog");
+  // They have none here, so nothing is reset, and it says so.
+  await dialog.getByRole("button", { name: "Reset code app" }).click();
+  await expect(dialog.getByText(/has no code app/)).toBeVisible();
+  await checkPage(page, "admin-team-reset-code-app", false);
+  expect(problems).toEqual([]);
+});
