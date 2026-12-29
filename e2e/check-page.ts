@@ -8,10 +8,13 @@ export function watch(page: Page) {
   page.on("console", (message) => {
     // The browser logs each 4xx itself; the tests cause those on purpose.
     // Firefox also logs that the page's security rules stopped an eval: zod
-    // tries one to see whether it may, and carries on without.
+    // tries one to see whether it may, and carries on without. And it logs a
+    // font that was still loading when the test went to the next page.
     if (
       message.type() === "error" &&
-      !/status of 4\d\d|blocked a JavaScript eval/.test(message.text())
+      !/status of 4\d\d|blocked a JavaScript eval|downloadable font: download failed.*status=2152398850/.test(
+        message.text(),
+      )
     )
       problems.push(message.text());
   });

@@ -286,7 +286,9 @@ test("an operator sees a location's payment account and payouts, and starts Stri
     }),
   );
 
-  // The account and the payouts, as the owner sees them (KAN-409).
+  // The account and the payouts, as the owner sees them (KAN-409). Firefox
+  // gives up on an address that is opened while the last page still loads.
+  await admin.waitForLoadState("networkidle");
   await admin.goto(`/admin/payments?location=${downtown}`);
   await expect(bar(admin)).toContainText("Asha Karki");
   await expect(admin.getByText("Payouts are on")).toBeVisible();
