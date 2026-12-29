@@ -70,7 +70,12 @@ function Contact({ site }: { site: Site }) {
     <p className="m-0 text-[15px]">
       {address && map && <a href={map}>{address}</a>}
       {address && phone && <br />}
-      {phone && <a href={`tel:${phone}`}>{phoneLabel(phone)}</a>}
+      {/* A line of this text is 22.5 px. A finger needs 24 to hit. */}
+      {phone && (
+        <a href={`tel:${phone}`} className="-my-px inline-block py-px">
+          {phoneLabel(phone)}
+        </a>
+      )}
     </p>
   );
 }
@@ -243,7 +248,7 @@ export function BigNameFooter({ site }: FooterProps) {
       </div>
       <p
         aria-hidden="true"
-        className="sf-h mt-[clamp(20px,3cqi,40px)] mb-0 whitespace-nowrap px-[clamp(20px,4.4cqi,56px)] text-[clamp(28px,min(17cqi,calc(90cqi/var(--letters)/var(--sf-letter-w))),230px)] leading-[0.9]"
+        className="sf-h pointer-events-none mt-[clamp(20px,3cqi,40px)] mb-0 whitespace-nowrap px-[clamp(20px,4.4cqi,56px)] text-[clamp(28px,min(17cqi,calc(90cqi/var(--letters)/var(--sf-letter-w))),230px)] leading-[0.9]"
         style={{ "--letters": Math.max(site.name.length, 1) } as CSSProperties}
       >
         {site.name}

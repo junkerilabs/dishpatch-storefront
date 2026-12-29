@@ -23,22 +23,29 @@ export const onPhone = (page: Page) =>
   (page.viewportSize()?.width ?? 1280) < 768;
 
 /**
- * Puts the bars that stay in view while the page scrolls, such as "View
- * order", in their own place, and back. The scan takes whatever such a bar
- * lies over as lost, and a guest only has to scroll. That a bar never hides
- * where the keyboard is has a test of its own (keyboard.spec.ts).
+ * Lays the page out in full for the scan, and back. A bar that stays in view
+ * while the page scrolls, such as "View order", goes to its own place: the
+ * scan takes whatever it lies over as lost, and a guest only has to scroll.
+ * Parts the browser leaves out until they are near are drawn, or the page
+ * would move under the scan. That a bar never hides where the keyboard is has
+ * a test of its own (keyboard.spec.ts).
  */
-const stickyBars = (page: Page, position: "static" | "") =>
-  page.evaluate((to) => {
-    for (const one of document.querySelectorAll<HTMLElement>("body *"))
-      if (to && getComputedStyle(one).position === "sticky") {
-        one.dataset.wasSticky = one.style.position;
-        one.style.position = to;
-      } else if (!to && one.dataset.wasSticky !== undefined) {
-        one.style.position = one.dataset.wasSticky;
-        delete one.dataset.wasSticky;
+const laidOut = (page: Page, inFull: boolean) =>
+  page.evaluate((full) => {
+    for (const one of document.querySelectorAll<HTMLElement>("body *")) {
+      const { position, contentVisibility } = getComputedStyle(one);
+      if (!full) {
+        if (one.dataset.wasStyle === undefined) continue;
+        one.setAttribute("style", one.dataset.wasStyle);
+        if (!one.dataset.wasStyle) one.removeAttribute("style");
+        delete one.dataset.wasStyle;
+      } else if (position === "sticky" || contentVisibility === "auto") {
+        one.dataset.wasStyle = one.getAttribute("style") ?? "";
+        if (position === "sticky") one.style.position = "static";
+        one.style.contentVisibility = "visible";
       }
-  }, position);
+    }
+  }, inFull);
 
 /** The page as people see it: fades ended, and nothing under the mouse. */
 async function atRest(page: Page) {
@@ -61,7 +68,7 @@ async function atRest(page: Page) {
  */
 export async function faults(page: Page, notApplicable: string[] = []) {
   await atRest(page);
-  await stickyBars(page, "static");
+  await laidOut(page, true);
   const { violations } = await new AxeBuilder({ page })
     .options({
       rules: {
@@ -72,7 +79,7 @@ export async function faults(page: Page, notApplicable: string[] = []) {
       },
     })
     .analyze();
-  await stickyBars(page, "");
+  await laidOut(page, false);
   return violations.flatMap(({ id, nodes }) =>
     nodes.map(
       ({ target, html, any, all, none }) =>

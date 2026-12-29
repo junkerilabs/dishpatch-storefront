@@ -367,7 +367,10 @@ export function MenuBrowser({
                   ? // Columns cannot be balanced around sections not laid out.
                     "break-inside-avoid scroll-mt-24 pt-7"
                   : // Off-screen categories are not laid out until they are near.
-                    "mt-7 scroll-mt-24 [contain-intrinsic-size:auto_600px] [content-visibility:auto]"
+                    // Their guessed height then changes, so only where the
+                    // browser holds the page still meanwhile. In a Safari that
+                    // does not, dishes would jump away from under a finger.
+                    "mt-7 scroll-mt-24 supports-[overflow-anchor:auto]:[contain-intrinsic-size:auto_600px] supports-[overflow-anchor:auto]:[content-visibility:auto]"
               }
             >
               <h2

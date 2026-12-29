@@ -4,13 +4,8 @@ export default {
   ...base,
   projects: [
     {
-      name: "safari",
+      name: "debug",
       testMatch: "zz-debug.spec.ts",
-      use: devices["Desktop Safari"],
-    },
-    {
-      name: "headers",
-      testMatch: "zz-headers.spec.ts",
       use: devices["Desktop Chrome"],
     },
   ],

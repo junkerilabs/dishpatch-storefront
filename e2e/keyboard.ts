@@ -94,6 +94,8 @@ async function settled(page: Page) {
 export async function tabTo(page: Page, control: Locator, most = 120) {
   for (let presses = 0; presses < most; presses++) {
     await page.keyboard.press(key());
+    // The first key on a page just opened can land on the page itself.
+    if (!presses && !(await stop(page))) await page.keyboard.press(key());
     if (
       await control
         .evaluate((one) => one === document.activeElement, null, {
@@ -124,22 +126,29 @@ export async function walk(page: Page, { back = false, most = 250 } = {}) {
   await page.evaluate((last) => {
     const edge = document.createElement("span");
     edge.tabIndex = -1;
+    edge.dataset.edge = "";
     const inside = document.querySelector("[role=dialog]") ?? document.body;
     if (last) inside.append(edge);
     else inside.prepend(edge);
     edge.focus({ preventScroll: true });
-    setTimeout(() => edge.remove());
     window.scrollTo(0, last ? document.documentElement.scrollHeight : 0);
   }, back);
   for (let presses = 0; presses < most && again < 3; presses++) {
     await page.keyboard.press(key(back));
     const place = await page.evaluate(() => {
       const here = document.activeElement;
+      document.querySelector("[data-edge]")?.remove();
+      const same = here?.getAttribute("data-walked") === "now";
+      if (same) return "same";
+      for (const one of document.querySelectorAll("[data-walked=now]"))
+        one.setAttribute("data-walked", "");
       if (!here || here === document.body) return "none";
-      if (here.hasAttribute("data-walked")) return "seen";
-      here.setAttribute("data-walked", "");
-      return "new";
+      const seen = here.hasAttribute("data-walked");
+      here.setAttribute("data-walked", "now");
+      return seen ? "seen" : "new";
     });
+    // A date is one control with a stop for its day, its month and its year.
+    if (place === "same") continue;
     // Off the end of the page, or round to its start again.
     if (place === "none" && stops) break;
     if (place !== "new") {
