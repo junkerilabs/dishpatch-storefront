@@ -352,9 +352,10 @@ export function MenuBrowser({
 
         <div
           ref={list}
-          className={
+          // Going back up by keyboard, a dish stops below the bar above it.
+          className={`[&_a]:scroll-mt-20 [&_button]:scroll-mt-20 ${
             printed ? "roomy:columns-2 roomy:gap-x-[clamp(40px,6cqi,76px)]" : ""
-          }
+          }`}
         >
           {shown.map((category) => (
             <section

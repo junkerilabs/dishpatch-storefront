@@ -98,6 +98,9 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   );
 
   // Move a category by dragging its handle.
+  await page
+    .getByRole("button", { name: "Move Sets" })
+    .scrollIntoViewIfNeeded();
   const sets = await page
     .getByRole("button", { name: "Move Sets" })
     .boundingBox();

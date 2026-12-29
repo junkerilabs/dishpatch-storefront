@@ -56,14 +56,19 @@ export async function stop(page: Page) {
     // Something of the control must be there to see: a few points of it are
     // asked what lies on top.
     const shown = seen(here) ? here : (drawn[0] ?? here);
-    const box = shown.getBoundingClientRect();
+    const { left, right, top: above, bottom } = shown.getBoundingClientRect();
+    // Only the part on the screen: a long list can be a stop as a whole.
+    const x0 = Math.max(left, 0);
+    const y0 = Math.max(above, 0);
+    const wide = Math.min(right, innerWidth) - x0;
+    const high = Math.min(bottom, innerHeight) - y0;
     const inTheWay = new Set<string>();
     const covered = ![0.05, 0.25, 0.5, 0.75, 0.95].some((x) =>
       [0.1, 0.5, 0.9].some((y) => {
-        const top = document.elementFromPoint(
-          box.left + box.width * x,
-          box.top + box.height * y,
-        );
+        const top =
+          wide > 0 && high > 0
+            ? document.elementFromPoint(x0 + wide * x, y0 + high * y)
+            : null;
         if (top && (shown.contains(top) || top.contains(shown))) return true;
         inTheWay.add(
           top
