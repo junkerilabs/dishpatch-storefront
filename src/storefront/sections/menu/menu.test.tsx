@@ -268,7 +268,9 @@ describe("the moving strip", () => {
         element.textContent === "Cooked to order. Open late.",
     );
     expect(read.length).toBeGreaterThan(0);
-    const moving = container.querySelector("[aria-hidden]");
+    const moving = container
+      .querySelector(".sf-strip-track")
+      ?.closest("[aria-hidden]");
     expect(moving?.textContent).toContain("Cooked to order ✦ Open late ✦ ");
     expect(
       screen.getAllByText(/Cooked to order/, { ignore: "[aria-hidden] *" }),
