@@ -144,7 +144,7 @@ export function Booking() {
         </>
       ) : booking.cancellable ? (
         asking ? (
-          <div className="grid gap-3 rounded-button bg-band p-4">
+          <div className="grid gap-3 rounded-[calc(var(--sf-r)*0.5)] bg-band p-4">
             <p className="m-0 font-bold">Cancel this booking?</p>
             <div className="flex flex-wrap items-center gap-4">
               <button

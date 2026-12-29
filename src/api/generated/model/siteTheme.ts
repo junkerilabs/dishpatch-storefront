@@ -27,4 +27,7 @@ export const SiteTheme = {
   SPROUT: 'SPROUT',
   DETOUR: 'DETOUR',
   OLEA: 'OLEA',
+  TIFFIN: 'TIFFIN',
+  DUM: 'DUM',
+  CHOWK: 'CHOWK',
 } as const;

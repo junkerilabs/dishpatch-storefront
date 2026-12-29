@@ -142,7 +142,7 @@ export function LocationPicker({
         <label htmlFor={`${id}-find`} className="font-bold text-[14px]">
           Find the nearest {restaurant}
         </label>
-        <div className="flex gap-2">
+        <div className="flex min-w-0 gap-2">
           <input
             id={`${id}-find`}
             type="search"
@@ -193,7 +193,7 @@ export function LocationPicker({
             <label
               key={location.id}
               data-location
-              className="grid cursor-pointer grid-cols-[auto_1fr_auto] items-start gap-x-3.5 gap-y-0.5 rounded-button border border-line p-4 has-[:checked]:border-2 has-[:checked]:border-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+              className="grid cursor-pointer grid-cols-[auto_1fr_auto] items-start gap-x-3.5 gap-y-0.5 rounded-[calc(var(--sf-r)*0.5)] border border-line p-4 has-[:checked]:border-2 has-[:checked]:border-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
             >
               <input
                 type="radio"
@@ -223,7 +223,10 @@ export function LocationPicker({
         })}
       </fieldset>
       {inCart > 0 && picked !== currentId && current && chosen && (
-        <p role="status" className="m-0 rounded-button bg-band p-4">
+        <p
+          role="status"
+          className="m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band p-4"
+        >
           Your order from {current.name} has {inCart}{" "}
           {inCart === 1 ? "dish" : "dishes"}. It stays with {current.name}:
           menus and prices differ by location, so at {chosen.name} you start a

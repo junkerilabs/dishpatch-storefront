@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Photo } from "@/storefront/photo";
-import { SheetClose } from "@/storefront/sheet-close";
+import { SheetClose, sheetTitle } from "@/storefront/sheet-close";
 import {
   dayIn,
   nothingSeen,
@@ -101,7 +101,7 @@ export function PopupBody({
           </span>
         )}
         <div className="grid min-w-0 gap-2">
-          <Title className="sf-h m-0 pr-10 text-[28px] leading-tight">
+          <Title className={`${sheetTitle} pr-10 text-[28px]`}>
             {announcement.title}
           </Title>
           {announcement.body ? (

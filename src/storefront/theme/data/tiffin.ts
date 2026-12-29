@@ -1,0 +1,62 @@
+import type { ThemeInput } from "../schema";
+
+export const tiffin: ThemeInput = {
+  id: "tiffin",
+  name: "Tiffin",
+  mode: "light",
+  light: {
+    bg: "#FFF8EA",
+    alt: "#FBEBC8",
+    card: "#FFFFFF",
+    ink: "#1F1A12",
+    mut: "#5F5443",
+    pri: "#B3341B",
+    on: "#FFFFFF",
+    acc: "#F4B400",
+    onacc: "#1F1A12",
+    line: "#1F1A1224",
+    slot: "#F1DFB6",
+  },
+  dark: {
+    bg: "#17130C",
+    alt: "#201A11",
+    card: "#292116",
+    ink: "#FFF4DC",
+    mut: "#C9BB9E",
+    pri: "#FF7A59",
+    on: "#17130C",
+    acc: "#F4B400",
+    onacc: "#1F1A12",
+    line: "#FFF4DC2B",
+    slot: "#33291B",
+  },
+
+  type: {
+    display: {
+      family: "'Anek Latin Variable',sans-serif",
+      weight: "800",
+      stretch: "84%",
+      tracking: "-.02em",
+      leading: ".96",
+      letterWidth: 0.5,
+    },
+    body: "'Instrument Sans Variable', sans-serif",
+    h1: "clamp(46px,7.400cqi,108px)",
+    h2: "clamp(32px,4.400cqi,58px)",
+    logo: "32px",
+  },
+  radius: {
+    base: "24px",
+    button: "14px",
+    picture: "18px",
+    hero: "32px",
+    plus: "50%",
+  },
+  decor: {},
+  layout: {
+    hero: "split",
+    featured: "tile",
+    spotlight: "inset",
+    flipStory: true,
+  },
+};

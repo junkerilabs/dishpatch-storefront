@@ -32,6 +32,9 @@ export const knownThemes = all<SiteTheme>({
   SPROUT: true,
   DETOUR: true,
   OLEA: true,
+  TIFFIN: true,
+  DUM: true,
+  CHOWK: true,
 });
 
 export const headers = all<SiteHeader>({

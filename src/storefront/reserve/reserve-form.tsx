@@ -264,7 +264,10 @@ export function ReserveForm(props: ReserveFormProps) {
       </fieldset>
 
       {partySize === "more" ? (
-        <p role="status" className="m-0 rounded-button bg-band p-4">
+        <p
+          role="status"
+          className="m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band p-4"
+        >
           Tables for {maxPartySize + 1} or more are not booked online.{" "}
           {phone ? (
             <>

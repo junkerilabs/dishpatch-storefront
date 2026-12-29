@@ -77,7 +77,7 @@ function BleedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
         />
       </TopMedia>
       <Header site={site} overPhoto />
-      <div className="sf-wrap sf-on-photo relative mt-auto pb-[clamp(32px,5cqi,64px)]">
+      <div className="sf-wrap sf-on-photo relative mt-auto pt-6 pb-[clamp(32px,5cqi,64px)]">
         <h1 className="sf-h m-0 max-w-[max(56cqi,330px)]">
           {top.heading ?? site.name}
         </h1>
@@ -202,7 +202,7 @@ function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
   return (
     <>
       <Header site={site} />
-      <section className="sf-wrap relative pt-[clamp(20px,4cqi,56px)] pb-[clamp(48px,7cqi,88px)] text-center">
+      <section className="sf-wrap sf-art-hero relative pt-[clamp(20px,4cqi,56px)] pb-[clamp(48px,7cqi,88px)] text-center">
         <h1 className="sf-h mx-auto my-0 max-w-[12em]">
           {top.heading ?? site.name}
         </h1>

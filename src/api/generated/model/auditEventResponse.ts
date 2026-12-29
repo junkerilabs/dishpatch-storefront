@@ -14,7 +14,11 @@ export interface AuditEventResponse {
   actorType?: AuditEventResponseActorType;
   clientIp?: string;
   id?: string;
+  /** Why the operator came or how they left, on the same actions */
+  note?: string;
   occurredAt?: string;
+  /** The operator's name, on OPERATOR_ACCESS_ actions only */
+  operatorName?: string;
   outcome?: AuditEventResponseOutcome;
   requestId?: string;
   targetId?: string;

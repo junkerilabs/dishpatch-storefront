@@ -12,7 +12,7 @@ export type ListCustomersParams = {
   /** NEW_THIS_MONTH: first order this calendar month. REGULARS: at least 3 orders in the last six months. NOT_SEEN_LATELY: last order over 60 days ago. MEMBERS: in the rewards program */
   segment?: ListCustomersSegment;
   /**
-   * Part of a name, email or phone. For a manager, who sees emails and phone numbers masked, only a whole email or a phone number of at least 10 digits matches.
+   * Part of a name, email or phone. For a manager or a platform operator, who sees emails and phone numbers masked, only a whole email or a phone number of at least 10 digits matches.
    * @minLength 0
    * @maxLength 100
    */

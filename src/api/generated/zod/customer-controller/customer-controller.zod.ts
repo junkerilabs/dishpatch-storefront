@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers get masked emails and phone numbers.
+ * Someone who ordered as a guest and later opened an account with the same email is one customer. Cancelled and unpaid orders do not count, and refunds are taken off. Managers and platform operators get masked emails and phone numbers.
  * @summary Page the people who ordered, with their orders and spend
  */
 export const listCustomersQuerySegmentDefault = `ALL`;
@@ -29,7 +29,7 @@ export const listCustomersQuerySizeMax = 100;
 
 export const ListCustomersQueryParams = zod.object({
   "segment": zod.enum(['ALL', 'NEW_THIS_MONTH', 'REGULARS', 'NOT_SEEN_LATELY', 'MEMBERS']).default(listCustomersQuerySegmentDefault).describe('NEW_THIS_MONTH: first order this calendar month. REGULARS: at least 3 orders in the last six months. NOT_SEEN_LATELY: last order over 60 days ago. MEMBERS: in the rewards program'),
-  "search": zod.string().min(listCustomersQuerySearchMin).max(listCustomersQuerySearchMax).optional().describe('Part of a name, email or phone. For a manager, who sees emails and phone numbers masked, only a whole email or a phone number of at least 10 digits matches.'),
+  "search": zod.string().min(listCustomersQuerySearchMin).max(listCustomersQuerySearchMax).optional().describe('Part of a name, email or phone. For a manager or a platform operator, who sees emails and phone numbers masked, only a whole email or a phone number of at least 10 digits matches.'),
   "locationId": zod.uuid().optional().describe('Only orders at this location'),
   "sort": zod.enum(['LAST_ORDER', 'SPENT', 'ORDERS']).default(listCustomersQuerySortDefault).describe('Latest, highest or most first'),
   "page": zod.int().min(listCustomersQueryPageMin).max(listCustomersQueryPageMax).default(listCustomersQueryPageDefault).describe('The page, from 0'),
@@ -49,7 +49,7 @@ export const exportCustomersQuerySortDefault = `LAST_ORDER`;
 
 export const ExportCustomersQueryParams = zod.object({
   "segment": zod.enum(['ALL', 'NEW_THIS_MONTH', 'REGULARS', 'NOT_SEEN_LATELY', 'MEMBERS']).default(exportCustomersQuerySegmentDefault).describe('NEW_THIS_MONTH: first order this calendar month. REGULARS: at least 3 orders in the last six months. NOT_SEEN_LATELY: last order over 60 days ago. MEMBERS: in the rewards program'),
-  "search": zod.string().min(exportCustomersQuerySearchMin).max(exportCustomersQuerySearchMax).optional().describe('Part of a name, email or phone. For a manager, who sees emails and phone numbers masked, only a whole email or a phone number of at least 10 digits matches.'),
+  "search": zod.string().min(exportCustomersQuerySearchMin).max(exportCustomersQuerySearchMax).optional().describe('Part of a name, email or phone. For a manager or a platform operator, who sees emails and phone numbers masked, only a whole email or a phone number of at least 10 digits matches.'),
   "locationId": zod.uuid().optional().describe('Only orders at this location'),
   "sort": zod.enum(['LAST_ORDER', 'SPENT', 'ORDERS']).default(exportCustomersQuerySortDefault).describe('Latest, highest or most first')
 })

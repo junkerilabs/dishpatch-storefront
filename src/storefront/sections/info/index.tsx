@@ -48,7 +48,7 @@ export function StorySection({ section, site }: SectionProps) {
   return (
     <section
       id={sectionAnchors.STORY}
-      className="my-[clamp(32px,4.6cqi,64px)] bg-band"
+      className="sf-art-band my-[clamp(32px,4.6cqi,64px)] bg-band"
     >
       <div
         className={`flex ${site.theme.layout.flipStory ? "flex-wrap-reverse" : "flex-wrap"}`}
@@ -189,7 +189,7 @@ export function ReviewsView({
 }) {
   if (reviews.length === 0) return null;
   return (
-    <section className="sf-sec my-[clamp(32px,4.6cqi,64px)] bg-band">
+    <section className="sf-sec sf-art-band my-[clamp(32px,4.6cqi,64px)] bg-band">
       <div className="sf-wrap">
         <h2 className="sf-h m-0">{section.heading ?? "What guests say"}</h2>
         <ul className="mt-7 mb-0 grid list-none grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-[18px] p-0">
@@ -272,7 +272,7 @@ export function QuestionsSection({ section }: SectionProps) {
               {question.title}
               <span
                 aria-hidden="true"
-                className="transition-transform group-open:rotate-45 motion-reduce:transition-none"
+                className="self-start transition-transform group-open:rotate-45 motion-reduce:transition-none"
               >
                 +
               </span>

@@ -179,14 +179,17 @@ test("an owner opens a location and archives another", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Add a location" }),
   ).toBeVisible();
-  await page.getByLabel("Name", { exact: true }).fill("Lakeside");
-  await expect(page.getByLabel("Web name")).toHaveValue("lakeside");
-  await page.getByLabel("Phone").fill("+12175550177");
-  await page.getByLabel("Order number prefix").fill("LS-");
-  await page.getByLabel("Street address").fill("8 Lake Drive");
-  await page.getByLabel("City").fill("Springfield");
-  await page.getByLabel("State or region").fill("IL");
-  await page.getByLabel("Postal code").fill("62701");
+  // The settings page can still be in the document for a moment, hidden, with
+  // fields of the same names.
+  const form = page.locator("form").filter({ visible: true });
+  await form.getByLabel("Name", { exact: true }).fill("Lakeside");
+  await expect(form.getByLabel("Web name")).toHaveValue("lakeside");
+  await form.getByLabel("Phone").fill("+12175550177");
+  await form.getByLabel("Order number prefix").fill("LS-");
+  await form.getByLabel("Street address").fill("8 Lake Drive");
+  await form.getByLabel("City").fill("Springfield");
+  await form.getByLabel("State or region").fill("IL");
+  await form.getByLabel("Postal code").fill("62701");
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-location-new");
   await page.getByRole("button", { name: "Add the location" }).click();

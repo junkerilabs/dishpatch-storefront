@@ -23,6 +23,9 @@ const themes = {
   SPROUT: () => import("./data/sprout").then((m) => m.sprout),
   DETOUR: () => import("./data/detour").then((m) => m.detour),
   OLEA: () => import("./data/olea").then((m) => m.olea),
+  TIFFIN: () => import("./data/tiffin").then((m) => m.tiffin),
+  DUM: () => import("./data/dum").then((m) => m.dum),
+  CHOWK: () => import("./data/chowk").then((m) => m.chowk),
 } satisfies Partial<Record<SiteTheme, unknown>>;
 
 export type ThemeName = keyof typeof themes;

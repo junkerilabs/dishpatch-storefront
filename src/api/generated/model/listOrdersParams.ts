@@ -29,6 +29,12 @@ export type ListOrdersParams = {
    */
   orderNumber?: string;
   /**
+   * Part of the order number or the customer's name, their email, or the phone number of a guest's order. Only owners find a part of an email or phone; for everyone else on the staff it is a whole email or a phone number of at least 10 digits.
+   * @minLength 0
+   * @maxLength 100
+   */
+  search?: string;
+  /**
    * The previous page's nextCursor
    * @minLength 0
    * @maxLength 200

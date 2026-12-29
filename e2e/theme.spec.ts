@@ -156,6 +156,33 @@ const themes = [
     buttonRadius: "999px",
     fonts: ["gloock", "hanken-grotesk"],
   },
+  {
+    name: "tiffin",
+    background: "rgb(255, 248, 234)",
+    main: "rgb(179, 52, 27)",
+    display: "Anek Latin Variable",
+    body: "Instrument Sans Variable",
+    buttonRadius: "14px",
+    fonts: ["anek-latin", "instrument-sans"],
+  },
+  {
+    name: "dum",
+    background: "rgb(18, 20, 58)",
+    main: "rgb(242, 167, 43)",
+    display: "Eczar Variable",
+    body: "Karla Variable",
+    buttonRadius: "8px",
+    fonts: ["eczar", "karla"],
+  },
+  {
+    name: "chowk",
+    background: "rgb(255, 252, 247)",
+    main: "rgb(14, 122, 6)",
+    display: "Baloo 2 Variable",
+    body: "Albert Sans Variable",
+    buttonRadius: "999px",
+    fonts: ["baloo-2", "albert-sans"],
+  },
 ];
 
 for (const theme of themes)

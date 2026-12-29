@@ -27,10 +27,12 @@ import type {
 import type {
   ChangeOrderStatusHeaders,
   ChangeOrderTimeHeaders,
+  CountOrdersByStatusParams,
   ListOrdersParams,
   ListUpcomingOrdersParams,
   OrderPageResponse,
   OrderResponse,
+  OrderStatusCountsResponse,
   OrderStatusRequest,
   OrderTimeRequest,
   Problem
@@ -214,6 +216,136 @@ export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TE
   const queryOptions = getListOrdersQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listOrders>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type countOrdersByStatusResponse200 = {
+  data: OrderStatusCountsResponse
+  status: 200
+}
+
+export type countOrdersByStatusResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type countOrdersByStatusResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 500>
+}
+
+export type countOrdersByStatusResponseSuccess = (countOrdersByStatusResponse200) & {
+  headers: Headers;
+};
+export type countOrdersByStatusResponseError = (countOrdersByStatusResponse500 | countOrdersByStatusResponseDefault) & {
+  headers: Headers;
+};
+
+export const getCountOrdersByStatusUrl = (params?: CountOrdersByStatusParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/orders/status-counts?${stringifiedParams}` : `/api/v1/orders/status-counts`
+}
+
+/**
+ * @summary Count the orders of each status among those the same filters list
+ */
+export const countOrdersByStatus = async (params?: CountOrdersByStatusParams, options?: Parameters<typeof apiFetch>[1]): Promise<countOrdersByStatusResponseSuccess> => {
+
+  return apiFetch<countOrdersByStatusResponseSuccess>(getCountOrdersByStatusUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCountOrdersByStatusQueryKey = (params?: CountOrdersByStatusParams,) => {
+    const queryKey = [
+    `/api/v1/orders/status-counts`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof countOrdersByStatus>>, Problem>;
+    }
+
+
+export const getCountOrdersByStatusQueryOptions = <TData = Awaited<ReturnType<typeof countOrdersByStatus>>, TError = Problem>(params?: CountOrdersByStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countOrdersByStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCountOrdersByStatusQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof countOrdersByStatus>>> = ({ signal }) => countOrdersByStatus(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof countOrdersByStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof countOrdersByStatus>>, TError> }
+}
+
+export type CountOrdersByStatusQueryResult = NonNullable<Awaited<ReturnType<typeof countOrdersByStatus>>>
+export type CountOrdersByStatusQueryError = Problem
+
+
+/** @summary Count the orders of each status among those the same filters list */
+export function useCountOrdersByStatus<TData = Awaited<ReturnType<typeof countOrdersByStatus>>, TError = Problem>(
+ params: undefined |  CountOrdersByStatusParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof countOrdersByStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof countOrdersByStatus>>,
+          TError,
+          Awaited<ReturnType<typeof countOrdersByStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof countOrdersByStatus>>, TError> }
+/** @summary Count the orders of each status among those the same filters list */
+export function useCountOrdersByStatus<TData = Awaited<ReturnType<typeof countOrdersByStatus>>, TError = Problem>(
+ params?: CountOrdersByStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countOrdersByStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof countOrdersByStatus>>,
+          TError,
+          Awaited<ReturnType<typeof countOrdersByStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof countOrdersByStatus>>, TError> }
+/** @summary Count the orders of each status among those the same filters list */
+export function useCountOrdersByStatus<TData = Awaited<ReturnType<typeof countOrdersByStatus>>, TError = Problem>(
+ params?: CountOrdersByStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countOrdersByStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof countOrdersByStatus>>, TError> }
+/** @summary Count the orders of each status among those the same filters list */
+export function useCountOrdersByStatus<TData = Awaited<ReturnType<typeof countOrdersByStatus>>, TError = Problem>(
+ params?: CountOrdersByStatusParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof countOrdersByStatus>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof countOrdersByStatus>>, TError> } {
+
+  const queryOptions = getCountOrdersByStatusQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof countOrdersByStatus>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

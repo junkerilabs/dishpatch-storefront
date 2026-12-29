@@ -29,6 +29,9 @@ const themes = [
   "sprout",
   "detour",
   "olea",
+  "tiffin",
+  "dum",
+  "chowk",
 ];
 
 test("a guest with a full cart registers, signs in and is back at checkout", async ({

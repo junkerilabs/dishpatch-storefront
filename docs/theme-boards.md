@@ -114,11 +114,37 @@ or here.
   board's words are sample content.
 - Forms: no sample text inside the fields. The labels do that work.
 
+Himal, Corner and Table were compared the same way on Dec 29, and so were the
+three themes added that day:
+
+- **Tiffin** and **Chowk** have no reservation board. Their page is the shared
+  one in the theme's own colours, fonts and corners. Dum's has a board.
+- **Chowk's patterns** (the bands above the header, the strip and the footer,
+  the two mandalas behind the top, the lotus behind the offer, the story and
+  the reviews) are the board's own drawings, in `public/theme-art/chowk`. A
+  theme names them in `decor.art`, and any theme can have its own.
+- What still differs is shared with the other themes and listed above: one
+  colour for the restaurant's name, no stressed words in a headline, no small
+  line above it, no maps, and "View the menu" where the board has two buttons
+  and the restaurant takes one kind of order. Tiffin's "Ready in 5 minutes"
+  sticker is a sample of the board's, with no field for it.
+
+On Dec 29 every page was opened in all 20 themes at 360, 390, 768, 1280 and
+1920 px, with an order paid by card in each, and the phone pages were looked at
+beside the boards at 390 px. What that found is fixed: controls past the edge
+of their card at 360 px, location cards drawn as a pill, titles of pop-ups in a
+lighter weight than the board's, and a long dish name cut on a tile with no
+photo. One difference stays on purpose:
+
+- Dish options at 390 px: the boards let "Add to order" run past the sheet. The
+  button goes under the quantity when the two do not fit side by side.
+
 ## Each theme's own values
 
 Every colour, font, size, radius, button shape and layout choice in
-`themes.mjs` was compared by script with `src/storefront/theme/data/`, for all
-17 themes. They are the same, with two exceptions, both made on purpose for
+`themes.mjs` was compared by script with `src/storefront/theme/data/`, for the
+first 17 themes, and read from the boards for Tiffin, Dum and Chowk. They are
+the same, with two exceptions, both made on purpose for
 contrast. The boards are the ones to correct:
 
 | Theme     | Value               | Board     | App       | Why                                                               |
@@ -127,4 +153,4 @@ contrast. The boards are the ones to correct:
 | Tamarind  | Second colour, dark | `#D7422B` | `#CA3E28` | The board's leaves badge text at 4.1 to 1                         |
 
 So what differs between a page and its board comes from the shared sections,
-not from a theme: one fix reaches all 17.
+not from a theme: one fix reaches all 20.

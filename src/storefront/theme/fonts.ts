@@ -98,6 +98,20 @@ export const themeFonts = {
     "@fontsource/gloock/400.css",
     "@fontsource-variable/hanken-grotesk/wght.css",
   ],
+  // Tiffin's headings are narrow: the width axis is needed.
+  TIFFIN: [
+    "@fontsource-variable/anek-latin/standard.css",
+    "@fontsource-variable/instrument-sans/wght.css",
+  ],
+  // Dum's and Chowk's heading fonts carry Devanagari, in a file of its own.
+  DUM: [
+    "@fontsource-variable/eczar/wght.css",
+    "@fontsource-variable/karla/wght.css",
+  ],
+  CHOWK: [
+    "@fontsource-variable/baloo-2/wght.css",
+    "@fontsource-variable/albert-sans/wght.css",
+  ],
 } as const;
 
 /**

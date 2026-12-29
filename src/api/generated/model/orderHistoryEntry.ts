@@ -11,6 +11,8 @@ import type { OrderHistoryEntryTo } from './orderHistoryEntryTo';
 export interface OrderHistoryEntry {
   changedAt?: string;
   changedBy?: string;
+  /** The platform operator who changed it, when one did from inside */
+  changedByOperator?: string;
   from?: OrderHistoryEntryFrom;
   reason?: string;
   to?: OrderHistoryEntryTo;
