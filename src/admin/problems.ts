@@ -1,5 +1,6 @@
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { ApiProblem, NotSent } from "@/api/http";
+import { platformName } from "@/lib/platform";
 
 /** 412: the record changed after it was read. */
 export function isEditConflict(error: unknown): error is ApiProblem {
@@ -28,7 +29,7 @@ export function problemText(error: unknown): string {
   if (error.code === "OPERATOR_ACCESS_ENDED")
     return "This operator session has ended. Nothing was changed.";
   if (error.code === "DEVICE_LIMIT_REACHED")
-    return "This location can't have more devices. Unpair one, or ask Coneeko for more.";
+    return `This location can't have more devices. Unpair one, or ask ${platformName} for more.`;
   if (error.status === 403) return "Your role does not allow this.";
   if (error.status === 404)
     return "This no longer exists. It may have been removed.";

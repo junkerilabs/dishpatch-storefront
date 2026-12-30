@@ -14,6 +14,7 @@ import { Chip } from "@/components/admin/chip";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { DataTable } from "@/components/admin/data-table";
 import { enumLabel } from "@/lib/format";
+import { platformName } from "@/lib/platform";
 import { useNow } from "../../orders/use-open-orders";
 import { deviceDay, deviceKinds, lastSeen } from "./kitchen-rules";
 import { PairDevice } from "./pair-device";
@@ -97,7 +98,7 @@ export function Devices({
               </b>
               {paired < limit
                 ? null
-                : " · To add another, unpair one or ask Coneeko for more."}
+                : ` · To add another, unpair one or ask ${platformName} for more.`}
             </p>
           )}
         </div>
