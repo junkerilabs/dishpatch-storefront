@@ -7,7 +7,6 @@ export const appForms = [
   "sign-in",
   "password-forgot",
   "guest-order",
-  "guest-order-lookup",
 ] as const;
 
 export type AppForm = (typeof appForms)[number];
