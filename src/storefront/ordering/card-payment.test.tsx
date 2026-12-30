@@ -106,7 +106,8 @@ test("a good card is paid on the restaurant's own Stripe account", async () => {
     stripeAccount: "acct_location",
   });
   expect(seen.tokens).toEqual(["ctoken_1"]);
-  expect(onPaid).toHaveBeenCalledTimes(1);
+  // The thanks can be on screen a moment before the page is told.
+  await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
   expect(screen.queryByRole("button", { name: /Pay/ })).toBeNull();
 });
 
