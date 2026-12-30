@@ -11,17 +11,6 @@ export const periodNames: Record<Period, string> = {
   "30": "30 days",
 };
 
-const isoDay = (date: Date) =>
-  `${date.getFullYear()}-${`${date.getMonth() + 1}`.padStart(2, "0")}-${`${date.getDate()}`.padStart(2, "0")}`;
-
-/** The first and last day of a period that ends today. */
-export function rangeOf(period: Period, today: Date) {
-  const days = period === "today" ? 1 : Number(period);
-  const from = new Date(today);
-  from.setDate(from.getDate() - (days - 1));
-  return { from: isoDay(from), to: isoDay(today) };
-}
-
 const day = (iso: string | undefined) => {
   const date = new Date(`${iso}T12:00:00`);
   return iso && !Number.isNaN(date.getTime())

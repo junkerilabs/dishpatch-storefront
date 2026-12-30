@@ -356,8 +356,10 @@ export function CartView({
   const pricedByKey = new Map(
     orderable.map((line, index) => [line.key, priced?.[index]]),
   );
+  const closed = ordersOff(location);
+  // With orders off, that one message says it all: see NoOrders.
   const problem =
-    check.status === "refused"
+    check.status === "refused" && !closed
       ? cartProblem(check.problem, lines, byId, (amount) =>
           formatMoney({ amount, currency }),
         )
@@ -381,7 +383,6 @@ export function CartView({
       </div>
     );
 
-  const closed = ordersOff(location);
   // The dish sheet opens on the page the guest is on.
   const on = compact ? pages.menu : (pages.cart ?? pages.menu);
   const oldNote = old && (

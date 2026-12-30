@@ -10,7 +10,7 @@ import { Chip } from "@/components/admin/chip";
 import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
-import { askedForLine } from "@/lib/asked-for";
+import { askedFor } from "@/lib/asked-for";
 import { formatMoney } from "@/lib/money";
 import { adminHref } from "../locations";
 import { useListParams } from "../use-list-params";
@@ -88,9 +88,7 @@ function StageChip({ order }: { order: OrderSummaryResponse }) {
 function AskedFor({ words }: { words: string | undefined }) {
   if (!words) return null;
   return (
-    <span className="text-ink block text-[13px] font-bold">
-      For {words[0].toLowerCase() + words.slice(1)}
-    </span>
+    <span className="text-ink block text-[13px] font-bold">For {words}</span>
   );
 }
 
@@ -150,7 +148,7 @@ export function LiveOrders() {
   // Orders asked for a later time stand apart, under their own heading.
   const grouped = nowThenLater(rows, now);
   const askedWords = (order: OrderSummaryResponse) =>
-    askedForLine(order.requestedTime, list.zoneOf(order), now);
+    askedFor(order.requestedTime, list.zoneOf(order), now);
 
   return (
     <PageMain>

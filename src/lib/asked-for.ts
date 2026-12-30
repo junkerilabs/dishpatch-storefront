@@ -47,11 +47,3 @@ export function askedFor(
     return words(undefined);
   }
 }
-
-/** The same, to start a line with: "Tomorrow at 6:30 PM". */
-export function askedForLine(
-  ...asked: Parameters<typeof askedFor>
-): string | undefined {
-  const words = askedFor(...asked);
-  return words && words[0].toUpperCase() + words.slice(1);
-}

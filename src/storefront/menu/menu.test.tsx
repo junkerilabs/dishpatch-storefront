@@ -211,6 +211,14 @@ describe("the menu page", () => {
       locations: [
         { ...locationsFixture[0], openNow: false, nextOpening: undefined },
       ],
+      details: {
+        ...locationsFixture[0],
+        acceptsPickup: true,
+        acceptsDelivery: true,
+        openNow: false,
+        nextOpening: undefined,
+        scheduledOrders: { enabled: true, daysAhead: 1 },
+      },
     });
     render(
       <MenuPage site={{ ...site, ordersOff: true }} categories={categories} />,
@@ -219,6 +227,34 @@ describe("the menu page", () => {
     expect(main).toHaveTextContent("not taking online orders right now");
     // One message, not two.
     expect(main).not.toHaveTextContent("We are closed right now");
+    // Nothing to choose for an order that cannot be placed.
+    expect(
+      screen.queryByRole("group", { name: "Pickup or delivery" }),
+    ).toBeNull();
+    expect(screen.queryByRole("combobox", { name: /time/ })).toBeNull();
+  });
+
+  it("still offers pickup, delivery and times while it is only closed", async () => {
+    const site = await siteFixture("HIMAL", {
+      locations: [
+        {
+          ...locationsFixture[0],
+          openNow: false,
+          nextOpening: "2026-12-24T17:00:00Z",
+        },
+      ],
+      details: {
+        ...locationsFixture[0],
+        acceptsPickup: true,
+        acceptsDelivery: true,
+        scheduledOrders: { enabled: true, daysAhead: 1 },
+      },
+    });
+    render(<MenuPage site={site} categories={categories} />);
+    expect(
+      screen.getByRole("group", { name: "Pickup or delivery" }),
+    ).toBeVisible();
+    expect(screen.getByRole("combobox", { name: /Pickup time/ })).toBeVisible();
   });
 
   it("says so when there is no menu yet", async () => {
