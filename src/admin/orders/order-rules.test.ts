@@ -203,6 +203,56 @@ describe("the words on a row", () => {
   });
 });
 
+describe("an order paid in cash at the till", () => {
+  // The backend sends this way of paying before it is in our API file.
+  const till = "CASH_AT_TILL" as never;
+  const later = "A_WAY_ADDED_LATER" as never;
+
+  it("says so, and a way of paying added later is just paid", () => {
+    expect(paymentWords(order({ paymentMethod: till }))).toBe(
+      "Paid in cash at the till",
+    );
+    expect(paymentWords(order({ paymentMethod: later }))).toBe("Paid");
+  });
+
+  it("holds the till's cash until all of it went back", () => {
+    const holds = (payment: OrderSummaryResponse["payment"]) =>
+      holdsTillCash({ payment, paymentMethod: till });
+    expect(holds("PAID")).toBe(true);
+    expect(holds("PARTIALLY_REFUNDED")).toBe(true);
+    expect(holds("REFUNDED")).toBe(false);
+    for (const paymentMethod of ["ONLINE", "CASH_ON_PICKUP", undefined])
+      expect(holdsTillCash({ payment: "PAID", paymentMethod })).toBe(false);
+  });
+
+  it("never says that a cancel sends its money to a card", () => {
+    for (const payment of ["PAID", "PARTIALLY_REFUNDED"] as const) {
+      expect(cancelMoneyWords({ payment, paymentMethod: till }, "$12.50")).toBe(
+        tillCashFirst,
+      );
+      expect(
+        cancelMoneyWords({ payment, paymentMethod: later }, "$12.50"),
+      ).toBe(
+        "If the guest paid online, the payment goes back to their card by itself.",
+      );
+    }
+    expect(tillCashFirst).not.toMatch(/card|online/);
+    expect(
+      cancelMoneyWords({ payment: "REFUNDED", paymentMethod: till }, "$12.50"),
+    ).toMatch(/already refunded in full/);
+  });
+
+  it("sends staff to the till for a finished order, not to a refund", () => {
+    const words = (paymentMethod: string) =>
+      cannotCancelWords({ status: "PICKED_UP", paymentMethod });
+    expect(words(till)).toMatch(/cash at the till, so money goes back there/);
+    expect(words(till)).not.toMatch(/refund/);
+    expect(words(later)).toBe(
+      "This order is finished, so it can no longer be cancelled.",
+    );
+  });
+});
+
 describe("while a finger is on the list", () => {
   it("keeps every row in its place, with its newest details, and counts arrivals", () => {
     const shown = [order({ id: "a" }), order({ id: "b" }), order({ id: "c" })];
@@ -223,10 +273,12 @@ import {
   cancelMoneyWords,
   cannotCancelWords,
   historyWords,
+  holdsTillCash,
   isFinished,
   printDocumentWords,
   printOutcomeWords,
   statusWords,
+  tillCashFirst,
 } from "./order-rules";
 
 describe("one order's page", () => {

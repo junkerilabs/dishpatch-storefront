@@ -1,0 +1,33 @@
+/**
+ * How an order is paid, for the words about it and for where money goes back:
+ *
+ * - `card`: online, when it was placed. An order from before the backend sent
+ *   `paymentMethod` counts as one, as it always did.
+ * - `cash`: in person, at the counter or the door.
+ * - `till`: in cash that a paired till took (KAN-375). It is in that till's
+ *   drawer, so it goes back at the till and nowhere else.
+ * - `other`: a way that was added to the backend later. It is never called a
+ *   card.
+ *
+ * It takes any text: the backend can send a way before it is in our copy of
+ * its API file.
+ */
+export type HowPaid = "card" | "cash" | "till" | "other";
+export function howPaid({
+  paymentMethod,
+}: {
+  paymentMethod?: string;
+}): HowPaid {
+  switch (paymentMethod) {
+    case undefined:
+    case "ONLINE":
+      return "card";
+    case "CASH_ON_PICKUP":
+    case "CASH_ON_DELIVERY":
+      return "cash";
+    case "CASH_AT_TILL":
+      return "till";
+    default:
+      return "other";
+  }
+}

@@ -296,6 +296,7 @@ type MockOrder = {
   status: string;
   fulfillment: string;
   payment: string;
+  paymentMethod?: string;
   placedAt: string;
   total: string;
   currency: string;
@@ -1163,6 +1164,33 @@ createServer(async (request, response) => {
     });
     return send(204);
   }
+  // Not in the contract: a till takes cash for an order, and gives some or
+  // all of it back.
+  if (route === "POST /test/till-cash") {
+    const { orderNumber, back } = JSON.parse(body);
+    const order = orders.find((one) => one.orderNumber === orderNumber);
+    if (!order) return refuse(404, "ORDER_NOT_FOUND");
+    order.paymentMethod = "CASH_AT_TILL";
+    order.payment = !back
+      ? "PAID"
+      : back === order.total
+        ? "REFUNDED"
+        : "PARTIALLY_REFUNDED";
+    if (back)
+      refunds.set(order.id, [
+        {
+          id: uuid(799),
+          kind: back === order.total ? "FULL" : "AMOUNT",
+          amount: back,
+          currency: order.currency,
+          reason: "An item was missing",
+          status: "SUCCEEDED",
+          requestedAt: new Date().toISOString(),
+          source: "DISHPATCH",
+        },
+      ]);
+    return send(204);
+  }
   // Not in the contract: how many points the signed-in member holds.
   if (route === "POST /test/member-points") {
     memberPoints = JSON.parse(body).points;
@@ -1184,7 +1212,8 @@ createServer(async (request, response) => {
   if (route === "POST /test/guest-order") {
     if (!tracked) return refuse(404, "ORDER_NOT_FOUND");
     // A cancellation can say who did it and why, and what was refunded.
-    const { status, changedBy, reason, payment, refunded } = JSON.parse(body);
+    const { status, changedBy, reason, payment, paymentMethod, refunded } =
+      JSON.parse(body);
     tracked.history.push({
       from: tracked.status,
       to: status,
@@ -1194,6 +1223,7 @@ createServer(async (request, response) => {
     });
     tracked.status = status;
     if (payment) tracked.payment = payment;
+    if (paymentMethod) tracked.paymentMethod = paymentMethod;
     if (refunded && tracked.totals)
       tracked.totals = { ...(tracked.totals as object), refunded };
     return send(204);
@@ -2757,6 +2787,7 @@ createServer(async (request, response) => {
       byPaymentMethod: [
         { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },
         { paymentMethod: "CASH_ON_PICKUP", orders: 3, sales: "60.00" },
+        { paymentMethod: "CASH_AT_TILL", orders: 4, sales: "71.20" },
       ],
       byWeekday: weekdayNames.map((weekday, index) => ({
         weekday,
@@ -2916,7 +2947,7 @@ createServer(async (request, response) => {
         if (refund.status === "PENDING") refund.status = "SUCCEEDED";
       return send(200, answer);
     }
-    if (order.payment === "CASH_DUE")
+    if (order.payment === "CASH_DUE" || order.paymentMethod === "CASH_AT_TILL")
       return refuse(422, "REFUND_NOT_REFUNDABLE");
     const ask = JSON.parse(body) as {
       kind: string;

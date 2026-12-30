@@ -64,9 +64,10 @@ test("an owner reads how the last 30 days went at one location", async ({
     how.getByRole("img", { name: /Pickup 67 percent of orders/ }),
   ).toBeVisible();
   await expect(how).toContainText("Orders with a promo code");
-  await expect(page.getByRole("region", { name: "Ways to pay" })).toContainText(
-    "Cash at pickup",
-  );
+  const ways = page.getByRole("region", { name: "Ways to pay" });
+  await expect(ways).toContainText("Cash at pickup");
+  await expect(ways).toContainText("Cash at the till");
+  await expect(ways).not.toContainText("Other");
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-reports");
   if (boardsDir())

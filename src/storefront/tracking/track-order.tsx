@@ -10,6 +10,7 @@ import type { Location, OrderResponse } from "@/api/generated/model";
 import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { askedFor } from "@/lib/asked-for";
+import { howPaid } from "@/lib/how-paid";
 import { formatMoney } from "@/lib/money";
 import { CardPayment } from "@/storefront/ordering/card-payment";
 import { Fact } from "@/storefront/ordering/checkout-frame";
@@ -335,6 +336,7 @@ export function TrackOrder({
             <>
               <Money
                 money={tracking.cancellation.money}
+                byCard={howPaid(order) === "card"}
                 amount={money}
                 total={totals?.total}
                 call={call}
@@ -534,11 +536,11 @@ export function TrackOrder({
                 </div>
               )}
             </dl>
-            {paymentLine(order.payment) && (
+            {paymentLine(order) && (
               <p className="m-0 flex items-center gap-2 text-[15px]">
                 <Icon name="card" size={18} />
                 <span>
-                  {paymentLine(order.payment)}
+                  {paymentLine(order)}
                   {order.payment === "CASH_DUE" &&
                     (isDelivery ? " on delivery" : " when you collect it")}
                 </span>
@@ -631,11 +633,14 @@ function cancelledLine(
 /** What the cancellation means for the guest's money, as the server reports it. */
 function Money({
   money,
+  byCard,
   amount,
   total,
   call,
 }: {
   money: Cancellation["money"];
+  /** Whether money goes back to a card, or the restaurant gave it back. */
+  byCard: boolean;
   amount: (value: string | undefined) => string;
   total: string | undefined;
   call: React.ReactNode;
@@ -652,9 +657,13 @@ function Money({
       <h2 id="track-money" className="sf-eb flex items-center gap-2">
         <Icon name="card" size={18} />
         {money.kind === "refunded"
-          ? "Refund on its way"
+          ? byCard
+            ? "Refund on its way"
+            : "Refunded"
           : money.kind === "partly"
-            ? "Part refund on its way"
+            ? byCard
+              ? "Part refund on its way"
+              : "Partly refunded"
             : money.kind === "paid"
               ? "About your payment"
               : "Nothing to pay"}
@@ -666,12 +675,17 @@ function Money({
       )}
       <p className="m-0 text-quiet">
         {money.kind === "refunded" &&
-          "Going back to the card you paid with. Banks usually show it within 3 to 5 working days."}
+          (byCard
+            ? "Going back to the card you paid with. Banks usually show it within 3 to 5 working days."
+            : "The restaurant gave this back to you.")}
         {money.kind === "partly" && (
           <>
-            Going back to the card you paid with, out of the {amount(total)} you
-            paid. Banks usually show it within 3 to 5 working days. If you
-            expected more, call {call}.
+            {byCard
+              ? "Going back to the card you paid with"
+              : "The restaurant gave this back to you"}
+            , out of the {amount(total)} you paid.
+            {byCard && " Banks usually show it within 3 to 5 working days."} If
+            you expected more, call {call}.
           </>
         )}
         {money.kind === "paid" && (

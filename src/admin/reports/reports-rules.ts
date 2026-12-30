@@ -283,7 +283,9 @@ export const paymentName = (method: string | undefined) =>
       ? "Cash at pickup"
       : method === "CASH_ON_DELIVERY"
         ? "Cash on delivery"
-        : "Other";
+        : method === "CASH_AT_TILL"
+          ? "Cash at the till"
+          : "Other";
 
 /** A report range the backend refused, in words. */
 export const rangeRefused = (error: unknown) =>
