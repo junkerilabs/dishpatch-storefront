@@ -1,0 +1,38 @@
+name: Pictures
+
+# DS-118: real pictures of till cash. On its own branch, never merged.
+on:
+  push:
+    branches: [pictures/DS-118-till-cash]
+
+permissions: {}
+
+jobs:
+  pictures:
+    name: Pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:e2e
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config playwright.pictures.config.ts
+      - if: ${{ always() }}
+        run: npx playwright test --project=desktop --project=phone e2e/admin-order.spec.ts e2e/track.spec.ts e2e/admin-reports.spec.ts
+      - name: Write the pictures to the log
+        if: ${{ always() }}
+        run: |
+          for one in pictures/*.jpg; do
+            echo "@@picture $(basename "$one")"
+            base64 -w 4000 "$one"
+          done
+          echo "@@end"
