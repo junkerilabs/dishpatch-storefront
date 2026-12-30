@@ -90,6 +90,23 @@ test("a manager unpairs a kitchen screen", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test("a manager makes a code to pair a kitchen screen with", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "manager", "devices");
+  await page.getByRole("button", { name: "Pair a device" }).click();
+  await page.getByLabel("Name").fill("Wok line");
+  await checkPage(page, "admin-devices-pair");
+  await page.getByRole("button", { name: "Make a code" }).click();
+  const shown = page.getByRole("dialog", { name: "Type this on Wok line" });
+  await expect(shown).toContainText("K7QP-4MXD");
+  await checkPage(page, "admin-devices-code");
+  await shown.getByRole("button", { name: "Done" }).click();
+  await expect(shown).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test("staff are told the kitchen's setup is not theirs", async ({ page }) => {
   await signIn(page, "staff", "stations");
   await expect(

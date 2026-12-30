@@ -31,6 +31,8 @@ import type {
   ListDevicesParams,
   PagedModelDeviceResponse,
   PairDeviceRequest,
+  PairWithCodeRequest,
+  PairingCodeResponse,
   PairingResponse,
   Problem
 } from '../../model';
@@ -84,7 +86,115 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export type listDevicesResponse200 = {
+export type makeDevicePairingCodeResponse201 = {
+  data: PairingCodeResponse
+  status: 201
+}
+
+export type makeDevicePairingCodeResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type makeDevicePairingCodeResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type makeDevicePairingCodeResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type makeDevicePairingCodeResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 201 | 404 | 429 | 500>
+}
+
+export type makeDevicePairingCodeResponseSuccess = (makeDevicePairingCodeResponse201) & {
+  headers: Headers;
+};
+export type makeDevicePairingCodeResponseError = (makeDevicePairingCodeResponse404 | makeDevicePairingCodeResponse429 | makeDevicePairingCodeResponse500 | makeDevicePairingCodeResponseDefault) & {
+  headers: Headers;
+};
+
+export const getMakeDevicePairingCodeUrl = (locationId: string,) => {
+
+
+
+
+  return `/api/v1/admin/locations/${locationId}/device-pairing-codes`
+}
+
+/**
+ * Show it to the person at the device, who types it there. It works once, for 15 minutes, and is answered this once.
+ * @summary Make a code that pairs a till or a kitchen screen
+ */
+export const makeDevicePairingCode = async (locationId: string,
+    pairDeviceRequest: PairDeviceRequest, options?: Parameters<typeof apiFetch>[1]): Promise<makeDevicePairingCodeResponseSuccess> => {
+
+  return apiFetch<makeDevicePairingCodeResponseSuccess>(getMakeDevicePairingCodeUrl(locationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pairDeviceRequest)
+  }
+);}
+
+
+
+
+
+export const getMakeDevicePairingCodeMutationKey = () => ['makeDevicePairingCode'] as const;
+
+export const getMakeDevicePairingCodeMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof makeDevicePairingCode>>, TError,MakeDevicePairingCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof makeDevicePairingCode>>, TError,MakeDevicePairingCodeMutationVariables, TContext> => {
+
+const mutationKey = getMakeDevicePairingCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof makeDevicePairingCode>>, MakeDevicePairingCodeMutationVariables> = (props) => {
+          const {locationId,data} = props ?? {};
+
+          return  makeDevicePairingCode(locationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MakeDevicePairingCodeMutationResult = NonNullable<Awaited<ReturnType<typeof makeDevicePairingCode>>>
+    export type MakeDevicePairingCodeMutationBody = PairDeviceRequest
+    export type MakeDevicePairingCodeMutationError = Problem
+    export type MakeDevicePairingCodeMutationVariables = {locationId: string;data: PairDeviceRequest}
+
+    /**
+ * Show it to the person at the device, who types it there. It works once, for 15 minutes, and is answered this once.
+ * @summary Make a code that pairs a till or a kitchen screen
+ */
+export const useMakeDevicePairingCode = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof makeDevicePairingCode>>, TError,MakeDevicePairingCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof makeDevicePairingCode>>,
+        TError,
+        MakeDevicePairingCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMakeDevicePairingCodeMutationOptions(options), queryClient);
+    }
+    export type listDevicesResponse200 = {
   data: PagedModelDeviceResponse
   status: 200
 }
@@ -639,6 +749,113 @@ export const useSignInDevice = <TError = Problem,
         TContext
       > => {
       return useMutation(getSignInDeviceMutationOptions(options), queryClient);
+    }
+    export type pairWithCodeResponse201 = {
+  data: PairingResponse
+  status: 201
+}
+
+export type pairWithCodeResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type pairWithCodeResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type pairWithCodeResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type pairWithCodeResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 201 | 422 | 429 | 500>
+}
+
+export type pairWithCodeResponseSuccess = (pairWithCodeResponse201) & {
+  headers: Headers;
+};
+export type pairWithCodeResponseError = (pairWithCodeResponse422 | pairWithCodeResponse429 | pairWithCodeResponse500 | pairWithCodeResponseDefault) & {
+  headers: Headers;
+};
+
+export const getPairWithCodeUrl = () => {
+
+
+
+
+  return `/api/v1/auth/device/pairing`
+}
+
+/**
+ * Call it on the device itself. Keep the credential there, in its protected storage: it is answered this once, and it signs the device in until someone unpairs it.
+ * @summary Pair this device with a code from the admin
+ */
+export const pairWithCode = async (pairWithCodeRequest: PairWithCodeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<pairWithCodeResponseSuccess> => {
+
+  return apiFetch<pairWithCodeResponseSuccess>(getPairWithCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pairWithCodeRequest)
+  }
+);}
+
+
+
+
+
+export const getPairWithCodeMutationKey = () => ['pairWithCode'] as const;
+
+export const getPairWithCodeMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pairWithCode>>, TError,PairWithCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof pairWithCode>>, TError,PairWithCodeMutationVariables, TContext> => {
+
+const mutationKey = getPairWithCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof pairWithCode>>, PairWithCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  pairWithCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PairWithCodeMutationResult = NonNullable<Awaited<ReturnType<typeof pairWithCode>>>
+    export type PairWithCodeMutationBody = PairWithCodeRequest
+    export type PairWithCodeMutationError = Problem
+    export type PairWithCodeMutationVariables = {data: PairWithCodeRequest}
+
+    /**
+ * Call it on the device itself. Keep the credential there, in its protected storage: it is answered this once, and it signs the device in until someone unpairs it.
+ * @summary Pair this device with a code from the admin
+ */
+export const usePairWithCode = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof pairWithCode>>, TError,PairWithCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof pairWithCode>>,
+        TError,
+        PairWithCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPairWithCodeMutationOptions(options), queryClient);
     }
     export type getThisDeviceResponse200 = {
   data: DeviceResponse
