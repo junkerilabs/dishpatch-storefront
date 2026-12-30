@@ -15,13 +15,14 @@ import { DataTable } from "@/components/admin/data-table";
 import { enumLabel } from "@/lib/format";
 import { useNow } from "../../orders/use-open-orders";
 import { deviceDay, deviceKinds, lastSeen } from "./kitchen-rules";
+import { PairDevice } from "./pair-device";
 
 /** How often the list asks again when each device was last seen. */
 const everyMs = 30_000;
 
 /**
  * The tills and kitchen screens paired to a location, from the board "Admin:
- * devices", and the way to unpair one.
+ * devices", and the ways to pair and unpair one.
  */
 export function Devices({
   locationId,
@@ -38,6 +39,8 @@ export function Devices({
     { query: { refetchInterval: everyMs } },
   );
   const now = useNow(everyMs);
+  const [pairing, setPairing] = useState(false);
+  const pairButton = useRef<HTMLButtonElement>(null);
   const [unpairing, setUnpairing] = useState<DeviceResponse>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
@@ -70,17 +73,26 @@ export function Devices({
 
   return (
     <div className="grid max-w-[1040px] gap-4">
-      <div>
-        <h2
-          ref={heading}
-          tabIndex={-1}
-          className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em] outline-none"
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em] outline-none"
+          >
+            Devices
+          </h2>
+          <p className="text-mut mt-1">
+            Tills and kitchen screens paired to {locationName}
+          </p>
+        </div>
+        <Button
+          ref={pairButton}
+          variant="dark"
+          onClick={() => setPairing(true)}
         >
-          Devices
-        </h2>
-        <p className="text-mut mt-1">
-          Tills and kitchen screens paired to {locationName}
-        </p>
+          Pair a device
+        </Button>
       </div>
       <Card aria-label="Paired devices">
         <DataTable
@@ -146,10 +158,21 @@ export function Devices({
         />
       </Card>
       <p className="text-mut max-w-[70ch] text-sm">
-        A device is paired on the device itself by a manager or owner. Unpairing
-        signs it out at once; orders a till has not sent yet stay on that till
-        until it is paired again.
+        Pairing gives you a code to type on the device. Unpairing signs it out
+        at once; orders a till has not sent yet stay on that till until it is
+        paired again.
       </p>
+      {pairing ? (
+        <PairDevice
+          locationId={locationId}
+          timeZone={timeZone}
+          finalFocus={pairButton}
+          onClose={() => {
+            setPairing(false);
+            void list.refetch();
+          }}
+        />
+      ) : null}
       <ConfirmDialog
         open={unpairing !== undefined}
         title={`Unpair ${name(unpairing)}?`}
@@ -166,7 +189,7 @@ export function Devices({
           {unpairing?.kind === "TILL"
             ? "It is signed out at once. Orders it has not sent yet stay on it until it is paired again."
             : "It is signed out at once and shows no more orders."}{" "}
-          To use it again, a manager or owner pairs it on the device itself.
+          To use it again, pair it with a new code.
         </p>
       </ConfirmDialog>
     </div>
