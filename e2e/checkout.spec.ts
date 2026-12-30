@@ -240,7 +240,8 @@ test("a customer gives a phone number once, and checkout shows it after that", a
   await form.getByLabel("Email").fill("customer@demo.example");
   await form.getByLabel("Password", { exact: true }).fill("right");
   await form.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/menu$/);
+  // The whole address: the sign-in page's own ends in "next=/menu".
+  await expect(page).toHaveURL("/menu");
   await toCheckout(page);
   const phone = page.getByLabel("Mobile number (optional)");
   await expect(phone).toBeVisible();
