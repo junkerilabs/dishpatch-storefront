@@ -44,6 +44,7 @@
   --color-brand: var(--sf-pri);
   /* As text the main colour is the readable one. */
   --text-color-brand: var(--sf-pri-text);
+  --color-destructive: var(--sf-error);
   --color-on-brand: var(--sf-on);
   --color-second: var(--sf-acc);
   --color-on-second: var(--sf-onacc);
