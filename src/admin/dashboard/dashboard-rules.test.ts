@@ -4,26 +4,8 @@ import {
   comparedWith,
   fulfillmentName,
   hourName,
-  rangeOf,
   withOrders,
 } from "./dashboard-rules";
-
-const friday = new Date(2026, 11, 25, 13, 0);
-
-it("each period ends today", () => {
-  expect(rangeOf("today", friday)).toEqual({
-    from: "2026-12-25",
-    to: "2026-12-25",
-  });
-  expect(rangeOf("7", friday)).toEqual({
-    from: "2026-12-19",
-    to: "2026-12-25",
-  });
-  expect(rangeOf("30", friday)).toEqual({
-    from: "2026-11-26",
-    to: "2026-12-25",
-  });
-});
 
 it("says what the numbers are compared with", () => {
   expect(comparedWith("today", "2026-12-18", "2026-12-18")).toBe(

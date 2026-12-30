@@ -667,8 +667,16 @@ describe("a location with no way to pay", () => {
 
   it("says the same when online orders are switched off", async () => {
     saved([line("a", "momo")]);
-    priceWith();
-    quotes();
+    const refused = () =>
+      HttpResponse.json(
+        { code: "LOCATION_CLOSED", status: 409, title: "Closed" },
+        {
+          status: 409,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      );
+    const asked = priceWith(refused);
+    server.use(http.post("*/api/v1/locations/loc/order-quotes", refused));
     // The backend then calls it closed, and names no next opening.
     showAt({
       ...closed,
@@ -683,6 +691,13 @@ describe("a location with no way to pay", () => {
         screen.getByRole("link", { name: /Go to checkout/ }),
       ).toHaveAttribute("aria-disabled", "true"),
     );
+    // The refusal arrived, and adds no second message.
+    await waitFor(() => expect(asked).not.toHaveLength(0));
+    await waitFor(() =>
+      expect(document.querySelector("[aria-busy=true]")).toBeNull(),
+    );
+    expect(screen.queryByText(/closed right now/)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("says nothing when there is one way to pay", async () => {

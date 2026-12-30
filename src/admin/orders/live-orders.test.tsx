@@ -438,6 +438,21 @@ describe("orders asked for a set time", () => {
     expect(screen.queryByText("For later · not to start yet")).toBeNull();
   });
 
+  it("writes the day of an order further ahead with its capital", async () => {
+    list = [
+      order({
+        id: "days",
+        orderNumber: "1052",
+        requestedTime: hoursAhead(72),
+        kitchenAt: hoursAhead(71.5),
+      }),
+    ];
+    show();
+    expect(await rowOf("1052")).toHaveTextContent(
+      /For [A-Z][a-z]+day, [A-Z][a-z]+ \d+ at \d+:\d\d [AP]M/,
+    );
+  });
+
   it("leaves a list of orders for now as it was", async () => {
     show();
     await table();

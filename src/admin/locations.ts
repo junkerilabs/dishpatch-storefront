@@ -118,6 +118,8 @@ export function useScreenLocation() {
   return {
     locationId: chosen.location?.id,
     location: chosen.location,
+    /** Where "today" is read: the first location's zone when all are shown. */
+    timeZone: (chosen.location ?? locations[0])?.timeZone,
     /** Every location the person works at, for an order's own time zone. */
     locations,
     all: chosen.all,

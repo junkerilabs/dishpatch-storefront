@@ -1655,6 +1655,8 @@ createServer(async (request, response) => {
     return send(201, { id: uuid(600 + messages.length) });
   }
   if (route === `POST /locations/${uuid(9)}/cart-check`) {
+    // With online orders switched off, no cart passes.
+    if (themed?.[2] === "off") return refuse(409, "LOCATION_CLOSED");
     const [first] = JSON.parse(body).lines;
     const { quantity = 1 } = first;
     // A dish the admin added in this test, at the price it was given.
