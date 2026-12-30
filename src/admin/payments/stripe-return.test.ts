@@ -13,7 +13,7 @@ import {
 } from "./stripe-return";
 
 const location = "00000000-0000-4000-8000-000000000009";
-const stripe = "https://connect.stripe.com/setup/s/abc";
+const stripe = "https://accounts.stripe.com/r/acct_1#alu_test_1";
 let known: string[];
 let asked: (string | null)[];
 beforeEach(() => {
@@ -64,9 +64,25 @@ const cookieOf = (response: Response) =>
   (response.headers.get("set-cookie") ?? "").split(";")[0];
 
 describe("what may be trusted", () => {
-  it("takes only Stripe's own Connect pages as a place to go", () => {
-    expect(stripeAddress(stripe)).toBe(stripe);
+  it("takes only Stripe's own pages for this as a place to go", () => {
+    for (const good of [
+      stripe,
+      "https://connect.stripe.com/setup/s/abc",
+      "https://connect.stripe.com/oauth/authorize?state=st_9",
+    ])
+      expect(stripeAddress(good)).toBe(good);
     for (const bad of [
+      "http://accounts.stripe.com/r/acct_1",
+      "https://accounts.stripe.com.example.com/r/acct_1",
+      "https://my.accounts.stripe.com/r/acct_1",
+      "https://my-accounts.stripe.com/r/acct_1",
+      "https://stripe.com/r/acct_1",
+      "https://dashboard.stripe.com/r/acct_1",
+      "https://evil.example/?accounts.stripe.com",
+      "https://evil.example/#accounts.stripe.com",
+      "https://user@accounts.stripe.com/r/acct_1",
+      "https://user:word@accounts.stripe.com/r/acct_1",
+      "https://accounts.stripe.com@evil.example/r/acct_1",
       "http://connect.stripe.com/setup",
       "https://connect.stripe.com.evil.example/setup",
       "https://evil.example/?connect.stripe.com",

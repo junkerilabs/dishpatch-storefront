@@ -279,7 +279,7 @@ test("an operator sees a location's payment account and payouts, and starts Stri
   const problems = watch(admin);
   await expect(bar(admin)).toContainText("Asha Karki");
   // Stripe's own pages are not visited: a stand-in page answers for them.
-  await admin.route("https://connect.stripe.com/**", (route) =>
+  await admin.route("https://accounts.stripe.com/**", (route) =>
     route.fulfill({
       contentType: "text/html",
       body: "<!doctype html><title>Stripe</title><h1>Stripe stand-in page</h1>",
