@@ -81,6 +81,11 @@ export function kitchenRoutes(call: Call): boolean {
     send(200, body, { ETag: `"${version}"` });
     return true;
   }
+  if (/^POST \/admin\/locations\/[^/]+\/device-pairing-codes$/.test(route)) {
+    if (role === "STAFF") return refuse(403, "FORBIDDEN");
+    send(201, { code: "K7QP-4MXD", expiresAt: ago(-15) });
+    return true;
+  }
   const device =
     /^(GET|DELETE) \/admin\/locations\/([^/]+)\/devices(?:\/([^/]+))?$/.exec(
       route,

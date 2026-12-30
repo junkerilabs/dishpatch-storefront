@@ -25,9 +25,13 @@ import type {
   DeviceTokenResponse,
   PagedModelDeviceResponse,
   PairDeviceRequest,
+  PairWithCodeRequest,
+  PairingCodeResponse,
   PairingResponse
 } from '../../model';
 
+
+export const getMakeDevicePairingCodeResponseMock = (overrideResponse: Partial<Extract<PairingCodeResponse, object>> = {}): PairingCodeResponse => ({code: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expiresAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
 
 export const getListDevicesResponseMock = (overrideResponse: Partial<Extract<PagedModelDeviceResponse, object>> = {}): PagedModelDeviceResponse => ({content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), kind: faker.helpers.arrayElement([faker.helpers.arrayElement(['TILL','KITCHEN'] as const), undefined]), lastSeenAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), pairedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), pairedByName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), pinLockedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined])})), page: {number: faker.number.int(), size: faker.number.int(), totalElements: faker.number.int(), totalPages: faker.number.int()}, ...overrideResponse})
 
@@ -35,8 +39,22 @@ export const getPairDeviceResponseMock = (overrideResponse: Partial<Extract<Pair
 
 export const getSignInDeviceResponseMock = (overrideResponse: Partial<Extract<DeviceTokenResponse, object>> = {}): DeviceTokenResponse => ({accessToken: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expiresAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), tokenType: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
 
+export const getPairWithCodeResponseMock = (overrideResponse: Partial<Extract<PairingResponse, object>> = {}): PairingResponse => ({credential: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), device: faker.helpers.arrayElement([{id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), kind: faker.helpers.arrayElement([faker.helpers.arrayElement(['TILL','KITCHEN'] as const), undefined]), lastSeenAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), pairedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), pairedByName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), pinLockedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined])}, undefined]), ...overrideResponse})
+
 export const getGetThisDeviceResponseMock = (overrideResponse: Partial<Extract<DeviceResponse, object>> = {}): DeviceResponse => ({id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), kind: faker.helpers.arrayElement([faker.helpers.arrayElement(['TILL','KITCHEN'] as const), undefined]), lastSeenAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), pairedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), pairedByName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), pinLockedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
 
+
+export const getMakeDevicePairingCodeMockHandler = (overrideResponse?: PairingCodeResponse | ((info: Parameters<HttpResponseResolver<{ locationId: string }, PairDeviceRequest>>[0]) => Promise<PairingCodeResponse> | PairingCodeResponse), options?: RequestHandlerOptions) => {
+  return http.post<{ locationId: string }, PairDeviceRequest>('*/api/v1/admin/locations/:locationId/device-pairing-codes', async (info: Parameters<HttpResponseResolver<{ locationId: string }, PairDeviceRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getMakeDevicePairingCodeResponseMock(),
+      { status: 201, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
 
 export const getListDevicesMockHandler = (overrideResponse?: PagedModelDeviceResponse | ((info: Parameters<HttpResponseResolver<{ locationId: string }>>[0]) => Promise<PagedModelDeviceResponse> | PagedModelDeviceResponse), options?: RequestHandlerOptions) => {
   return http.get<{ locationId: string }>('*/api/v1/admin/locations/:locationId/devices', async (info: Parameters<HttpResponseResolver<{ locationId: string }>>[0]) => {
@@ -94,6 +112,18 @@ export const getSignInDeviceMockHandler = (overrideResponse?: DeviceTokenRespons
   }, options)
 }
 
+export const getPairWithCodeMockHandler = (overrideResponse?: PairingResponse | ((info: Parameters<HttpResponseResolver<PathParams, PairWithCodeRequest>>[0]) => Promise<PairingResponse> | PairingResponse), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, PairWithCodeRequest>('*/api/v1/auth/device/pairing', async (info: Parameters<HttpResponseResolver<PathParams, PairWithCodeRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPairWithCodeResponseMock(),
+      { status: 201, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
 export const getGetThisDeviceMockHandler = (overrideResponse?: DeviceResponse | ((info: Parameters<HttpResponseResolver>[0]) => Promise<DeviceResponse> | DeviceResponse), options?: RequestHandlerOptions) => {
   return http.get('*/api/v1/device', async (info: Parameters<HttpResponseResolver>[0]) => {
 
@@ -106,10 +136,12 @@ export const getGetThisDeviceMockHandler = (overrideResponse?: DeviceResponse | 
   }, options)
 }
 export const getDeviceControllerMock = () => [
+  getMakeDevicePairingCodeMockHandler(),
   getListDevicesMockHandler(),
   getPairDeviceMockHandler(),
   getUnpairDeviceMockHandler(),
   getUnlockDevicePinsMockHandler(),
   getSignInDeviceMockHandler(),
+  getPairWithCodeMockHandler(),
   getGetThisDeviceMockHandler()
 ]
