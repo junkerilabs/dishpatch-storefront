@@ -49,6 +49,7 @@ export * from './loyalty-program-controller/loyalty-program-controller.zod';
 export * from './loyalty-reward-controller/loyalty-reward-controller.zod';
 export * from './loyalty-settings-controller/loyalty-settings-controller.zod';
 export * from './loyalty-tier-controller/loyalty-tier-controller.zod';
+export * from './mail-account-controller/mail-account-controller.zod';
 export * from './menu-category-controller/menu-category-controller.zod';
 export * from './menu-item-controller/menu-item-controller.zod';
 export * from './modifier-group-controller/modifier-group-controller.zod';

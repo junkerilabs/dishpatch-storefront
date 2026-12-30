@@ -49,6 +49,7 @@ export { getLoyaltyProgramControllerMock } from './loyalty-program-controller/lo
 export { getLoyaltyRewardControllerMock } from './loyalty-reward-controller/loyalty-reward-controller.msw'
 export { getLoyaltySettingsControllerMock } from './loyalty-settings-controller/loyalty-settings-controller.msw'
 export { getLoyaltyTierControllerMock } from './loyalty-tier-controller/loyalty-tier-controller.msw'
+export { getMailAccountControllerMock } from './mail-account-controller/mail-account-controller.msw'
 export { getMenuCategoryControllerMock } from './menu-category-controller/menu-category-controller.msw'
 export { getMenuItemControllerMock } from './menu-item-controller/menu-item-controller.msw'
 export { getModifierGroupControllerMock } from './modifier-group-controller/modifier-group-controller.msw'

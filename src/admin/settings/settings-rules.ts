@@ -197,6 +197,8 @@ const actions: Record<string, string> = {
     "Accepted the credit card surcharge notice",
   LOCATION_BILLING_CHANGED: "Changed a location’s plan",
   ORDER_EMAIL_SETTINGS_CHANGED: "Changed which order emails are sent",
+  MAIL_SETTINGS_SAVED: "Set up the restaurant’s own email account",
+  MAIL_SETTINGS_REMOVED: "Removed the restaurant’s own email account",
   ORDER_TIME_CHANGED: "Changed an order’s time",
   ORDER_REPRINT_REQUESTED: "Printed an order again",
   MENU_PRICE_CHANGED: "Changed a menu price",

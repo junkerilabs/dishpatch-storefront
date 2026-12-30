@@ -26,6 +26,8 @@ type Emails = {
 };
 const emails = new Map<string, Emails>();
 const acknowledged = new Map<string, string>();
+/** Each restaurant's own email account, without its password, and its version. */
+const mailAccounts = new Map<string, { account: object; version: number }>();
 
 type Person = {
   id: string;
@@ -163,6 +165,7 @@ export function resetSettings() {
   codeApps.clear();
   emails.clear();
   acknowledged.clear();
+  mailAccounts.clear();
   teams.clear();
 }
 
@@ -190,6 +193,53 @@ const actions = [
   ["A_NEW_KIND_OF_EVENT", "GONE", "SUCCESS"],
 ] as const;
 
+/** The restaurant's own email account. Its server takes one password: "right". */
+function mailAccountRoutes({
+  route,
+  slug,
+  role,
+  body,
+  header,
+  send,
+  refuse,
+}: Call) {
+  const [method, path] = route.split(" ");
+  if (!path.startsWith("/admin/mail-account")) return false;
+  if (role !== "OWNER") {
+    refuse(403, "FORBIDDEN");
+    return true;
+  }
+  const saved = mailAccounts.get(slug);
+  const answer = () => {
+    const now = mailAccounts.get(slug);
+    send(200, now?.account ?? { ownAccount: false }, {
+      ETag: `"${now?.version ?? 0}"`,
+    });
+  };
+  if (path === "/admin/mail-account/test-emails")
+    saved ? send(204) : refuse(404, "NOT_FOUND");
+  else if (method === "GET") answer();
+  else if (method === "DELETE") {
+    mailAccounts.delete(slug);
+    send(204);
+  } else if (header("if-match") !== `"${saved?.version ?? 0}"`)
+    refuse(412, "PRECONDITION_FAILED");
+  else {
+    const { password, ...account } = JSON.parse(body);
+    if (!password && !saved) refuse(422, "MAIL_PASSWORD_REQUIRED");
+    else if (password && password !== "right")
+      refuse(422, "MAIL_SIGN_IN_REFUSED");
+    else {
+      mailAccounts.set(slug, {
+        account: { ...account, ownAccount: true, passwordSet: true },
+        version: (saved?.version ?? 0) + 1,
+      });
+      answer();
+    }
+  }
+  return true;
+}
+
 /** Answers a Settings call. False when the call is not one of these. */
 export function settingsRoutes(call: Call): boolean {
   const { route, role, send } = call;
@@ -198,6 +248,7 @@ export function settingsRoutes(call: Call): boolean {
     return true;
   };
   if (codeAppRoutes(call)) return true;
+  if (mailAccountRoutes(call)) return true;
   const location = /^(GET|PUT|POST) \/locations\/([^/]+)\/(.+)$/.exec(route);
 
   if (location?.[3] === "email-settings") {

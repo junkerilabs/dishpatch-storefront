@@ -55,6 +55,7 @@ export * from './loyalty-program-controller/loyalty-program-controller';
 export * from './loyalty-reward-controller/loyalty-reward-controller';
 export * from './loyalty-settings-controller/loyalty-settings-controller';
 export * from './loyalty-tier-controller/loyalty-tier-controller';
+export * from './mail-account-controller/mail-account-controller';
 export * from './menu-category-controller/menu-category-controller';
 export * from './menu-item-controller/menu-item-controller';
 export * from './modifier-group-controller/modifier-group-controller';
