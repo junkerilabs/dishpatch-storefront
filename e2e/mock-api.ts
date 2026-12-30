@@ -1284,7 +1284,8 @@ createServer(async (request, response) => {
       : themed?.[2] === "shut"
         ? { openNow: false, nextOpening: "2026-12-26T17:00:00.000Z" }
         : undefined;
-  // "guarded" is the demo restaurant with the bot check on.
+  // "guarded" is the demo restaurant with the bot check on, under the key
+  // Cloudflare publishes for tests.
   const guarded = asked === "guarded";
   const slug = cardsFirst
     ? "lotus"
@@ -1325,7 +1326,9 @@ createServer(async (request, response) => {
       branding: themed ? {} : { brandColor: "#c2380f" },
       features: { botProtection: guarded },
       ...(withMaps ? { publicKeys: { mapsBrowserKey: "test-maps-key" } } : {}),
-      ...(guarded ? { publicKeys: { turnstileSiteKey: "test-site-key" } } : {}),
+      ...(guarded
+        ? { publicKeys: { turnstileSiteKey: "1x00000000000000000000AA" } }
+        : {}),
     });
   if (route === "GET /site-design" && themed)
     return send(
@@ -1899,8 +1902,9 @@ createServer(async (request, response) => {
     if (!guarded) return undefined;
     const token = header("x-turnstile-token");
     if (!token) return "TURNSTILE_REQUIRED";
-    if (checksUsed.has(token) || !token.startsWith(`${action}-`))
-      return "TURNSTILE_FAILED";
+    // A check that names no form ("any") is taken on every form.
+    const madeHere = [action, "any"].some((on) => token.startsWith(`${on}-`));
+    if (checksUsed.has(token) || !madeHere) return "TURNSTILE_FAILED";
     checksUsed.add(token);
     return undefined;
   };
@@ -1942,6 +1946,8 @@ createServer(async (request, response) => {
   }
   if (route === "POST /auth/password/forgot") {
     if (!csrfOk) return refuse(403, "FORBIDDEN");
+    const unchecked = checkRefused("password-forgot");
+    if (unchecked) return refuse(400, unchecked);
     resetsAsked.push(`${slug}:${JSON.parse(body).email}`);
     return send(202, undefined);
   }

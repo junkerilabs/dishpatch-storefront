@@ -1,6 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import { checkPage, watch } from "./check-page";
-import { guarded, standInForTurnstile } from "./turnstile-stand-in";
+import {
+  checkButton,
+  guarded,
+  standInForTurnstile,
+} from "./turnstile-stand-in";
 
 const signIn = async (page: Page, email: string, password = "right") => {
   await page.getByLabel("Email").fill(email);
@@ -241,11 +245,11 @@ test("with the bot check on, staff do it at every sign-in, and again for the cod
   const problems = watch(page);
   await standInForTurnstile(page);
   await page.goto(`${guarded}/admin/orders`);
-  const check = page.getByRole("button", { name: "Verify you are human" });
+  const check = checkButton(page);
   const send = page.getByRole("button", { name: "Sign in", exact: true });
   await expect(check).toBeVisible();
   await expect(page.getByRole("main")).toHaveText(
-    /^\s*Sign in\s*Email\s*Password\s*Verify you are human\s*Sign in\s*Forgot password\?\s*$/,
+    /^\s*Sign in\s*Email\s*Password\s*Sign in\s*Forgot password\?\s*$/,
   );
   await checkPage(page, "admin-sign-in-check");
   await page.getByLabel("Email").fill("twostep@demo.example");
@@ -264,3 +268,34 @@ test("with the bot check on, staff do it at every sign-in, and again for the cod
   await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test("with the bot check on, staff do it to ask for a reset link", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await standInForTurnstile(page);
+  await page.goto(`${guarded}/admin`);
+  await page.getByLabel("Email").fill("owner@demo.example");
+  await page.getByRole("button", { name: "Forgot password?" }).click();
+  const send = page.getByRole("button", { name: "Send the link" });
+  await send.click();
+  await checkButton(page).click();
+  await send.click();
+  await expect(
+    page.getByRole("heading", { name: "Check your email" }),
+  ).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+// No stand-in here: Cloudflare's own script and frame, with the key it
+// publishes for tests, which lets everyone through. It shows that the pages'
+// security rules let the real check run.
+for (const path of ["/admin", "/sign-in"])
+  test(`Cloudflare's own check runs on ${path}`, async ({ page }) => {
+    await page.goto(`${guarded}${path}`);
+    await page.getByLabel("Email").fill("owner@demo.example");
+    await page.getByLabel("Password", { exact: true }).fill("right");
+    const sent = page.waitForRequest("**/api/v1/auth/login");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    expect((await sent).headers()["x-turnstile-token"]).toBeTruthy();
+  });

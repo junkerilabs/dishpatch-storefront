@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { besideBoard, boardsDir } from "./boards";
 import { checkPage, watch } from "./check-page";
-import { guarded, standInForTurnstile } from "./turnstile-stand-in";
+import {
+  checkButton,
+  checkFrame,
+  guarded,
+  standInForTurnstile,
+} from "./turnstile-stand-in";
 
 const mock = "http://localhost:4010";
 test.beforeEach(async ({ request }) => {
@@ -207,7 +212,7 @@ test("with the bot check on, a guest does it to register and at every sign-in", 
 }) => {
   const problems = watch(page);
   await standInForTurnstile(page);
-  const check = page.getByRole("button", { name: "Verify you are human" });
+  const check = checkButton(page);
 
   await page.goto(`${guarded}/register`);
   const create = page.getByRole("form", { name: "Create an account" });
@@ -230,7 +235,7 @@ test("with the bot check on, a guest does it to register and at every sign-in", 
   // The check is there before anything was tried, with no words around it.
   await expect(check).toBeVisible();
   await expect(signIn).toHaveText(
-    /^\s*Sign in\s*Email\s*Password\s*Show\s*Forgot password\?\s*Verify you are human\s*Sign in\s*New here\?\s*Create an account\s*In a hurry\?\s*Order as a guest\s*$/,
+    /^\s*Sign in\s*Email\s*Password\s*Show\s*Forgot password\?\s*Sign in\s*New here\?\s*Create an account\s*In a hurry\?\s*Order as a guest\s*$/,
   );
   await checkPage(page, "guest-sign-in-check");
   await signIn.getByLabel("Email").fill("customer@demo.example");
@@ -258,8 +263,8 @@ for (const path of ["/sign-in", "/register", "/admin"])
     for (const width of [390, 360, 320]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(`${guarded}${path}`);
-      const check = page.getByRole("button", { name: "Verify you are human" });
-      await expect(check).toBeVisible();
+      const check = checkFrame(page);
+      await expect(checkButton(page)).toBeVisible();
       const form = page.locator("form").filter({ has: check });
       const inner = await check.boundingBox();
       const outer = await form.boundingBox();

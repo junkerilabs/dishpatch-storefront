@@ -130,15 +130,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // The admin frames the dish preview below, and sends photos to the
-        // picture storage. Nothing else may. Its delivery zones are set on
+        // The admin frames the dish preview below and, on its sign-in,
+        // Cloudflare's bot check. It sends photos to the picture storage.
+        // Nothing else may. Its delivery zones are set on
         // Google's map, which brings its own scripts, fonts and styles.
         source: "/admin/:path*",
         headers: [
           {
             key: "Content-Security-Policy",
             value: policy({
-              "frame-src": "frame-src 'self'",
+              "frame-src": "frame-src 'self' https://challenges.cloudflare.com",
               "script-src": `${script} ${mapHosts}`,
               "style-src": `${style} https://fonts.googleapis.com`,
               "font-src": `${font} https://fonts.gstatic.com`,
