@@ -40,13 +40,19 @@ const schemeFits = (scheme: string, host: string) =>
   scheme === "https" || (scheme === "http" && isLocal(host));
 const stateShape = /^[\w.~-]{1,200}$/;
 
-/** Only Stripe's own Connect pages are a place to send an owner. */
+/**
+ * Where Stripe keeps the pages an owner is sent to: its set-up links are on
+ * the first, and "connect an account you have" is on the second.
+ */
+const STRIPE_HOSTS = ["accounts.stripe.com", "connect.stripe.com"];
+
+/** Only Stripe's own pages for this are a place to send an owner. */
 export function stripeAddress(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
   try {
     const url = new URL(value);
     return url.protocol === "https:" &&
-      url.hostname === "connect.stripe.com" &&
+      STRIPE_HOSTS.includes(url.hostname) &&
       !url.username &&
       !url.password
       ? url.href

@@ -71,7 +71,9 @@ beforeEach(() => {
     http.post(`${base}/onboarding`, () => {
       started.push("onboarding");
       return startWith === 200
-        ? HttpResponse.json({ url: "https://connect.stripe.com/setup/s/1" })
+        ? HttpResponse.json({
+            url: "https://accounts.stripe.com/r/acct_1#alu_test_1",
+          })
         : refuse(startWith, "STRIPE_UNAVAILABLE");
     }),
     http.post(`${base}/connect-existing`, () => {
@@ -131,7 +133,7 @@ describe("coming back from Stripe's set-up", () => {
     await waitFor(() => expect(leave).toHaveBeenCalled());
     expect(sentForm()).toEqual({
       action: "/settings/payments/leave",
-      to: "https://connect.stripe.com/setup/s/1",
+      to: "https://accounts.stripe.com/r/acct_1#alu_test_1",
       location: "loc-maple",
     });
     expect(started).toEqual(["onboarding"]);
