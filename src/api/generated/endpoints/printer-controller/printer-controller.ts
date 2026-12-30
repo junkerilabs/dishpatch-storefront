@@ -27,6 +27,7 @@ import type {
 import type {
   AddPrinterRequest,
   ClaimPrinterRequest,
+  ConnectDrawerRequest,
   ListPrintersParams,
   PagedModelPrinterResponse,
   PrinterBrokerLogin,
@@ -904,4 +905,105 @@ export const usePrintClaimCode = <TError = Problem,
         TContext
       > => {
       return useMutation(getPrintClaimCodeMutationOptions(options), queryClient);
+    }
+    export type connectPrinterDrawerResponse200 = {
+  data: PrinterResponse
+  status: 200
+}
+
+export type connectPrinterDrawerResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type connectPrinterDrawerResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type connectPrinterDrawerResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 404 | 500>
+}
+
+export type connectPrinterDrawerResponseSuccess = (connectPrinterDrawerResponse200) & {
+  headers: Headers;
+};
+export type connectPrinterDrawerResponseError = (connectPrinterDrawerResponse404 | connectPrinterDrawerResponse500 | connectPrinterDrawerResponseDefault) & {
+  headers: Headers;
+};
+
+export const getConnectPrinterDrawerUrl = (locationId: string,
+    printerId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/printers/${printerId}/drawer`
+}
+
+/**
+ * @summary Say which till's cash drawer is plugged into a printer
+ */
+export const connectPrinterDrawer = async (locationId: string,
+    printerId: string,
+    connectDrawerRequest: ConnectDrawerRequest, options?: Parameters<typeof apiFetch>[1]): Promise<connectPrinterDrawerResponseSuccess> => {
+
+  return apiFetch<connectPrinterDrawerResponseSuccess>(getConnectPrinterDrawerUrl(locationId,printerId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(connectDrawerRequest)
+  }
+);}
+
+
+
+
+
+export const getConnectPrinterDrawerMutationKey = () => ['connectPrinterDrawer'] as const;
+
+export const getConnectPrinterDrawerMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectPrinterDrawer>>, TError,ConnectPrinterDrawerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof connectPrinterDrawer>>, TError,ConnectPrinterDrawerMutationVariables, TContext> => {
+
+const mutationKey = getConnectPrinterDrawerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof connectPrinterDrawer>>, ConnectPrinterDrawerMutationVariables> = (props) => {
+          const {locationId,printerId,data} = props ?? {};
+
+          return  connectPrinterDrawer(locationId,printerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConnectPrinterDrawerMutationResult = NonNullable<Awaited<ReturnType<typeof connectPrinterDrawer>>>
+    export type ConnectPrinterDrawerMutationBody = ConnectDrawerRequest
+    export type ConnectPrinterDrawerMutationError = Problem
+    export type ConnectPrinterDrawerMutationVariables = {locationId: string;printerId: string;data: ConnectDrawerRequest}
+
+    /** @summary Say which till's cash drawer is plugged into a printer */
+export const useConnectPrinterDrawer = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectPrinterDrawer>>, TError,ConnectPrinterDrawerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof connectPrinterDrawer>>,
+        TError,
+        ConnectPrinterDrawerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConnectPrinterDrawerMutationOptions(options), queryClient);
     }

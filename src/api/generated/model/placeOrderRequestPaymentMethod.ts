@@ -13,4 +13,5 @@ export const PlaceOrderRequestPaymentMethod = {
   ONLINE: 'ONLINE',
   CASH_ON_PICKUP: 'CASH_ON_PICKUP',
   CASH_ON_DELIVERY: 'CASH_ON_DELIVERY',
+  CASH_AT_TILL: 'CASH_AT_TILL',
 } as const;

@@ -13,6 +13,7 @@ export interface PrinterResponse {
   claimed?: boolean;
   connection?: PrinterResponseConnection;
   cpuId?: string;
+  drawerDeviceId?: string;
   id?: string;
   lastSeenAt?: string;
   name?: string;

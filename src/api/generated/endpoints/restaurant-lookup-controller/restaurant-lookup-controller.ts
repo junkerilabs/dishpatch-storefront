@@ -6,22 +6,27 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
   LookUpRestaurantParams,
+  PairingCodeLookupRequest,
   Problem,
   RestaurantLookupResponse
 } from '../../model';
@@ -38,6 +43,26 @@ export type HTTPStatusCodes = HTTPStatusCode1xx | HTTPStatusCode2xx | HTTPStatus
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -203,3 +228,110 @@ export function useLookUpRestaurant<TData = Awaited<ReturnType<typeof lookUpRest
 
 
 
+export type lookUpRestaurantByPairingCodeResponse200 = {
+  data: RestaurantLookupResponse
+  status: 200
+}
+
+export type lookUpRestaurantByPairingCodeResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type lookUpRestaurantByPairingCodeResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type lookUpRestaurantByPairingCodeResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type lookUpRestaurantByPairingCodeResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 422 | 429 | 500>
+}
+
+export type lookUpRestaurantByPairingCodeResponseSuccess = (lookUpRestaurantByPairingCodeResponse200) & {
+  headers: Headers;
+};
+export type lookUpRestaurantByPairingCodeResponseError = (lookUpRestaurantByPairingCodeResponse422 | lookUpRestaurantByPairingCodeResponse429 | lookUpRestaurantByPairingCodeResponse500 | lookUpRestaurantByPairingCodeResponseDefault) & {
+  headers: Headers;
+};
+
+export const getLookUpRestaurantByPairingCodeUrl = () => {
+
+
+
+
+  return `/api/v1/restaurant-lookup`
+}
+
+/**
+ * For a new till or kitchen screen, whose person types the code and nothing else. The code stays usable: pair with it next, with tenant in X-Tenant. This call needs no X-Tenant.
+ * @summary Find the restaurant that made a pairing code
+ */
+export const lookUpRestaurantByPairingCode = async (pairingCodeLookupRequest: PairingCodeLookupRequest, options?: Parameters<typeof apiFetch>[1]): Promise<lookUpRestaurantByPairingCodeResponseSuccess> => {
+
+  return apiFetch<lookUpRestaurantByPairingCodeResponseSuccess>(getLookUpRestaurantByPairingCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pairingCodeLookupRequest)
+  }
+);}
+
+
+
+
+
+export const getLookUpRestaurantByPairingCodeMutationKey = () => ['lookUpRestaurantByPairingCode'] as const;
+
+export const getLookUpRestaurantByPairingCodeMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookUpRestaurantByPairingCode>>, TError,LookUpRestaurantByPairingCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof lookUpRestaurantByPairingCode>>, TError,LookUpRestaurantByPairingCodeMutationVariables, TContext> => {
+
+const mutationKey = getLookUpRestaurantByPairingCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof lookUpRestaurantByPairingCode>>, LookUpRestaurantByPairingCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  lookUpRestaurantByPairingCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LookUpRestaurantByPairingCodeMutationResult = NonNullable<Awaited<ReturnType<typeof lookUpRestaurantByPairingCode>>>
+    export type LookUpRestaurantByPairingCodeMutationBody = PairingCodeLookupRequest
+    export type LookUpRestaurantByPairingCodeMutationError = Problem
+    export type LookUpRestaurantByPairingCodeMutationVariables = {data: PairingCodeLookupRequest}
+
+    /**
+ * For a new till or kitchen screen, whose person types the code and nothing else. The code stays usable: pair with it next, with tenant in X-Tenant. This call needs no X-Tenant.
+ * @summary Find the restaurant that made a pairing code
+ */
+export const useLookUpRestaurantByPairingCode = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookUpRestaurantByPairingCode>>, TError,LookUpRestaurantByPairingCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof lookUpRestaurantByPairingCode>>,
+        TError,
+        LookUpRestaurantByPairingCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLookUpRestaurantByPairingCodeMutationOptions(options), queryClient);
+    }

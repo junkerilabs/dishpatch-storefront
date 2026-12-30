@@ -84,3 +84,14 @@ export const RecallKitchenTicketQueryParams = zod.object({
 
 export const RecallKitchenTicketResponse = zod.unknown()
 
+/**
+ * Moves a confirmed order to PREPARING, which its customer sees. An order for later starts now. Starting an order that is already past that changes nothing.
+ * @summary Start a ticket: its order is being prepared
+ */
+export const StartKitchenTicketParams = zod.object({
+  "locationId": zod.uuid(),
+  "orderId": zod.uuid()
+})
+
+export const StartKitchenTicketResponse = zod.unknown()
+

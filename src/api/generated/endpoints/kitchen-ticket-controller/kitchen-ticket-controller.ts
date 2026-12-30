@@ -739,3 +739,112 @@ export const useRecallKitchenTicket = <TError = Problem,
       > => {
       return useMutation(getRecallKitchenTicketMutationOptions(options), queryClient);
     }
+    export type startKitchenTicketResponse200 = {
+  data: KitchenTicketResponse
+  status: 200
+}
+
+export type startKitchenTicketResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type startKitchenTicketResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type startKitchenTicketResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type startKitchenTicketResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 404 | 409 | 500>
+}
+
+export type startKitchenTicketResponseSuccess = (startKitchenTicketResponse200) & {
+  headers: Headers;
+};
+export type startKitchenTicketResponseError = (startKitchenTicketResponse404 | startKitchenTicketResponse409 | startKitchenTicketResponse500 | startKitchenTicketResponseDefault) & {
+  headers: Headers;
+};
+
+export const getStartKitchenTicketUrl = (locationId: string,
+    orderId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/kitchen-tickets/${orderId}/start`
+}
+
+/**
+ * Moves a confirmed order to PREPARING, which its customer sees. An order for later starts now. Starting an order that is already past that changes nothing.
+ * @summary Start a ticket: its order is being prepared
+ */
+export const startKitchenTicket = async (locationId: string,
+    orderId: string, options?: Parameters<typeof apiFetch>[1]): Promise<startKitchenTicketResponseSuccess> => {
+
+  return apiFetch<startKitchenTicketResponseSuccess>(getStartKitchenTicketUrl(locationId,orderId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartKitchenTicketMutationKey = () => ['startKitchenTicket'] as const;
+
+export const getStartKitchenTicketMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startKitchenTicket>>, TError,StartKitchenTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startKitchenTicket>>, TError,StartKitchenTicketMutationVariables, TContext> => {
+
+const mutationKey = getStartKitchenTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startKitchenTicket>>, StartKitchenTicketMutationVariables> = (props) => {
+          const {locationId,orderId} = props ?? {};
+
+          return  startKitchenTicket(locationId,orderId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartKitchenTicketMutationResult = NonNullable<Awaited<ReturnType<typeof startKitchenTicket>>>
+
+    export type StartKitchenTicketMutationError = Problem
+    export type StartKitchenTicketMutationVariables = {locationId: string;orderId: string}
+
+    /**
+ * Moves a confirmed order to PREPARING, which its customer sees. An order for later starts now. Starting an order that is already past that changes nothing.
+ * @summary Start a ticket: its order is being prepared
+ */
+export const useStartKitchenTicket = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startKitchenTicket>>, TError,StartKitchenTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startKitchenTicket>>,
+        TError,
+        StartKitchenTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartKitchenTicketMutationOptions(options), queryClient);
+    }

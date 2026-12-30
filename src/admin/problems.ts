@@ -27,6 +27,8 @@ export function problemText(error: unknown): string {
       : "Too many attempts. Wait a little and try again.";
   if (error.code === "OPERATOR_ACCESS_ENDED")
     return "This operator session has ended. Nothing was changed.";
+  if (error.code === "DEVICE_LIMIT_REACHED")
+    return "This location can't have more devices. Unpair one, or ask Coneeko for more.";
   if (error.status === 403) return "Your role does not allow this.";
   if (error.status === 404)
     return "This no longer exists. It may have been removed.";

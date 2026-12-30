@@ -13,6 +13,10 @@ import type { RefundResponseStatus } from './refundResponseStatus';
 export interface RefundResponse {
   amount?: string;
   currency?: string;
+  /** The paired till that gave cash back; absent for a card refund */
+  deviceId?: string;
+  /** The drawer session the cash came out of; absent for a card refund */
+  drawerSessionId?: string;
   failureReason?: string;
   id?: string;
   items?: Item[];

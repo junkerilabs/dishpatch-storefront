@@ -109,3 +109,17 @@ export const PrintClaimCodeParams = zod.object({
 
 export const PrintClaimCodeResponse = zod.void()
 
+/**
+ * @summary Say which till's cash drawer is plugged into a printer
+ */
+export const ConnectPrinterDrawerParams = zod.object({
+  "locationId": zod.uuid(),
+  "printerId": zod.uuid()
+})
+
+export const ConnectPrinterDrawerBody = zod.object({
+  "deviceId": zod.uuid().optional().describe('The paired till; leave it out when no drawer is plugged in')
+})
+
+export const ConnectPrinterDrawerResponse = zod.unknown()
+

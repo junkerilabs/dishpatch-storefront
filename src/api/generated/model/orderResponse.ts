@@ -16,6 +16,8 @@ import type { OrderResponseFulfillment } from './orderResponseFulfillment';
 import type { OrderResponsePayment } from './orderResponsePayment';
 import type { OrderResponsePaymentMethod } from './orderResponsePaymentMethod';
 import type { OrderResponseStatus } from './orderResponseStatus';
+import type { OrderStaffDiscount } from './orderStaffDiscount';
+import type { OrderTenderEntry } from './orderTenderEntry';
 import type { OrderTotals } from './orderTotals';
 
 export interface OrderResponse {
@@ -44,8 +46,12 @@ export interface OrderResponse {
   placedAt?: string;
   requestedTime?: string;
   specialInstructions?: string;
+  /** What staff took off it, already part of the discount in totals. Only in staff's answers; absent for none */
+  staffDiscount?: OrderStaffDiscount;
   status?: OrderResponseStatus;
   /** The staff member who took it. Only in staff's answers; absent when the customer placed it themselves */
   takenBy?: string;
+  /** What tills took for it and gave back, oldest first. Only in staff's answers; absent when no till took anything */
+  tenders?: OrderTenderEntry[];
   totals?: OrderTotals;
 }

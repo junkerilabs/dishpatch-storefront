@@ -9,6 +9,16 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Print what a till's drawer session came to
+ */
+export const PrintDrawerSessionParams = zod.object({
+  "locationId": zod.uuid(),
+  "sessionId": zod.uuid()
+})
+
+export const PrintDrawerSessionResponse = zod.void()
+
+/**
  * @summary Page an order's print jobs and how each ended
  */
 export const ListOrderPrintJobsParams = zod.object({

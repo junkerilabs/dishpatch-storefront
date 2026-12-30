@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import {
   unpairDevice,
+  useGetDeviceLimit,
   useListDevices,
 } from "@/api/generated/endpoints/device-controller/device-controller";
 import type { DeviceResponse } from "@/api/generated/model";
@@ -38,6 +39,10 @@ export function Devices({
     { size: 50 },
     { query: { refetchInterval: everyMs } },
   );
+  const allowance = useGetDeviceLimit(locationId, {
+    query: { refetchInterval: everyMs },
+  });
+  const { limit, paired } = allowance.data?.data ?? {};
   const now = useNow(everyMs);
   const [pairing, setPairing] = useState(false);
   const pairButton = useRef<HTMLButtonElement>(null);
@@ -66,7 +71,7 @@ export function Devices({
       if (!gone.current) setFailure(error);
     } finally {
       if (gone.current) close();
-      await list.refetch();
+      await Promise.all([list.refetch(), allowance.refetch()]);
       setBusy(false);
     }
   }
@@ -85,6 +90,16 @@ export function Devices({
           <p className="text-mut mt-1">
             Tills and kitchen screens paired to {locationName}
           </p>
+          {limit === undefined || paired === undefined ? null : (
+            <p className="mt-1 text-sm">
+              <b>
+                {paired} of {limit} devices
+              </b>
+              {paired < limit
+                ? null
+                : " · To add another, unpair one or ask Coneeko for more."}
+            </p>
+          )}
         </div>
         <Button
           ref={pairButton}
@@ -170,6 +185,7 @@ export function Devices({
           onClose={() => {
             setPairing(false);
             void list.refetch();
+            void allowance.refetch();
           }}
         />
       ) : null}

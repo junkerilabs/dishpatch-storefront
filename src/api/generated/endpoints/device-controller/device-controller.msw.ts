@@ -20,6 +20,7 @@ import type {
 } from 'msw';
 
 import type {
+  DeviceLimitResponse,
   DeviceResponse,
   DeviceSignInRequest,
   DeviceTokenResponse,
@@ -30,6 +31,8 @@ import type {
   PairingResponse
 } from '../../model';
 
+
+export const getGetDeviceLimitResponseMock = (overrideResponse: Partial<Extract<DeviceLimitResponse, object>> = {}): DeviceLimitResponse => ({limit: faker.helpers.arrayElement([faker.number.int(), undefined]), paired: faker.helpers.arrayElement([faker.number.int(), undefined]), ...overrideResponse})
 
 export const getMakeDevicePairingCodeResponseMock = (overrideResponse: Partial<Extract<PairingCodeResponse, object>> = {}): PairingCodeResponse => ({code: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expiresAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
 
@@ -43,6 +46,18 @@ export const getPairWithCodeResponseMock = (overrideResponse: Partial<Extract<Pa
 
 export const getGetThisDeviceResponseMock = (overrideResponse: Partial<Extract<DeviceResponse, object>> = {}): DeviceResponse => ({id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), kind: faker.helpers.arrayElement([faker.helpers.arrayElement(['TILL','KITCHEN'] as const), undefined]), lastSeenAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), locationId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), pairedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), pairedByName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), pinLockedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
 
+
+export const getGetDeviceLimitMockHandler = (overrideResponse?: DeviceLimitResponse | ((info: Parameters<HttpResponseResolver<{ locationId: string }>>[0]) => Promise<DeviceLimitResponse> | DeviceLimitResponse), options?: RequestHandlerOptions) => {
+  return http.get<{ locationId: string }>('*/api/v1/admin/locations/:locationId/device-limit', async (info: Parameters<HttpResponseResolver<{ locationId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDeviceLimitResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
 
 export const getMakeDevicePairingCodeMockHandler = (overrideResponse?: PairingCodeResponse | ((info: Parameters<HttpResponseResolver<{ locationId: string }, PairDeviceRequest>>[0]) => Promise<PairingCodeResponse> | PairingCodeResponse), options?: RequestHandlerOptions) => {
   return http.post<{ locationId: string }, PairDeviceRequest>('*/api/v1/admin/locations/:locationId/device-pairing-codes', async (info: Parameters<HttpResponseResolver<{ locationId: string }, PairDeviceRequest>>[0]) => {
@@ -136,6 +151,7 @@ export const getGetThisDeviceMockHandler = (overrideResponse?: DeviceResponse | 
   }, options)
 }
 export const getDeviceControllerMock = () => [
+  getGetDeviceLimitMockHandler(),
   getMakeDevicePairingCodeMockHandler(),
   getListDevicesMockHandler(),
   getPairDeviceMockHandler(),
