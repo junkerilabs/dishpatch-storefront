@@ -16,7 +16,10 @@ import { planKey } from "./order-plan";
 import { couponMessage } from "./order-quote";
 
 let session: Session = { status: "signedOut", ended: false };
-vi.mock("@/api/session", () => ({ useSession: () => session }));
+vi.mock("@/api/session", () => ({
+  useSession: () => session,
+  profileChanged: () => {},
+}));
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("./card-payment", () => ({
@@ -338,6 +341,119 @@ describe("checkout", () => {
     );
     await waitFor(() => expect(orders).toHaveLength(1));
     expect(orders[0].body).not.toHaveProperty("guest");
+  });
+
+  describe("a signed-in customer's phone number", () => {
+    const signIn = (phone?: string) => {
+      session = {
+        status: "signedIn",
+        profile: {
+          id: "c1",
+          name: "Asha Rai",
+          email: "asha@example.test",
+          roles: ["CUSTOMER"],
+          phone,
+        },
+      };
+    };
+    /** The account on the backend: what was sent to change it, and when. */
+    function account(status = 200) {
+      const changes: { body: unknown; version: string | null }[] = [];
+      server.use(
+        http.get("*/api/v1/me", () =>
+          HttpResponse.json({ id: "c1" }, { headers: { ETag: '"7"' } }),
+        ),
+        http.patch("*/api/v1/me", async ({ request }) => {
+          changes.push({
+            body: await request.json(),
+            version: request.headers.get("If-Match"),
+          });
+          return HttpResponse.json({ id: "c1" }, { status });
+        }),
+      );
+      return changes;
+    }
+    const cash = {
+      location: { ...location, paymentMethods: { cashOnPickup: true } },
+    };
+    const field = () => screen.getByLabelText("Mobile number (optional)");
+    const placeOrder = async (user: ReturnType<typeof userEvent.setup>) => {
+      await screen.findByTestId("total");
+      await user.click(
+        screen.getByRole("button", { name: /Place pickup order/ }),
+      );
+    };
+
+    it("is saved to an account that has none, before the order", async () => {
+      const changes = account();
+      let savedFirst = false;
+      const { orders } = backend({
+        order: () => {
+          savedFirst = changes.length === 1;
+          return HttpResponse.json(
+            { id: "order-1", orderNumber: "A-7", payment: "CASH_DUE" },
+            { status: 201 },
+          );
+        },
+      });
+      signIn();
+      const user = show(cash);
+      await user.type(field(), "(217) 555-0123");
+      await placeOrder(user);
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(savedFirst).toBe(true);
+      expect(changes).toEqual([
+        { body: { phone: "+12175550123" }, version: '"7"' },
+      ]);
+      expect(orders[0].body).not.toHaveProperty("guest");
+    });
+
+    it("can be left out", async () => {
+      const changes = account();
+      const { orders } = backend();
+      signIn();
+      const user = show(cash);
+      expect(field()).toBeVisible();
+      await placeOrder(user);
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(changes).toEqual([]);
+    });
+
+    it("is said to be wrong before anything is sent", async () => {
+      const changes = account();
+      const { orders } = backend();
+      signIn();
+      const user = show(cash);
+      await user.type(field(), "555");
+      await placeOrder(user);
+      expect(await screen.findByText(/That number is too short/)).toBeVisible();
+      expect(field()).toHaveAttribute("aria-invalid", "true");
+      expect(changes).toEqual([]);
+      expect(orders).toEqual([]);
+    });
+
+    it("never costs the order when it cannot be saved", async () => {
+      const changes = account(500);
+      const { orders } = backend();
+      signIn();
+      const user = show(cash);
+      await user.type(field(), "(217) 555-0123");
+      await placeOrder(user);
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(changes).toHaveLength(1);
+    });
+
+    it("is shown, and not asked for, when the account has one", async () => {
+      const changes = account();
+      const { orders } = backend();
+      signIn("+12175550123");
+      const user = show(cash);
+      expect(screen.getByText("(217) 555-0123")).toBeVisible();
+      expect(screen.queryByLabelText(/Mobile number/)).toBeNull();
+      await placeOrder(user);
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(changes).toEqual([]);
+    });
   });
 
   it.each(["STAFF", "MANAGER", "OWNER"] as const)(

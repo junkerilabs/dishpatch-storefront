@@ -79,7 +79,7 @@ test("a customer saves an address, changes their details and signs out", async (
   // Not offered, because the backend has none of them.
   await expect(
     page.getByText(
-      /Mobile number|Payment methods|text message|Download my data|Delete my account/i,
+      /Payment methods|text message|Download my data|Delete my account/i,
     ),
   ).toHaveCount(0);
 
@@ -124,7 +124,11 @@ test("a customer saves an address, changes their details and signs out", async (
   // The name, and it shows in the page at once.
   const details = page.getByRole("region", { name: "Personal details" });
   await details.getByLabel("Full name").fill("Asha Rai");
-  await details.getByRole("button", { name: "Save name" }).click();
+  await details.getByLabel(/Mobile number/).fill("555");
+  await details.getByRole("button", { name: "Save changes" }).click();
+  await expect(details.getByRole("alert")).toContainText("too short");
+  await details.getByLabel(/Mobile number/).fill("217 555 0123");
+  await details.getByRole("button", { name: "Save changes" }).click();
   await expect(details.getByRole("status")).toHaveText("Saved.");
   await expect(
     page.getByRole("complementary", { name: "Your account" }),
@@ -173,6 +177,9 @@ test("a customer saves an address, changes their details and signs out", async (
   );
   await page.reload();
   await expect(details.getByLabel("Full name")).toHaveValue("Asha Rai");
+  await expect(details.getByLabel(/Mobile number/)).toHaveValue(
+    "(217) 555-0123",
+  );
 
   await page
     .getByRole("complementary", { name: "Your account" })

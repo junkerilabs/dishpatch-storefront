@@ -9,11 +9,11 @@ import {
   changeEmail,
   getProfile,
   resendVerification,
-  updateProfile,
 } from "@/api/generated/endpoints/profile-controller/profile-controller";
 import { ApiProblem } from "@/api/http";
 import { changeOwnPassword, profileChanged, useSession } from "@/api/session";
 import { useCustomer } from "@/storefront/customer";
+import { readPhone, typedPhone } from "@/storefront/phone";
 import {
   accountCard,
   accountHeading,
@@ -25,6 +25,7 @@ import {
 } from "./account-frame";
 import { accountProblem } from "./account-problems";
 import { Addresses } from "./addresses";
+import { saveProfile } from "./save-profile";
 
 const heading = accountHeading;
 const note = "m-0 text-[14px] text-quiet";
@@ -52,31 +53,40 @@ function useSend() {
   return { busy, outcome, send };
 }
 
-function Details() {
+function Details({ countryCode }: { countryCode: string }) {
   const session = useSession();
   const profile = session.status === "signedIn" ? session.profile : undefined;
   const [name, setName] = useState(profile?.name ?? "");
+  const saved = profile?.phone ? typedPhone(profile.phone, countryCode) : "";
+  const [phone, setPhone] = useState(saved);
+  const [phoneProblem, setPhoneProblem] = useState<string>();
   const { busy, outcome, send } = useSend();
   const resend = useSend();
   const id = useId();
 
   function save(event: FormEvent) {
     event.preventDefault();
+    // Only a number that was changed is read and sent. An empty one removes it.
+    const changed = phone.trim() !== saved;
+    const read =
+      changed && phone.trim() ? readPhone(phone, countryCode) : undefined;
+    setPhoneProblem(read && !read.ok ? read.message : undefined);
+    if (read && !read.ok) return;
     void send(async () => {
-      // The version to change is the one on the backend now, read first.
-      const now = await getProfile();
       try {
-        const { data } = await updateProfile(
-          { name: name.trim() },
-          { "If-Match": now.headers.get("ETag") ?? "" },
-        );
-        profileChanged(data);
+        await saveProfile({
+          name: name.trim(),
+          ...(changed ? { phone: read?.number ?? null } : {}),
+        });
         return "Saved.";
       } catch (error) {
         if (error instanceof ApiProblem && error.status === 412) {
           const latest = await getProfile();
           profileChanged(latest.data);
           setName(latest.data.name ?? "");
+          setPhone(
+            latest.data.phone ? typedPhone(latest.data.phone, countryCode) : "",
+          );
         }
         throw error;
       }
@@ -100,13 +110,28 @@ function Details() {
             maxLength={200}
           />
         </label>
+        <div className={accountLabel}>
+          <label htmlFor={`${id}-phone`}>Mobile number (optional)</label>
+          <input
+            id={`${id}-phone`}
+            className={accountInput}
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            autoComplete="tel"
+            aria-invalid={phoneProblem ? true : undefined}
+            aria-describedby={phoneProblem ? `${id}-phone-error` : undefined}
+          />
+        </div>
+        <Said id={`${id}-phone-error`} text={phoneProblem} />
         <Said ok={outcome?.ok} text={outcome?.text} />
         <button
           type="submit"
           disabled={busy || !name.trim()}
           className={`${accountPrimary} justify-self-start`}
         >
-          {busy ? "Saving…" : "Save name"}
+          {busy ? "Saving…" : "Save changes"}
         </button>
       </form>
       <div className="grid gap-1.5 border-line border-t pt-4">
@@ -352,7 +377,7 @@ export function Account({ countryCode }: { countryCode: string }) {
       {/* Two stacks, so a short card never leaves a hole beside a tall one:
           who you are and how you sign in, then what ordering uses. */}
       <div className="grid min-w-0 gap-4">
-        <Details />
+        <Details countryCode={countryCode} />
         <Email />
         {customer && <Password />}
       </div>
