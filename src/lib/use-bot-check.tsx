@@ -2,6 +2,7 @@
 
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { AppForm } from "@/storefront/app-check/forms";
 
 /** How long the check may take to show itself before the form stops waiting. */
 const patienceMs = 10_000;
@@ -14,17 +15,18 @@ const onResize = (changed: () => void) => {
   window.addEventListener("resize", changed);
   return () => window.removeEventListener("resize", changed);
 };
-/** The check is 300 px wide, which a card on a narrow phone has no room for. */
-const narrow = () => window.innerWidth < 382;
 
 /**
- * The bot check of a form that signs someone in or creates an account: shown
- * from the first try, and good for one try. `action` ties its token to the
- * form it was made on.
+ * The bot check of a form that signs someone in or creates an account, and of
+ * the app's forms: shown from the first try, and good for one try. `action`
+ * ties its token to the form it was made on. The check is 300 px wide, which a
+ * card on a narrow phone has no room for: `room` is the window it needs, and
+ * a smaller one gets the small check.
  */
 export function useBotCheck(
   siteKey: string | undefined,
-  action: "sign-in" | "sign-up",
+  action: AppForm,
+  room = 382,
 ) {
   const widget = useRef<TurnstileInstance | null>(null);
   const drawn = useRef(false);
@@ -33,7 +35,11 @@ export function useBotCheck(
   const [state, setState] = useState<"working" | "asking" | "failed">(
     "working",
   );
-  const compact = useSyncExternalStore(onResize, narrow, () => false);
+  const compact = useSyncExternalStore(
+    onResize,
+    () => window.innerWidth < room,
+    () => false,
+  );
 
   // A script that is blocked or never answers reports nothing.
   const working = siteKey !== undefined && !token && state === "working";
