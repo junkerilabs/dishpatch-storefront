@@ -271,6 +271,19 @@ export function actorWords(
   return names.get(event.actorId) ?? "Someone no longer on the team";
 }
 
+/**
+ * Why a till PIN was refused. The backend does not say whether it is easy to
+ * guess or someone else's, so neither does this.
+ */
+export const pinProblem = (error: unknown) =>
+  !(error instanceof ApiProblem)
+    ? undefined
+    : error.code === "PIN_NOT_ACCEPTED"
+      ? "That PIN can’t be used. Choose a different one."
+      : error.code === "VALIDATION_FAILED"
+        ? "Use 4 to 6 digits."
+        : undefined;
+
 /** Why a new password was refused, in plain words, and under which field. */
 export function passwordProblem(
   error: unknown,

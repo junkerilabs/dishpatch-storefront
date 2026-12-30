@@ -412,6 +412,7 @@ let tracked:
 
 let failing: { host: string; how: "broken" | "silent" } | undefined;
 let wrongLookups = 0;
+let pinTries = 0;
 // Two restaurants, one of them also on its own domain, and a suspended one.
 const tenants: Record<string, { name: string; dish: string }> = {
   demo: { name: "Namche Kitchen", dish: "Chicken momo" },
@@ -1116,6 +1117,7 @@ createServer(async (request, response) => {
     histories.clear();
     printJobs.clear();
     refunds.clear();
+    pinTries = 0;
     refundedUnits.clear();
     refundAnswers.clear();
     placed.clear();
@@ -2061,6 +2063,20 @@ createServer(async (request, response) => {
     if (String(sent.newPassword).length < 8)
       return refuse(400, "PASSWORD_TOO_SHORT");
     return issue(who);
+  }
+  // The PIN for the restaurant's tills. The backend says no to one that is
+  // easy to guess or someone else's, and after five tries in an hour.
+  if (route === "PUT /me/pin") {
+    if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
+    const { pin } = JSON.parse(body);
+    if (!/^[0-9]{4,6}$/.test(pin)) return refuse(400, "VALIDATION_FAILED");
+    if (++pinTries > 5)
+      return send(
+        429,
+        { code: "RATE_LIMITED", status: 429, requestId: "req-e2e" },
+        { "Content-Type": "application/problem+json", "Retry-After": "3000" },
+      );
+    return pin === "1234" ? refuse(422, "PIN_NOT_ACCEPTED") : send(204);
   }
   // A customer's own things. Staff accounts have none, as on the backend.
   if (
