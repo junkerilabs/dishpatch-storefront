@@ -124,8 +124,11 @@ function Details({ countryCode }: { countryCode: string }) {
             aria-describedby={phoneProblem ? `${id}-phone-error` : undefined}
           />
         </div>
-        <Said id={`${id}-phone-error`} text={phoneProblem} />
-        <Said ok={outcome?.ok} text={outcome?.text} />
+        {phoneProblem ? (
+          <Said id={`${id}-phone-error`} text={phoneProblem} />
+        ) : (
+          <Said ok={outcome?.ok} text={outcome?.text} />
+        )}
         <button
           type="submit"
           disabled={busy || !name.trim()}
