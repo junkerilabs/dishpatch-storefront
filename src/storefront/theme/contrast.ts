@@ -62,20 +62,24 @@ export function contrastFailures(palette: Palette) {
 }
 
 /**
- * The main colour for where it is text: the colour itself when it is readable
- * on the theme's page, bands and cards, and otherwise moved towards the text
- * colour only as far as it needs. Buttons keep the main colour as it is.
+ * A colour for where it is text: the colour itself when it is readable on the
+ * theme's page, bands and cards, and otherwise moved towards the text colour
+ * only as far as it needs.
  */
-export function mainColourAsText(palette: Palette) {
+export function colourAsText(colour: string, palette: Palette) {
   const surfaces = [palette.bg, palette.alt, palette.card];
-  const readable = (colour: string) =>
-    surfaces.every((surface) => contrast(colour, surface) >= minimumContrast);
-  let text = palette.pri.slice(0, 7).toUpperCase();
-  const from = text;
+  const readable = (one: string) =>
+    surfaces.every((surface) => contrast(one, surface) >= minimumContrast);
+  const from = colour.slice(0, 7).toUpperCase();
+  let text = from;
   for (let step = 1; step <= 50 && !readable(text); step++)
     text = mix(from, palette.ink, step / 50);
   return text;
 }
+
+/** The main colour where it is text. Buttons keep the main colour as it is. */
+export const mainColourAsText = (palette: Palette) =>
+  colourAsText(palette.pri, palette);
 
 /**
  * The text pairs as guests see them: as `textPairs`, with the main colour's

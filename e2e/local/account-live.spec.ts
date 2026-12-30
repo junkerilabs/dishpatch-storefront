@@ -20,7 +20,7 @@ test("a customer changes their name and keeps an address, on the real backend", 
   const nameWas = await details.getByLabel("Full name").inputValue();
   for (const name of [`${nameWas} Test`, nameWas]) {
     await details.getByLabel("Full name").fill(name);
-    await details.getByRole("button", { name: "Save name" }).click();
+    await details.getByRole("button", { name: "Save changes" }).click();
     await expect(details.getByRole("status")).toHaveText("Saved.");
     await expect(
       page.getByRole("complementary", { name: "Your account" }),

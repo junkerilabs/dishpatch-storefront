@@ -1,5 +1,6 @@
 import {
   type BrandAdjustment,
+  colourAsText,
   mainColourAsText,
   withBrandColour,
 } from "./contrast";
@@ -25,6 +26,8 @@ export function themeVariables(
     ),
     // The main colour where it is text, kept readable on every background.
     "--sf-pri-text": mainColourAsText(palette),
+    // The red of an error message, kept readable the same way.
+    "--sf-error": colourAsText("#E7000B", palette),
     "--sf-em": theme.emphasis,
     "--sf-font-display": type.display.family,
     "--sf-font-body": type.body,

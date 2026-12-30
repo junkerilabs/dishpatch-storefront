@@ -1018,6 +1018,7 @@ const customerOrders = [
 type MockAddress = Record<string, unknown> & { id: string; version: number };
 const newAccount = () => ({
   name: undefined as string | undefined,
+  phone: undefined as string | undefined,
   version: 1,
   orderUpdates: true,
   loyalty: "NOT_JOINED" as "NOT_JOINED" | "JOINED" | "LEFT",
@@ -1999,13 +2000,19 @@ createServer(async (request, response) => {
     name:
       account.name ?? `Demo ${who.role[0]}${who.role.slice(1).toLowerCase()}`,
     email: `${who.role.toLowerCase()}@${slug}.example`,
+    phone: account.phone,
     emailVerified: !emailUnverified,
     roles: [who.role],
   });
   if (route === "PATCH /me") {
     if (header("if-match") !== `"${account.version}"`)
       return refuse(412, "PRECONDITION_FAILED");
-    account.name = JSON.parse(body).name;
+    // As on the backend: what is left out is kept, and null takes it away.
+    const { name = account.name, phone = account.phone } = JSON.parse(body);
+    if (phone && !fullPhone.test(phone))
+      return refuse(400, "VALIDATION_FAILED", [wrongPhone]);
+    account.name = name;
+    account.phone = phone ?? undefined;
     account.version += 1;
     return send(200, me(), { ETag: `"${account.version}"` });
   }
