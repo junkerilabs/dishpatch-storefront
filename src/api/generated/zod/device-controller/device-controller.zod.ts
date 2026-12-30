@@ -9,6 +9,28 @@ import * as zod from 'zod';
 
 
 /**
+ * Show it to the person at the device, who types it there. It works once, for 15 minutes, and is answered this once.
+ * @summary Make a code that pairs a till or a kitchen screen
+ */
+export const MakeDevicePairingCodeParams = zod.object({
+  "locationId": zod.uuid()
+})
+
+export const makeDevicePairingCodeBodyNameMin = 0;
+export const makeDevicePairingCodeBodyNameMax = 60;
+
+
+export const makeDevicePairingCodeBodyNameRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+
+
+export const MakeDevicePairingCodeBody = zod.object({
+  "kind": zod.enum(['TILL', 'KITCHEN']),
+  "name": zod.string().min(makeDevicePairingCodeBodyNameMin).max(makeDevicePairingCodeBodyNameMax).regex(makeDevicePairingCodeBodyNameRegExp)
+})
+
+export const MakeDevicePairingCodeResponse = zod.void()
+
+/**
  * @summary Page the devices paired to a location, by name
  */
 export const ListDevicesParams = zod.object({
@@ -87,6 +109,21 @@ export const SignInDeviceBody = zod.object({
 })
 
 export const SignInDeviceResponse = zod.unknown()
+
+/**
+ * Call it on the device itself. Keep the credential there, in its protected storage: it is answered this once, and it signs the device in until someone unpairs it.
+ * @summary Pair this device with a code from the admin
+ */
+export const pairWithCodeBodyCodeMin = 0;
+export const pairWithCodeBodyCodeMax = 20;
+
+
+
+export const PairWithCodeBody = zod.object({
+  "code": zod.string().min(pairWithCodeBodyCodeMin).max(pairWithCodeBodyCodeMax)
+})
+
+export const PairWithCodeResponse = zod.void()
 
 /**
  * @summary Read what this device is paired as

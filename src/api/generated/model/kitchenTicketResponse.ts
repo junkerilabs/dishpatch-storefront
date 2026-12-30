@@ -7,12 +7,15 @@
  */
 import type { KitchenLine } from './kitchenLine';
 import type { KitchenStationPart } from './kitchenStationPart';
+import type { KitchenTicketResponseChannel } from './kitchenTicketResponseChannel';
 import type { KitchenTicketResponseFulfillment } from './kitchenTicketResponseFulfillment';
 import type { KitchenTicketResponseStatus } from './kitchenTicketResponseStatus';
 
 export interface KitchenTicketResponse {
   allStationsDone?: boolean;
   bumpedAt?: string;
+  cancelledAt?: string;
+  channel?: KitchenTicketResponseChannel;
   customerName?: string;
   fulfillment?: KitchenTicketResponseFulfillment;
   kitchenAt?: string;

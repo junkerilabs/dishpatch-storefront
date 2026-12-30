@@ -24,6 +24,7 @@ let latency: number;
 let saves: { body: KitchenSetupRequest; version: string | null }[];
 let devices: DeviceResponse[];
 let unpaired: string[];
+let codesFor: unknown[];
 
 const station = (id: string, categoryIds: string[] = []) => ({
   id,
@@ -42,6 +43,7 @@ beforeEach(() => {
   latency = 0;
   saves = [];
   unpaired = [];
+  codesFor = [];
   devices = [
     { id: "till", name: "Front counter", kind: "TILL" },
     { id: "pass", name: "Pass", kind: "KITCHEN" },
@@ -89,6 +91,16 @@ beforeEach(() => {
     ),
     http.get("*/api/v1/admin/locations/loc/devices", () =>
       HttpResponse.json({ content: devices }),
+    ),
+    http.post(
+      "*/api/v1/admin/locations/loc/device-pairing-codes",
+      async ({ request }) => {
+        codesFor.push(await request.json());
+        return HttpResponse.json(
+          { code: "K7QP-4MXD", expiresAt: "2026-12-30T01:15:00Z" },
+          { status: 201 },
+        );
+      },
     ),
     http.delete("*/api/v1/admin/locations/loc/devices/:id", ({ params }) => {
       const id = String(params.id);
@@ -375,6 +387,47 @@ describe("the devices", () => {
     );
     await waitFor(() => expect(screen.queryByText("Pass")).toBeNull());
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("makes a code for a device with a name, and shows it once", async () => {
+    list();
+    const pair = await screen.findByRole("button", { name: "Pair a device" });
+    await userEvent.click(pair);
+    const make = screen.getByRole("button", { name: "Make a code" });
+    await userEvent.click(make);
+    expect(screen.getByText("Give the device a name.")).toBeVisible();
+    expect(codesFor).toEqual([]);
+
+    await userEvent.type(screen.getByLabelText("Name"), " Wok line ");
+    await userEvent.click(make);
+    const shown = within(
+      await screen.findByRole("dialog", { name: "Type this on Wok line" }),
+    );
+    expect(codesFor).toEqual([{ name: "Wok line", kind: "KITCHEN" }]);
+    expect(shown.getByText("K7QP-4MXD")).toBeVisible();
+    expect(shown.getByText(/until 8:15 PM/)).toBeVisible();
+    expect(shown.getByText(window.location.host)).toBeVisible();
+
+    await userEvent.click(shown.getByRole("button", { name: "Done" }));
+    expect(screen.queryByText("K7QP-4MXD")).toBeNull();
+    await waitFor(() => expect(pair).toHaveFocus());
+  });
+
+  it("says so when no code could be made", async () => {
+    server.use(
+      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
+        refuse(429, "RATE_LIMITED"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter");
+    await userEvent.click(screen.getByLabelText("Till"));
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(await screen.findByText("No code made")).toBeVisible();
+    expect(screen.getByLabelText("Name")).toHaveValue("Counter");
   });
 
   it("says so when nothing is paired", async () => {
