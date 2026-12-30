@@ -268,6 +268,27 @@ test("a cancelled order says who cancelled it, why, and what happens to the mone
   expect(problems).toEqual([]);
 });
 
+test("an order paid in cash never speaks of a card, also when it is cancelled", async ({
+  page,
+}) => {
+  await placeCashOrder(page);
+  const change = async (data: object) => {
+    const done = await page.request.post(`${mock}/test/guest-order`, { data });
+    expect(done.status()).toBe(204);
+  };
+  const paid = { payment: "PAID", paymentMethod: "CASH_AT_TILL" };
+  await change({ status: "PREPARING", ...paid });
+  await expect(page.getByText("Paid in cash", { exact: true })).toBeVisible({
+    timeout: 12_000,
+  });
+  await expect(page.getByText(/Paid online/)).toHaveCount(0);
+  await change({ status: "CANCELLED", payment: "REFUNDED", refunded: "13.50" });
+  const money = page.getByRole("region", { name: "Refunded" });
+  await expect(money).toContainText("$13.50", { timeout: 12_000 });
+  await expect(money).toContainText("The restaurant gave this back to you.");
+  await expect(money).not.toContainText(/card|bank/i);
+});
+
 test("the link's token is not sent on to other sites", async ({ page }) => {
   await placeCashOrder(page);
   await expect(page.locator('meta[name="referrer"]')).toHaveAttribute(

@@ -1,4 +1,5 @@
 import type { OrderResponse } from "@/api/generated/model";
+import { howPaid } from "@/lib/how-paid";
 
 /** Where the tracking page lives. The backend emails this same address. */
 export const trackPath = "/orders/lookup";
@@ -247,17 +248,28 @@ function merged(steps: Step[]): Step[] {
   ];
 }
 
+const paidWords = {
+  card: "Paid online",
+  cash: "Paid in cash",
+  till: "Paid in cash",
+  other: "Paid",
+} as const;
+
 /** How the order is paid, in a few words. There is no card number to show. */
-export function paymentLine(payment: OrderResponse["payment"] | string) {
-  switch (payment) {
+export function paymentLine(order: {
+  payment?: string;
+  paymentMethod?: string;
+}) {
+  const paid = paidWords[howPaid(order)];
+  switch (order.payment) {
     case "PAID":
-      return "Paid online";
+      return paid;
     case "AWAITING_CARD_PAYMENT":
       return "Not paid yet";
     case "CASH_DUE":
       return "Pay in cash";
     case "PARTIALLY_REFUNDED":
-      return "Paid online, partly refunded";
+      return `${paid}, partly refunded`;
     case "REFUNDED":
       return "Refunded";
     default:

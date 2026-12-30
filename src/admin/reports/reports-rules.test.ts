@@ -223,6 +223,12 @@ describe("the CSV", () => {
           ],
           byPaymentMethod: [
             { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },
+            // The backend sends it before it is in our API file.
+            {
+              paymentMethod: "CASH_AT_TILL" as never,
+              orders: 4,
+              sales: "71.20",
+            },
           ],
         },
       ],
@@ -256,6 +262,7 @@ describe("the CSV", () => {
     expect(lines).toContain('"Momo, ""steamed""",14,175.00,0.38');
     expect(lines).toContain("'=SUM(A1),1,1.00,");
     expect(lines).toContain('"Card, online",15,352.50,');
+    expect(lines).toContain("Cash at the till,4,71.20,");
     expect(csv.endsWith("\r\n")).toBe(true);
   });
 });

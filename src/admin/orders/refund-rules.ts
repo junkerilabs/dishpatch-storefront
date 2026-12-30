@@ -5,8 +5,8 @@ import type {
   RefundResponse,
 } from "@/api/generated/model";
 import { ApiProblem, NotSent } from "@/api/http";
+import { howPaid } from "@/lib/how-paid";
 import { problemText } from "../problems";
-import { paidInCash } from "./order-rules";
 
 // What the refund panel offers and says. The backend works out every amount
 // (its refund quote) and decides who may give how much back; this builds the
@@ -19,12 +19,17 @@ export type RefundKind = "FULL" | "ITEMS" | "AMOUNT";
  * order as paid once it is handed over, so `payment` alone cannot tell it
  * from a card order: the way it was paid comes first. An order from before
  * the backend sent `paymentMethod` is judged by `payment`, as it always was.
+ * Cash that a till took goes back at the till, which the backend asks for,
+ * and a way of paying that is not known here is offered no refund.
  */
-export type Refundable = "card" | "cash" | "unpaid" | "done" | "unknown";
+export type Refundable =
+  "card" | "cash" | "till" | "unpaid" | "done" | "unknown";
 export function refundable(
-  order: Pick<OrderResponse, "payment" | "paymentMethod">,
+  order: Pick<OrderResponse, "payment"> & { paymentMethod?: string },
 ): Refundable {
-  if (paidInCash(order)) return "cash";
+  const paid = howPaid(order);
+  if (paid === "cash" || paid === "till") return paid;
+  if (paid === "other") return "unknown";
   switch (order.payment) {
     case "PAID":
     case "PARTIALLY_REFUNDED":
