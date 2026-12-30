@@ -319,7 +319,19 @@ test("a manager sees the paired devices and unpairs one", async ({
   await checkPage(page, "kitchen-no-devices");
 
   await pair("Front counter", "TILL");
-  const pass = await pair("Pass", "KITCHEN");
+  // As a manager does it: a code from this page, typed on the screen itself.
+  await page.getByRole("button", { name: "Pair a device" }).click();
+  await page.getByLabel("Name").fill("Pass");
+  await checkPage(page, "kitchen-pair");
+  await page.getByRole("button", { name: "Make a code" }).click();
+  const shown = page.getByRole("dialog", { name: "Type this on Pass" });
+  const code = await shown.getByText(/^[2-9A-Z]{4}-[2-9A-Z]{4}$/).innerText();
+  await checkPage(page, "kitchen-pair-code");
+  const typeIt = () =>
+    request.post("/api/v1/auth/device/pairing", { data: { code } });
+  const pass = await (await typeIt()).json();
+  expect((await typeIt()).status()).toBe(422);
+  await shown.getByRole("button", { name: "Done" }).click();
   expect((await signIn(pass.credential)).status()).toBe(200);
   await page.reload();
   const line = (name: string) =>
