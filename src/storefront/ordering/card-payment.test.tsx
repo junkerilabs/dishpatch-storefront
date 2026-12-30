@@ -194,7 +194,7 @@ test("a payment found processing after a reload shows no card form, then the ans
         ),
       { timeout: 5000 },
     );
-    expect(onPaid).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
   } finally {
     vi.useRealTimers();
   }
