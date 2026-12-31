@@ -357,8 +357,8 @@ function OrderEmails() {
           <span className="grid gap-0.5">
             <span className="font-bold">Order updates by email</span>
             <span className={note}>
-              Emails when your order is accepted, ready or on its way. The
-              confirmation, and a cancellation, are always sent.
+              Emails when your order is accepted, ready or on its way. This
+              doesn’t change the confirmation, or a cancellation.
             </span>
           </span>
         </label>
