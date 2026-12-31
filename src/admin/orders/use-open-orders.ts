@@ -147,7 +147,7 @@ export function useOpenOrders(show: Filter) {
   const [busyId, setBusyId] = useState<string>();
   const [moved, setMoved] = useState<string>();
   const [failure, setFailure] = useState<unknown>();
-  /** The order this person moved last: a second tap on it says nothing. */
+  /** The change this person made last: its new button is no surprise to them. */
   const own = useRef<string>(undefined);
 
   async function step(order: OrderSummaryResponse, next: Step) {
@@ -161,12 +161,9 @@ export function useOpenOrders(show: Filter) {
       );
     };
     const since = Date.now() - (changed.current.get(order.id)?.at ?? 0);
-    if (since < settleMs) {
-      if (own.current !== order.id) already(order.status);
-      return;
-    }
+    if (since < settleMs && own.current !== `${order.id}:${order.status}`)
+      return already(order.status);
     setBusyId(order.id);
-    own.current = undefined;
     try {
       // The version the change must carry. It also shows whether someone
       // else moved the order since this list was drawn.
@@ -178,7 +175,7 @@ export function useOpenOrders(show: Filter) {
           { status: next.to },
           ifMatch(etagOf(fresh)),
         );
-        own.current = order.id;
+        own.current = `${order.id}:${next.to}`;
       }
     } catch (error) {
       // Someone pressed at the same moment: show what the order is now.

@@ -406,6 +406,35 @@ describe("moving an order along", () => {
     );
   });
 
+  it("takes this person's own next step at once", async () => {
+    const steps: { status: string }[] = [];
+    server.use(
+      http.get("*/api/v1/orders/new", () =>
+        HttpResponse.json(list[1], { headers: { ETag: '"4"' } }),
+      ),
+      http.patch("*/api/v1/orders/new/status", async ({ request }) => {
+        const step = (await request.json()) as { status: "PREPARING" };
+        steps.push(step);
+        list[1] = { ...list[1], ...step };
+        return HttpResponse.json(list[1]);
+      }),
+    );
+    show();
+    const row = within(await rowOf("1046"));
+    fireEvent.click(row.getByRole("button", { name: /Start preparing/ }));
+    const ready = await within(await rowOf("1046")).findByRole("button", {
+      name: /Mark ready/,
+    });
+    await waitFor(() => expect(ready).toBeEnabled());
+    fireEvent.click(ready);
+    await waitFor(() =>
+      expect(steps).toEqual([
+        { status: "PREPARING" },
+        { status: "READY_FOR_PICKUP" },
+      ]),
+    );
+  });
+
   it("says so when the change fails for another reason", async () => {
     server.use(
       http.get("*/api/v1/orders/new", () =>
