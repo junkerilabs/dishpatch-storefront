@@ -16,7 +16,7 @@ test("an owner lets a chat app in and disconnects it", async ({
   const settings = "/api/v1/admin/program-access-settings";
   expect(
     (await (await request.get(settings, { headers })).json()).available,
-    "Start the backend with PROGRAM_APPROVAL_PAGE=http://demo.localhost:3200/connect",
+    "Start the backend with PROGRAM_APPROVAL_PAGE=http://localhost:3200/connect",
   ).toBe(true);
   // Off first, which ends whatever an earlier run left behind.
   await request.put(settings, { headers, data: { allowed: false } });
@@ -66,6 +66,10 @@ test("an owner lets a chat app in and disconnects it", async ({
   await expect(chat).toHaveAttribute("aria-checked", "true");
 
   await page.goto(authorize);
+  await page
+    .getByLabel("Your restaurant’s website")
+    .fill("demo.localhost:3200");
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(
     page.getByRole("heading", { name: /^Let Example chat read / }),
   ).toBeVisible();
