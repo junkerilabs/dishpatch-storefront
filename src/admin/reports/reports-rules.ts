@@ -6,6 +6,7 @@ import type {
   SalesWeekdayResponse,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
+import { serviceName } from "@/lib/how-paid";
 import { formatMoney } from "@/lib/money";
 import { fulfillmentName, hourName } from "../dashboard/dashboard-rules";
 
@@ -276,16 +277,38 @@ export function heatOf(
 export const heatLevel = (value: number, most: number) =>
   value <= 0 || most <= 0 ? 0 : Math.max(1, Math.ceil((value / most) * 5));
 
+const paymentNames: Readonly<Record<string, string>> = {
+  ONLINE: "Card, online",
+  CASH_ON_PICKUP: "Cash at pickup",
+  CASH_ON_DELIVERY: "Cash on delivery",
+  CASH_AT_TILL: "Cash at the till",
+  CARD_AT_TILL: "Card at the till",
+};
 export const paymentName = (method: string | undefined) =>
-  method === "ONLINE"
-    ? "Card, online"
-    : method === "CASH_ON_PICKUP"
-      ? "Cash at pickup"
-      : method === "CASH_ON_DELIVERY"
-        ? "Cash on delivery"
-        : method === "CASH_AT_TILL"
-          ? "Cash at the till"
-          : "Other";
+  paymentNames[method ?? ""] ?? serviceName(method) ?? "Other";
+
+/**
+ * How much of the sales tax is on orders that a delivery service was paid for.
+ * Nothing when there is none, or from an older backend.
+ */
+const serviceTax = (
+  totals: (SalesTotalsResponse & { deliveryServiceTax?: string }) | undefined,
+) =>
+  Number(totals?.deliveryServiceTax ?? 0) > 0
+    ? totals?.deliveryServiceTax
+    : undefined;
+
+/** The same in words, for the sales tax's tile. */
+export function serviceTaxWords(
+  totals: SalesTotalsResponse | undefined,
+  money: (amount: string) => string,
+) {
+  const tax = serviceTax(totals);
+  return (
+    tax &&
+    `${money(tax)} is on Grubhub, DoorDash and Uber Eats orders. In most states these services pay it themselves.`
+  );
+}
 
 /** A report range the backend refused, in words. */
 export const rangeRefused = (error: unknown) =>
@@ -338,6 +361,15 @@ export function reportCsv(
       [salesColumn, totals?.sales, previous?.sales],
       [foodColumn, totals?.foodSales, previous?.foodSales],
       ["Sales tax (before refunds)", totals?.tax, previous?.tax],
+      ...(serviceTax(totals) || serviceTax(previous)
+        ? [
+            [
+              "Part of it on delivery services' orders",
+              serviceTax(totals),
+              serviceTax(previous),
+            ],
+          ]
+        : []),
       ["Orders", totals?.orders, previous?.orders],
       [averageColumn, totals?.averageOrder, previous?.averageOrder],
       [
