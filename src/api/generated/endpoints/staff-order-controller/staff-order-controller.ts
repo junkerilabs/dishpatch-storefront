@@ -317,7 +317,7 @@ export const getChangeStaffOrderUrl = (orderId: string,) => {
 }
 
 /**
- * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed.
+ * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. A staff discount stays, but when staff change the order it comes to no more than they may give or a manager agreed to; staffDiscount.limitedFrom then says what it would have been.
  * @summary Change an order that staff took, before it is paid
  */
 export const changeStaffOrder = async (orderId: string,
@@ -372,7 +372,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeStaffOrderMutationVariables = {orderId: string;data: StaffOrderChangeRequest;headers?: ChangeStaffOrderHeaders}
 
     /**
- * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed.
+ * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. A staff discount stays, but when staff change the order it comes to no more than they may give or a manager agreed to; staffDiscount.limitedFrom then says what it would have been.
  * @summary Change an order that staff took, before it is paid
  */
 export const useChangeStaffOrder = <TError = Problem,

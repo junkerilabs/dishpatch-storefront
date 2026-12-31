@@ -773,7 +773,7 @@ export const getCloseDrawerSessionUrl = (locationId: string,
 }
 
 /**
- * Staff close the drawer of the till they are at, with a manager's CASH_DRAWER approval. Managers and owners need none, and may close any drawer of their location.
+ * Staff close the drawer of the till they are at, with a manager's CLOSE_DRAWER approval. Managers and owners need none, and may close any drawer of their location.
  * @summary Close a till's drawer with the cash counted in it
  */
 export const closeDrawerSession = async (locationId: string,
@@ -828,7 +828,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CloseDrawerSessionMutationVariables = {locationId: string;sessionId: string;data: CloseDrawerRequest}
 
     /**
- * Staff close the drawer of the till they are at, with a manager's CASH_DRAWER approval. Managers and owners need none, and may close any drawer of their location.
+ * Staff close the drawer of the till they are at, with a manager's CLOSE_DRAWER approval. Managers and owners need none, and may close any drawer of their location.
  * @summary Close a till's drawer with the cash counted in it
  */
 export const useCloseDrawerSession = <TError = Problem,
