@@ -15,16 +15,22 @@ import type { OrderSummaryResponseStatus } from './orderSummaryResponseStatus';
 
 export interface OrderSummaryResponse {
   catering?: boolean;
+  /** When staff last changed an order they took; absent when they did not. Only in staff's answers */
+  changedAt?: string;
   channel?: OrderSummaryResponseChannel;
   currency?: string;
   /** With paymentMethod CUSTOM_TENDER, what the restaurant's own way to pay was called when the order was paid; absent otherwise */
   customTenderName?: string;
   /** The name of whoever ordered, signed in or guest. Only in staff's answers; absent once the customer deleted their account */
   customerName?: string;
+  /** Its number where it was made; absent for an order made here */
+  externalNumber?: string;
   fulfillment?: OrderSummaryResponseFulfillment;
   guestName?: string;
   id?: string;
   kitchenAt?: string;
+  /** When the program that brings orders to the kitchen confirmed that this one is there; absent until then, and again after staff changed the order. Only in staff's answers */
+  kitchenReceivedAt?: string;
   /** What staff call the order by, such as a table number or a name */
   label?: string;
   lines?: OrderItem[];

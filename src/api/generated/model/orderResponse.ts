@@ -35,6 +35,8 @@ export interface OrderResponse {
   deliveryAddress?: OrderAddress;
   /** The paired till it was taken on. Only in staff's answers */
   deviceId?: string;
+  /** Its number where it was made; absent for an order made here */
+  externalNumber?: string;
   fulfillment?: OrderResponseFulfillment;
   guest?: OrderGuest;
   /** Only on a guest's newly placed order: the token of the order's link, to start its card payment and open it later */

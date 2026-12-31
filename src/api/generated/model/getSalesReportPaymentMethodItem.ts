@@ -19,4 +19,5 @@ export const GetSalesReportPaymentMethodItem = {
   DOORDASH: 'DOORDASH',
   UBER_EATS: 'UBER_EATS',
   CUSTOM_TENDER: 'CUSTOM_TENDER',
+  ELSEWHERE: 'ELSEWHERE',
 } as const;
