@@ -58,6 +58,7 @@ import {
   SALES_MEANS,
   SALES_WORDS,
   salesPerDay,
+  serviceTaxWords,
   share,
   TAX_MEANS,
   TAX_WORDS,
@@ -384,6 +385,11 @@ function CurrencyReport({
             note: (
               <>
                 <span className="block">{TAX_MEANS}</span>
+                {serviceTaxWords(totals, money) ? (
+                  <span className="block">
+                    {serviceTaxWords(totals, money)}
+                  </span>
+                ) : null}
                 <Moved
                   change={percentChange(totals.tax, previous?.tax)}
                   against={against}
