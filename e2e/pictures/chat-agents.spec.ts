@@ -26,6 +26,10 @@ for (const { name, width, height } of [
         type: "jpeg",
         quality: 82,
       } as const;
+      // A bar that stays in view would lie over the card.
+      await page.addStyleTag({
+        content: "header, nav { position: static !important }",
+      });
       if (card)
         await page.getByRole("region", { name: "Chat agents" }).screenshot(at);
       else await page.screenshot({ ...at, fullPage: true });
