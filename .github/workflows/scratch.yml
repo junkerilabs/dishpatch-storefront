@@ -25,7 +25,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: |
           mkdir -p out
-          npx playwright test --project=desktop --project=phone --reporter=json e2e/admin-ways-to-pay.spec.ts e2e/admin-settings.spec.ts e2e/admin-reports.spec.ts e2e/admin-stations.spec.ts > out/report.json 2> out/err.txt || true
+          npx playwright test --project=desktop --project=phone --reporter=json e2e/admin-ways-to-pay.spec.ts > out/report.json 2> out/err.txt || true
           node -e '
             const fs = require("fs");
             const report = JSON.parse(fs.readFileSync("out/report.json", "utf8"));
