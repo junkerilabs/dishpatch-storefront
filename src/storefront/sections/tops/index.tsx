@@ -12,12 +12,15 @@ type Mode = "STILL_PHOTO" | "CHANGING_PHOTOS" | "SILENT_VIDEO";
 /** A round photo has no corner to put its buttons in: bottom, in the middle. */
 const insideRound = "bottom-[7%] left-1/2 -translate-x-1/2";
 
-/** Pickup and delivery, each only if this location offers it. */
+/**
+ * Pickup and delivery, each only if this location offers it. The menu alone
+ * where nobody can order.
+ */
 function OrderButtons({ site, second }: { site: Site; second: "p" | "o" }) {
-  const { location } = site;
+  const { location, ordersOff } = site;
   const pickup = location?.acceptsPickup === true;
   const delivery = location?.acceptsDelivery === true;
-  if (!pickup && !delivery)
+  if (ordersOff || (!pickup && !delivery))
     return (
       <a className="sf-btn sf-btn-p" href={pages.menu}>
         View the menu
@@ -42,13 +45,16 @@ function OrderButtons({ site, second }: { site: Site; second: "p" | "o" }) {
   );
 }
 
-function OpenLine({ site }: { site: Site }) {
+/** Whether the kitchen is open. The info strip header already says it. */
+function OpenLine({ site, className }: { site: Site; className: string }) {
   const open = openLine(site.location, site.now);
-  if (!open) return null;
+  if (!open || site.config.look.header === "INFO_STRIP") return null;
   return (
-    <span className={open.open ? "sf-open" : "sf-open sf-closed"}>
-      {open.text}
-    </span>
+    <div className={className}>
+      <span className={open.open ? "sf-open" : "sf-open sf-closed"}>
+        {open.text}
+      </span>
+    </div>
   );
 }
 
@@ -89,9 +95,7 @@ function BleedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
         <div className="mt-[26px] flex flex-wrap items-center gap-x-3.5 gap-y-3">
           <OrderButtons site={site} second="p" />
         </div>
-        <div className="mt-[22px]">
-          <OpenLine site={site} />
-        </div>
+        <OpenLine site={site} className="mt-[22px]" />
       </div>
     </section>
   );
@@ -115,9 +119,7 @@ function SplitTop({ site, Header, mode }: TopProps & { mode: Mode }) {
           <div className="mt-7 flex flex-wrap gap-3">
             <OrderButtons site={site} second="o" />
           </div>
-          <div className="mt-6">
-            <OpenLine site={site} />
-          </div>
+          <OpenLine site={site} className="mt-6" />
         </div>
         {hasMedia && (
           <div className="relative min-w-0 flex-[1_1_380px]">
@@ -149,11 +151,15 @@ function TypeTop({ site, Header, mode }: TopProps & { mode: Mode }) {
   return (
     <>
       <Header site={site} />
-      {/* The word is wider than the page on purpose. It must not widen it. */}
+      {/* The word is wider than the page on purpose. It must not widen it. In
+          some fonts it is also taller than its line, over the header's links,
+          so it takes no clicks. */}
       <section className="relative overflow-x-clip [contain:inline-size] px-[clamp(20px,4.4cqi,56px)] pt-[clamp(4px,1.6cqi,20px)] pb-[clamp(40px,6cqi,72px)] text-center">
+        {/* Its letters are taller than its line, so its box reaches up over the
+            header. A tap there is for the header, not for the word. */}
         <p
           aria-hidden="true"
-          className="sf-h mx-[-30cqi] my-0 whitespace-nowrap text-[clamp(84px,24cqi,320px)] text-transparent leading-[.82]"
+          className="sf-h pointer-events-none mx-[-30cqi] my-0 whitespace-nowrap text-[clamp(84px,24cqi,320px)] text-transparent leading-[.82]"
           style={{ WebkitTextStroke: "2px var(--sf-line)" }}
         >
           {site.name}
@@ -181,9 +187,7 @@ function TypeTop({ site, Header, mode }: TopProps & { mode: Mode }) {
         <div className="mt-[26px] flex flex-wrap justify-center gap-3">
           <OrderButtons site={site} second="o" />
         </div>
-        <div className="mt-5">
-          <OpenLine site={site} />
-        </div>
+        <OpenLine site={site} className="mt-5" />
       </section>
     </>
   );
@@ -214,12 +218,7 @@ function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <OrderButtons site={site} second="o" />
         </div>
-        {/* The info strip header already says whether the kitchen is open. */}
-        {site.config.look.header !== "INFO_STRIP" && (
-          <div className="mt-5">
-            <OpenLine site={site} />
-          </div>
-        )}
+        <OpenLine site={site} className="mt-5" />
         {frames.length > 0 && (
           <div
             className="mx-auto mt-[clamp(32px,5cqi,56px)] grid items-end gap-[clamp(8px,2cqi,24px)]"
@@ -239,6 +238,9 @@ function FramedTop({ site, Header, mode }: TopProps & { mode: Mode }) {
                   video={top.videoUrl}
                   sizes={frameSizes}
                   className="aspect-[4/5] w-full rounded-hero"
+                  // On a phone the frame is narrower than the three buttons
+                  // are, and the first one would be cut away.
+                  controlsClassName="right-3.5 bottom-3.5 @max-[560px]:right-1 @max-[560px]:bottom-1 @max-[560px]:gap-0.5 @max-[560px]:p-0.5 @max-[560px]:[&>button]:size-[clamp(24px,7cqi,40px)]"
                   style={{ background: "var(--sf-acc)" }}
                 />
               ) : (

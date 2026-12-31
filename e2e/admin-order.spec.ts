@@ -342,3 +342,59 @@ test("a cash order says how to give the money back, and staff have no refunds", 
   await expect(card(page, "Items")).toBeVisible();
   await expect(refundCard(page)).toHaveCount(0);
 });
+
+test("cash that a till took goes back at the till, and no card is offered", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  const till = async (back?: string) => {
+    const done = await page.request.post(
+      "http://localhost:4010/test/till-cash",
+      { data: { orderNumber: "A-102", back } },
+    );
+    expect(done.status()).toBe(204);
+  };
+  await till();
+  await signIn(page);
+  await expect(
+    page
+      .locator("[data-order]")
+      .filter({ visible: true, hasText: "#A-102" })
+      .getByText("Paid in cash at the till"),
+  ).toBeVisible();
+  await open(page, "A-102");
+  await expect(card(page, "Payment")).toContainText("Paid in cash at the till");
+  await expect(card(page, "Next step")).toContainText(
+    "It can be cancelled once a manager or an owner has given all of the cash back there.",
+  );
+  await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(
+    0,
+  );
+  await expect(refundCard(page)).toContainText(
+    "gives the cash back at the till",
+  );
+  await expect(refundCard(page)).not.toContainText("Paid by card");
+  await expect(
+    refundCard(page).getByRole("button", { name: /Refund/ }),
+  ).toHaveCount(0);
+  await checkPage(page, "admin-order-till-cash");
+
+  // Some of it went back at the till: it is on the list here.
+  await till("4.50");
+  await page.reload();
+  await expect(refundCard(page)).toContainText("Left to refund$8.00");
+  await expect(refundCard(page)).toContainText("Reason: An item was missing");
+  await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(
+    0,
+  );
+
+  // All of it did: now the order can be cancelled.
+  await till("12.50");
+  await page.reload();
+  await expect(refundCard(page)).toContainText("refunded in full");
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "This order is already refunded in full.",
+  );
+  expect(problems).toEqual([]);
+});

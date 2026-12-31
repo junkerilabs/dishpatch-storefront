@@ -139,6 +139,21 @@ describe("dish spotlights", () => {
     expect(screen.getByText("$12.50")).toBeInTheDocument();
   });
 
+  it("leads to the menu, not to an order, where nobody can order", () => {
+    render(
+      <DishSpotlightsView
+        theme={site.theme}
+        dishes={dishesFixture}
+        section={section("DISH_SPOTLIGHTS", {
+          items: [{ menuItemId: noodles }],
+        })}
+        ordersOff
+      />,
+    );
+    expect(screen.getByRole("link")).toHaveTextContent("View the menu");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/menu");
+  });
+
   it("uses the owner's photo before the dish's", () => {
     const { container } = show([
       { menuItemId: noodles, imageUrl: "https://images.example.test/own.jpg" },
@@ -243,6 +258,17 @@ describe("the offer", () => {
       "href",
       "/menu",
     );
+  });
+
+  it("leads to the menu, not to an order, where nobody can order", () => {
+    render(
+      <OfferSection
+        site={{ ...site, ordersOff: true }}
+        section={section("OFFER", { couponCode: "LUNCH" })}
+      />,
+    );
+    expect(screen.getByRole("link")).toHaveTextContent("View the menu");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/menu");
   });
 
   it("is left off the page with neither a heading nor a code", () => {

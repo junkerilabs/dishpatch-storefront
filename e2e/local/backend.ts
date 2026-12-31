@@ -21,6 +21,10 @@ export async function csrfToken(request: APIRequestContext) {
 // The backend allows only a few sign-ins a minute, so one is shared by every
 // call a test file makes while its access token is fresh.
 let ownerToken: { value: string; at: number } | undefined;
+/** For a test that ends the owner's sessions, which this token is one of. */
+export const forgetOwnerToken = () => {
+  ownerToken = undefined;
+};
 
 /** Calls the API as the owner, through the storefront like a browser does. */
 export async function asOwner(request: APIRequestContext) {
@@ -29,7 +33,9 @@ export async function asOwner(request: APIRequestContext) {
   };
   if (!ownerToken || Date.now() - ownerToken.at > 4 * 60_000) {
     const login = await request.post("/api/v1/auth/login", {
-      headers,
+      // The token Cloudflare publishes for its test keys, which a local
+      // backend has.
+      headers: { ...headers, "X-Turnstile-Token": "XXXX.DUMMY.TOKEN.XXXX" },
       data: { email: accounts.owner, password },
     });
     expect(login.status(), await login.text()).toBe(200);
@@ -79,6 +85,42 @@ const locationFields = [
   "cateringInquiries",
 ];
 
+type Location = Record<string, unknown> & {
+  settings: {
+    paymentMethods: Record<string, boolean>;
+    [setting: string]: unknown;
+  };
+};
+
+/** Changes part of a location, and returns it as it was before. */
+async function changeLocation(
+  request: APIRequestContext,
+  locationId: string,
+  change: (location: Location) => Record<string, unknown>,
+) {
+  const headers = await asOwner(request);
+  const url = `/api/v1/admin/locations/${locationId}`;
+  const read = await request.get(url, { headers });
+  expect(read.status(), await read.text()).toBe(200);
+  const location: Location = await read.json();
+  const { settings } = location;
+  const data: Record<string, unknown> = {
+    paymentMethods: settings.paymentMethods,
+    tips: settings.tips,
+    socialLinks: settings.socialLinks,
+    sendOrderEmails: settings.sendOrderEmails,
+    scheduledOrders: settings.scheduledOrders,
+  };
+  for (const field of locationFields)
+    if (location[field] !== undefined) data[field] = location[field];
+  const changed = await request.put(url, {
+    headers: { ...headers, "If-Match": read.headers().etag ?? "" },
+    data: { ...data, ...change(location) },
+  });
+  expect(changed.status(), await changed.text()).toBe(200);
+  return location;
+}
+
 /**
  * The demo restaurant takes cards only, and a local backend has no Stripe
  * keys. Turns "pay at pickup" on or off for a location and returns what it
@@ -89,29 +131,32 @@ export async function setCashOnPickup(
   locationId: string,
   on: boolean,
 ) {
-  const headers = await asOwner(request);
-  const url = `/api/v1/admin/locations/${locationId}`;
-  const read = await request.get(url, { headers });
-  expect(read.status(), await read.text()).toBe(200);
-  const location = await read.json();
-  const { settings } = location;
-  const was: boolean = settings.paymentMethods.cashOnPickup;
-  if (was === on) return was;
-  const data: Record<string, unknown> = {
+  const was = await changeLocation(request, locationId, ({ settings }) => ({
     paymentMethods: { ...settings.paymentMethods, cashOnPickup: on },
-    tips: settings.tips,
-    socialLinks: settings.socialLinks,
-    sendOrderEmails: settings.sendOrderEmails,
-    scheduledOrders: settings.scheduledOrders,
-  };
-  for (const field of locationFields)
-    if (location[field] !== undefined) data[field] = location[field];
-  const change = await request.put(url, {
-    headers: { ...headers, "If-Match": read.headers().etag ?? "" },
-    data,
-  });
-  expect(change.status(), await change.text()).toBe(200);
-  return was;
+  }));
+  return was.settings.paymentMethods.cashOnPickup;
+}
+
+/** Switches a location's online orders on or off, and returns what it was. */
+export async function setAcceptingOrders(
+  request: APIRequestContext,
+  locationId: string,
+  on: boolean,
+) {
+  const was = await changeLocation(request, locationId, () => ({
+    acceptingOrders: on,
+  }));
+  return was.acceptingOrders === true;
+}
+
+/** Sets a location's tax rate and returns the one it had. */
+export async function setTaxRate(
+  request: APIRequestContext,
+  locationId: string,
+  taxRate: string,
+) {
+  const was = await changeLocation(request, locationId, () => ({ taxRate }));
+  return String(was.taxRate);
 }
 
 /**
@@ -150,16 +195,15 @@ export async function openAllDay(
 }
 
 /**
- * Presses "Sign in" and sees it through, as a person would. The backend
- * allows only a few sign-ins a minute from one address, and asks for its bot
- * check after wrong passwords from that address. When the page says to wait,
- * or shows the check, this waits until the page gives the button back and
- * presses again.
+ * Presses "Sign in" and sees it through, as a person would. The button waits
+ * for the bot check, and the backend allows only a few sign-ins a minute from
+ * one address. When the page says to wait, or to do the check again, this
+ * waits until the page gives the button back and presses again.
  */
 export async function pressSignIn(page: Page) {
   const button = page.getByRole("button", { name: "Sign in" });
   const wait = page.getByRole("alert").filter({ hasText: "Too many tries" });
-  const botCheck = page.getByText("confirm you are a person");
+  const botCheck = page.getByText(/then sign in\.$/);
   const settled = page
     .getByRole("heading", { name: /Orders|restaurant staff/ })
     .or(page.getByText("don’t match"));

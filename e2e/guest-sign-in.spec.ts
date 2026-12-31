@@ -1,6 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { besideBoard, boardsDir } from "./boards";
 import { checkPage, watch } from "./check-page";
+import {
+  checkButton,
+  checkFrame,
+  guarded,
+  standInForTurnstile,
+} from "./turnstile-stand-in";
 
 const mock = "http://localhost:4010";
 test.beforeEach(async ({ request }) => {
@@ -199,4 +205,94 @@ test("a crafted address cannot send a guest to another site", async ({
   await signIn.getByLabel("Password", { exact: true }).fill("right");
   await signIn.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/demo\.localhost:3100\/$/);
+});
+
+test("with the bot check on, a guest does it to register and at every sign-in", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await standInForTurnstile(page);
+  const check = checkButton(page);
+
+  await page.goto(`${guarded}/register`);
+  const create = page.getByRole("form", { name: "Create an account" });
+  const createButton = create.getByRole("button", { name: "Create account" });
+  await create.getByLabel("Full name").fill("Asha Rai");
+  await create.getByLabel("Email").fill("customer@demo.example");
+  await create.getByLabel("Password", { exact: true }).fill("long enough 1");
+  await expect(check).toBeVisible();
+  await expect(createButton).toBeDisabled();
+  await checkPage(page, "guest-register-check");
+  await check.click();
+  await createButton.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Check your email" }),
+  ).toBeVisible();
+
+  await page.goto(`${guarded}/sign-in?next=/menu`);
+  const signIn = page.getByRole("form", { name: "Sign in" });
+  const send = signIn.getByRole("button", { name: "Sign in" });
+  // The check is there before anything was tried, with no words around it.
+  await expect(check).toBeVisible();
+  await expect(signIn).toHaveText(
+    /^\s*Sign in\s*Email\s*Password\s*Show\s*Forgot password\?\s*Sign in\s*New here\?\s*Create an account\s*In a hurry\?\s*Order as a guest\s*$/,
+  );
+  await checkPage(page, "guest-sign-in-check");
+  await signIn.getByLabel("Email").fill("customer@demo.example");
+  await signIn.getByLabel("Password", { exact: true }).fill("wrong");
+  await expect(send).toBeDisabled();
+  await check.click();
+  await send.click();
+  await expect(
+    signIn.getByText(
+      "That email and password don’t match. Check both and try again.",
+    ),
+  ).toBeVisible();
+  // It counts for one try, so the next one needs it again.
+  await expect(send).toBeDisabled();
+  await signIn.getByLabel("Password", { exact: true }).fill("right");
+  await check.click();
+  await send.click();
+  await expect(page).toHaveURL(/\/menu$/);
+  expect(problems).toEqual([]);
+});
+
+for (const path of ["/sign-in", "/register", "/admin"])
+  test(`the bot check fits a narrow phone on ${path}`, async ({ page }) => {
+    await standInForTurnstile(page);
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${guarded}${path}`);
+      const check = checkFrame(page);
+      await expect(checkButton(page)).toBeVisible();
+      const form = page.locator("form").filter({ has: check });
+      const inner = await check.boundingBox();
+      const outer = await form.boundingBox();
+      expect(inner && outer, `${width} px`).toBeTruthy();
+      if (!inner || !outer) continue;
+      expect(inner.x, `${width} px`).toBeGreaterThanOrEqual(outer.x);
+      expect(inner.x + inner.width, `${width} px`).toBeLessThanOrEqual(
+        outer.x + outer.width,
+      );
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        `${width} px`,
+      ).toBeLessThanOrEqual(width);
+    }
+  });
+
+test("when the bot check cannot load, the page says what to do", async ({
+  page,
+}) => {
+  await page.route("https://challenges.cloudflare.com/**", (route) =>
+    route.abort(),
+  );
+  await page.goto(`${guarded}/sign-in`);
+  const signIn = page.getByRole("form", { name: "Sign in" });
+  await signIn.getByLabel("Email").fill("customer@demo.example");
+  await signIn.getByLabel("Password", { exact: true }).fill("right");
+  await signIn.getByRole("button", { name: "Sign in" }).click();
+  await expect(signIn.getByRole("alert")).toContainText(
+    "The security check could not load. Reload the page, then try again.",
+  );
 });

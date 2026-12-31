@@ -67,7 +67,8 @@ function Contact({ site }: { site: Site }) {
   const phone = site.location?.phone;
   if (!address && !phone) return null;
   return (
-    <p className="m-0 text-[15px]">
+    // A finger needs 24 px to hit a link, so each line is that high.
+    <p className="m-0 text-[15px] leading-6 [&>a]:inline-block">
       {address && map && <a href={map}>{address}</a>}
       {address && phone && <br />}
       {phone && <a href={`tel:${phone}`}>{phoneLabel(phone)}</a>}
@@ -243,7 +244,7 @@ export function BigNameFooter({ site }: FooterProps) {
       </div>
       <p
         aria-hidden="true"
-        className="sf-h mt-[clamp(20px,3cqi,40px)] mb-0 whitespace-nowrap px-[clamp(20px,4.4cqi,56px)] text-[clamp(28px,min(17cqi,calc(90cqi/var(--letters)/var(--sf-letter-w))),230px)] leading-[0.9]"
+        className="sf-h pointer-events-none mt-[clamp(20px,3cqi,40px)] mb-0 whitespace-nowrap px-[clamp(20px,4.4cqi,56px)] text-[clamp(28px,min(17cqi,calc(90cqi/var(--letters)/var(--sf-letter-w))),230px)] leading-[0.9]"
         style={{ "--letters": Math.max(site.name.length, 1) } as CSSProperties}
       >
         {site.name}
@@ -271,16 +272,16 @@ export function LegalFooter({ site }: FooterProps) {
  */
 export function PhoneOrderBar({ site }: FooterProps) {
   const minutes = site.details?.preparationMinutes;
-  const pickup = site.location?.acceptsPickup === true;
+  const pickup = site.location?.acceptsPickup === true && !site.ordersOff;
   return (
     // A landmark of its own: it sits outside the page's main and footer.
     <nav
-      aria-label="Start an order"
+      aria-label={site.ordersOff ? "The menu" : "Start an order"}
       className="desk:hidden sticky bottom-0 z-10 border-line border-t bg-page px-3.5 py-2.5"
       data-order-bar
     >
       <a className="sf-btn sf-btn-p w-full justify-between" href={pages.menu}>
-        <span>Start order</span>
+        <span>{site.ordersOff ? "View the menu" : "Start order"}</span>
         {pickup && minutes !== undefined && (
           <span className="font-medium">Pickup · {minutes} min</span>
         )}
@@ -291,10 +292,10 @@ export function PhoneOrderBar({ site }: FooterProps) {
 
 /** A band that asks for the order, above the columns. */
 export function OrderButtonFooter({ site }: FooterProps) {
-  const { location } = site;
+  const { location, ordersOff } = site;
   const minutes = site.details?.preparationMinutes;
-  const pickup = location?.acceptsPickup === true;
-  const delivery = location?.acceptsDelivery === true;
+  const pickup = location?.acceptsPickup === true && !ordersOff;
+  const delivery = location?.acceptsDelivery === true && !ordersOff;
   return (
     <footer
       className="sf-wrap pt-[clamp(24px,3.6cqi,48px)] pb-7"

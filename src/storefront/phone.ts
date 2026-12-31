@@ -62,6 +62,15 @@ export function readPhone(
   };
 }
 
+/** A saved number the way its owner types it here, which readPhone reads back. */
+export function typedPhone(number: string, country: string) {
+  const read = parsePhoneNumberFromString(number);
+  if (!read) return number;
+  return read.country === country.toUpperCase()
+    ? read.formatNational()
+    : read.formatInternational();
+}
+
 const said: Record<string, string> = {
   phone: "Enter a valid phone number.",
   email: "Enter a valid email address.",

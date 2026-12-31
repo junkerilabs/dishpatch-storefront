@@ -59,6 +59,8 @@ import {
   SALES_WORDS,
   salesPerDay,
   share,
+  TAX_MEANS,
+  TAX_WORDS,
   todayIn,
   weekdayLongName,
   weekdayName,
@@ -152,11 +154,11 @@ function download(name: string, text: string) {
  */
 export function Reports() {
   const { params, go } = useListParams({ filters: ["period", "from", "to"] });
-  const { locationId, location, all, ready } = useScreenLocation();
+  const { locationId, location, timeZone, all, ready } = useScreenLocation();
   const period: Period = periods.includes(params.filters.period as Period)
     ? (params.filters.period as Period)
     : "30";
-  const today = todayIn(location?.timeZone);
+  const today = todayIn(timeZone);
   const asked = { from: params.filters.from, to: params.filters.to };
   const [draft, setDraft] = useState(asked);
   const [draftProblem, setDraftProblem] = useState<string>();
@@ -373,6 +375,24 @@ function CurrencyReport({
         </>
       ),
     },
+    // Left out when the backend does not send it.
+    ...(totals?.tax !== undefined
+      ? [
+          {
+            label: TAX_WORDS,
+            value: money(totals.tax),
+            note: (
+              <>
+                <span className="block">{TAX_MEANS}</span>
+                <Moved
+                  change={percentChange(totals.tax, previous?.tax)}
+                  against={against}
+                />
+              </>
+            ),
+          },
+        ]
+      : []),
     {
       label: "Orders",
       value: (totals?.orders ?? 0).toLocaleString("en-US"),

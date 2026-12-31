@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { PrinterResponse } from "@/api/generated/model";
 import {
   newOrderIds,
   pausedUntil,
   pauseUntil,
   printerLine,
+  printsEachTicket,
   takeUnrung,
   titleWithCount,
   untilWords,
@@ -124,6 +126,31 @@ describe("the printer line", () => {
     expect(printerLine([kitchen, kitchen]).text).toBe(
       "kitchen printers online",
     );
+  });
+
+  it("says a ticket prints only where one does", () => {
+    const line = (printers: PrinterResponse[]) =>
+      printerLine(printers, true).text;
+    const receipts = { ...kitchen, role: "RECEIPT" as const };
+    // A location's only printer prints everything, whatever it is for.
+    expect(line([receipts])).toContain("a ticket prints for each one");
+    // With more than one, a ticket goes to the kitchen's printers alone, and
+    // to none that is not set up yet.
+    expect(line([receipts, receipts])).toBe("kitchen printers online");
+    expect(line([{ ...kitchen, claimed: false }, receipts])).toBe(
+      "kitchen printer online",
+    );
+    expect(line([{ ...kitchen, claimed: true }, receipts])).toContain(
+      "a ticket prints for each one",
+    );
+  });
+
+  it("reads from the settings whether each order prints a ticket", () => {
+    const prints = (autoPrint: "OFF" | "ON_PLACED", kitchenCopies: number) =>
+      printsEachTicket({ autoPrint, kitchenCopies });
+    expect(prints("ON_PLACED", 1)).toBe(true);
+    expect(prints("ON_PLACED", 0)).toBe(false);
+    expect(prints("OFF", 1)).toBe(false);
   });
 
   it("gives the cause of trouble", () => {

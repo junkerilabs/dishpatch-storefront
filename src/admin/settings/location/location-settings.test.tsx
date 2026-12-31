@@ -226,6 +226,27 @@ const show = (owner = true) =>
   );
 const card = (name: RegExp | string) => screen.findByRole("region", { name });
 
+describe("a location without a tax rate", () => {
+  it("says that guests are charged no sales tax, with the way to set it", async () => {
+    places["loc-maple"].taxRate = "0.00000";
+    show();
+    const link = await screen.findByRole("link", { name: "Set the tax rate" });
+    expect(link).toHaveAttribute(
+      "href",
+      "/admin/settings?location=loc-maple&tab=fees",
+    );
+    expect(link.closest("p")).toHaveTextContent(
+      "Maple Avenue charges guests no sales tax: its rate is 0.",
+    );
+  });
+
+  it("says nothing once there is a rate", async () => {
+    show();
+    await card(/Opening hours · Maple Avenue/);
+    expect(screen.queryByText(/no sales tax/)).toBeNull();
+  });
+});
+
 describe("opening hours", () => {
   it("show the saved week, closed days, and hours past midnight", async () => {
     show();
@@ -478,9 +499,12 @@ describe("ordering", () => {
     expect(within(ordering).getByLabelText("Smallest order (USD)")).toHaveValue(
       "10.00",
     );
-    // Scheduled orders and catering inquiries have no controls here yet.
+    expect(
+      within(ordering).getByRole("switch", { name: "Orders for later" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(within(ordering).getByLabelText("Days ahead")).toHaveValue("3");
+    // Catering inquiries have no control here yet.
     expect(within(ordering).queryByText(/catering/i)).not.toBeInTheDocument();
-    expect(within(ordering).queryByText(/scheduled/i)).not.toBeInTheDocument();
   });
 
   it("saves its own part and sends the rest back as it was", async () => {
@@ -534,6 +558,66 @@ describe("ordering", () => {
         cateringInquiries: true,
         tips: { enabled: true, percentages: [10, 15, 20] },
       },
+    });
+  });
+
+  it("turns orders for later on, two weeks ahead to start with", async () => {
+    // What the backend holds for a new location: off.
+    (places["loc-maple"].settings as Place).scheduledOrders = {
+      enabled: false,
+      daysAhead: 14,
+    };
+    const user = userEvent.setup();
+    show();
+    const ordering = await card("Ordering");
+    const later = within(ordering).getByRole("switch", {
+      name: "Orders for later",
+    });
+    expect(later).toHaveAttribute("aria-checked", "false");
+    expect(within(ordering).queryByLabelText("Days ahead")).toBeNull();
+    await user.click(later);
+    const days = within(ordering).getByLabelText("Days ahead");
+    expect(days).toHaveValue("14");
+    const save = within(ordering).getByRole("button", {
+      name: "Save ordering",
+    });
+    for (const refused of ["0", "31", "two", ""]) {
+      await user.clear(days);
+      if (refused) await user.type(days, refused);
+      await user.click(save);
+      await waitFor(() =>
+        expect(days).toHaveAccessibleDescription(
+          /Enter a whole number from 1 to 30\./,
+        ),
+      );
+    }
+    expect(sent).toEqual([]);
+    await user.clear(days);
+    await user.type(days, "7");
+    await user.click(save);
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].body).toMatchObject({
+      scheduledOrders: { enabled: true, daysAhead: 7 },
+    });
+  });
+
+  it("turns orders for later off and keeps the days it had", async () => {
+    const user = userEvent.setup();
+    show();
+    const ordering = await card("Ordering");
+    // A number that cannot be saved does not stand in the way once hidden.
+    const days = within(ordering).getByLabelText("Days ahead");
+    await user.clear(days);
+    await user.type(days, "99");
+    await user.click(
+      within(ordering).getByRole("switch", { name: "Orders for later" }),
+    );
+    await user.click(
+      within(ordering).getByRole("button", { name: "Save ordering" }),
+    );
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0].body).toMatchObject({
+      scheduledOrders: { enabled: false, daysAhead: 3 },
     });
   });
 

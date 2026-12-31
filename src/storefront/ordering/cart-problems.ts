@@ -11,6 +11,8 @@ export type CartProblem = {
   editKeys?: string[];
   /** The menu is the way out: add more, or come back later. */
   toMenu?: boolean;
+  /** Nothing in the order is to blame, so changing it would not help. */
+  notTheOrder?: boolean;
 };
 
 const text = (value: unknown) =>
@@ -101,10 +103,18 @@ export function cartProblem(
       return { message: "This location does not offer pickup right now." };
     case "DELIVERY_NOT_OFFERED":
       return { message: "This location does not deliver right now." };
-    default:
+    case "ACCESS_DENIED":
       return {
         message:
-          "Something in this order no longer fits. Please check it and try again.",
+          "We could not check your sign-in for this order. Please reload this page and try again, or call us.",
+        notTheOrder: true,
+      };
+    default:
+      // A code this page does not know says nothing about the dishes.
+      return {
+        message:
+          "We could not take this order just now. Please try again in a moment, or call us.",
+        notTheOrder: true,
       };
   }
 }

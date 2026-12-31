@@ -12,4 +12,5 @@ export type PlaceOrderRequestFulfillment = typeof PlaceOrderRequestFulfillment[k
 export const PlaceOrderRequestFulfillment = {
   PICKUP: 'PICKUP',
   DELIVERY: 'DELIVERY',
+  FOR_HERE: 'FOR_HERE',
 } as const;

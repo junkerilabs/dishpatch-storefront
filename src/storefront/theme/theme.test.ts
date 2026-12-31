@@ -160,6 +160,19 @@ describe("the contrast rule", () => {
     },
   );
 
+  it.each(themeNames)(
+    "%s has an error colour that is readable on every background",
+    async (name) => {
+      const theme = await loadTheme(name);
+      const { bg, alt, card } = theme[theme.mode];
+      const error = themeVariables(theme).variables["--sf-error"];
+      for (const surface of [bg, alt, card])
+        expect(contrast(error, surface)).toBeGreaterThanOrEqual(
+          minimumContrast,
+        );
+    },
+  );
+
   it("keeps a faint main colour on buttons and darkens it only as text", async () => {
     const marquee = await loadTheme("MARQUEE");
     const palette = marquee[marquee.mode];

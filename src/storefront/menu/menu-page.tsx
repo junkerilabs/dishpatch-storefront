@@ -63,7 +63,7 @@ export function MenuPage({
               )}
             </p>
           )}
-          {open && !open.open && (
+          {open && !open.open && !site.ordersOff && (
             <p className="mt-4 mb-0 rounded-panel bg-band px-4 py-3 font-semibold">
               We are closed right now. You can still read the menu.
             </p>
@@ -71,16 +71,19 @@ export function MenuPage({
           <NoOrders location={site.details} className="mt-4" />
           {categories.length > 0 && (
             <>
-              <Suspense fallback={null}>
-                <MenuPlan location={site.details} />
-                <OrderDetails
-                  location={site.details}
-                  restaurant={site.name}
-                  manyLocations={site.locations.length > 1}
-                  mapsKey={site.restaurant.publicKeys?.mapsBrowserKey}
-                />
-                {site.details && <MenuPromo location={site.details} />}
-              </Suspense>
+              {/* Nothing to plan where no order can be placed. */}
+              {!site.ordersOff && (
+                <Suspense fallback={null}>
+                  <MenuPlan location={site.details} />
+                  <OrderDetails
+                    location={site.details}
+                    restaurant={site.name}
+                    manyLocations={site.locations.length > 1}
+                    mapsKey={site.restaurant.publicKeys?.mapsBrowserKey}
+                  />
+                  {site.details && <MenuPromo location={site.details} />}
+                </Suspense>
+              )}
               {picks && <MenuPicks {...picks} />}
             </>
           )}

@@ -12,6 +12,7 @@ import type {
   BookReservationRequest,
   OpenReservationTime,
 } from "@/api/generated/model";
+import { useCustomer } from "@/storefront/customer";
 import { area, input } from "@/storefront/fields";
 import { readPhone } from "@/storefront/phone";
 import {
@@ -77,6 +78,7 @@ export function ReserveForm(props: ReserveFormProps) {
     timeZone,
     turnstileSiteKey,
   } = props;
+  const asGuest = !useCustomer();
   const id = useId();
   const [today] = useState(() => todayIn(timeZone, props.now ?? new Date()));
   const days = daysBetween(props.firstDate, props.lastDate);
@@ -140,10 +142,15 @@ export function ReserveForm(props: ReserveFormProps) {
     setBusy(true);
     setProblem(undefined);
     try {
-      const { data } = await bookReservation(locationId, request, {
-        "Idempotency-Key": bookingKeyFor({ locationId, ...request }),
-        ...(botToken ? { "X-Turnstile-Token": botToken } : {}),
-      });
+      const { data } = await bookReservation(
+        locationId,
+        request,
+        {
+          "Idempotency-Key": bookingKeyFor({ locationId, ...request }),
+          ...(botToken ? { "X-Turnstile-Token": botToken } : {}),
+        },
+        { asGuest },
+      );
       bookingDone();
       setBooked(data);
     } catch (error) {

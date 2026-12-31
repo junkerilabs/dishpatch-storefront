@@ -111,6 +111,7 @@ export const getRemovePrinterBrokerUrl = (locationId: string,) => {
 }
 
 /**
+ * The location's printers have to be claimed again, with a code printed through the platform's broker; until then they get no orders.
  * @summary Print a location through the platform's broker again
  */
 export const removePrinterBroker = async (locationId: string, options?: Parameters<typeof apiFetch>[1]): Promise<removePrinterBrokerResponseSuccess> => {
@@ -162,7 +163,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemovePrinterBrokerMutationError = Problem
     export type RemovePrinterBrokerMutationVariables = {locationId: string}
 
-    /** @summary Print a location through the platform's broker again */
+    /**
+ * The location's printers have to be claimed again, with a code printed through the platform's broker; until then they get no orders.
+ * @summary Print a location through the platform's broker again
+ */
 export const useRemovePrinterBroker = <TError = Problem,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removePrinterBroker>>, TError,RemovePrinterBrokerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<

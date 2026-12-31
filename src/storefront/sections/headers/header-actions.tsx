@@ -28,7 +28,12 @@ export type ActionsProps = {
   menuAlways?: boolean;
   /** The floating bar holds its own buttons tighter. */
   noOrderButton?: boolean;
+  /** Nobody can order: the Order button names the menu it leads to. */
+  ordersOff?: boolean;
 };
+
+const orderWords = (off: boolean | undefined) =>
+  off ? "View the menu" : "Order online";
 
 const initials = (name: string) =>
   name
@@ -118,7 +123,7 @@ export function HeaderActions(props: ActionsProps) {
           href={props.menuHref}
           className="sf-btn sf-btn-p tight:hidden min-h-[46px]"
         >
-          Order online
+          {orderWords(props.ordersOff)}
         </a>
       )}
       <PhoneMenu {...props} signedInAs={profile ? firstName : undefined} />
@@ -138,6 +143,7 @@ function PhoneMenu({
   accountHref,
   openText,
   menuAlways,
+  ordersOff,
   signedInAs,
 }: ActionsProps & { signedInAs?: string }) {
   const [open, setOpen] = useState(false);
@@ -186,7 +192,7 @@ function PhoneMenu({
             onClick={close}
             className="sf-btn sf-btn-p w-full justify-center"
           >
-            Order online
+            {orderWords(ordersOff)}
           </a>
         </div>
       </SheetContent>

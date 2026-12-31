@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { askedFor, askedForLine } from "./asked-for";
+import { askedFor } from "./asked-for";
 
 // Saturday, December 26, 2026, 6 PM in Chicago.
 const now = new Date("2026-12-27T00:00:00Z");
@@ -26,11 +26,4 @@ test("says the day in the location's own time, not the reader's", () => {
 
 test("a zone the browser does not know falls back to the device's time", () => {
   expect(askedFor("2026-12-27T18:30:00Z", "Not/AZone", now)).toMatch(/ at /);
-});
-
-test("starts a line with a capital", () => {
-  expect(askedForLine("2026-12-27T18:30:00Z", zone, now)).toBe(
-    "Tomorrow at 12:30 PM",
-  );
-  expect(askedForLine(undefined, zone, now)).toBeUndefined();
 });

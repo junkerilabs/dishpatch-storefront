@@ -53,6 +53,32 @@ test("each restaurant's menu page shows its own dishes", async ({ page }) => {
   );
 });
 
+test("the button that adds a dish does not move when the price arrives", async ({
+  page,
+}) => {
+  let answer = () => {};
+  const asked = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/cart-check", async (route) => {
+    await asked;
+    await route.continue();
+  });
+  await page.goto("/menu");
+  await page.getByRole("link", { name: "Add Chicken momo" }).click();
+  const sheet = page.getByRole("dialog", { name: "Chicken momo" });
+  const add = sheet.getByRole("button", { name: /Add to order/ });
+  await expect(add).toHaveAccessibleName("Add to order");
+  // The sheet grows a little as it opens.
+  await sheet.evaluate((one) =>
+    Promise.all(one.getAnimations().map(({ finished }) => finished)),
+  );
+  const before = await add.boundingBox();
+  answer();
+  await expect(add).toHaveAccessibleName(/\$12\.50/);
+  expect(await add.boundingBox()).toEqual(before);
+});
+
 test("a guest picks a dish's options and adds it to the order", async ({
   page,
 }) => {

@@ -243,3 +243,16 @@ test("a page asks for a stored photo in several widths, and for any other as it 
   expect(otherPage).toContain('src="https://photos.test/himal-top0.jpg"');
   expect(otherPage).not.toContain("/_next/image");
 });
+
+test("the admin may frame its own previews and the bot check, and no other site", async ({
+  request,
+}) => {
+  for (const path of ["/admin", "/admin/orders", "/admin/reset-password"]) {
+    const response = await request.get(path);
+    const rules = response.headers()["content-security-policy"]?.split("; ");
+    expect(
+      rules?.filter((rule) => rule.startsWith("frame-src")),
+      path,
+    ).toEqual(["frame-src 'self' https://challenges.cloudflare.com"]);
+  }
+});

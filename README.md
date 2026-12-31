@@ -142,18 +142,26 @@ start. Without it the admin takes no code from anyone.
 - A bar on every screen names the operator, says when the session ends and
   has the way out. When the session is over the screens close and the window
   says so; the way back in is the console.
-- A refund, an order status change, an archive, a delete or starting Stripe
-  setup first asks for a code from the operator's authenticator app and a
-  reason, which goes in `X-Operator-Reason`. A code counts for four minutes
-  here, five on the backend.
-- The activity log, the team and sign-in settings, and opening a location
-  are closed to operators, as on the backend (`src/admin/permissions.ts`).
-  They see a location's payment account and payouts, and start its Stripe
-  setup with a code and a reason. Connecting a Stripe account the restaurant
-  already has stays with the owner. Coming back from Stripe's pages loads
-  the admin again, so the window asks the console for a new code: the
-  console has to be open still. If Stripe's pages cut the window's link to
-  the console, the window says to open the admin from the console again.
+- A refund, an order status change, an archive, a delete, starting Stripe
+  setup or a new login for a printer first asks for a code from the
+  operator's authenticator app and a reason, which goes in
+  `X-Operator-Reason`. A code counts for four minutes here, five on the
+  backend.
+- How much of the admin opens goes by the operator's role, as on the backend
+  (`src/admin/permissions.ts`). An administrator gets the owner's admin
+  without the activity log, the team and sign-in settings, and opening a
+  location. Support and billing operators get one screen, a location's
+  printers (KAN-408): they add one, claim it with the code it prints, print a
+  test page and change the print settings, and give it a new login or remove
+  it with a code and a reason. Every other address says that it is closed to
+  them, and its requests are not sent. Which roles the console gets a code for
+  is the backend's decision too (`POST /api/v1/operator-access/handover`).
+- An administrator sees a location's payment account and payouts, and starts
+  its Stripe setup with a code and a reason. Connecting a Stripe account the
+  restaurant already has stays with the owner. Coming back from Stripe's pages
+  loads the admin again, so the window asks the console for a new code: the
+  console has to be open still. If Stripe's pages cut the window's link to the
+  console, the window says to open the admin from the console again.
 
 ## Check it
 
@@ -172,6 +180,32 @@ npm run check:browser
 This downloads Playwright's Chromium and runs the storefront and the admin in it
 at desktop and phone size, with accessibility checks and screenshots
 (`npx playwright show-report`).
+
+Every page these tests open is scanned for WCAG 2.2 AA, the size of what a
+finger has to hit included (`e2e/check-page.ts`). `e2e/keyboard.spec.ts` uses no
+mouse: it places an order, moves one along in the kitchen, and goes through
+every control of the guest's pages and of the admin's screens, forwards and
+back. Each has to show that it is chosen, and nothing may lie over it.
+
+### Other browsers, and 200% zoom
+
+`ci.yml` runs Chrome only. The same tests run in Firefox, Safari's engine and
+Edge, on a desktop and at a phone's size, and in Chrome at 200% zoom:
+
+```sh
+npx playwright install firefox webkit
+npm run build:e2e
+npm run test:engines -- --project=firefox
+```
+
+The projects are `firefox`, `firefox-phone`, `safari`, `iphone`, `edge`,
+`edge-phone` and `zoom`. On GitHub, Actions, **Browsers**, Run workflow runs them
+all beside the check of every page in every theme below. It also runs when a
+pull request changes one of its own files.
+
+What it cannot show, and a real phone has to: VoiceOver and TalkBack, Apple Pay
+and Google Pay, and a sign-in kept by Safari over HTTPS. Text on a restaurant's
+own photo is only as readable as the photo lets it be; no scan measures that.
 
 ### The speed budget
 
@@ -197,7 +231,8 @@ built for each request, so a menu change shows on the next visit.
 One run opens every guest page in each of the 20 themes at 360, 390, 768, 1280
 and 1920 px, and has each theme place an order, pay by card and follow it. It
 fails when a page is wider than its screen, when a link, button or field is cut
-off at the side, when a script fails or when a page does not open. It also
+off at the side, when the accessibility scan or the keyboard finds a fault,
+when a script fails or when a page does not open. It also
 opens a restaurant with long names and a large menu, one with no photos and a
 single location, and every header, home page top and footer in each theme.
 
@@ -230,7 +265,17 @@ profiles, and a file `.env.e2e` here, which git ignores:
 E2E_API_ORIGIN=http://localhost:8080
 E2E_SEED_PASSWORD=<the backend's DISHPATCH_SEED_PASSWORD>
 BOARDS_DIR=<folder with the design boards as HTML pages>
+E2E_PRINTING=1
 ```
+
+`E2E_PRINTING=1` adds the printers screen's test, and needs a backend with
+`PRINTING_ENABLED=true` in its `.env`. A pretend printer signs in to the
+backend's own local broker, prints its code, reports its faults and takes a
+kitchen ticket (`e2e/local/pretend-printer.ts`). No paper is tried. Set
+`E2E_BROKER_CONTAINER` when the broker's container is not
+`dishpatch-mosquitto-1`. It also adds the kitchen ticket to the test of orders
+for later, whose delivery half needs a Google Maps server key in the backend
+and is left out without one.
 
 If the backend is not running, the command says so and stops. It refuses any
 `E2E_API_ORIGIN` that is not on this computer, because the tests change data:
@@ -266,7 +311,8 @@ certificates.
    the staging backend's loopback address, and `TRUSTED_PROXY_HOPS=1` for one
    web server in front. To have the server resize photos, also set
    `PHOTO_RESIZE=1` and `MEDIA_PUBLIC_ORIGIN` (see "Photos can be resized"
-   above). The file holds no secret.
+   above). For photo uploads, see "Connect a picture bucket" below. The file
+   holds no secret.
 3. `sh deploy/deploy.sh`. It builds the image from the checked-out commit,
    starts it, and waits until `/api/health` answers.
 4. In the web server, send each restaurant's domain to
@@ -291,6 +337,37 @@ certificates.
    step 4 above.
 3. Open the site. An address the backend does not know answers "There is no
    restaurant at this address", which means step 1 is not done.
+
+**Connect a picture bucket**
+
+Until this is done the admin says that photos are not available, and
+everything else works. The bucket's own rules, and Cloudflare R2 step by step,
+are in the backend's `docs/operations/picture-storage.md`.
+
+1. Set the backend's `MEDIA_` settings in its own `.env` and restart it.
+2. In `deploy/.env` here, set `MEDIA_UPLOAD_ORIGIN` to the origin of the
+   upload addresses the backend signs. With the backend's
+   `MEDIA_BUCKET_PATH_STYLE=false` that is `MEDIA_BUCKET_ENDPOINT` with the
+   bucket's name in front of the host, and with `true` it is
+   `MEDIA_BUCKET_ENDPOINT` as it is:
+
+   | Backend's endpoint            | Path style | `MEDIA_UPLOAD_ORIGIN`                  |
+   | ----------------------------- | ---------- | -------------------------------------- |
+   | `https://storage.example.com` | `false`    | `https://<bucket>.storage.example.com` |
+   | `https://storage.example.com` | `true`     | `https://storage.example.com`          |
+
+   No path and no slash at the end. A value of another shape stops the build
+   and leaves the running storefront as it is.
+3. If this server resizes photos, set `MEDIA_PUBLIC_ORIGIN` to the origin of
+   the backend's `MEDIA_PUBLIC_URL`.
+4. `sh deploy/deploy.sh`. The settings are built into the image, so a restart
+   alone changes nothing.
+5. In the bucket's browser (CORS) rule, allow every address the admin is
+   opened at: each restaurant's own domain.
+6. In the admin, put a photo on a dish. "Photos are not available on this site
+   yet" means that `MEDIA_UPLOAD_ORIGIN` is not the backend's upload origin.
+   "The picture could not be sent to the picture storage" means that the
+   bucket's browser rule leaves out this address.
 
 **Update**
 

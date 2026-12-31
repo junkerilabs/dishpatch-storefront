@@ -1,0 +1,442 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { delay, HttpResponse, http } from "msw";
+import { beforeEach, describe, expect, it } from "vitest";
+import type {
+  DeviceResponse,
+  KitchenSetupRequest,
+} from "@/api/generated/model";
+import { server } from "@/api/mock-server";
+import { Providers } from "@/lib/providers";
+import { keyPause } from "../../menu/use-reorder";
+import { Devices } from "./devices";
+import { Stations } from "./stations";
+
+const refuse = (status: number, code: string) =>
+  HttpResponse.json(
+    { code, status, title: code },
+    { status, headers: { "Content-Type": "application/problem+json" } },
+  );
+
+let setup: KitchenSetupRequest;
+let version: number;
+let latency: number;
+let saves: { body: KitchenSetupRequest; version: string | null }[];
+let devices: DeviceResponse[];
+let unpaired: string[];
+let codesFor: unknown[];
+
+const station = (id: string, categoryIds: string[] = []) => ({
+  id,
+  name: id,
+  color: "#b3261e",
+  categoryIds,
+  itemIds: [],
+});
+beforeEach(() => {
+  setup = {
+    lateYellowMinutes: 10,
+    lateRedMinutes: 20,
+    stations: [station("Grill", ["mains"]), station("Wok")],
+  };
+  version = 3;
+  latency = 0;
+  saves = [];
+  unpaired = [];
+  codesFor = [];
+  devices = [
+    { id: "till", name: "Front counter", kind: "TILL" },
+    { id: "pass", name: "Pass", kind: "KITCHEN" },
+  ];
+  const etag = () => ({ headers: { ETag: `"${version}"` } });
+  server.use(
+    http.get("*/api/v1/locations/loc/kitchen-setup", () =>
+      HttpResponse.json(setup, etag()),
+    ),
+    http.put("*/api/v1/locations/loc/kitchen-setup", async ({ request }) => {
+      const body = (await request.json()) as KitchenSetupRequest;
+      const sent = request.headers.get("If-Match");
+      saves.push({ body, version: sent });
+      await delay(latency);
+      if (sent !== `"${version}"`) return refuse(412, "PRECONDITION_FAILED");
+      version += 1;
+      setup = {
+        ...body,
+        stations: body.stations.map((one) => ({
+          ...one,
+          id: one.id ?? one.name,
+        })),
+      };
+      return HttpResponse.json(setup, etag());
+    }),
+    http.get("*/api/v1/menu/categories", ({ request }) =>
+      HttpResponse.json(
+        new URL(request.url).searchParams.has("locationId")
+          ? []
+          : [
+              { id: "mains", name: "Mains" },
+              { id: "sides", name: "Sides" },
+            ],
+      ),
+    ),
+    http.get("*/api/v1/menu/items", ({ request }) =>
+      HttpResponse.json(
+        new URL(request.url).searchParams.get("categoryId") === "mains"
+          ? [
+              { id: "curry", name: "Curry" },
+              { id: "burger", name: "Burger" },
+            ]
+          : [{ id: "chips", name: "Chips" }],
+      ),
+    ),
+    http.get("*/api/v1/admin/locations/loc/devices", () =>
+      HttpResponse.json({ content: devices }),
+    ),
+    http.post(
+      "*/api/v1/admin/locations/loc/device-pairing-codes",
+      async ({ request }) => {
+        codesFor.push(await request.json());
+        return HttpResponse.json(
+          { code: "K7QP-4MXD", expiresAt: "2026-12-30T01:15:00Z" },
+          { status: 201 },
+        );
+      },
+    ),
+    http.delete("*/api/v1/admin/locations/loc/devices/:id", ({ params }) => {
+      const id = String(params.id);
+      unpaired.push(id);
+      if (!devices.some((one) => one.id === id))
+        return refuse(404, "NOT_FOUND");
+      devices = devices.filter((one) => one.id !== id);
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+});
+
+const open = () =>
+  render(<Stations locationId="loc" locationName="Maple Avenue" />, {
+    wrapper: Providers,
+  });
+const row = async (name: string) =>
+  within(
+    (await screen.findByRole("button", { name: `Move ${name}` })).closest(
+      "li",
+    ) as HTMLElement,
+  );
+
+describe("the stations", () => {
+  it("says what they are for when there are none", async () => {
+    setup.stations = [];
+    open();
+    expect(
+      await screen.findByText("Maple Avenue has no stations yet"),
+    ).toBeVisible();
+    expect(screen.queryByText("Items with no station")).toBeNull();
+    // Late times count for the one screen too.
+    expect(screen.getByLabelText("Turns yellow after")).toHaveValue(10);
+  });
+
+  it("adds one, with the whole setup and its version sent back", async () => {
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Add a station" }),
+    );
+    const dialog = within(screen.getByRole("dialog"));
+    await userEvent.type(dialog.getByRole("textbox"), "grill");
+    await userEvent.click(dialog.getByRole("button", { name: "Add station" }));
+    expect(dialog.getByText("Another station has this name.")).toBeVisible();
+    await userEvent.clear(dialog.getByRole("textbox"));
+    await userEvent.type(dialog.getByRole("textbox"), " Bar ");
+    await userEvent.click(dialog.getByRole("button", { name: "Add station" }));
+    expect((await row("Bar")).getByText(/Nothing yet/)).toBeVisible();
+    expect(saves).toEqual([
+      {
+        version: '"3"',
+        body: {
+          lateYellowMinutes: 10,
+          lateRedMinutes: 20,
+          stations: [
+            station("Grill", ["mains"]),
+            station("Wok"),
+            {
+              name: "Bar",
+              color: "#1b3e8a",
+              categoryIds: [],
+              itemIds: [],
+            },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it("keeps what was ticked when someone else saved first, and saves it on their version", async () => {
+    open();
+    await userEvent.click(
+      (await row("Wok")).getByRole("button", { name: /Choose items/ }),
+    );
+    await userEvent.click(screen.getByRole("checkbox", { name: /Curry/ }));
+    // Meanwhile the owner renames the station and gives it the sides.
+    setup = {
+      ...setup,
+      stations: [
+        station("Grill", ["mains"]),
+        { ...station("Wok", ["sides"]), name: "Hot line" },
+      ],
+    };
+    version = 4;
+    const save = screen.getByRole("button", { name: "Save items" });
+    await userEvent.click(save);
+    expect(
+      await screen.findByText(/Someone else changed the kitchen/),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("dialog", { name: "What Hot line makes" }),
+    ).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: /Curry/ })).toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: /All of Sides/ }),
+    ).toBeChecked();
+    await userEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(saves[1]).toMatchObject({
+      version: '"4"',
+      body: {
+        stations: [
+          { categoryIds: ["mains"] },
+          { name: "Hot line", categoryIds: ["sides"], itemIds: ["curry"] },
+        ],
+      },
+    });
+  });
+
+  it("says that the station is gone when someone removed it meanwhile", async () => {
+    open();
+    await userEvent.click(
+      (await row("Wok")).getByRole("button", { name: /Choose items/ }),
+    );
+    setup = { ...setup, stations: [station("Grill", ["mains"])] };
+    version = 4;
+    await userEvent.click(screen.getByRole("button", { name: "Save items" }));
+    expect(
+      await screen.findByText(
+        "Someone else removed this station a moment ago.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("gives a category with no station to one", async () => {
+    open();
+    await userEvent.click(
+      await screen.findByRole("combobox", { name: "Station for Sides" }),
+    );
+    await userEvent.click(await screen.findByRole("option", { name: "Wok" }));
+    expect(
+      await screen.findByText("Every item on the menu has a station."),
+    ).toBeVisible();
+    expect(saves[0].body.stations[1].categoryIds).toEqual(["sides"]);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: "Items with no station" }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("moves one down and removes one from its menu", async () => {
+    open();
+    await userEvent.click(
+      (await row("Grill")).getByRole("button", { name: /More actions/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Move down" }),
+    );
+    await waitFor(() =>
+      expect(setup.stations.map(({ id }) => id)).toEqual(["Wok", "Grill"]),
+    );
+    await userEvent.click(
+      (await row("Grill")).getByRole("button", { name: /More actions/ }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: "Remove station" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: "Remove station",
+      }),
+    );
+    await waitFor(() =>
+      expect(setup.stations.map(({ id }) => id)).toEqual(["Wok"]),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("button", { name: "Move Grill" })).toBeNull();
+    // Its menu is gone, so the keyboard goes to the page's heading.
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Stations" })).toHaveFocus(),
+    );
+  });
+
+  it("saves two quick changes one after the other, on the version each finds", async () => {
+    latency = 400;
+    open();
+    const move = await screen.findByRole("button", { name: "Move Grill" });
+    await waitFor(() => expect(move).toBeEnabled());
+    move.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    // The new order is on its way when the late times are saved.
+    await new Promise((done) => setTimeout(done, keyPause));
+    const yellow = screen.getByLabelText("Turns yellow after");
+    await userEvent.clear(yellow);
+    await userEvent.type(yellow, "8{Enter}");
+    await waitFor(() => expect(saves).toHaveLength(2));
+    expect(saves.map((save) => save.version)).toEqual(['"3"', '"4"']);
+    expect(saves[1].body).toMatchObject({
+      lateYellowMinutes: 8,
+      stations: [{ id: "Wok" }, { id: "Grill" }],
+    });
+  });
+
+  it("saves the late times beside the stations as they are now", async () => {
+    open();
+    const yellow = await screen.findByLabelText("Turns yellow after");
+    const save = screen.getByRole("button", { name: /^Save/ });
+    await userEvent.clear(yellow);
+    await userEvent.click(save);
+    expect(
+      await screen.findByText("Enter whole minutes, from 1 to 240."),
+    ).toBeVisible();
+    await userEvent.type(yellow, "25");
+    await userEvent.click(save);
+    expect(
+      await screen.findByText("Red has to come after yellow."),
+    ).toBeVisible();
+    await userEvent.clear(yellow);
+    await userEvent.type(yellow, "8");
+    setup = { ...setup, stations: [station("Bar")] };
+    version = 4;
+    await userEvent.click(save);
+    expect(
+      await screen.findByText(/Someone else changed the kitchen/),
+    ).toBeVisible();
+    expect(yellow).toHaveValue(8);
+    await userEvent.click(save);
+    expect(await screen.findByText(/^Saved\./)).toBeVisible();
+    expect(setup).toMatchObject({
+      lateYellowMinutes: 8,
+      lateRedMinutes: 20,
+      stations: [{ id: "Bar" }],
+    });
+  });
+
+  it("offers to try again when the kitchen cannot be read", async () => {
+    server.use(
+      http.get(
+        "*/api/v1/locations/loc/kitchen-setup",
+        () => refuse(400, "BAD"),
+        { once: true },
+      ),
+    );
+    open();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Try again" }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Move Grill" }),
+    ).toBeVisible();
+  });
+});
+
+describe("the devices", () => {
+  const list = () =>
+    render(
+      <Devices
+        locationId="loc"
+        locationName="Maple Avenue"
+        timeZone="America/New_York"
+      />,
+      { wrapper: Providers },
+    );
+
+  it("asks before it unpairs one, and says what happens to a till's orders", async () => {
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Unpair Front counter" }),
+    );
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getByText(/Orders it has not sent yet/)).toBeVisible();
+    expect(unpaired).toEqual([]);
+    await userEvent.click(dialog.getByRole("button", { name: "Unpair" }));
+    await waitFor(() => expect(screen.queryByText("Front counter")).toBeNull());
+    expect(unpaired).toEqual(["till"]);
+    expect(screen.getByText("Pass")).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Devices" })).toHaveFocus(),
+    );
+  });
+
+  it("takes one that someone else unpaired as done", async () => {
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Unpair Pass" }),
+    );
+    devices = devices.filter(({ id }) => id !== "pass");
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Unpair",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText("Pass")).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("makes a code for a device with a name, and shows it once", async () => {
+    list();
+    const pair = await screen.findByRole("button", { name: "Pair a device" });
+    await userEvent.click(pair);
+    const make = screen.getByRole("button", { name: "Make a code" });
+    await userEvent.click(make);
+    expect(screen.getByText("Give the device a name.")).toBeVisible();
+    expect(codesFor).toEqual([]);
+
+    await userEvent.type(screen.getByLabelText("Name"), " Wok line ");
+    await userEvent.click(make);
+    const shown = within(
+      await screen.findByRole("dialog", { name: "Type this on Wok line" }),
+    );
+    expect(codesFor).toEqual([{ name: "Wok line", kind: "KITCHEN" }]);
+    expect(shown.getByText("K7QP-4MXD")).toBeVisible();
+    expect(shown.getByText(/until 8:15 PM/)).toBeVisible();
+    expect(shown.getByText(window.location.host)).toBeVisible();
+
+    await userEvent.click(shown.getByRole("button", { name: "Done" }));
+    expect(screen.queryByText("K7QP-4MXD")).toBeNull();
+    await waitFor(() => expect(pair).toHaveFocus());
+  });
+
+  it("says so when no code could be made", async () => {
+    server.use(
+      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
+        refuse(429, "RATE_LIMITED"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter");
+    await userEvent.click(screen.getByLabelText("Till"));
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(await screen.findByText("No code made")).toBeVisible();
+    expect(screen.getByLabelText("Name")).toHaveValue("Counter");
+  });
+
+  it("says so when nothing is paired", async () => {
+    devices = [];
+    list();
+    expect(
+      await screen.findByText(
+        "No till or kitchen screen is paired to Maple Avenue yet.",
+      ),
+    ).toBeVisible();
+  });
+});

@@ -8,6 +8,8 @@
 import type { OrderStatusRequestStatus } from './orderStatusRequestStatus';
 
 export interface OrderStatusRequest {
+  /** A manager's approval from the till, for cancelling an order that was paid by card */
+  approvalId?: string;
   /**
      * Why, such as a cancellation reason; kept in the order's history
      * @minLength 0

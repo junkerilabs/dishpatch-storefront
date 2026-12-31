@@ -9,6 +9,7 @@ import * as zod from 'zod';
 
 
 /**
+ * The location's printers have to be claimed again, with a code printed through the platform's broker; until then they get no orders.
  * @summary Print a location through the platform's broker again
  */
 export const RemovePrinterBrokerParams = zod.object({

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SalesReportResponse } from "@/api/generated/model";
 import { server } from "@/api/mock-server";
 import { Providers } from "@/lib/providers";
@@ -80,6 +80,10 @@ beforeEach(() => {
     ),
   );
 });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 const show = () =>
   render(
     <Providers>
@@ -117,6 +121,37 @@ it("shows the backend's numbers as they are, beside the period before", async ()
   expect(screen.getByRole("rowheader", { name: "Example dish" })).toBeVisible();
   expect(screen.getByRole("rowheader", { name: "Pickup" })).toBeVisible();
 });
+
+it.each([
+  { shown: "the one location", more: [] },
+  // All locations at once: the first one's day.
+  { shown: "all locations", more: [{ id: "loc-2", name: "Riverside" }] },
+])(
+  "takes today from the restaurant, not the device: $shown",
+  async ({ more }) => {
+    // Friday evening in Chicago, and already Saturday on a device in Tokyo.
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-26T01:30:00Z"),
+    });
+    expect(new Date().getDate()).toBe(26);
+    server.use(
+      http.get("*/api/v1/locations", () =>
+        HttpResponse.json({
+          content: [
+            { id: "loc-1", name: "Downtown", timeZone: "America/Chicago" },
+            ...more,
+          ],
+        }),
+      ),
+    );
+    show();
+    await screen.findByText("$412.50");
+    expect(asked[0]?.searchParams.get("from")).toBe("2026-12-25");
+    expect(asked[0]?.searchParams.get("to")).toBe("2026-12-25");
+  },
+);
 
 it("asks for each period, ending today", async () => {
   const user = userEvent.setup();
@@ -195,5 +230,8 @@ it("a restaurant with no orders sees what to set up next", async () => {
   expect(
     screen.getByRole("link", { name: "Set up card payments" }),
   ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Set your sales tax rate" }),
+  ).toHaveAttribute("href", "/admin/settings?tab=fees");
   expect(screen.queryByText("Sales")).toBeNull();
 });

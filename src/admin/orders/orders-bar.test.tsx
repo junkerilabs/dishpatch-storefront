@@ -42,6 +42,7 @@ const fresh = (id: string): OrderSummaryResponse => ({
 
 let place: AdminLocation;
 let printers: PrinterResponse[];
+let kitchenCopies: number;
 let closures: { until?: string }[];
 beforeEach(() => {
   localStorage.clear();
@@ -58,6 +59,7 @@ beforeEach(() => {
     autoAcceptOrders: true,
   };
   printers = [{ id: "p1", role: "KITCHEN", online: true, problems: [] }];
+  kitchenCopies = 1;
   closures = [];
   server.use(
     http.get("*/api/v1/locations", () =>
@@ -84,7 +86,7 @@ beforeEach(() => {
       HttpResponse.json({ content: printers }),
     ),
     http.get("*/api/v1/locations/loc/printer-settings", () =>
-      HttpResponse.json({ autoPrint: "ON_PLACED" }),
+      HttpResponse.json({ autoPrint: "ON_PLACED", kitchenCopies }),
     ),
   );
 });
@@ -276,6 +278,15 @@ describe("the printer line", () => {
         "kitchen printer online, a ticket prints for each one",
       ),
     ).toBeVisible();
+  });
+
+  it("promises no ticket where the kitchen's copies are set to none", async () => {
+    kitchenCopies = 0;
+    render(bar([]));
+    expect(await screen.findByText("kitchen printer online")).toBeVisible();
+    // Also once the settings have been read.
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.queryByText(/a ticket prints/)).toBeNull();
   });
 
   it("shows the cause of printer trouble", async () => {

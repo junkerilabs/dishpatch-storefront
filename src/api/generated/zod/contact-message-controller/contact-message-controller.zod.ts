@@ -43,7 +43,7 @@ export const sendContactMessageHeaderXTurnstileTokenMax = 2048;
 
 
 export const SendContactMessageHeader = zod.object({
-  "X-Turnstile-Token": zod.string().max(sendContactMessageHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
+  "X-Turnstile-Token": zod.string().max(sendContactMessageHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
 })
 
 export const sendContactMessageBodyEmailMin = 0;

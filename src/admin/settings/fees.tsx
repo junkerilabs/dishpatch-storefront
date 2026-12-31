@@ -12,43 +12,15 @@ import type { OwnerFeeResponse } from "@/api/generated/model";
 import { Button } from "@/components/admin/button";
 import { Card, CardHead } from "@/components/admin/card";
 import { ScrollSideways } from "@/components/admin/data-table";
-import { DetailList } from "@/components/admin/detail-list";
 import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { platformName } from "@/lib/platform";
 import { cardWords, feePayerWords, percent } from "./settings-rules";
+import { TaxRate } from "./tax-rate";
 
 const askPlatform = `Only ${platformName} changes this. Ask ${platformName} if it should be different.`;
-
-/** The tax a location charges, with where it is changed. */
-function Tax({ locationId }: { locationId: string }) {
-  const place = useGetAdminLocation(locationId);
-  if (place.isError)
-    return (
-      <ProblemNotice
-        title="The tax rate could not be loaded"
-        error={place.error}
-        onRetry={() => void place.refetch()}
-      />
-    );
-  const rate = percent(place.data?.data.taxRate);
-  return (
-    <Card>
-      <CardHead title="Sales tax" />
-      <DetailList
-        rows={[
-          ["Rate", place.isPending ? "Loading…" : (rate ?? "Not set")],
-          [
-            "Where to change it",
-            "An owner sets the tax rate with the location’s details. It counts for orders placed after the change.",
-          ],
-        ]}
-      />
-    </Card>
-  );
-}
 
 /** The surcharge on a $40.00 order by credit and by debit card, from the server. */
 function Gap({
@@ -275,7 +247,10 @@ function Fees({
   );
 }
 
-/** Fees and tax for one location. A manager sees the tax; the fees are the owner's. */
+/**
+ * Fees and tax for one location. An owner changes the tax, and a manager sees
+ * it; the fees are the owner's to see.
+ */
 export function FeesAndTax({
   locationId,
   owner,
@@ -287,6 +262,7 @@ export function FeesAndTax({
   const place = useGetAdminLocation(locationId).data?.data;
   return (
     <div className="grid max-w-3xl gap-4">
+      <TaxRate locationId={locationId} owner={owner} />
       {owner ? (
         <Fees
           locationId={locationId}
@@ -298,7 +274,6 @@ export function FeesAndTax({
           <p>Only an owner sees who pays the fees.</p>
         </Notice>
       )}
-      <Tax locationId={locationId} />
     </div>
   );
 }

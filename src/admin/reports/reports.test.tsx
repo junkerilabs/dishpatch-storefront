@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   OrderDayResponse,
   SalesReportResponse,
@@ -44,6 +44,7 @@ const usd = {
     // The sales hold tax and tips; the food and drink does not.
     sales: "49250.00",
     foodSales: "42830.40",
+    tax: "3801.20",
     orders: 1718,
     averageOrder: "28.66",
     returningGuestOrders: 996,
@@ -53,6 +54,7 @@ const usd = {
   previous: {
     sales: "45183.49",
     foodSales: "39310.00",
+    tax: "3489.10",
     orders: 1621,
     averageOrder: "27.92",
     returningGuestOrders: 875,
@@ -154,6 +156,10 @@ beforeEach(() => {
   );
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 const show = () =>
   render(
     <Providers>
@@ -175,6 +181,28 @@ describe("the periods", () => {
       "aria-pressed",
       "true",
     );
+  });
+
+  it("ends on the restaurant's day for all locations, not the device's", async () => {
+    // Friday evening in Chicago, and already Saturday on a device in Tokyo.
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-26T01:30:00Z"),
+    });
+    server.use(
+      http.get("*/api/v1/locations", () =>
+        HttpResponse.json({
+          content: [
+            { id: "loc-maple", name: "Maple", timeZone: "America/Chicago" },
+            { id: "loc-river", name: "River", timeZone: "America/Chicago" },
+          ],
+        }),
+      ),
+    );
+    show();
+    await totals();
+    expect(asked[0].searchParams.get("to")).toBe("2026-12-25");
   });
 
   it.each([
@@ -269,6 +297,9 @@ describe("the numbers", () => {
     );
     expect(tile("Food and drink")).toHaveTextContent(
       "$42,830.40After discounts, before tax, tips and fees",
+    );
+    expect(tile("Sales tax")).toHaveTextContent(
+      "Sales tax$3,801.20Charged on these orders, before refunds9% up",
     );
     expect(tile("Average order")).toHaveTextContent(
       "Food and drink, before tax and tips",

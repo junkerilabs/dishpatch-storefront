@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -27,6 +27,7 @@ export function ConfirmDialog({
   disabled = false,
   error,
   errorTitle,
+  finalFocus,
   onConfirm,
   onClose,
 }: {
@@ -45,6 +46,8 @@ export function ConfirmDialog({
   disabled?: boolean;
   error?: unknown;
   errorTitle?: string;
+  /** Where the keyboard goes when the button that opened it may be gone. */
+  finalFocus?: ComponentProps<typeof DialogContent>["finalFocus"];
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -57,6 +60,7 @@ export function ConfirmDialog({
     >
       <DialogContent
         showCloseButton={false}
+        finalFocus={finalFocus}
         className="gap-4 rounded-lg p-5 text-[15px] sm:max-w-md"
       >
         <DialogHeader>

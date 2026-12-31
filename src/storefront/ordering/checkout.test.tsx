@@ -4,6 +4,7 @@ import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Location } from "@/api/generated/model";
+import { setAccessToken } from "@/api/http";
 import { server } from "@/api/mock-server";
 import type { Session } from "@/api/session";
 import { Providers } from "@/lib/providers";
@@ -11,10 +12,14 @@ import type { Dish } from "@/storefront/site/dishes";
 import { cartKey } from "./cart-store";
 import { Checkout } from "./checkout";
 import { attemptKeptForMs, idempotencyKeyFor } from "./order-attempt";
+import { planKey } from "./order-plan";
 import { couponMessage } from "./order-quote";
 
 let session: Session = { status: "signedOut", ended: false };
-vi.mock("@/api/session", () => ({ useSession: () => session }));
+vi.mock("@/api/session", () => ({
+  useSession: () => session,
+  profileChanged: () => {},
+}));
 const replace = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
 vi.mock("./card-payment", () => ({
@@ -64,6 +69,7 @@ vi.mock("@stripe/react-stripe-js", () => ({
 }));
 
 afterEach(() => {
+  setAccessToken(undefined);
   localStorage.clear();
   sessionStorage.clear();
   replace.mockClear();
@@ -315,7 +321,12 @@ describe("checkout", () => {
     const { orders } = backend();
     session = {
       status: "signedIn",
-      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+      profile: {
+        id: "c1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        roles: ["CUSTOMER"],
+      },
     };
     const user = show({
       location: { ...location, paymentMethods: { cashOnPickup: true } },
@@ -330,6 +341,175 @@ describe("checkout", () => {
     );
     await waitFor(() => expect(orders).toHaveLength(1));
     expect(orders[0].body).not.toHaveProperty("guest");
+  });
+
+  describe("a signed-in customer's phone number", () => {
+    const signIn = (phone?: string) => {
+      session = {
+        status: "signedIn",
+        profile: {
+          id: "c1",
+          name: "Asha Rai",
+          email: "asha@example.test",
+          roles: ["CUSTOMER"],
+          phone,
+        },
+      };
+    };
+    /** The account on the backend: what was sent to change it, and when. */
+    function account(status = 200) {
+      const changes: { body: unknown; version: string | null }[] = [];
+      server.use(
+        http.get("*/api/v1/me", () =>
+          HttpResponse.json({ id: "c1" }, { headers: { ETag: '"7"' } }),
+        ),
+        http.patch("*/api/v1/me", async ({ request }) => {
+          changes.push({
+            body: await request.json(),
+            version: request.headers.get("If-Match"),
+          });
+          return HttpResponse.json({ id: "c1" }, { status });
+        }),
+      );
+      return changes;
+    }
+    const cash = {
+      location: { ...location, paymentMethods: { cashOnPickup: true } },
+    };
+    const field = () => screen.getByLabelText("Mobile number (optional)");
+    const placeOrder = async (user: ReturnType<typeof userEvent.setup>) => {
+      await screen.findByTestId("total");
+      await user.click(
+        screen.getByRole("button", { name: /Place pickup order/ }),
+      );
+    };
+
+    it("is saved to an account that has none, before the order", async () => {
+      const changes = account();
+      let savedFirst = false;
+      const { orders } = backend({
+        order: () => {
+          savedFirst = changes.length === 1;
+          return HttpResponse.json(
+            { id: "order-1", orderNumber: "A-7", payment: "CASH_DUE" },
+            { status: 201 },
+          );
+        },
+      });
+      signIn();
+      const user = show(cash);
+      await user.type(field(), "(217) 555-0123");
+      await placeOrder(user);
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(savedFirst).toBe(true);
+      expect(changes).toEqual([
+        { body: { phone: "+12175550123" }, version: '"7"' },
+      ]);
+      expect(orders[0].body).not.toHaveProperty("guest");
+    });
+
+    it("can be left out", async () => {
+      const changes = account();
+      const { orders } = backend();
+      signIn();
+      const user = show(cash);
+      expect(field()).toBeVisible();
+      await placeOrder(user);
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(changes).toEqual([]);
+    });
+
+    it("is said to be wrong before anything is sent", async () => {
+      const changes = account();
+      const { orders } = backend();
+      signIn();
+      const user = show(cash);
+      await user.type(field(), "555");
+      await placeOrder(user);
+      expect(await screen.findByText(/That number is too short/)).toBeVisible();
+      expect(field()).toHaveAttribute("aria-invalid", "true");
+      expect(changes).toEqual([]);
+      expect(orders).toEqual([]);
+    });
+
+    it("never costs the order when it cannot be saved", async () => {
+      const changes = account(500);
+      const { orders } = backend();
+      signIn();
+      const user = show(cash);
+      await user.type(field(), "(217) 555-0123");
+      await placeOrder(user);
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(changes).toHaveLength(1);
+    });
+
+    it("is shown, and not asked for, when the account has one", async () => {
+      const changes = account();
+      const { orders } = backend();
+      signIn("+12175550123");
+      const user = show(cash);
+      expect(screen.getByText("(217) 555-0123")).toBeVisible();
+      expect(screen.queryByLabelText(/Mobile number/)).toBeNull();
+      await placeOrder(user);
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(changes).toEqual([]);
+    });
+  });
+
+  it.each(["STAFF", "MANAGER", "OWNER"] as const)(
+    "takes an order from someone signed in as %s as a guest's, without their sign-in",
+    async (role) => {
+      const { quotes, orders } = backend();
+      // As the backend: only customers and guests may order.
+      const signIns: (string | null)[] = [];
+      server.use(
+        http.post("*/api/v1/locations/loc/:what", ({ request, params }) => {
+          if (params.what === "cart-check") return undefined;
+          const signIn = request.headers.get("Authorization");
+          signIns.push(signIn);
+          return signIn
+            ? HttpResponse.json({ code: "ACCESS_DENIED" }, { status: 403 })
+            : undefined;
+        }),
+      );
+      setAccessToken("a-staff-token");
+      session = {
+        status: "signedIn",
+        profile: { id: "s1", name: "Pat Owner", roles: [role] },
+      };
+      const user = show({
+        location: { ...location, paymentMethods: { cashOnPickup: true } },
+      });
+      expect(await screen.findByTestId("total")).toHaveTextContent("$13.53");
+      expect(screen.getByRole("button", { name: /10%/ })).toBeEnabled();
+      expect(screen.getByText(/ordering as a guest/)).toBeVisible();
+      expect(screen.queryByText(/signed in as Pat/)).toBeNull();
+      expect(screen.queryByText(/Have an account/)).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      await fill(user);
+      await user.click(
+        screen.getByRole("button", { name: /Place pickup order/ }),
+      );
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(orders[0].body).toMatchObject({
+        guest: { name: "Asha Rai", phone: "+12175550123" },
+      });
+      expect(quotes.length).toBeGreaterThan(0);
+      expect(new Set(signIns)).toEqual(new Set([null]));
+    },
+  );
+
+  it("does not blame the dishes for a refusal that is not about them", async () => {
+    backend({
+      quote: () =>
+        HttpResponse.json({ code: "ACCESS_DENIED" }, { status: 403 }),
+    });
+    show();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/could not check your sign-in/);
+    expect(
+      within(alert).queryByRole("link", { name: "Change your order" }),
+    ).toBeNull();
   });
 
   it("lets the browser fill the details in, with the right keyboards", async () => {
@@ -722,7 +902,12 @@ describe("checkout", () => {
     backend();
     session = {
       status: "signedIn",
-      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+      profile: {
+        id: "c1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        roles: ["CUSTOMER"],
+      },
     };
     const checks: unknown[] = [];
     server.use(
@@ -811,6 +996,156 @@ describe("checkout", () => {
     );
   });
 
+  it("changes a chosen time, starting on its own day, and goes back to as soon as possible", async () => {
+    const { quotes } = backend();
+    server.use(
+      http.get("*/api/v1/locations/loc/order-times", ({ request }) => {
+        const date = new URL(request.url).searchParams.get("date");
+        return HttpResponse.json({
+          date,
+          lastDate: "2026-03-16",
+          timeZone: "America/Chicago",
+          times: [`${date}T23:00:00Z`, `${date}T23:30:00Z`],
+        });
+      }),
+    );
+    // Chosen on the menu, before checkout opened.
+    sessionStorage.setItem(
+      planKey("loc"),
+      JSON.stringify({
+        fulfillment: "PICKUP",
+        requestedTime: "2026-03-15T23:00:00Z",
+      }),
+    );
+    const user = show({
+      now: new Date("2026-03-14T18:00:00Z"),
+      location: {
+        ...location,
+        timeZone: "America/Chicago",
+        scheduledOrders: { enabled: true, daysAhead: 2 },
+      },
+    });
+    const change = screen.getByRole("button", { name: "Change the time" });
+    expect(screen.getByText("Tomorrow, 6:00 pm")).toBeVisible();
+    await user.click(change);
+    expect(screen.getByLabelText("Day")).toHaveDisplayValue("Tomorrow");
+    await waitFor(() =>
+      expect(screen.getByLabelText("Time")).toHaveDisplayValue("6:00 pm"),
+    );
+    await user.selectOptions(screen.getByLabelText("Time"), "6:30 pm");
+    expect(screen.getByText("Tomorrow, 6:30 pm")).toBeVisible();
+    await waitFor(() =>
+      expect(quotes.at(-1)).toMatchObject({
+        requestedTime: "2026-03-15T23:30:00Z",
+      }),
+    );
+
+    await user.click(change);
+    await user.click(
+      screen.getByRole("button", {
+        name: "Order for as soon as possible instead",
+      }),
+    );
+    expect(screen.getByText("As soon as possible")).toBeVisible();
+    await waitFor(() =>
+      expect(quotes.at(-1)).not.toHaveProperty("requestedTime"),
+    );
+  });
+
+  it("lets the time go with the order, so the next one is for as soon as possible", async () => {
+    const { orders } = backend();
+    const requestedTime = "2026-03-15T23:00:00Z";
+    sessionStorage.setItem(
+      planKey("loc"),
+      JSON.stringify({ fulfillment: "PICKUP", requestedTime }),
+    );
+    const user = show({
+      now: new Date("2026-03-14T18:00:00Z"),
+      location: {
+        ...location,
+        timeZone: "America/Chicago",
+        paymentMethods: { cashOnPickup: true },
+        scheduledOrders: { enabled: true, daysAhead: 2 },
+      },
+    });
+    expect(screen.getByText("Tomorrow, 6:00 pm")).toBeVisible();
+    await screen.findByTestId("total");
+    await fill(user);
+    await user.click(
+      screen.getByRole("button", { name: /Place pickup order/ }),
+    );
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).toMatchObject({ requestedTime });
+    await waitFor(() =>
+      expect(JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "")).toEqual({
+        fulfillment: "PICKUP",
+      }),
+    );
+  });
+
+  it.each([
+    ["as soon as possible", {}],
+    ["a later time", { requestedTime: "2026-03-15T23:00:00Z" }],
+  ])(
+    "lets the promo code go with an order for %s, so the next one has none",
+    async (_when, time) => {
+      const { orders } = backend();
+      sessionStorage.setItem(
+        planKey("loc"),
+        JSON.stringify({
+          fulfillment: "PICKUP",
+          couponCode: "MOMO10",
+          ...time,
+        }),
+      );
+      const user = show({
+        now: new Date("2026-03-14T18:00:00Z"),
+        location: {
+          ...location,
+          timeZone: "America/Chicago",
+          paymentMethods: { cashOnPickup: true },
+          scheduledOrders: { enabled: true, daysAhead: 2 },
+        },
+      });
+      await screen.findByTestId("total");
+      await fill(user);
+      await user.click(
+        screen.getByRole("button", { name: /Place pickup order/ }),
+      );
+      await waitFor(() => expect(orders).toHaveLength(1));
+      expect(orders[0].body).toMatchObject({ couponCode: "MOMO10", ...time });
+      await waitFor(() =>
+        expect(
+          JSON.parse(sessionStorage.getItem(planKey("loc")) ?? ""),
+        ).toEqual({
+          fulfillment: "PICKUP",
+        }),
+      );
+    },
+  );
+
+  it("keeps the promo code when the order is refused", async () => {
+    const { orders } = backend({
+      order: () =>
+        HttpResponse.json({ code: "LOCATION_CLOSED" }, { status: 422 }),
+    });
+    const plan = { fulfillment: "PICKUP", couponCode: "MOMO10" };
+    sessionStorage.setItem(planKey("loc"), JSON.stringify(plan));
+    const user = show({
+      location: { ...location, paymentMethods: { cashOnPickup: true } },
+    });
+    await screen.findByTestId("total");
+    await fill(user);
+    await user.click(
+      screen.getByRole("button", { name: /Place pickup order/ }),
+    );
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "")).toEqual(
+      plan,
+    );
+  });
+
   it("has no way to pick a later time where the location takes none", () => {
     backend();
     show();
@@ -831,7 +1166,12 @@ describe("checkout", () => {
     });
     session = {
       status: "signedIn",
-      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+      profile: {
+        id: "c1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        roles: ["CUSTOMER"],
+      },
     };
     server.use(
       http.get("*/api/v1/loyalty/me", () =>
@@ -923,7 +1263,12 @@ describe("checkout", () => {
     });
     session = {
       status: "signedIn",
-      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+      profile: {
+        id: "c1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        roles: ["CUSTOMER"],
+      },
     };
     server.use(
       http.get("*/api/v1/loyalty/me", () =>
@@ -946,7 +1291,12 @@ describe("checkout", () => {
     backend();
     session = {
       status: "signedIn",
-      profile: { id: "c1", name: "Asha Rai", email: "asha@example.test" },
+      profile: {
+        id: "c1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        roles: ["CUSTOMER"],
+      },
     };
     show();
     await screen.findByTestId("total");
@@ -1234,6 +1584,22 @@ describe("a location with no way to pay", () => {
     expect(screen.queryByLabelText("Full name")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("link", { name: "See the menu" })).toBeVisible();
+  });
+
+  it("shows the same while online orders are switched off", () => {
+    backend();
+    show({
+      location: {
+        ...location,
+        paymentMethods: { cashOnPickup: true },
+        openNow: false,
+        nextOpening: undefined,
+      },
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "This location is not taking online orders right now.",
+    );
+    expect(screen.queryByLabelText("Full name")).toBeNull();
   });
 
   it("is unchanged with one way to pay", async () => {

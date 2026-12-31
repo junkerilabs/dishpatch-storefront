@@ -12,4 +12,5 @@ export type SalesFulfillmentResponseFulfillment = typeof SalesFulfillmentRespons
 export const SalesFulfillmentResponseFulfillment = {
   PICKUP: 'PICKUP',
   DELIVERY: 'DELIVERY',
+  FOR_HERE: 'FOR_HERE',
 } as const;

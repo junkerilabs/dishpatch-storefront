@@ -12,6 +12,8 @@ import { Team } from "../team/team";
 import { useListParams } from "../use-list-params";
 import { DeliveryZones } from "./delivery/delivery-zones";
 import { FeesAndTax } from "./fees";
+import { Devices } from "./kitchen/devices";
+import { Stations } from "./kitchen/stations";
 import { LocationSettings } from "./location/location-settings";
 import { OrderEmails } from "./order-emails";
 import { Plan } from "./plan";
@@ -53,9 +55,10 @@ export function SettingsScreen({
             })
           }
         >
-          <TabList aria-label="Settings">
+          {/* Set a little closer, so all of them fit beside the sidebar. */}
+          <TabList aria-label="Settings" className="gap-0">
             {tabs.map((one) => (
-              <Tab key={one.id} value={one.id}>
+              <Tab key={one.id} value={one.id} className="px-2.5">
                 {one.label}
               </Tab>
             ))}
@@ -85,6 +88,29 @@ export function SettingsScreen({
                 key={locationId}
                 locationId={locationId}
                 locationName={location?.name ?? "this location"}
+              />
+            ) : (
+              <NoLocation ready={ready} />
+            )}
+          </TabPanel>
+          <TabPanel value="stations">
+            {locationId ? (
+              <Stations
+                key={locationId}
+                locationId={locationId}
+                locationName={location?.name ?? "this location"}
+              />
+            ) : (
+              <NoLocation ready={ready} />
+            )}
+          </TabPanel>
+          <TabPanel value="devices">
+            {locationId ? (
+              <Devices
+                key={locationId}
+                locationId={locationId}
+                locationName={location?.name ?? "this location"}
+                timeZone={location?.timeZone}
               />
             ) : (
               <NoLocation ready={ready} />

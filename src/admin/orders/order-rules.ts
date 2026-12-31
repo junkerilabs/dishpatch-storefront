@@ -4,6 +4,8 @@ import type {
   OrderStatusRequestStatus,
   OrderSummaryResponse,
 } from "@/api/generated/model";
+import { ApiProblem } from "@/api/http";
+import { howPaid } from "@/lib/how-paid";
 
 // What the kitchen's list shows and does. The backend decides which moves
 // are allowed (its OrderTransitions); this picks the one next step a row
@@ -83,6 +85,64 @@ export function nextStep(order: OrderSummaryResponse): Step | undefined {
         : { label: "Picked up", to: "PICKED_UP" };
     case "out":
       return { label: "Delivered", to: "DELIVERED" };
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Whether staff can move the order to another time: it was asked for one,
+ * its card payment has gone through, and the kitchen has not started it.
+ */
+export const canChangeTime = (
+  order: Pick<OrderSummaryResponse, "requestedTime" | "status" | "payment">,
+) =>
+  Boolean(order.requestedTime) && stageOf(order) === "new" && !isUnpaid(order);
+
+export const changedByOther =
+  "Someone else changed this order a moment ago. Nothing was changed.";
+
+/**
+ * Why the backend would not move an order to a time. `final` when no other
+ * time would do either. Undefined for a failure that is not about the time.
+ */
+export function timeRefusal(
+  error: unknown,
+): { text: string; final: boolean } | undefined {
+  if (!(error instanceof ApiProblem)) return undefined;
+  if (error.status === 412) return { text: changedByOther, final: true };
+  switch (error.code) {
+    case "ORDER_RESCHEDULE_TOO_LATE":
+      return {
+        text: "The kitchen has started this order, or it was cancelled, so its time can no longer change.",
+        final: true,
+      };
+    case "ORDER_NOT_SCHEDULED":
+    case "ORDER_NOT_PAID":
+      return { text: "This order’s time cannot change now.", final: true };
+    case "REQUESTED_TIME_TOO_SOON":
+    case "REQUESTED_TIME_TOO_FAR_AHEAD":
+    case "REQUESTED_TIME_NOT_AVAILABLE":
+      return {
+        text: "That time is no longer offered. Choose another.",
+        final: false,
+      };
+    case "CATERING_DAY_FULL":
+      return {
+        text: "That day has all the catering orders it can take. Choose another day.",
+        final: false,
+      };
+    case "LOCATION_CLOSED":
+      return {
+        text: "Online orders are switched off for this location, so no order can move to another time.",
+        final: false,
+      };
+    case "SCHEDULED_ORDERS_NOT_OFFERED":
+    case "CATERING_NOT_OFFERED":
+      return {
+        text: "This location no longer takes orders for later, so no order can move to another time.",
+        final: false,
+      };
     default:
       return undefined;
   }
@@ -172,21 +232,21 @@ export function ago(instant: string | undefined, now: number) {
   return rest ? `${hours} hr ${rest} min ago` : `${hours} hr ago`;
 }
 
-/**
- * An order the guest pays the restaurant for in person. It stays one after
- * it is handed over, when the backend marks it as paid.
- */
-export const paidInCash = (
-  order: Pick<OrderSummaryResponse, "paymentMethod">,
-) =>
-  order.paymentMethod === "CASH_ON_PICKUP" ||
-  order.paymentMethod === "CASH_ON_DELIVERY";
+/** What is read of an order's payment. See `howPaid` for why it is any text. */
+type Paid = Pick<OrderSummaryResponse, "payment"> & { paymentMethod?: string };
+
+const paidWords = {
+  card: "Paid",
+  cash: "Paid in cash",
+  till: "Paid in cash at the till",
+  other: "Paid",
+} as const;
 
 /** How the order is paid, in the words on the board. */
 export function paymentWords(order: OrderSummaryResponse) {
   switch (order.payment) {
     case "PAID":
-      return paidInCash(order) ? "Paid in cash" : "Paid";
+      return paidWords[howPaid(order)];
     case "CASH_DUE":
       return order.fulfillment === "DELIVERY"
         ? "Cash on delivery"
@@ -257,16 +317,27 @@ export const holdsCardPayment = (
   (order.payment === "PAID" || order.payment === "PARTIALLY_REFUNDED");
 
 /**
+ * An order whose cash is still in a till's drawer, all or part of it. The
+ * backend cancels it only once all of that went back.
+ */
+export const holdsTillCash = (order: Paid) =>
+  howPaid(order) === "till" &&
+  (order.payment === "PAID" || order.payment === "PARTIALLY_REFUNDED");
+
+export const tillCashFirst =
+  "This order was paid in cash at the till. It can be cancelled once a manager or an owner has given all of the cash back there.";
+
+/**
  * What cancelling does to the money, said before the order is cancelled.
  * The backend closes an open card payment and refunds one that arrived.
  */
-export function cancelMoneyWords(
-  order: Pick<OrderSummaryResponse, "payment">,
-  total: string,
-) {
+export function cancelMoneyWords(order: Paid, total: string) {
+  // It can be paid at the till while the question is open.
+  if (holdsTillCash(order)) return tillCashFirst;
   switch (order.payment) {
     case "PAID":
     case "PARTIALLY_REFUNDED":
+      if (howPaid(order) !== "card") return ifPaidOnline;
       return `The guest paid online. What is left of ${total} goes back to their card by itself. It can take a few days to show on their statement.`;
     case "AWAITING_CARD_PAYMENT":
       return "The guest has not paid yet. The card payment is closed, so it can no longer be made.";
@@ -275,19 +346,25 @@ export function cancelMoneyWords(
     case "REFUNDED":
       return "This order is already refunded in full.";
     default:
-      return "If the guest paid online, the payment goes back to their card by itself.";
+      return ifPaidOnline;
   }
 }
+const ifPaidOnline =
+  "If the guest paid online, the payment goes back to their card by itself.";
 
 /** Why a finished order has no cancel button. */
 export function cannotCancelWords(
-  order: Pick<OrderSummaryResponse, "status" | "paymentMethod">,
+  order: Pick<OrderSummaryResponse, "status"> & Omit<Paid, "payment">,
 ) {
   if (order.status === "CANCELLED") return "This order is already cancelled.";
-  return paidInCash(order)
-    ? "This order is finished, so it can no longer be cancelled. It was paid in cash, so give money back by hand."
-    : "This order is finished, so it can no longer be cancelled. To give money back, use a refund.";
+  return `This order is finished, so it can no longer be cancelled.${giveBackWords[howPaid(order)]}`;
 }
+const giveBackWords = {
+  card: " To give money back, use a refund.",
+  cash: " It was paid in cash, so give money back by hand.",
+  till: " It was paid in cash at the till, so money goes back there.",
+  other: "",
+} as const;
 
 /** How a print ended, in plain words. No outcome yet means it is waiting. */
 export function printOutcomeWords(outcome: string | undefined) {

@@ -237,6 +237,9 @@ export function MenuBrowser({
   const side = layout === "SIDE_CATEGORIES";
   const printed = layout === "PRINTED_MENU";
   const [query, setQuery] = useState("");
+  // A menu of a few screens is laid out in no time as a whole. Leaving parts
+  // of it out would only make it move as a guest scrolls or taps.
+  const large = categories.reduce((n, one) => n + one.dishes.length, 0) >= 40;
   const [current, setCurrent] = useState(categories[0]?.id);
   const shown = searchMenu(categories, useDeferredValue(query));
   const searching = query.trim() !== "";
@@ -282,7 +285,7 @@ export function MenuBrowser({
       >
         <label
           htmlFor={searchId}
-          className={`flex min-h-11 flex-[0_1_220px] items-center gap-2 rounded-full border border-line bg-card px-3.5 phone:flex-[1_0_150px] ${
+          className={`flex min-h-11 flex-[0_1_220px] items-center gap-2 rounded-full border border-line bg-card px-3.5 phone:flex-[1_0_150px] @max-[359px]:min-w-0 @max-[359px]:flex-[1_1_0]! ${
             side ? "roomy:flex-none roomy:rounded-button" : ""
           }`}
         >
@@ -304,7 +307,7 @@ export function MenuBrowser({
         {!searching && (
           <nav
             aria-label="Menu categories"
-            className={`flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] ${
+            className={`flex min-w-0 flex-1 scroll-px-10 gap-2 overflow-x-auto [scrollbar-width:none] ${
               side ? "roomy:flex-none roomy:flex-col roomy:gap-0" : ""
             }`}
           >
@@ -352,9 +355,10 @@ export function MenuBrowser({
 
         <div
           ref={list}
-          className={
+          // Going back up by keyboard, a dish stops below the bar above it.
+          className={`[&_a]:scroll-mt-20 [&_button]:scroll-mt-20 ${
             printed ? "roomy:columns-2 roomy:gap-x-[clamp(40px,6cqi,76px)]" : ""
-          }
+          }`}
         >
           {shown.map((category) => (
             <section
@@ -366,8 +370,12 @@ export function MenuBrowser({
                 printed
                   ? // Columns cannot be balanced around sections not laid out.
                     "break-inside-avoid scroll-mt-24 pt-7"
-                  : // Off-screen categories are not laid out until they are near.
-                    "mt-7 scroll-mt-24 [contain-intrinsic-size:auto_600px] [content-visibility:auto]"
+                  : large
+                    ? // Off-screen categories are not laid out until near. Their
+                      // guessed height then changes, so only where the browser
+                      // can hold the page still meanwhile.
+                      "mt-7 scroll-mt-24 supports-[overflow-anchor:auto]:[contain-intrinsic-size:auto_600px] supports-[overflow-anchor:auto]:[content-visibility:auto]"
+                    : "mt-7 scroll-mt-24"
               }
             >
               <h2

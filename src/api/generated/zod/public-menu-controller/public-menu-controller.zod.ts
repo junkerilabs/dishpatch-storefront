@@ -44,3 +44,12 @@ export const SearchLocationMenuQueryParams = zod.object({
 
 export const SearchLocationMenuResponse = zod.unknown()
 
+/**
+ * @summary Read what staff can sell at a location, items hidden from the website included
+ */
+export const GetStaffMenuParams = zod.object({
+  "locationId": zod.uuid()
+})
+
+export const GetStaffMenuResponse = zod.unknown()
+

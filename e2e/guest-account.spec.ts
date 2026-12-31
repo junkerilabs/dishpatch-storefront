@@ -7,10 +7,10 @@ test.beforeEach(async ({ request }) => {
   await request.post(`${mock}/test/reset`);
 });
 
-async function signIn(page: Page, next: string) {
+async function signIn(page: Page, next: string, as = "customer") {
   await page.goto(`/sign-in?next=${next}`);
   const form = page.getByRole("form", { name: "Sign in" });
-  await form.getByLabel("Email").fill("customer@demo.example");
+  await form.getByLabel("Email").fill(`${as}@demo.example`);
   await form.getByLabel("Password", { exact: true }).fill("right");
   await form.getByRole("button", { name: "Sign in" }).click();
 }
@@ -29,6 +29,44 @@ test("someone who is not signed in is sent to sign in, and comes back", async ({
   ).toBeVisible();
 });
 
+test("the account's cards stand in two stacks on a wide screen", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a phone has one stack");
+  await page.setViewportSize({ width: 1962, height: 1158 });
+  await signIn(page, "/account");
+  const box = async (name: string) => {
+    const card = page.getByRole("region", { name, exact: true });
+    await expect(card).toBeVisible();
+    const found = await card.boundingBox();
+    if (!found) throw new Error(`${name} is not drawn`);
+    return found;
+  };
+  await expect(page.getByRole("switch")).toBeEnabled();
+  const stacks = [
+    ["Personal details", "Change email", "Change password"],
+    ["Saved addresses", "Notifications"],
+  ];
+  const tops: number[] = [];
+  const lefts: number[] = [];
+  for (const names of stacks) {
+    const cards = [];
+    for (const name of names) cards.push(await box(name));
+    tops.push(cards[0].y);
+    lefts.push(cards[0].x);
+    for (const [index, card] of cards.entries()) {
+      if (index === 0) continue;
+      const above = cards[index - 1];
+      expect(card.x).toBeCloseTo(above.x, 0);
+      // The same gap under every card, however short its neighbour is.
+      expect(card.y - (above.y + above.height)).toBeCloseTo(16, 0);
+    }
+  }
+  expect(tops[1]).toBeCloseTo(tops[0], 0);
+  expect(lefts[1]).toBeGreaterThan(lefts[0]);
+});
+
 test("a customer saves an address, changes their details and signs out", async ({
   page,
   browser,
@@ -41,7 +79,7 @@ test("a customer saves an address, changes their details and signs out", async (
   // Not offered, because the backend has none of them.
   await expect(
     page.getByText(
-      /Mobile number|Payment methods|text message|Download my data|Delete my account/i,
+      /Payment methods|text message|Download my data|Delete my account/i,
     ),
   ).toHaveCount(0);
 
@@ -86,7 +124,11 @@ test("a customer saves an address, changes their details and signs out", async (
   // The name, and it shows in the page at once.
   const details = page.getByRole("region", { name: "Personal details" });
   await details.getByLabel("Full name").fill("Asha Rai");
-  await details.getByRole("button", { name: "Save name" }).click();
+  await details.getByLabel(/Mobile number/).fill("555");
+  await details.getByRole("button", { name: "Save changes" }).click();
+  await expect(details.getByRole("alert")).toContainText("too short");
+  await details.getByLabel(/Mobile number/).fill("217 555 0123");
+  await details.getByRole("button", { name: "Save changes" }).click();
   await expect(details.getByRole("status")).toHaveText("Saved.");
   await expect(
     page.getByRole("complementary", { name: "Your account" }),
@@ -135,6 +177,9 @@ test("a customer saves an address, changes their details and signs out", async (
   );
   await page.reload();
   await expect(details.getByLabel("Full name")).toHaveValue("Asha Rai");
+  await expect(details.getByLabel(/Mobile number/)).toHaveValue(
+    "(217) 555-0123",
+  );
 
   await page
     .getByRole("complementary", { name: "Your account" })
@@ -145,3 +190,44 @@ test("a customer saves an address, changes their details and signs out", async (
   await expect(page).toHaveURL(/\/sign-in/);
   expect(problems).toEqual([]);
 });
+
+for (const role of ["owner", "staff"])
+  test(`the ${role} sees their own details, and nothing only a customer has`, async ({
+    page,
+  }) => {
+    const problems = watch(page);
+    const refused: string[] = [];
+    await signIn(page, "/account", role);
+    // Signed in before the page is opened again, or the sign-in is cut off.
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Your account" }),
+    ).toBeVisible();
+    page.on("response", (response) => {
+      if (response.status() >= 400) refused.push(response.url());
+    });
+    // Orders and rewards are a customer's: an old link leads to the profile.
+    for (const path of ["/account", "/account/orders", "/account/rewards"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL("/account");
+      await expect(
+        page.getByRole("heading", { level: 1, name: "Your account" }),
+      ).toBeVisible();
+      await expect(page.getByRole("main").getByRole("region")).toHaveCount(3);
+      for (const name of [
+        "Personal details",
+        "Change email",
+        "Change password",
+      ])
+        await expect(page.getByRole("region", { name })).toBeVisible();
+      await expect(
+        page
+          .getByRole("navigation", { name: "Account pages" })
+          .getByRole("link"),
+      ).toHaveText(["Profile"]);
+      await page.waitForLoadState("networkidle");
+      await expect(page.getByText(/We could not/)).toHaveCount(0);
+    }
+    expect(refused).toEqual([]);
+    await checkPage(page, `account-${role}`);
+    expect(problems).toEqual([]);
+  });

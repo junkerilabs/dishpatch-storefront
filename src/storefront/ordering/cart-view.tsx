@@ -7,6 +7,7 @@ import type { CartLineResponse, Location } from "@/api/generated/model";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import { pointsWords } from "@/storefront/account/rewards-rules";
+import { useCustomer } from "@/storefront/customer";
 import { Photo } from "@/storefront/photo";
 import type { Dish } from "@/storefront/site/dishes";
 import { dishHref, lineHref, pages } from "@/storefront/site/pages";
@@ -19,7 +20,7 @@ import { NoOrders } from "./no-orders";
 import { OrderDetails } from "./order-details";
 import { fittingPlan, useOrderPlan } from "./order-plan";
 import { requestedLabel, soonLine } from "./order-times";
-import { noWayToPay } from "./payment-rules";
+import { ordersOff } from "./payment-rules";
 
 type Props = {
   dishes: Dish[];
@@ -323,6 +324,7 @@ export function CartView({
 }: Props) {
   const cart = useCart(locationId);
   const session = useSession();
+  const customer = useCustomer();
   const stored = useOrderPlan(locationId);
   const { lines, savedAt } = cart.cart;
   const byId = useMemo(
@@ -354,8 +356,10 @@ export function CartView({
   const pricedByKey = new Map(
     orderable.map((line, index) => [line.key, priced?.[index]]),
   );
+  const closed = ordersOff(location);
+  // With orders off, that one message says it all: see NoOrders.
   const problem =
-    check.status === "refused"
+    check.status === "refused" && !closed
       ? cartProblem(check.problem, lines, byId, (amount) =>
           formatMoney({ amount, currency }),
         )
@@ -379,7 +383,6 @@ export function CartView({
       </div>
     );
 
-  const closed = noWayToPay(location);
   // The dish sheet opens on the page the guest is on.
   const on = compact ? pages.menu : (pages.cart ?? pages.menu);
   const oldNote = old && (
@@ -578,7 +581,7 @@ export function CartView({
           )}
           {points !== undefined &&
             points > 0 &&
-            (session.status === "signedIn" ? (
+            (customer ? (
               <p className={`m-0 ${coStrip}`}>
                 You will earn <b>{pointsWords(points)}</b> on this order.
               </p>

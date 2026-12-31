@@ -7,6 +7,7 @@ import type {
   PlaceOrderRequest,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
+import { useCustomer } from "@/storefront/customer";
 
 /** The quote is rate limited, so it waits for the guest to stop. */
 export const quoteSettleMs = 600;
@@ -28,7 +29,8 @@ const lastOf = (quote: OrderQuote) =>
 /**
  * Every part of the order's price, from the server, for exactly this order.
  * It takes the body that placing the order takes, saves nothing and spends
- * nothing. An older answer never replaces a newer one.
+ * nothing. An older answer never replaces a newer one. It is asked for as the
+ * customer, or as a guest, and again when that changes.
  */
 export function useOrderQuote(
   locationId: string | undefined,
@@ -37,6 +39,7 @@ export function useOrderQuote(
   const [quote, setQuote] = useState<OrderQuote>({ status: "none" });
   const latest = useRef(0);
   const body = order ? JSON.stringify(order) : undefined;
+  const asGuest = !useCustomer();
 
   useEffect(() => {
     const turn = ++latest.current;
@@ -47,7 +50,9 @@ export function useOrderQuote(
     setQuote((before) => ({ status: "asking", last: lastOf(before) }));
     const wait = setTimeout(async () => {
       try {
-        const answer = await quoteOrder(locationId, JSON.parse(body));
+        const answer = await quoteOrder(locationId, JSON.parse(body), {
+          asGuest,
+        });
         if (turn === latest.current)
           setQuote({ status: "quoted", quote: answer.data });
       } catch (error) {
@@ -60,7 +65,7 @@ export function useOrderQuote(
       }
     }, quoteSettleMs);
     return () => clearTimeout(wait);
-  }, [locationId, body]);
+  }, [locationId, body, asGuest]);
 
   return quote;
 }

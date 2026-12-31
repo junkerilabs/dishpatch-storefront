@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const browserTests = [
   "speed.spec.ts",
+  "keyboard.spec.ts",
   "photos.spec.ts",
   "stack.spec.ts",
   "theme.spec.ts",
@@ -32,6 +33,7 @@ const browserTests = [
   "admin-sign-in.spec.ts",
   "admin-shell.spec.ts",
   "admin-operator.spec.ts",
+  "admin-operator-printers.spec.ts",
   "admin-orders.spec.ts",
   "admin-order.spec.ts",
   "admin-kitchen.spec.ts",
@@ -41,6 +43,7 @@ const browserTests = [
   "admin-reviews.spec.ts",
   "admin-settings.spec.ts",
   "admin-printers.spec.ts",
+  "admin-stations.spec.ts",
   "admin-locations.spec.ts",
   "admin-delivery-zones.spec.ts",
   "admin-promos.spec.ts",

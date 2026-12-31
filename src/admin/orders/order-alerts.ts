@@ -1,6 +1,7 @@
 import type {
   OrderSummaryResponse,
   PrinterResponse,
+  PrinterSettingsDocument,
 } from "@/api/generated/model";
 import { formatDate } from "@/lib/format";
 import { stageOf } from "./order-rules";
@@ -139,6 +140,11 @@ const printerProblems: Record<string, string> = {
   OTHER_ERROR: "reports a fault",
 };
 
+/** Whether the location's settings print a kitchen ticket for every order. */
+export const printsEachTicket = (
+  settings: Pick<PrinterSettingsDocument, "autoPrint" | "kitchenCopies">,
+) => settings.autoPrint !== "OFF" && settings.kitchenCopies > 0;
+
 export type PrinterLine = { text: string; trouble: boolean };
 
 /**
@@ -148,7 +154,7 @@ export type PrinterLine = { text: string; trouble: boolean };
  */
 export function printerLine(
   printers: readonly PrinterResponse[],
-  /** Whether a ticket prints by itself for each order, when that is known. */
+  /** Whether a kitchen ticket prints by itself for each order, when that is known. */
   printsEach?: boolean,
 ): PrinterLine {
   const kitchen = printers.filter((printer) => printer.role === "KITCHEN");
@@ -175,9 +181,16 @@ export function printerLine(
         .join(" and ")}`,
       trouble: true,
     };
+  // The backend sends a ticket to the kitchen's printers that are set up, or
+  // to a location's only printer, whatever that one is for.
+  const takesTickets = printers.some(
+    (printer) =>
+      printer.claimed !== false &&
+      (printer.role === "KITCHEN" || printers.length === 1),
+  );
   return {
     text: `kitchen ${watched.length > 1 ? "printers" : "printer"} online${
-      printsEach ? ", a ticket prints for each one" : ""
+      printsEach && takesTickets ? ", a ticket prints for each one" : ""
     }`,
     trouble: false,
   };

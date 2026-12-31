@@ -80,9 +80,9 @@ const sectionNames = () =>
     .map((link) => link.textContent);
 
 describe("what each role sees", () => {
-  it("staff see orders and nothing else", () => {
+  it("staff see orders and their own sign-in, and nothing else", () => {
     show(person("STAFF", ["loc-maple"]));
-    expect(sectionNames()).toEqual(["Orders"]);
+    expect(sectionNames()).toEqual(["Orders", "Your sign-in"]);
   });
 
   it("a manager also sees the menu, guests, numbers and settings", () => {

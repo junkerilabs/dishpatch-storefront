@@ -15,7 +15,13 @@ import { Notice } from "@/components/admin/notice";
 import { Switch } from "@/components/admin/switch";
 import { applyFieldErrors } from "../../problems";
 import { useUnsavedChanges } from "../../use-unsaved-changes";
-import { moneyShape, requestFrom, TIPS_MAX, tipsOf } from "./location-rules";
+import {
+  DAYS_AHEAD_MAX,
+  moneyShape,
+  requestFrom,
+  TIPS_MAX,
+  tipsOf,
+} from "./location-rules";
 import { OnTheFields, type Shared, useSave } from "./use-save";
 
 const money = z
@@ -35,12 +41,15 @@ const whole = (least: number, most: number) =>
 const wholeOrNone = (least: number, most: number) =>
   z.union([z.literal(""), whole(least, most)]);
 
+const daysAhead = whole(1, DAYS_AHEAD_MAX);
 const schema = z
   .object({
     acceptingOrders: z.boolean(),
     acceptsPickup: z.boolean(),
     acceptsDelivery: z.boolean(),
     autoAcceptOrders: z.boolean(),
+    laterOrders: z.boolean(),
+    daysAhead: z.string().trim(),
     online: z.boolean(),
     cashOnPickup: z.boolean(),
     cashOnDelivery: z.boolean(),
@@ -56,6 +65,12 @@ const schema = z
     lastOrderBufferMinutes: whole(0, 240),
   })
   .superRefine((values, context) => {
+    // Asked for only while it shows; switched off, the saved days are kept.
+    if (values.laterOrders) {
+      const days = daysAhead.safeParse(values.daysAhead);
+      for (const { message } of days.error?.issues ?? [])
+        context.addIssue({ code: "custom", path: ["daysAhead"], message });
+    }
     const tips = tipsOf(values.tips);
     if (!tips)
       context.addIssue({
@@ -75,6 +90,7 @@ const fields = Object.keys(schema.shape) as (keyof Values)[];
 const renamed: Record<string, keyof Values> = {
   "tips.percentages": "tips",
   "paymentMethods.online": "online",
+  "scheduledOrders.daysAhead": "daysAhead",
 };
 type Flag = {
   [Key in keyof Values]: Values[Key] extends boolean ? Key : never;
@@ -91,6 +107,8 @@ function valuesOf(place: AdminLocation): Values {
     acceptsDelivery: place.acceptsDelivery ?? false,
     // On unless the location has said otherwise.
     autoAcceptOrders: place.autoAcceptOrders ?? true,
+    laterOrders: settings?.scheduledOrders?.enabled ?? false,
+    daysAhead: text(savedDaysAhead(place)),
     online: settings?.paymentMethods?.online ?? false,
     cashOnPickup: settings?.paymentMethods?.cashOnPickup ?? false,
     cashOnDelivery: settings?.paymentMethods?.cashOnDelivery ?? false,
@@ -107,12 +125,16 @@ function valuesOf(place: AdminLocation): Values {
   };
 }
 
+/** The days ahead the location holds, or the backend's own start of 14. */
+const savedDaysAhead = (place: AdminLocation) =>
+  place.settings?.scheduledOrders?.daysAhead ?? 14;
+
 const numberOrNone = (value: string) =>
   value === "" ? undefined : Number(value);
 
 /**
  * How a location takes orders: pickup and delivery, automatic acceptance,
- * ways to pay, tips, smallest orders and preparation times. Each says what
+ * orders for later, ways to pay, tips, smallest orders and preparation times. Each says what
  * guests will see.
  */
 export function Ordering({
@@ -149,6 +171,12 @@ export function Ordering({
             acceptsPickup: typed.acceptsPickup,
             acceptsDelivery: typed.acceptsDelivery,
             autoAcceptOrders: typed.autoAcceptOrders,
+            scheduledOrders: {
+              enabled: typed.laterOrders,
+              daysAhead: typed.laterOrders
+                ? Number(typed.daysAhead)
+                : savedDaysAhead(place),
+            },
             paymentMethods: {
               online: typed.online,
               cashOnPickup: typed.cashOnPickup,
@@ -297,6 +325,23 @@ export function Ordering({
             </Notice>
           ) : null}
         </fieldset>
+
+        <div className="grid gap-2">
+          <ul className="m-0 list-none p-0">
+            {row(
+              "laterOrders",
+              "Orders for later",
+              "Guests can choose a later pickup or delivery time within your opening hours, even when you are closed at the moment. Off, every order is for as soon as possible.",
+            )}
+          </ul>
+          {values.laterOrders
+            ? input(
+                "daysAhead",
+                "Days ahead",
+                `How many days after today guests can order for, from 1 to ${DAYS_AHEAD_MAX}.`,
+              )
+            : null}
+        </div>
 
         <div className="grid gap-2">
           <ul className="m-0 list-none p-0">

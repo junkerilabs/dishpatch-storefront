@@ -180,7 +180,8 @@ export function RefundPanel({
       : undefined;
   const lines = (order.lines ?? []).filter((line) => line.lineId);
   const nothingLeft =
-    can === "done" || (summary !== undefined && !charged(summary.remaining));
+    order.payment === "REFUNDED" ||
+    (summary !== undefined && !charged(summary.remaining));
 
   function close() {
     setOpen(false);
@@ -213,6 +214,7 @@ export function RefundPanel({
     // Written down before it is sent, so a page closed mid-way still has it.
     saveDoubt(orderId, me, attempt);
     sending.current = true;
+    let answered = false;
     setBusy(true);
     setFailure(undefined);
     setDone(undefined);
@@ -224,6 +226,7 @@ export function RefundPanel({
       const answer = await requestOrderRefund(orderId, attempt.request, {
         "Idempotency-Key": attempt.key,
       });
+      answered = true;
       settle();
       const sum = formatMoney({
         amount: answer.data.amount,
@@ -253,7 +256,10 @@ export function RefundPanel({
       }
       setFailure(error);
     } finally {
-      sending.current = false;
+      // After an answer nothing more is sent until the form is opened again:
+      // the second tap of a double tap can come before the button is gone, and
+      // would ask for another refund.
+      sending.current = answered;
       setBusy(false);
       void queries.invalidateQueries({
         queryKey: getListOrderRefundsQueryKey(orderId),
@@ -294,7 +300,7 @@ export function RefundPanel({
         id="order-refunds"
         title={open ? "Refund" : "Refunds"}
         sub={
-          can === "cash"
+          can === "cash" || can === "till"
             ? undefined
             : "Money goes back to the card the guest paid with."
         }
@@ -322,7 +328,9 @@ export function RefundPanel({
             ) : null}
             {summary ? (
               <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
-                <dt className="text-mut">Paid by card</dt>
+                <dt className="text-mut">
+                  {can === "till" ? "Paid in cash at the till" : "Paid by card"}
+                </dt>
                 <dd>{money(summary.total)}</dd>
                 {charged(summary.refunded) && (
                   <div className="contents">
@@ -448,11 +456,18 @@ export function RefundPanel({
               <p className="text-mut">
                 This order is refunded in full. Nothing is left to give back.
               </p>
+            ) : can === "till" ? (
+              <p>
+                This order was paid in cash at the till, so there is no card to
+                refund. A manager or an owner gives the cash back at the till,
+                and it then shows here.
+              </p>
             ) : !open ? (
               <div>
                 <Button
                   onClick={() => {
                     setDone(undefined);
+                    sending.current = false;
                     setOpen(true);
                   }}
                 >

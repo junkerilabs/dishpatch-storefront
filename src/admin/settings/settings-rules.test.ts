@@ -26,6 +26,8 @@ describe("the parts of Settings", () => {
       "Location and hours",
       "Delivery zones",
       "Printers",
+      "Stations",
+      "Devices",
       "Order emails",
       "Fees and tax",
       "Plan",
@@ -34,6 +36,16 @@ describe("the parts of Settings", () => {
     ]);
     expect(names("MANAGER")).toEqual(names("OWNER"));
     expect(names("STAFF")).toEqual([]);
+  });
+
+  it("keeps the kitchen's setup from an operator, whom the backend refuses", () => {
+    const tabs = settingsTabsFor({
+      ...person("OWNER"),
+      operator: "ADMIN",
+    } as ProfileResponse).map((tab) => tab.id);
+    expect(tabs).toContain("printers");
+    expect(tabs).not.toContain("stations");
+    expect(tabs).not.toContain("devices");
   });
 
   it("opens the tab the address names, or the first", () => {
@@ -62,6 +74,7 @@ describe("fees", () => {
 
   it("writes a rate as a percentage without rounding it away", () => {
     expect(percent("0.0825")).toBe("8.25%");
+    expect(percent("0.08875")).toBe("8.875%");
     expect(percent("0.03")).toBe("3%");
     expect(percent("0.1")).toBe("10%");
     expect(percent("0")).toBe("0%");

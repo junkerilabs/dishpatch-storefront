@@ -22,6 +22,8 @@ const settingsTabs = [
   "location",
   "delivery",
   "printers",
+  "stations",
+  "devices",
   "emails",
   "fees",
   "plan",

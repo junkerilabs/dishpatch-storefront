@@ -28,6 +28,7 @@ import type {
   LoginRequest,
   PasswordStepResponse,
   Problem,
+  SignInOperatorHeaders,
   TokenResponse
 } from '../../model';
 
@@ -208,6 +209,11 @@ export type signInOperatorResponse200 = {
   status: 200
 }
 
+export type signInOperatorResponse400 = {
+  data: Problem
+  status: 400
+}
+
 export type signInOperatorResponse429 = {
   data: Problem
   status: 429
@@ -218,15 +224,20 @@ export type signInOperatorResponse500 = {
   status: 500
 }
 
+export type signInOperatorResponse503 = {
+  data: Problem
+  status: 503
+}
+
 export type signInOperatorResponseDefault = {
   data: Problem
-  status: Exclude<HTTPStatusCodes, 200 | 429 | 500>
+  status: Exclude<HTTPStatusCodes, 200 | 400 | 429 | 500 | 503>
 }
 
 export type signInOperatorResponseSuccess = (signInOperatorResponse200) & {
   headers: Headers;
 };
-export type signInOperatorResponseError = (signInOperatorResponse429 | signInOperatorResponse500 | signInOperatorResponseDefault) & {
+export type signInOperatorResponseError = (signInOperatorResponse400 | signInOperatorResponse429 | signInOperatorResponse500 | signInOperatorResponse503 | signInOperatorResponseDefault) & {
   headers: Headers;
 };
 
@@ -241,13 +252,14 @@ export const getSignInOperatorUrl = () => {
 /**
  * @summary Check an operator's password, the first of two sign-in steps
  */
-export const signInOperator = async (loginRequest: LoginRequest, options?: Parameters<typeof apiFetch>[1]): Promise<signInOperatorResponseSuccess> => {
+export const signInOperator = async (loginRequest: LoginRequest,
+    headers?: SignInOperatorHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<signInOperatorResponseSuccess> => {
 
   return apiFetch<signInOperatorResponseSuccess>(getSignInOperatorUrl(),
   {
     ...options,
     method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
     body: JSON.stringify(loginRequest)
   }
 );}
@@ -273,9 +285,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof signInOperator>>, SignInOperatorMutationVariables> = (props) => {
-          const {data} = props ?? {};
+          const {data,headers} = props ?? {};
 
-          return  signInOperator(data,requestOptions)
+          return  signInOperator(data,headers,requestOptions)
         }
 
 
@@ -288,7 +300,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SignInOperatorMutationResult = NonNullable<Awaited<ReturnType<typeof signInOperator>>>
     export type SignInOperatorMutationBody = LoginRequest
     export type SignInOperatorMutationError = Problem
-    export type SignInOperatorMutationVariables = {data: LoginRequest}
+    export type SignInOperatorMutationVariables = {data: LoginRequest;headers?: SignInOperatorHeaders}
 
     /** @summary Check an operator's password, the first of two sign-in steps */
 export const useSignInOperator = <TError = Problem,

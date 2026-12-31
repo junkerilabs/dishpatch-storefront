@@ -5,6 +5,7 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { LineStation } from './lineStation';
 import type { OrderItemChoice } from './orderItemChoice';
 
 export interface OrderItem {
@@ -16,5 +17,7 @@ export interface OrderItem {
   quantity?: number;
   refundedQuantity?: number;
   specialInstructions?: string;
+  /** The kitchen station that makes it, as when the order was placed. Only in staff's answers; absent when no station does */
+  station?: LineStation;
   unitPrice?: string;
 }

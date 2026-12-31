@@ -12,4 +12,5 @@ export type OrderResponseFulfillment = typeof OrderResponseFulfillment[keyof typ
 export const OrderResponseFulfillment = {
   PICKUP: 'PICKUP',
   DELIVERY: 'DELIVERY',
+  FOR_HERE: 'FOR_HERE',
 } as const;

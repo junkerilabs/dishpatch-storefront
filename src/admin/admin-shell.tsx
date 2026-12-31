@@ -9,6 +9,7 @@ import {
   ExternalLinkIcon,
   GlobeIcon,
   HouseIcon,
+  KeyRoundIcon,
   type LucideIcon,
   MenuIcon,
   ReceiptTextIcon,
@@ -23,7 +24,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import type { LocationSummary, ProfileResponse } from "@/api/generated/model";
 import { signOut } from "@/api/session";
-import { buttonClass, IconButton } from "@/components/admin/button";
+import { buttonClass, IconButton, linkClass } from "@/components/admin/button";
 import { Mark } from "@/components/admin/logo";
 import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
@@ -54,6 +55,7 @@ import {
   closedToOperator,
   homeFor,
   operatorOf,
+  printersOnly,
   roleNames,
   roleOf,
   type Section,
@@ -74,6 +76,7 @@ const icons: Record<SectionId, LucideIcon> = {
   website: GlobeIcon,
   settings: SettingsIcon,
   activity: ActivityIcon,
+  account: KeyRoundIcon,
 };
 
 export function initials(name: string) {
@@ -318,12 +321,14 @@ export function AdminShell({
     router.push(query ? `${pathname}?${query}` : pathname);
   }
 
+  // The list these operators may read has no opening hours in it.
+  const onlyPrinters = printersOnly(profile);
   const status = loading
     ? "Checking opening hours…"
     : chosen.location
       ? openLine(chosen.location)
       : openLineForAll(locations);
-  const statusLine = (
+  const statusLine = onlyPrinters ? null : (
     <div className="rounded-lg bg-white/[0.08] px-3 py-2">
       <b className="block leading-[1.2]">
         {chosen.all ? "All locations" : (chosen.location?.name ?? "Location")}
@@ -384,7 +389,7 @@ export function AdminShell({
             <b className="block truncate leading-[1.2]">{restaurant}</b>
             <span className="text-mut block truncate text-[13px]">
               {chosen.all ? "All locations" : chosen.location?.name}
-              {loading ? "" : ` · ${status}`}
+              {loading || onlyPrinters ? "" : ` · ${status}`}
             </span>
           </span>
           <span className="hidden flex-1 md:block" />
@@ -421,7 +426,25 @@ export function AdminShell({
             children
           ) : misplaced ? null : (
             <main id="main" className="p-[clamp(16px,2.4vw,28px)]">
-              {closed ? (
+              <h1 className="sr-only">Restaurant admin</h1>
+              {closed && onlyPrinters ? (
+                <Notice
+                  title="Your operator role opens only the printers"
+                  quiet
+                >
+                  <p>
+                    Everything else in this restaurant’s admin is closed to you.
+                  </p>
+                  <p className="mt-1">
+                    <Link
+                      href={adminHref("/settings", kept)}
+                      className={linkClass}
+                    >
+                      Go to the printers
+                    </Link>
+                  </p>
+                </Notice>
+              ) : closed ? (
                 <Notice title="This screen is closed to operators" quiet>
                   <p>
                     The team, sign-in settings, new locations and the activity
@@ -443,6 +466,7 @@ export function AdminShell({
         {tabs.length > 1 ? (
           <nav
             aria-label="Main sections"
+            data-bottom-bar
             className="bg-card border-line sticky bottom-0 flex border-t md:hidden"
           >
             {tabs.map((section) => {

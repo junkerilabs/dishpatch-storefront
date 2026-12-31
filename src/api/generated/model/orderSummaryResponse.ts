@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { OrderItem } from './orderItem';
+import type { OrderSummaryResponseChannel } from './orderSummaryResponseChannel';
 import type { OrderSummaryResponseFulfillment } from './orderSummaryResponseFulfillment';
 import type { OrderSummaryResponsePayment } from './orderSummaryResponsePayment';
 import type { OrderSummaryResponsePaymentMethod } from './orderSummaryResponsePaymentMethod';
@@ -13,6 +14,7 @@ import type { OrderSummaryResponseStatus } from './orderSummaryResponseStatus';
 
 export interface OrderSummaryResponse {
   catering?: boolean;
+  channel?: OrderSummaryResponseChannel;
   currency?: string;
   /** The name of whoever ordered, signed in or guest. Only in staff's answers; absent once the customer deleted their account */
   customerName?: string;
@@ -20,6 +22,8 @@ export interface OrderSummaryResponse {
   guestName?: string;
   id?: string;
   kitchenAt?: string;
+  /** What staff call the order by, such as a table number or a name */
+  label?: string;
   lines?: OrderItem[];
   locationId?: string;
   orderNumber?: string;

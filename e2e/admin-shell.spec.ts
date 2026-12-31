@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { signOut } from "./admin";
-import { checkPage, watch } from "./check-page";
+import { checkPage, onPhone, watch } from "./check-page";
 
 const signIn = async (page: Page, role: string, path = "/admin") => {
   await page.goto(path);
@@ -10,22 +10,23 @@ const signIn = async (page: Page, role: string, path = "/admin") => {
 };
 
 /** The sections a person can reach: the sidebar, or the phone's menu. */
-async function sections(page: Page, isMobile: boolean) {
-  if (isMobile)
+async function sections(page: Page) {
+  const phone = onPhone(page);
+  if (phone)
     await page.getByRole("button", { name: "Open navigation" }).click();
-  const nav = isMobile
+  const nav = phone
     ? page.getByRole("dialog").getByRole("navigation", { name: "Sections" })
     : page
         .getByRole("complementary", { name: "Admin" })
         .getByRole("navigation", { name: "Sections" });
   await expect(nav.getByRole("link").first()).toBeVisible();
   const names = await nav.getByRole("link").allTextContents();
-  if (isMobile) await page.keyboard.press("Escape");
+  if (phone) await page.keyboard.press("Escape");
   return names;
 }
 
 const menus = {
-  staff: ["Orders"],
+  staff: ["Orders", "Your sign-in"],
   manager: [
     "Dashboard",
     "Orders",
@@ -54,7 +55,7 @@ const menus = {
 };
 
 for (const [role, menu] of Object.entries(menus))
-  test(`the ${role} sees their own menu`, async ({ page, isMobile }) => {
+  test(`the ${role} sees their own menu`, async ({ page }) => {
     const problems = watch(page);
     await signIn(page, role);
     // Staff have no dashboard: they land on orders.
@@ -65,15 +66,17 @@ for (const [role, menu] of Object.entries(menus))
       }),
     ).toBeVisible();
     if (role === "staff") await expect(page).toHaveURL(/\/admin\/orders$/);
-    expect(await sections(page, isMobile)).toEqual(menu);
+    expect(await sections(page)).toEqual(menu);
     // Nothing is wider than the screen, so a phone does not zoom out.
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    if (isMobile)
-      expect(await page.evaluate(() => window.innerWidth)).toBe(412);
+    if (onPhone(page))
+      expect(await page.evaluate(() => window.innerWidth)).toBe(
+        page.viewportSize()?.width,
+      );
     await checkPage(page, `admin-shell-${role}`);
     expect(problems).toEqual([]);
   });
@@ -92,7 +95,6 @@ test("a screen that is not the role's is refused by its address too", async ({
 
 test("the owner's dashboard shows in the shell, with the way to the site", async ({
   page,
-  isMobile,
 }) => {
   await signIn(page, "owner");
   await expect(
@@ -101,7 +103,7 @@ test("the owner's dashboard shows in the shell, with the way to the site", async
   const site = page.getByRole("link", { name: /View my site/ });
   await expect(site).toHaveAttribute("href", "/");
   await expect(page.getByRole("searchbox")).toHaveCount(0);
-  if (isMobile) {
+  if (onPhone(page)) {
     // The phone's bar holds the four main sections.
     const bar = page.getByRole("navigation", { name: "Main sections" });
     await expect(bar.getByRole("link")).toHaveText([
@@ -125,9 +127,9 @@ test("the owner's dashboard shows in the shell, with the way to the site", async
   }
 });
 
-test("the chosen location stays in the address", async ({ page, isMobile }) => {
+test("the chosen location stays in the address", async ({ page }) => {
   test.skip(
-    isMobile,
+    onPhone(page),
     "the switcher is the same control inside the phone's menu",
   );
   await signIn(page, "owner");
@@ -168,11 +170,8 @@ test("the chosen location stays in the address", async ({ page, isMobile }) => {
   ]);
 });
 
-test("staff can pick only the location they work at", async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, "the same control inside the phone's menu");
+test("staff can pick only the location they work at", async ({ page }) => {
+  test.skip(onPhone(page), "the same control inside the phone's menu");
   await signIn(page, "staff");
   const side = page.getByRole("complementary", { name: "Admin" });
   await expect(side.getByTestId("open-line")).toHaveText(

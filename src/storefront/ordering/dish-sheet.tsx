@@ -24,7 +24,7 @@ import {
   stillValid,
   toggled,
 } from "./option-rules";
-import { noWayToPay } from "./payment-rules";
+import { ordersOff } from "./payment-rules";
 
 const noteLength = 500;
 
@@ -295,7 +295,17 @@ export function DishSheet({
               className="sf-btn flex-1 cursor-pointer justify-between border-0 bg-brand text-on-brand"
             >
               <span>{line ? "Update order" : "Add to order"}</span>
-              {price && <span>{price}</span>}
+              {/* The price comes from the server a moment later. Its room is
+                  kept, or the button would move away from under a finger. */}
+              {price ? (
+                <span>{price}</span>
+              ) : (
+                <span
+                  aria-hidden="true"
+                  data-room={dish.price}
+                  className="invisible before:content-[attr(data-room)]"
+                />
+              )}
             </button>
           </div>
         )}
@@ -361,7 +371,7 @@ export function DishSheetHost({
           locationId={locationId}
           line={line}
           closed={
-            noWayToPay(location) ? <NoOrders location={location} /> : undefined
+            ordersOff(location) ? <NoOrders location={location} /> : undefined
           }
           onClose={close}
           onDone={(next) => {

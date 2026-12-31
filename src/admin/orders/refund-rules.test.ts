@@ -41,6 +41,20 @@ describe("what can be refunded", () => {
     },
   );
 
+  it("sends an order paid at the till back to the till, whatever went back", () => {
+    for (const payment of ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"] as const)
+      expect(refundable({ payment, paymentMethod: "CASH_AT_TILL" })).toBe(
+        "till",
+      );
+  });
+
+  it("offers no card refund for a way of paying it does not know", () => {
+    for (const payment of ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"] as const)
+      expect(refundable({ payment, paymentMethod: "A_WAY_ADDED_LATER" })).toBe(
+        "unknown",
+      );
+  });
+
   it("refunds a card order as before, paid or partly refunded", () => {
     expect(refundable({ payment: "PAID", paymentMethod: "ONLINE" })).toBe(
       "card",

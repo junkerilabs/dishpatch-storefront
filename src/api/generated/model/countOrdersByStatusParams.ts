@@ -5,13 +5,16 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { CountOrdersByStatusChannel } from './countOrdersByStatusChannel';
 import type { CountOrdersByStatusFulfillment } from './countOrdersByStatusFulfillment';
 
 export type CountOrdersByStatusParams = {
   /** Only this location */
   locationId?: string;
-  /** Only pickup or delivery orders */
+  /** Only pickup, delivery or for-here orders */
   fulfillment?: CountOrdersByStatusFulfillment;
+  /** Only orders placed on the website, at a till or in an app */
+  channel?: CountOrdersByStatusChannel;
   /** Only orders placed at or after this time */
   from?: string;
   /** Only orders placed before this time */

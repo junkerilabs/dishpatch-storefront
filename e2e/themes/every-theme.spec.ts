@@ -6,6 +6,8 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { boardsDir } from "../boards";
+import { faults } from "../check-page";
+import { walk } from "../keyboard";
 import { standInForStripe } from "../stripe-stand-in";
 import { type Finding, galleryDir } from "./gallery";
 
@@ -42,6 +44,19 @@ const widths = (asked("WIDTHS") ?? ["360", "390", "768", "1280", "1920"]).map(
 );
 for (const theme of themes)
   if (!every.includes(theme)) throw new Error(`No theme named ${theme}.`);
+
+// A real page has one header and one main heading. The pages that show every
+// header, top and footer side by side have many.
+const oneAPage = [
+  "landmark-unique",
+  "landmark-no-duplicate-banner",
+  "landmark-banner-is-top-level",
+  "landmark-no-duplicate-contentinfo",
+  "landmark-contentinfo-is-top-level",
+];
+const partsPages = new Map(
+  ["headers", "tops", "footers"].map((part) => [`every-${part}`, oneAPage]),
+);
 
 /** The first dish, which some test restaurants name with accented letters. */
 const dishes: Record<string, string> = {
@@ -504,6 +519,11 @@ for (const theme of themes) {
             fullPage,
           })
           .catch(() => undefined);
+        // After the picture: going through the page moves it and marks it.
+        for (const what of await faults(page, partsPages.get(name)))
+          findings.push({ theme, page: name, width, what });
+        for (const what of (await walk(page)).wrong)
+          findings.push({ theme, page: name, width, what });
         await context.close();
       }
       keep(theme, `pages-${width}`, findings);

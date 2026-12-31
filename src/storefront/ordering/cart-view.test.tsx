@@ -307,7 +307,7 @@ describe("your order, with the location's details", () => {
     priceWith();
     quoteWith(() => HttpResponse.json({ ...quoted, pointsToEarn: 1250 }));
     saved([line("a", "momo")]);
-    session = { status: "signedIn", profile: {} };
+    session = { status: "signedIn", profile: { roles: ["CUSTOMER"] } };
     const { unmount } = page();
     const summary = () =>
       screen.getByRole("complementary", { name: "Order summary" });
@@ -328,11 +328,22 @@ describe("your order, with the location's details", () => {
     ).toHaveAttribute("href", "/sign-in?next=%2Fcart");
   });
 
+  it("promises no points to someone who works here, and does not ask them to sign in", async () => {
+    priceWith();
+    quoteWith(() => HttpResponse.json({ ...quoted, pointsToEarn: 1250 }));
+    saved([line("a", "momo")]);
+    session = { status: "signedIn", profile: { roles: ["OWNER"] } };
+    page();
+    await screen.findByTestId("total");
+    expect(screen.queryByText(/points/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+  });
+
   it("says nothing about points the server does not count", async () => {
     priceWith();
     quoteWith();
     saved([line("a", "momo")]);
-    session = { status: "signedIn", profile: {} };
+    session = { status: "signedIn", profile: { roles: ["CUSTOMER"] } };
     page();
     await screen.findByTestId("total");
     expect(screen.queryByText(/points/)).toBeNull();
@@ -600,7 +611,10 @@ describe("what no longer fits", () => {
   });
 
   it("has a plain message for a code it does not know", () => {
-    expect(read("A_CODE_ADDED_LATER").message).toMatch(/no longer fits/);
+    for (const code of ["A_CODE_ADDED_LATER", "ACCESS_DENIED"]) {
+      expect(read(code).message).toMatch(/^We could not /);
+      expect(read(code).notTheOrder).toBe(true);
+    }
   });
 });
 
@@ -649,6 +663,41 @@ describe("a location with no way to pay", () => {
     expect(
       screen.getByRole("link", { name: "(217) 555-0123" }),
     ).toHaveAttribute("href", "tel:+12175550123");
+  });
+
+  it("says the same when online orders are switched off", async () => {
+    saved([line("a", "momo")]);
+    const refused = () =>
+      HttpResponse.json(
+        { code: "LOCATION_CLOSED", status: 409, title: "Closed" },
+        {
+          status: 409,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      );
+    const asked = priceWith(refused);
+    server.use(http.post("*/api/v1/locations/loc/order-quotes", refused));
+    // The backend then calls it closed, and names no next opening.
+    showAt({
+      ...closed,
+      paymentMethods: { cashOnPickup: true },
+      openNow: false,
+    });
+    expect(
+      await screen.findByText(/not taking online orders right now/),
+    ).toHaveTextContent(message);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("link", { name: /Go to checkout/ }),
+      ).toHaveAttribute("aria-disabled", "true"),
+    );
+    // The refusal arrived, and adds no second message.
+    await waitFor(() => expect(asked).not.toHaveLength(0));
+    await waitFor(() =>
+      expect(document.querySelector("[aria-busy=true]")).toBeNull(),
+    );
+    expect(screen.queryByText(/closed right now/)).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("says nothing when there is one way to pay", async () => {

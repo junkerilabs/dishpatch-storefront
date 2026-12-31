@@ -30,6 +30,9 @@ const { printerRoutes, printerTestRoutes, resetPrinters, setPrinterProblems } =
   (await import(
     new URL("./mock-printers.ts", import.meta.url).href
   )) as typeof import("./mock-printers");
+const { kitchenRoutes, resetKitchen } = (await import(
+  new URL("./mock-kitchen.ts", import.meta.url).href
+)) as typeof import("./mock-kitchen");
 const { paymentsRoutes, resetPayments, setAccountState } = (await import(
   new URL("./mock-payments.ts", import.meta.url).href
 )) as typeof import("./mock-payments");
@@ -218,6 +221,8 @@ function couponDiscount(coupon: MockCoupon, subtotal: number) {
   off = Math.min(off, subtotal);
   return off > 0 ? off : "COUPON_NO_DISCOUNT";
 }
+/** The two times a day that this backend offers. */
+const offeredTime = /T(23:30|00:00):00Z$/;
 function quoteFor(order: {
   lines: { quantity?: number }[];
   couponCode?: string;
@@ -236,7 +241,7 @@ function quoteFor(order: {
     if (order.delivery.address.postalCode === outsideZip)
       return "OUTSIDE_DELIVERY_ZONES";
   }
-  if (order.requestedTime && !/T(23:30|00:00):00Z$/.test(order.requestedTime))
+  if (order.requestedTime && !offeredTime.test(order.requestedTime))
     return "REQUESTED_TIME_NOT_AVAILABLE";
   const key = [
     order.lines[0]?.quantity ?? 1,
@@ -291,12 +296,15 @@ type MockOrder = {
   status: string;
   fulfillment: string;
   payment: string;
+  paymentMethod?: string;
   placedAt: string;
   total: string;
   currency: string;
   lines: object[];
   specialInstructions?: string;
   locationId: string;
+  /** Set on an order for a set time. */
+  requestedTime?: string;
   version: number;
 };
 const minutesAgo = (minutes: number) =>
@@ -404,6 +412,7 @@ let tracked:
 
 let failing: { host: string; how: "broken" | "silent" } | undefined;
 let wrongLookups = 0;
+let pinTries = 0;
 // Two restaurants, one of them also on its own domain, and a suspended one.
 const tenants: Record<string, { name: string; dish: string }> = {
   demo: { name: "Namche Kitchen", dish: "Chicken momo" },
@@ -567,9 +576,9 @@ const storedPhoto = readFileSync(
 function themedDesign(
   theme: string,
   slug: string,
-  { long = false, bare = false, stored = false } = {},
+  { long = false, bare = false, stored = false, strip = false } = {},
 ) {
-  const whole = themedDesignWith(theme, slug, stored);
+  const whole = themedDesignWith(theme, slug, stored, strip);
   if (!long && !bare) return whole;
   // Without photos, every image a section could carry is left out. With
   // long names, every heading and text runs long.
@@ -608,11 +617,20 @@ function themedDesign(
   };
   return reshape(whole) as typeof whole;
 }
-function themedDesignWith(theme: string, slug: string, stored: boolean) {
+function themedDesignWith(
+  theme: string,
+  slug: string,
+  stored: boolean,
+  strip: boolean,
+) {
   const design = designs[slug] as { content: { top: object } };
   const photo = (file: string) => photoAt(theme, file, stored);
   return {
-    look: { theme: theme.toUpperCase(), top: "STILL_PHOTO" },
+    look: {
+      theme: theme.toUpperCase(),
+      top: "STILL_PHOTO",
+      ...(strip ? { header: "INFO_STRIP" } : {}),
+    },
     content: {
       top: {
         ...design.content.top,
@@ -716,10 +734,14 @@ const roleOf = (email: string) =>
   ({ manager: "MANAGER", staff: "STAFF", customer: "CUSTOMER" })[
     email.split("@")[0]
   ] ?? "OWNER";
+// Safari's engine keeps no Secure cookie from http, not even on localhost.
+const secure = process.env.COOKIES_OVER_HTTP === "1" ? "" : " Secure;";
 const refreshCookie = (value: string, maxAge: number) =>
-  `refresh_token=${value}; Path=/api/v1/auth; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
+  `refresh_token=${value}; Path=/api/v1/auth; Max-Age=${maxAge}; HttpOnly;${secure} SameSite=Strict`;
 const placed = new Map<string, { body: string; order: object }>();
 const registered: string[] = [];
+/** Bot check tokens that were sent: each works once. */
+const checksUsed = new Set<string>();
 type MockBooking = Record<string, unknown> & {
   startsAt: string;
   status: string;
@@ -998,6 +1020,7 @@ const customerOrders = [
 type MockAddress = Record<string, unknown> & { id: string; version: number };
 const newAccount = () => ({
   name: undefined as string | undefined,
+  phone: undefined as string | undefined,
   version: 1,
   orderUpdates: true,
   loyalty: "NOT_JOINED" as "NOT_JOINED" | "JOINED" | "LEFT",
@@ -1079,6 +1102,7 @@ createServer(async (request, response) => {
     soldOutAtFirst = new Set();
     pictureStorage = true;
     resetPrinters();
+    resetKitchen();
     memberPoints = 175;
     resetRewards();
     resetSettings();
@@ -1093,6 +1117,7 @@ createServer(async (request, response) => {
     histories.clear();
     printJobs.clear();
     refunds.clear();
+    pinTries = 0;
     refundedUnits.clear();
     refundAnswers.clear();
     placed.clear();
@@ -1141,6 +1166,33 @@ createServer(async (request, response) => {
     });
     return send(204);
   }
+  // Not in the contract: a till takes cash for an order, and gives some or
+  // all of it back.
+  if (route === "POST /test/till-cash") {
+    const { orderNumber, back } = JSON.parse(body);
+    const order = orders.find((one) => one.orderNumber === orderNumber);
+    if (!order) return refuse(404, "ORDER_NOT_FOUND");
+    order.paymentMethod = "CASH_AT_TILL";
+    order.payment = !back
+      ? "PAID"
+      : back === order.total
+        ? "REFUNDED"
+        : "PARTIALLY_REFUNDED";
+    if (back)
+      refunds.set(order.id, [
+        {
+          id: uuid(799),
+          kind: back === order.total ? "FULL" : "AMOUNT",
+          amount: back,
+          currency: order.currency,
+          reason: "An item was missing",
+          status: "SUCCEEDED",
+          requestedAt: new Date().toISOString(),
+          source: "DISHPATCH",
+        },
+      ]);
+    return send(204);
+  }
   // Not in the contract: how many points the signed-in member holds.
   if (route === "POST /test/member-points") {
     memberPoints = JSON.parse(body).points;
@@ -1162,7 +1214,8 @@ createServer(async (request, response) => {
   if (route === "POST /test/guest-order") {
     if (!tracked) return refuse(404, "ORDER_NOT_FOUND");
     // A cancellation can say who did it and why, and what was refunded.
-    const { status, changedBy, reason, payment, refunded } = JSON.parse(body);
+    const { status, changedBy, reason, payment, paymentMethod, refunded } =
+      JSON.parse(body);
     tracked.history.push({
       from: tracked.status,
       to: status,
@@ -1172,6 +1225,7 @@ createServer(async (request, response) => {
     });
     tracked.status = status;
     if (payment) tracked.payment = payment;
+    if (paymentMethod) tracked.paymentMethod = paymentMethod;
     if (refunded && tracked.totals)
       tracked.totals = { ...(tracked.totals as object), refunded };
     return send(204);
@@ -1237,21 +1291,38 @@ createServer(async (request, response) => {
   // "-long" is the demo restaurant with long names and a large menu, and
   // "-bare" is it with no photo anywhere and a single location: the two ends
   // a theme has to hold together at (DS-83). "-stored" is the demo restaurant
-  // with its photos on the picture storage (DS-86).
-  const themed = /^([a-z]+)-(demo|lotus|long|bare|stored)$/.exec(asked ?? "");
+  // with its photos on the picture storage (DS-86). "-strip" is it with the
+  // Info strip header, which an operator can pick in any theme.
+  const themed =
+    /^([a-z]+)-(demo|lotus|long|bare|stored|strip|nopay|off|shut)$/.exec(
+      asked ?? "",
+    );
   const stored = themed?.[2] === "stored";
   const long = themed?.[2] === "long";
   const bare = themed?.[2] === "bare";
+  const strip = themed?.[2] === "strip";
   // "cards" and "cardsonly" are Lotus on a backend with KAN-338: the
   // location says how to start Stripe, so the card form is on checkout.
   const cardsFirst = asked === "cards" || asked === "cardsonly";
   // "maps" is the demo restaurant with a Google Maps key in its settings.
   const withMaps = asked === "maps";
-  // "nopay" is the demo restaurant taking neither cards nor cash.
-  const noPay = asked === "nopay";
+  // "nopay" is the demo restaurant taking neither cards nor cash, and
+  // "himal-nopay" is it in a theme.
+  const noPay = asked === "nopay" || themed?.[2] === "nopay";
+  // "-off" is the demo restaurant with online orders switched off: the backend
+  // calls it closed and names no next opening. "-shut" is only closed for now.
+  const hours =
+    themed?.[2] === "off"
+      ? { openNow: false }
+      : themed?.[2] === "shut"
+        ? { openNow: false, nextOpening: "2026-12-26T17:00:00.000Z" }
+        : undefined;
+  // "guarded" is the demo restaurant with the bot check on, under the key
+  // Cloudflare publishes for tests.
+  const guarded = asked === "guarded";
   const slug = cardsFirst
     ? "lotus"
-    : withMaps || noPay
+    : withMaps || noPay || guarded
       ? "demo"
       : themed
         ? themed[2] === "lotus"
@@ -1286,11 +1357,17 @@ createServer(async (request, response) => {
     return send(200, {
       name: long ? longName : tenant.name,
       branding: themed ? {} : { brandColor: "#c2380f" },
-      features: { botProtection: false },
+      features: { botProtection: guarded },
       ...(withMaps ? { publicKeys: { mapsBrowserKey: "test-maps-key" } } : {}),
+      ...(guarded
+        ? { publicKeys: { turnstileSiteKey: "1x00000000000000000000AA" } }
+        : {}),
     });
   if (route === "GET /site-design" && themed)
-    return send(200, themedDesign(themed[1], slug, { long, bare, stored }));
+    return send(
+      200,
+      themedDesign(themed[1], slug, { long, bare, stored, strip }),
+    );
   if (route === "GET /site-design")
     return send(200, designs[slug], { "Cache-Control": "max-age=60, public" });
   // A preview an owner or a manager made on the Website screen.
@@ -1324,7 +1401,8 @@ createServer(async (request, response) => {
           // whose day is closed specially.
           ...(pauses.has(slug)
             ? { openNow: false, nextOpening: pauses.get(slug) }
-            : (guestView(slug, uuid(9)).closed ?? {
+            : (hours ??
+              guestView(slug, uuid(9)).closed ?? {
                 openNow: true,
                 nextClosing: "2026-12-26T04:00:00.000Z",
               })),
@@ -1426,6 +1504,7 @@ createServer(async (request, response) => {
         : {}),
       tips: { enabled: true, percentages: [10, 15, 20] },
       socialLinks: { instagram: "https://instagram.example.test/demo" },
+      ...hours,
       weeklyHours: guestView(slug, uuid(9)).weeklyHours,
       specialHours: guestView(slug, uuid(9)).specialHours,
     });
@@ -1609,6 +1688,8 @@ createServer(async (request, response) => {
     return send(201, { id: uuid(600 + messages.length) });
   }
   if (route === `POST /locations/${uuid(9)}/cart-check`) {
+    // With online orders switched off, no cart passes.
+    if (themed?.[2] === "off") return refuse(409, "LOCATION_CLOSED");
     const [first] = JSON.parse(body).lines;
     const { quantity = 1 } = first;
     // A dish the admin added in this test, at the price it was given.
@@ -1675,6 +1756,8 @@ createServer(async (request, response) => {
     next.setUTCDate(next.getUTCDate() + 1);
     return send(200, {
       date,
+      // As many days ahead as the location says it takes.
+      lastDate: dayInChicago(2),
       timeZone: "America/Chicago",
       // 5:30 pm and 6:00 pm in Chicago in winter, an hour later in summer.
       times: [
@@ -1683,6 +1766,16 @@ createServer(async (request, response) => {
       ],
     });
   }
+  // As the real backend: orders and bookings come from customers and guests,
+  // never from someone signed in to work here.
+  if (
+    /^POST \/locations\/[^/]+\/(order-quotes|orders|reservations)$/.test(
+      route,
+    ) &&
+    (valid.get(header("authorization")?.replace("Bearer ", "") ?? "")?.role ??
+      "CUSTOMER") !== "CUSTOMER"
+  )
+    return refuse(403, "ACCESS_DENIED");
   if (route === `POST /locations/${uuid(9)}/order-quotes`) {
     const quoted = quoteFor(JSON.parse(body));
     return typeof quoted === "string" ? refuse(422, quoted) : send(200, quoted);
@@ -1838,8 +1931,22 @@ createServer(async (request, response) => {
       { "Set-Cookie": refreshCookie(`${who.slug}:${who.role}`, 3600) },
     );
   };
+  // The bot check comes before the request is read. A token is good for one
+  // try, on the form it was made on.
+  const checkRefused = (action: string) => {
+    if (!guarded) return undefined;
+    const token = header("x-turnstile-token");
+    if (!token) return "TURNSTILE_REQUIRED";
+    // A check that names no form ("any") is taken on every form.
+    const madeHere = [action, "any"].some((on) => token.startsWith(`${on}-`));
+    if (checksUsed.has(token) || !madeHere) return "TURNSTILE_FAILED";
+    checksUsed.add(token);
+    return undefined;
+  };
   if (route === "POST /auth/login") {
     if (!csrfOk) return refuse(403, "FORBIDDEN");
+    const unchecked = checkRefused("sign-in");
+    if (unchecked) return refuse(400, unchecked);
     const { email, password } = JSON.parse(body);
     if (password === "too-many")
       return send(
@@ -1863,6 +1970,8 @@ createServer(async (request, response) => {
     return issue({ slug, role: invited ?? roleOf(email) });
   }
   if (route === "POST /auth/register") {
+    const unchecked = checkRefused("sign-up");
+    if (unchecked) return refuse(400, unchecked);
     const sent = JSON.parse(body);
     if (String(sent.password).length < 8)
       return refuse(400, "PASSWORD_TOO_SHORT");
@@ -1872,6 +1981,8 @@ createServer(async (request, response) => {
   }
   if (route === "POST /auth/password/forgot") {
     if (!csrfOk) return refuse(403, "FORBIDDEN");
+    const unchecked = checkRefused("password-forgot");
+    if (unchecked) return refuse(400, unchecked);
     resetsAsked.push(`${slug}:${JSON.parse(body).email}`);
     return send(202, undefined);
   }
@@ -1921,13 +2032,19 @@ createServer(async (request, response) => {
     name:
       account.name ?? `Demo ${who.role[0]}${who.role.slice(1).toLowerCase()}`,
     email: `${who.role.toLowerCase()}@${slug}.example`,
+    phone: account.phone,
     emailVerified: !emailUnverified,
     roles: [who.role],
   });
   if (route === "PATCH /me") {
     if (header("if-match") !== `"${account.version}"`)
       return refuse(412, "PRECONDITION_FAILED");
-    account.name = JSON.parse(body).name;
+    // As on the backend: what is left out is kept, and null takes it away.
+    const { name = account.name, phone = account.phone } = JSON.parse(body);
+    if (phone && !fullPhone.test(phone))
+      return refuse(400, "VALIDATION_FAILED", [wrongPhone]);
+    account.name = name;
+    account.phone = phone ?? undefined;
     account.version += 1;
     return send(200, me(), { ETag: `"${account.version}"` });
   }
@@ -1947,6 +2064,28 @@ createServer(async (request, response) => {
       return refuse(400, "PASSWORD_TOO_SHORT");
     return issue(who);
   }
+  // The PIN for the restaurant's tills. The backend says no to one that is
+  // easy to guess or someone else's, and after five tries in an hour.
+  if (route === "PUT /me/pin") {
+    if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
+    const { pin } = JSON.parse(body);
+    if (!/^[0-9]{4,6}$/.test(pin)) return refuse(400, "VALIDATION_FAILED");
+    if (++pinTries > 5)
+      return send(
+        429,
+        { code: "RATE_LIMITED", status: 429, requestId: "req-e2e" },
+        { "Content-Type": "application/problem+json", "Retry-After": "3000" },
+      );
+    return pin === "1234" ? refuse(422, "PIN_NOT_ACCEPTED") : send(204);
+  }
+  // A customer's own things. Staff accounts have none, as on the backend.
+  if (
+    who.role !== "CUSTOMER" &&
+    /^\/api\/v1\/(me\/(addresses|email-preferences)|loyalty\/me)(\/|$)/.test(
+      pathname,
+    )
+  )
+    return refuse(403, "FORBIDDEN");
   if (route === "GET /me/email-preferences")
     return send(200, { orderUpdates: account.orderUpdates });
   if (route === "PUT /me/email-preferences") {
@@ -2162,6 +2301,8 @@ createServer(async (request, response) => {
   if (settingsRoutes(call)) return;
   // Printers: the list, adding one, its code, test pages and print settings.
   if (printerRoutes(call)) return;
+  // The kitchen's stations and late times, and the devices paired to it.
+  if (kitchenRoutes(call)) return;
   // Payments: the Stripe account, payouts, refunds and flagged payments.
   if (paymentsRoutes(call)) return;
   // Promo codes, for owners only.
@@ -2622,12 +2763,14 @@ createServer(async (request, response) => {
         returningGuestOrders: oneDay ? 9 : 70,
         averageMinutesToReady: 17.6,
         foodSales: oneDay ? "361.00" : "2530.00",
+        tax: oneDay ? "29.78" : "208.73",
         promoCodeOrders: oneDay ? 3 : 27,
         refunded: oneDay ? "0.00" : "26.40",
       },
       previous: {
         sales: oneDay ? "380.00" : "2610.20",
         orders: oneDay ? 16 : 120,
+        tax: oneDay ? "27.40" : "188.10",
         averageOrder: oneDay ? "23.75" : "21.75",
         returningGuestOrders: oneDay ? 8 : 58,
       },
@@ -2660,6 +2803,7 @@ createServer(async (request, response) => {
       byPaymentMethod: [
         { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },
         { paymentMethod: "CASH_ON_PICKUP", orders: 3, sales: "60.00" },
+        { paymentMethod: "CASH_AT_TILL", orders: 4, sales: "71.20" },
       ],
       byWeekday: weekdayNames.map((weekday, index) => ({
         weekday,
@@ -2819,7 +2963,7 @@ createServer(async (request, response) => {
         if (refund.status === "PENDING") refund.status = "SUCCEEDED";
       return send(200, answer);
     }
-    if (order.payment === "CASH_DUE")
+    if (order.payment === "CASH_DUE" || order.paymentMethod === "CASH_AT_TILL")
       return refuse(422, "REFUND_NOT_REFUNDABLE");
     const ask = JSON.parse(body) as {
       kind: string;
@@ -2948,6 +3092,27 @@ createServer(async (request, response) => {
   if (header("if-match") !== etag) return refuse(412, "PRECONDITION_FAILED");
   if (["PICKED_UP", "DELIVERED", "CANCELLED"].includes(order.status))
     return refuse(422, "ORDER_STATUS_NOT_ALLOWED");
+  // Staff move an order for a set time, until the kitchen starts it.
+  if (pathname.endsWith("/requested-time")) {
+    const { requestedTime } = JSON.parse(body);
+    if (!order.requestedTime) return refuse(422, "ORDER_NOT_SCHEDULED");
+    if (!["PENDING", "CONFIRMED"].includes(order.status))
+      return refuse(422, "ORDER_RESCHEDULE_TOO_LATE");
+    if (!offeredTime.test(requestedTime))
+      return refuse(422, "REQUESTED_TIME_NOT_AVAILABLE");
+    Object.assign(order, {
+      requestedTime,
+      kitchenAt: new Date(
+        Date.parse(requestedTime) - 20 * 60_000,
+      ).toISOString(),
+      version: order.version + 1,
+    });
+    return send(
+      200,
+      { ...detail, requestedTime },
+      { ETag: `"${order.version}"` },
+    );
+  }
   const change = JSON.parse(body);
   histories.set(order.id, [
     ...(histories.get(order.id) ?? []),

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { locationsFixture, siteFixture } from "@/storefront/site/site-fixture";
+import { themeNames } from "@/storefront/theme";
 import { PlainHeader } from "../plain";
 import { registry } from "../registry";
 import { slideSeconds, TopMedia } from "./top-media";
@@ -232,6 +233,16 @@ describe("the order buttons", () => {
     );
     expect(buttons()).toEqual(["View the menu"]);
   });
+
+  it("offer the menu alone where nobody can order", async () => {
+    render(
+      <Top
+        site={{ ...(await withLocation({})), ordersOff: true }}
+        Header={PlainHeader}
+      />,
+    );
+    expect(buttons()).toEqual(["View the menu"]);
+  });
 });
 
 describe("each theme's top", () => {
@@ -252,6 +263,7 @@ describe("each theme's top", () => {
     "%s shows the owner's headline, the open line and a finished top without a photo",
     async (theme) => {
       const site = await siteFixture(theme, {
+        look: { header: "CLASSIC" },
         content: { top: { heading: "Our headline", imageUrls: [] } },
       });
       const Top = registry.tops.STILL_PHOTO;
@@ -261,6 +273,23 @@ describe("each theme's top", () => {
       );
       expect(screen.getByText("Open now · until 10 pm")).toBeVisible();
       expect(container.querySelector("img")).toBeNull();
+    },
+  );
+
+  // One theme for each way the top is laid out.
+  it.each(["HIMAL", "TIFFIN", "STACK", "KAITO"] as const)(
+    "%s says once whether the kitchen is open, in the info strip when it has one",
+    async (theme) => {
+      const site = await siteFixture(theme, {
+        look: { header: "INFO_STRIP" },
+        content: { top: { heading: "Our headline", imageUrls: photos } },
+      });
+      const Top = registry.tops.STILL_PHOTO;
+      render(<Top site={site} Header={registry.headers.INFO_STRIP} />);
+      const strip = screen.getByRole("region", { name: "Hours and contact" });
+      expect(strip).toContainElement(
+        screen.getByText("Open now · until 10 pm"),
+      );
     },
   );
 
@@ -363,3 +392,20 @@ describe("each theme's top", () => {
     expect(container.querySelector("header")?.closest("section")).toBeNull();
   });
 });
+
+it.each(themeNames)(
+  "%s offers no order on its home page where nobody can place one",
+  async (theme) => {
+    const site = { ...(await siteFixture(theme)), ordersOff: true };
+    for (const Header of Object.values(registry.headers)) {
+      const { unmount } = render(
+        <registry.tops.STILL_PHOTO site={site} Header={Header} />,
+      );
+      expect(screen.queryAllByRole("link", { name: /order/i })).toEqual([]);
+      expect(
+        screen.getAllByRole("link", { name: "View the menu" }),
+      ).not.toHaveLength(0);
+      unmount();
+    }
+  },
+);

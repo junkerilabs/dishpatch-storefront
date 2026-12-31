@@ -98,7 +98,13 @@ export function OrderTime({
               className={coLink}
               aria-expanded={open}
               aria-controls={`${id}-when`}
-              onClick={() => setOpen(!open)}
+              onClick={() => {
+                // A time already chosen is shown on its own day.
+                const chosen =
+                  requestedTime && todayIn(zone, new Date(requestedTime));
+                if (!open && chosen && days.includes(chosen)) setDay(chosen);
+                setOpen(!open);
+              }}
             >
               Change <span className="sr-only">the time</span>
             </button>

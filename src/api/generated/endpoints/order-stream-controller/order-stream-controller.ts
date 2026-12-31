@@ -648,7 +648,7 @@ export const getStreamLocationOrderEventsUrl = (locationId: string,) => {
 }
 
 /**
- * Server-sent events. `order-changed` has JSON data with `orderId`, `locationId`, `change` (PLACED, STATUS, PAYMENT, TIME, DELIVERY, or MISSED for any of them while the client was away), `changedAt`, the order's `status` with PLACED, STATUS and MISSED, and `deliveryStatus` with DELIVERY; read the order again for the rest. `ready` follows once the client is up to date, `reload` instead when it was away too long and has to read its orders again, and `heartbeat` while nothing changes. The stream ends after a few minutes or with the access token: connect again and send the last event's id in Last-Event-ID. The same change can arrive twice.
+ * Server-sent events. `order-changed` has JSON data with `orderId`, `locationId`, `change` (PLACED, STATUS, PAYMENT, TIME, DELIVERY, KITCHEN on a location's stream, or MISSED for any of them while the client was away), `changedAt`, the order's `status` with PLACED, STATUS and MISSED, its `channel` with PLACED and MISSED, and `deliveryStatus` with DELIVERY; read the order again for the rest. `ready` follows once the client is up to date, `reload` instead when it was away too long and has to read its orders again, and `heartbeat` while nothing changes. The stream ends after a few minutes or with the access token: connect again and send the last event's id in Last-Event-ID. The same change can arrive twice.
  * @summary Follow every order change at a location as it happens
  */
 export const streamLocationOrderEvents = async (locationId: string,
@@ -751,7 +751,7 @@ export const getStreamGuestOrderEventsUrl = (token: string,) => {
 }
 
 /**
- * Server-sent events. `order-changed` has JSON data with `orderId`, `locationId`, `change` (PLACED, STATUS, PAYMENT, TIME, DELIVERY, or MISSED for any of them while the client was away), `changedAt`, the order's `status` with PLACED, STATUS and MISSED, and `deliveryStatus` with DELIVERY; read the order again for the rest. `ready` follows once the client is up to date, `reload` instead when it was away too long and has to read its orders again, and `heartbeat` while nothing changes. The stream ends after a few minutes or with the access token: connect again and send the last event's id in Last-Event-ID. The same change can arrive twice.
+ * Server-sent events. `order-changed` has JSON data with `orderId`, `locationId`, `change` (PLACED, STATUS, PAYMENT, TIME, DELIVERY, KITCHEN on a location's stream, or MISSED for any of them while the client was away), `changedAt`, the order's `status` with PLACED, STATUS and MISSED, its `channel` with PLACED and MISSED, and `deliveryStatus` with DELIVERY; read the order again for the rest. `ready` follows once the client is up to date, `reload` instead when it was away too long and has to read its orders again, and `heartbeat` while nothing changes. The stream ends after a few minutes or with the access token: connect again and send the last event's id in Last-Event-ID. The same change can arrive twice.
  * @summary Follow a guest's order by the link in their confirmation email
  */
 export const streamGuestOrderEvents = async (token: string,
@@ -854,7 +854,7 @@ export const getStreamOrderEventsUrl = (orderId: string,) => {
 }
 
 /**
- * Server-sent events. `order-changed` has JSON data with `orderId`, `locationId`, `change` (PLACED, STATUS, PAYMENT, TIME, DELIVERY, or MISSED for any of them while the client was away), `changedAt`, the order's `status` with PLACED, STATUS and MISSED, and `deliveryStatus` with DELIVERY; read the order again for the rest. `ready` follows once the client is up to date, `reload` instead when it was away too long and has to read its orders again, and `heartbeat` while nothing changes. The stream ends after a few minutes or with the access token: connect again and send the last event's id in Last-Event-ID. The same change can arrive twice.
+ * Server-sent events. `order-changed` has JSON data with `orderId`, `locationId`, `change` (PLACED, STATUS, PAYMENT, TIME, DELIVERY, KITCHEN on a location's stream, or MISSED for any of them while the client was away), `changedAt`, the order's `status` with PLACED, STATUS and MISSED, its `channel` with PLACED and MISSED, and `deliveryStatus` with DELIVERY; read the order again for the rest. `ready` follows once the client is up to date, `reload` instead when it was away too long and has to read its orders again, and `heartbeat` while nothing changes. The stream ends after a few minutes or with the access token: connect again and send the last event's id in Last-Event-ID. The same change can arrive twice.
  * @summary Follow one order's changes as they happen
  */
 export const streamOrderEvents = async (orderId: string,

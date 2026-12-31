@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { askedForLine } from "@/lib/asked-for";
+import { askedFor } from "@/lib/asked-for";
 import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { adminHref, useMyLocations } from "../locations";
@@ -294,7 +294,7 @@ export function KitchenView() {
             {grouped.rows.map((order, index) => {
               const stage = stageOf(order);
               const next = nextStep(order);
-              const asked = askedForLine(
+              const asked = askedFor(
                 order.requestedTime,
                 list.zoneOf(order),
                 now,
@@ -327,7 +327,7 @@ export function KitchenView() {
                       </p>
                       {asked && (
                         <p className="text-[19px] leading-[1.25] font-extrabold">
-                          For {asked[0].toLowerCase() + asked.slice(1)}
+                          For {asked}
                         </p>
                       )}
                     </div>

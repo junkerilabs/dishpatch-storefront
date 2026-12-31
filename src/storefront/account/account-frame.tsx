@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { signOut, useSession } from "@/api/session";
+import { useCustomer } from "@/storefront/customer";
 import { input } from "@/storefront/fields";
 import { pages } from "@/storefront/site/pages";
 
@@ -28,7 +29,8 @@ export const accountQuiet =
 /**
  * The account pages' frame: who is signed in, the pages of the account, and
  * signing out. Someone who is not signed in is sent to sign in, and comes
- * back here afterwards.
+ * back here afterwards. Someone who works here has no orders or rewards of
+ * their own, so they get their profile and nothing else.
  */
 export function AccountFrame({
   title,
@@ -44,6 +46,7 @@ export function AccountFrame({
   children: ReactNode;
 }) {
   const session = useSession();
+  const customer = useCustomer() !== undefined;
   const router = useRouter();
   const pathname = usePathname();
   const [leaving, setLeaving] = useState(false);
@@ -56,7 +59,12 @@ export function AccountFrame({
         `${pages.signIn ?? "/"}?next=${encodeURIComponent(pathname)}`,
       );
   }, [signedOut, leaving, router, pathname]);
-  if (session.status !== "signedIn")
+  const away =
+    session.status === "signedIn" && !customer && pathname !== pages.account;
+  useEffect(() => {
+    if (away) router.replace(pages.account ?? pages.home);
+  }, [away, router]);
+  if (session.status !== "signedIn" || away)
     return (
       <p className="m-0 text-quiet" aria-busy>
         Opening your account…
@@ -65,13 +73,13 @@ export function AccountFrame({
 
   const { profile } = session;
   const links = [
-    ...(pages.orders
+    ...(customer && pages.orders
       ? [{ href: pages.orders, label: "Orders", Icon: ReceiptText }]
       : []),
     ...(pages.account
       ? [{ href: pages.account, label: "Profile", Icon: UserRound }]
       : []),
-    ...(rewards && pages.rewards
+    ...(customer && rewards && pages.rewards
       ? [{ href: pages.rewards, label: "Rewards", Icon: Star }]
       : []),
   ];
@@ -84,7 +92,7 @@ export function AccountFrame({
     <div className="flex phone:flex-col items-start gap-[clamp(24px,3.6cqi,48px)] phone:gap-5">
       <aside
         aria-label="Your account"
-        className="desk:sticky desk:top-4 phone:-mx-5 flex desk:block phone:w-[calc(100%+40px)] desk:flex-[0_0_264px] phone:gap-2 phone:overflow-x-auto desk:rounded-panel desk:border desk:border-line desk:bg-card desk:p-5 phone:px-5 phone:py-0.5 [scrollbar-width:none]"
+        className="desk:sticky desk:top-4 phone:-mx-5 flex desk:block phone:w-[calc(100%+40px)] desk:flex-[0_0_264px] phone:gap-2 phone:scroll-px-10 phone:overflow-x-auto desk:rounded-panel desk:border desk:border-line desk:bg-card desk:p-5 phone:px-5 phone:py-0.5 [scrollbar-width:none]"
       >
         <div className="flex phone:hidden items-center gap-3">
           <span
@@ -153,10 +161,19 @@ export function AccountFrame({
   );
 }
 
-export function Said({ ok, text }: { ok?: boolean; text: string | undefined }) {
+export function Said({
+  id,
+  ok,
+  text,
+}: {
+  id?: string;
+  ok?: boolean;
+  text: string | undefined;
+}) {
   if (!text) return null;
   return (
     <p
+      id={id}
       role={ok ? "status" : "alert"}
       className={`m-0 font-semibold text-[14px] ${ok ? "" : "text-destructive"}`}
     >

@@ -46,6 +46,28 @@ test("an owner sees how today is going, each currency apart", async ({
   expect(problems).toEqual([]);
 });
 
+const dayIn = (timeZone: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
+// The restaurant is in Chicago. At any hour, one of these has another date.
+const farAway = ["Pacific/Kiritimati", "Pacific/Pago_Pago"].find(
+  (zone) => dayIn(zone) !== dayIn("America/Chicago"),
+);
+
+test.describe("on a device far from the restaurant", () => {
+  test.use({ timezoneId: farAway });
+
+  test("today is the restaurant's day", async ({ page }) => {
+    const report = page.waitForRequest(/\/orders\/analytics\/summary\?/);
+    await signIn(page, "owner");
+    const asked = new URL((await report).url()).searchParams;
+    expect(asked.get("from")).toBe(dayIn("America/Chicago"));
+    expect(asked.get("to")).toBe(dayIn("America/Chicago"));
+    await expect(
+      page.getByRole("region", { name: "Sales in USD" }).getByText("$412.50"),
+    ).toBeVisible();
+  });
+});
+
 test("staff do not see sales", async ({ page }) => {
   await signIn(page, "staff");
   await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();

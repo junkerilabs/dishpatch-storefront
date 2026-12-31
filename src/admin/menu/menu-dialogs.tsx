@@ -8,7 +8,11 @@ import { Notice } from "@/components/admin/notice";
 import { menuProblem } from "./menu-rules";
 
 /** Runs a save, keeps the dialog open on a refusal and says why. */
-function useSave(onDone: () => void) {
+export function useSave(
+  onDone: () => void,
+  /** The screen's own words for a refusal. */
+  words: (error: unknown) => string = menuProblem,
+) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   return {
@@ -21,7 +25,7 @@ function useSave(onDone: () => void) {
         await action();
         onDone();
       } catch (error) {
-        setProblem(menuProblem(error));
+        setProblem(words(error));
       } finally {
         setBusy(false);
       }
@@ -29,7 +33,7 @@ function useSave(onDone: () => void) {
   };
 }
 
-const refused = (problem: string | undefined) =>
+export const refused = (problem: string | undefined) =>
   problem ? (
     <Notice title="Not saved">
       <p>{problem}</p>

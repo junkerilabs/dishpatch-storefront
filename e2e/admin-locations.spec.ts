@@ -110,6 +110,16 @@ test("a manager changes how the location takes orders, and cannot archive it", a
   await auto.click();
   await ordering.getByLabel("Smallest order (USD)").fill("12.50");
   await ordering.getByLabel("Tip percentages").fill("15, 18, 22");
+  // Guests choose a later time only where this is on.
+  const later = ordering.getByRole("switch", { name: "Orders for later" });
+  await expect(later).toHaveAttribute("aria-checked", "true");
+  await ordering.getByLabel("Days ahead").fill("31");
+  await ordering.getByRole("button", { name: "Save ordering" }).click();
+  await expect(
+    ordering.getByText("Enter a whole number from 1 to 30."),
+  ).toBeVisible();
+  await ordering.getByLabel("Days ahead").fill("7");
+  await checkPage(page, "admin-location-ordering");
   await ordering.getByRole("button", { name: "Save ordering" }).click();
   await expect(ordering.getByText(/^Saved\./)).toBeVisible();
   await page.reload();
@@ -120,6 +130,13 @@ test("a manager changes how the location takes orders, and cannot archive it", a
   await expect(ordering.getByLabel("Tip percentages")).toHaveValue(
     "15, 18, 22",
   );
+  await expect(ordering.getByLabel("Days ahead")).toHaveValue("7");
+  await later.click();
+  await expect(ordering.getByLabel("Days ahead")).toHaveCount(0);
+  await ordering.getByRole("button", { name: "Save ordering" }).click();
+  await expect(ordering.getByText(/^Saved\./)).toBeVisible();
+  await page.reload();
+  await expect(later).toHaveAttribute("aria-checked", "false");
   await expect(page.getByRole("button", { name: /^Archive / })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Add a location" })).toHaveCount(
     0,

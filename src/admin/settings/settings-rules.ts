@@ -7,17 +7,20 @@ import type {
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { platformName } from "@/lib/platform";
-import { atLeast, operatorOf, type Role } from "../permissions";
+import { rateToPercent } from "@/lib/rate";
+import { atLeast, operatorOf, printersOnly, type Role } from "../permissions";
 
 // The words and rules of the Settings screen. What each role may do follows
 // the backend: managers and owners set a location's order emails and read
-// its plan, and add its printers; only an owner reads the fees and the
+// its plan, add its printers and set its kitchen up; only an owner reads the fees and the
 // activity log.
 
 export type SettingsTabId =
   | "location"
   | "delivery"
   | "printers"
+  | "stations"
+  | "devices"
   | "emails"
   | "fees"
   | "plan"
@@ -36,6 +39,8 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: "location", label: "Location and hours", needs: "MANAGER" },
   { id: "delivery", label: "Delivery zones", needs: "MANAGER" },
   { id: "printers", label: "Printers", needs: "MANAGER" },
+  { id: "stations", label: "Stations", needs: "MANAGER" },
+  { id: "devices", label: "Devices", needs: "MANAGER" },
   { id: "emails", label: "Order emails", needs: "MANAGER" },
   { id: "fees", label: "Fees and tax", needs: "MANAGER" },
   { id: "plan", label: "Plan", needs: "MANAGER" },
@@ -43,15 +48,25 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: "security", label: "Security", needs: "MANAGER" },
 ];
 
-/** People, their roles and their sign-in are closed to operators (DS-106). */
-const notForOperators: readonly SettingsTabId[] = ["team", "security"];
+/**
+ * People, their roles and their sign-in are closed to operators (DS-106), and
+ * so is the kitchen's setup: the backend refuses them.
+ */
+const notForOperators: readonly SettingsTabId[] = [
+  "stations",
+  "devices",
+  "team",
+  "security",
+];
 
 export function settingsTabsFor(profile: ProfileResponse | undefined) {
   const operator = operatorOf(profile) !== undefined;
+  const printers = printersOnly(profile);
   return settingsTabs.filter(
     (tab) =>
       atLeast(profile, tab.needs) &&
-      !(operator && notForOperators.includes(tab.id)),
+      !(operator && notForOperators.includes(tab.id)) &&
+      (!printers || tab.id === "printers"),
   );
 }
 
@@ -91,12 +106,10 @@ export function feePayerWords(payer: string | undefined) {
   }
 }
 
-/** "0.0825" is "8.25%". A rate is a fraction of one, as the backend sends it. */
+/** "0.08875" is "8.875%". A rate is a fraction of one, as the backend sends it. */
 export function percent(rate: string | undefined) {
   if (!rate || !/^\d+(\.\d+)?$/.test(rate)) return undefined;
-  // Whole steps of a hundredth of a percent, so 0.0825 never shows as 8.249…
-  const hundredths = Math.round(Number(rate) * 1_000_000) / 100;
-  return `${(hundredths / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
+  return `${rateToPercent(rate)}%`;
 }
 
 export const cardWords = (card: Preview["card"]) =>
@@ -156,6 +169,13 @@ const actions: Record<string, string> = {
   PASSWORD_CHANGED: "Changed their password",
   EMAIL_CHANGED: "Changed their email address",
   EMAIL_VERIFIED: "Confirmed their email address",
+  SECOND_FACTOR_TURNED_ON: "Turned on their sign-in code app",
+  SECOND_FACTOR_TURNED_OFF: "Turned off their sign-in code app",
+  SECOND_FACTOR_RESET: "Reset a person’s sign-in code app",
+  SECOND_FACTOR_RECOVERY_CODES_REPLACED: "Made new recovery codes",
+  SECOND_FACTOR_RECOVERY_CODE_USED: "Used a recovery code",
+  STAFF_SECOND_FACTOR_REQUIRED: "Made a sign-in code required for everyone",
+  STAFF_SECOND_FACTOR_MADE_OPTIONAL: "Made the sign-in code optional again",
   USER_INVITED: "Invited a person",
   USER_INVITATION_RESENT: "Sent an invitation again",
   USER_INVITATION_REVOKED: "Withdrew an invitation",
@@ -198,6 +218,9 @@ const actions: Record<string, string> = {
   PRINTER_LOGIN_ISSUED: "Gave a printer a new login",
   PRINTER_TEST_REQUESTED: "Printed a test page",
   PRINTER_SETTINGS_CHANGED: "Changed the print settings",
+  KITCHEN_SETUP_CHANGED: "Changed the kitchen’s stations or late times",
+  DEVICE_PAIRED: "Paired a till or a kitchen screen",
+  DEVICE_UNPAIRED: "Unpaired a till or a kitchen screen",
   SITE_DESIGN_PUBLISHED: "Published the home page",
   SITE_LOOK_CHANGED: "Changed the site’s look",
   DESIGN_REQUEST_SENT: `Asked ${platformName} for a design change`,
@@ -248,6 +271,19 @@ export function actorWords(
   return names.get(event.actorId) ?? "Someone no longer on the team";
 }
 
+/**
+ * Why a till PIN was refused. The backend does not say whether it is easy to
+ * guess or someone else's, so neither does this.
+ */
+export const pinProblem = (error: unknown) =>
+  !(error instanceof ApiProblem)
+    ? undefined
+    : error.code === "PIN_NOT_ACCEPTED"
+      ? "That PIN can’t be used. Choose a different one."
+      : error.code === "VALIDATION_FAILED"
+        ? "Use 4 to 6 digits."
+        : undefined;
+
 /** Why a new password was refused, in plain words, and under which field. */
 export function passwordProblem(
   error: unknown,
@@ -277,3 +313,23 @@ export function passwordProblem(
     };
   return undefined;
 }
+
+/** Why the backend refused something about the code app, in plain words. */
+export function codeAppProblem(error: unknown): string | undefined {
+  if (!(error instanceof ApiProblem)) return undefined;
+  switch (error.code) {
+    case "CURRENT_PASSWORD_INCORRECT":
+      return "That is not your current password.";
+    case "INVALID_SECOND_FACTOR_CODE":
+      return "That code is not right, or it was used before. Wait for a new code and try again.";
+    // The restaurant's owner turned this on while the page was open.
+    case "SECOND_FACTOR_REQUIRED_BY_RESTAURANT":
+      return "Your restaurant now asks everyone for a code, so this stays on.";
+    default:
+      return undefined;
+  }
+}
+
+/** The key in groups of four, as code apps show it, to type it by hand. */
+export const groupedKey = (key: string) =>
+  key.match(/.{1,4}/g)?.join(" ") ?? key;

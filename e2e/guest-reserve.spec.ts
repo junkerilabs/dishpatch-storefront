@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { besideBoard, boardsDir } from "./boards";
-import { checkPage, watch } from "./check-page";
+import { checkPage, onPhone, watch } from "./check-page";
 
 const mock = "http://localhost:4010";
 // The restaurant in the mock that takes table bookings.
@@ -11,7 +11,6 @@ test.beforeEach(async ({ request }) => {
 
 test("a restaurant that takes no bookings has no booking page or link", async ({
   page,
-  isMobile,
 }) => {
   await page.goto("/reserve");
   await expect(
@@ -23,7 +22,7 @@ test("a restaurant that takes no bookings has no booking page or link", async ({
     0,
   );
   await page.goto("/");
-  if (isMobile)
+  if (onPhone(page))
     await page.getByRole("button", { name: "Open navigation" }).click();
   await expect(page.getByRole("link", { name: "Reserve" })).toHaveCount(0);
 });
@@ -31,11 +30,10 @@ test("a restaurant that takes no bookings has no booking page or link", async ({
 test("a guest books a table, opens the link and cancels", async ({
   page,
   browser,
-  isMobile,
 }) => {
   const problems = watch(page);
   await page.goto(`${lotus}/`);
-  if (isMobile)
+  if (onPhone(page))
     await page.getByRole("button", { name: "Open navigation" }).click();
   await page
     .getByRole("link", { name: "Reserve", exact: true })
@@ -121,7 +119,7 @@ test("a guest books a table, opens the link and cancels", async ({
   // Not on a board: kept as a picture for review.
   if (boardsDir())
     await page.screenshot({
-      path: `test-results/boards/booking-${isMobile ? "phone" : "desktop"}.png`,
+      path: `test-results/boards/booking-${onPhone(page) ? "phone" : "desktop"}.png`,
       fullPage: true,
     });
   await booking.getByRole("button", { name: "Cancel booking" }).click();

@@ -18,7 +18,7 @@ export const ListOrderTimesParams = zod.object({
 export const listOrderTimesQueryCateringDefault = false;
 
 export const ListOrderTimesQueryParams = zod.object({
-  "fulfillment": zod.enum(['PICKUP', 'DELIVERY']),
+  "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "date": zod.iso.date().optional(),
   "catering": zod.boolean().default(listOrderTimesQueryCateringDefault).describe('True for the times of a catering order')
 })

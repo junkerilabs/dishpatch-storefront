@@ -16,7 +16,7 @@ const signIn = async (page: Page, role: string, path: string) => {
 };
 /** Stripe's own pages are not visited: a stand-in page answers for them. */
 const standInForStripe = (page: Page) =>
-  page.route("https://connect.stripe.com/**", (route) =>
+  page.route(/^https:\/\/(accounts|connect)\.stripe\.com\//, (route) =>
     route.fulfill({
       contentType: "text/html",
       body: "<!doctype html><title>Stripe</title><h1>Stripe stand-in page</h1>",
@@ -39,7 +39,7 @@ test("an owner sets a location up with Stripe and comes back to their own site",
   await page.getByRole("button", { name: "Set up with Stripe" }).click();
   await stripePage(page);
   expect(page.url()).toBe(
-    `https://connect.stripe.com/setup/s/test_${riverside}`,
+    `https://accounts.stripe.com/r/acct_test#alu_test_${riverside}`,
   );
 
   // The owner comes back early: Stripe does not have everything yet.

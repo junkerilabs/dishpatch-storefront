@@ -5,6 +5,7 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { ListOrdersChannel } from './listOrdersChannel';
 import type { ListOrdersFulfillment } from './listOrdersFulfillment';
 import type { ListOrdersStatus } from './listOrdersStatus';
 import type { ListOrdersStatusesItem } from './listOrdersStatusesItem';
@@ -16,8 +17,10 @@ export type ListOrdersParams = {
   status?: ListOrdersStatus;
   /** Any of these statuses, such as every open one; repeat it for each. Adds to status when both are given */
   statuses?: ListOrdersStatusesItem[];
-  /** Only pickup or delivery orders */
+  /** Only pickup, delivery or for-here orders */
   fulfillment?: ListOrdersFulfillment;
+  /** Only orders placed on the website, at a till or in an app */
+  channel?: ListOrdersChannel;
   /** Only orders placed at or after this time */
   from?: string;
   /** Only orders placed before this time */

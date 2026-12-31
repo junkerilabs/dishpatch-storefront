@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { fieldWords, readPhone } from "./phone";
+import { fieldWords, readPhone, typedPhone } from "./phone";
 
 test("a local number is read in the restaurant's country", () => {
   expect(readPhone("(217) 555-0123", "US")).toEqual({
@@ -78,6 +78,18 @@ test("no message is ever a programmer's rule", () => {
       expect(read.ok).toBe(false);
       expect(!read.ok && read.message).not.toMatch(/match|\\|\[|\{/);
     }
+});
+
+test("a saved number is shown the way it can be typed again", () => {
+  expect(typedPhone("+12175550123", "us")).toBe("(217) 555-0123");
+  expect(typedPhone("+12175550123", "NP")).toBe("+1 217 555 0123");
+  expect(typedPhone("+9779841234567", "NP")).toMatch(/^984/);
+  for (const country of ["US", "NP", "GB"])
+    for (const number of ["+12175550123", "+9779841234567", "+442079460958"])
+      expect(readPhone(typedPhone(number, country), country)).toEqual({
+        ok: true,
+        number,
+      });
 });
 
 test("a field the server refused gets plain words", () => {

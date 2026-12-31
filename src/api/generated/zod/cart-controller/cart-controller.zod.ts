@@ -82,7 +82,7 @@ export const CheckCartBody = zod.object({
   "longitude": zod.number().min(checkCartBodyDeliveryPointLongitudeMin).max(checkCartBodyDeliveryPointLongitudeMax)
 }).optional()
 }).optional(),
-  "fulfillment": zod.enum(['PICKUP', 'DELIVERY']),
+  "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "lines": zod.array(zod.object({
   "choiceIds": zod.array(zod.uuid()).min(checkCartBodyLinesItemChoiceIdsMin).max(checkCartBodyLinesItemChoiceIdsMax).optional(),
   "itemId": zod.uuid(),

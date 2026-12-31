@@ -207,7 +207,7 @@ export function paymentsRoutes(call: Call): boolean {
       if (now === "NOT_STARTED" || now === "DISCONNECTED")
         states.set(locationId, "ONBOARDING");
       send(200, {
-        url: `https://connect.stripe.com/setup/s/test_${locationId}`,
+        url: `https://accounts.stripe.com/r/acct_test#alu_test_${locationId}`,
         expiresAt,
       });
       return true;

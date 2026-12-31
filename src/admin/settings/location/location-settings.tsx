@@ -4,18 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { etagOf, ifMatch } from "@/api/etag";
-import {
-  archiveLocation,
-  getGetAdminLocationQueryKey,
-  useGetAdminLocation,
-} from "@/api/generated/endpoints/location-management-controller/location-management-controller";
-import {
-  getGetLocationQueryKey,
-  getListLocationsQueryKey,
-} from "@/api/generated/endpoints/public-location-controller/public-location-controller";
+import { ifMatch } from "@/api/etag";
+import { archiveLocation } from "@/api/generated/endpoints/location-management-controller/location-management-controller";
+import { getListLocationsQueryKey } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import type { AdminLocation, LocationSummary } from "@/api/generated/model";
-import { Button, buttonClass } from "@/components/admin/button";
+import { Button, buttonClass, linkClass } from "@/components/admin/button";
 import { Card, CardHead } from "@/components/admin/card";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { Notice } from "@/components/admin/notice";
@@ -23,10 +16,11 @@ import { ProblemNotice } from "@/components/admin/problem-notice";
 import { platformName } from "@/lib/platform";
 import { Details } from "./details";
 import { Hours } from "./hours";
+import { chargesNoTax } from "./location-rules";
 import { Ordering } from "./ordering";
 import { Pause } from "./pause";
 import { SpecialDays } from "./special-days";
-import type { Shared } from "./use-save";
+import { useLocation } from "./use-location";
 
 /** The address of a location's settings. */
 const settingsOf = (id: string | undefined) =>
@@ -48,27 +42,7 @@ export function LocationSettings({
   owner: boolean;
   uploadOrigin: string;
 }) {
-  const queries = useQueryClient();
-  const admin = useGetAdminLocation(locationId);
-  const place = admin.data?.data;
-
-  const shared: Shared = {
-    etag: etagOf(admin.data),
-    apply: (response) => {
-      queries.setQueryData(getGetAdminLocationQueryKey(locationId), response);
-      // The shell's "Open now" line and the guests' pages read these.
-      void queries.invalidateQueries({
-        queryKey: getListLocationsQueryKey().slice(0, 1),
-      });
-      void queries.invalidateQueries({
-        queryKey: getGetLocationQueryKey(locationId),
-      });
-    },
-    refresh: async () => {
-      const answer = await admin.refetch();
-      if (answer.error) throw answer.error;
-    },
-  };
+  const { admin, place, shared } = useLocation(locationId);
 
   return (
     <div className="grid gap-[clamp(10px,1.4vw,16px)]">
@@ -112,6 +86,19 @@ export function LocationSettings({
               <p>
                 {place.name} has no opening hours yet, so it is closed and takes
                 no orders. Set its hours below.
+              </p>
+            </Notice>
+          ) : null}
+          {chargesNoTax(place) ? (
+            <Notice tone="warn" quiet>
+              <p>
+                {place.name} charges guests no sales tax: its rate is 0.{" "}
+                <Link
+                  href={`${settingsOf(place.id)}&tab=fees`}
+                  className={linkClass}
+                >
+                  {owner ? "Set the tax rate" : "See the tax rate"}
+                </Link>
               </p>
             </Notice>
           ) : null}

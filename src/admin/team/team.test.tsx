@@ -339,6 +339,66 @@ describe("a person's page", () => {
     expect(screen.queryByRole("button", { name: /account/ })).toBeNull();
   });
 
+  it("resets the code app of someone who lost their phone, after a question", async () => {
+    let answer: string | undefined;
+    server.use(
+      http.delete("*/api/v1/admin/users/:id/authenticator", ({ params }) => {
+        calls.push(`reset ${params.id}`);
+        return answer
+          ? refuse(409, answer)
+          : new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    showPerson("sam");
+    const open = await screen.findByRole("button", { name: "Reset code app" });
+    await user.click(open);
+    const dialog = screen.getByRole("dialog", {
+      name: "Reset Sam Staff’s code app?",
+    });
+    expect(calls).toEqual([]);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Reset code app" }),
+    );
+    expect(
+      await screen.findByText(/Sam Staff’s code app is reset/),
+    ).toBeVisible();
+    expect(calls).toEqual(["reset sam"]);
+
+    answer = "SECOND_FACTOR_NOT_SET_UP";
+    await user.click(open);
+    const again = await screen.findByRole("dialog");
+    await user.click(
+      within(again).getByRole("button", { name: "Reset code app" }),
+    );
+    expect(await within(again).findByText(/has no code app/)).toBeVisible();
+  });
+
+  it("offers no reset of one's own app, an owner's to a manager, or of someone still invited", async () => {
+    const none = () =>
+      expect(
+        screen.queryByRole("button", { name: "Reset code app" }),
+      ).toBeNull();
+    let view = showPerson("olga");
+    expect(
+      await screen.findByText("Your own code app is under Settings, Security."),
+    ).toBeVisible();
+    none();
+    view.unmount();
+    view = showPerson("ned");
+    expect(
+      await screen.findByRole("heading", { name: "Access" }),
+    ).toBeVisible();
+    none();
+    view.unmount();
+    asManager();
+    showPerson("olga");
+    expect(
+      await screen.findByText("Only an owner resets an owner’s code app."),
+    ).toBeVisible();
+    none();
+  });
+
   it("lets an owner give and take away a location", async () => {
     const user = userEvent.setup();
     showPerson("sam");

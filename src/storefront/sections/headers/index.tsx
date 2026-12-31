@@ -66,6 +66,7 @@ function actions(site: Site, extra: Partial<ActionsProps> = {}): ReactNode {
       signInHref={pages.signIn}
       accountHref={pages.account}
       openText={openLine(site.location, site.now)?.text}
+      ordersOff={site.ordersOff}
       {...extra}
     />
   );
@@ -118,10 +119,12 @@ export function InfoStripHeader(props: HeaderProps) {
   const map = mapHref(location);
   return (
     <>
-      {/* A landmark of its own: it sits above the header, on every page. */}
+      {/* A landmark of its own: it sits above the header, on every page. It
+          is positioned as the header is, so that a photo laid under both
+          does not cover it. */}
       <section
         aria-label="Hours and contact"
-        className="bg-ink font-semibold text-[14px] text-page"
+        className="relative bg-ink font-semibold text-[14px] text-page"
         data-header="info-strip"
       >
         <div className="sf-wrap flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-1">

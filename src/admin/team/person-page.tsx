@@ -14,6 +14,7 @@ import {
 import {
   changeUserRole,
   changeUserStatus,
+  resetUserAuthenticator,
 } from "@/api/generated/endpoints/user-management-controller/user-management-controller";
 import type { AdminUserResponse, ProfileResponse } from "@/api/generated/model";
 import { useSession } from "@/api/session";
@@ -36,6 +37,7 @@ import { useRefreshTeam, useTeam } from "./team";
 import {
   mayChangeRole,
   mayChangeStatus,
+  mayResetCodeApp,
   roleMeans,
   rolesOffered,
   staffRole,
@@ -331,6 +333,99 @@ function AccessCard({
   );
 }
 
+/** Takes a person's code app off after they lost their phone. */
+function CodeAppCard({
+  me,
+  person,
+}: {
+  me: ProfileResponse | undefined;
+  person: AdminUserResponse;
+}) {
+  const allowed = mayResetCodeApp(me, person);
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  const [done, setDone] = useState(false);
+  const name = person.name || person.email || "This person";
+
+  async function reset() {
+    if (!person.id) return;
+    setBusy(true);
+    setProblem(undefined);
+    try {
+      await resetUserAuthenticator(person.id);
+      setAsking(false);
+      setDone(true);
+    } catch (error) {
+      setProblem(teamProblem(error) ?? problemText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHead
+        title="Sign-in code app"
+        sub={`Reset it if ${name} lost their phone and has no recovery codes.`}
+      />
+      <div className="grid gap-3 px-4 pb-4">
+        {done ? (
+          <Notice tone="ok">
+            <p>
+              {name}’s code app is reset. They sign in with their password and
+              can set it up again.
+            </p>
+          </Notice>
+        ) : null}
+        {allowed.ok ? (
+          <div>
+            <Button
+              variant="danger"
+              onClick={() => {
+                setDone(false);
+                setAsking(true);
+              }}
+            >
+              Reset code app
+            </Button>
+          </div>
+        ) : (
+          <p className="text-ink2 text-sm">{allowed.why}</p>
+        )}
+      </div>
+      <ConfirmDialog
+        open={asking}
+        title={`Reset ${name}’s code app?`}
+        action="Reset code app"
+        busyAction="Resetting…"
+        busy={busy}
+        onConfirm={() => void reset()}
+        onClose={() => {
+          setAsking(false);
+          setProblem(undefined);
+        }}
+        fields={
+          problem ? (
+            <Notice title="Not reset">
+              <p>{problem}</p>
+            </Notice>
+          ) : undefined
+        }
+      >
+        <p>
+          Make sure it is {name} who asked. Until they set it up again, their
+          password alone signs them in.
+        </p>
+        <p>
+          It signs them out on every device at once, and their recovery codes
+          stop working.
+        </p>
+      </ConfirmDialog>
+    </Card>
+  );
+}
+
 /** One person on the team: who they are, their role, their locations and their access. */
 export function PersonPage() {
   const id = useParams<{ id: string }>().id;
@@ -427,6 +522,7 @@ export function PersonPage() {
         </Card>
         <RoleCard me={me} person={person} team={team ?? []} />
         {atLeast(me, "OWNER") ? <LocationsCard person={person} /> : null}
+        {isWaiting ? null : <CodeAppCard me={me} person={person} />}
         <AccessCard me={me} person={person} team={team ?? []} />
       </div>
     </PageMain>

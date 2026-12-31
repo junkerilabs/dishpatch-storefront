@@ -234,6 +234,19 @@ test("an owner sets when tickets print, the copies, large text and what a receip
     "See you soon",
   );
 
+  // With no kitchen ticket to print, the orders screen promises none.
+  const bar = page.getByRole("region", { name: "Sound, pause and printer" });
+  await page.goto(`/admin/orders?location=${downtown}`);
+  await expect(bar).toContainText("a ticket prints for each one");
+  await page.goto(`/admin/settings?location=${downtown}&tab=printers`);
+  await page.getByLabel("Kitchen tickets per order").selectOption("0");
+  await page.getByRole("button", { name: "Save print settings" }).click();
+  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  await page.goto(`/admin/orders?location=${downtown}`);
+  await expect(bar).toContainText("kitchen printer online");
+  await expect(bar).not.toContainText("a ticket prints");
+  await page.goto(`/admin/settings?location=${downtown}&tab=printers`);
+
   await page.getByLabel(/Only when someone presses Print/).check();
   await expect(page.getByText(/No ticket prints by itself/)).toBeVisible();
   expect(problems).toEqual([]);

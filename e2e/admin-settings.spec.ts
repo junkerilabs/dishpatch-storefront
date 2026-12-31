@@ -53,13 +53,50 @@ test("an owner turns an order email off, and it stays off", async ({
   expect(problems).toEqual([]);
 });
 
+test("an owner sets the sales tax of a new location that charges none", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "owner", `/admin/settings?location=${downtown}&tab=fees`);
+  const rate = page.getByLabel("Sales tax rate (%)");
+  await expect(rate).toHaveValue("8.25");
+  const warning = page.getByText("Guests are charged no sales tax");
+  await expect(warning).toHaveCount(0);
+  const save = page.getByRole("button", { name: "Save tax rate" });
+  await rate.fill("0");
+  await save.click();
+  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  await expect(warning).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-settings-tax-none");
+
+  // The location's own screen says so too, and leads back here.
+  await page.getByRole("tab", { name: "Location and hours" }).click();
+  await expect(
+    page.getByText(/Downtown charges guests no sales tax/),
+  ).toBeVisible();
+  await checkPage(page, "admin-settings-location-no-tax");
+  await page.getByRole("link", { name: "Set the tax rate" }).click();
+
+  await rate.fill("8.875");
+  await expect(
+    page.getByText(/A \$20\.00 order gets \$1\.78 in tax/),
+  ).toBeVisible();
+  await save.click();
+  await expect(page.getByText(/^Saved\./)).toBeVisible();
+  await expect(warning).toHaveCount(0);
+  await checkPage(page, "admin-settings-tax-saved");
+  await page.reload();
+  await expect(rate).toHaveValue("8.875");
+  expect(problems).toEqual([]);
+});
+
 test("an owner reads the fees and the plan, and accepts the surcharge notice", async ({
   page,
 }) => {
   const problems = watch(page);
   await signIn(page, "owner", `/admin/settings?location=${downtown}&tab=fees`);
   await expect(page.getByText("Guests pay a service fee.")).toBeVisible();
-  await expect(page.getByText("8.25%")).toBeVisible();
   const gap = page.getByRole("table", { name: "A $40.00 order, by card" });
   await expect(gap.getByRole("row", { name: /Credit card/ })).toContainText(
     "$42.68",
@@ -122,6 +159,97 @@ test("staff have no settings", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(0);
 });
+
+test("staff set up their sign-in code app, save the recovery codes and turn it off", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "staff", "/admin/account");
+  const card = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Sign-in code app" }) });
+  await expect(card.getByText("Off", { exact: true })).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-code-app-off");
+
+  await card.getByRole("button", { name: "Set up" }).click();
+  await page.keyboard.type("wrong");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText("That is not your current password."),
+  ).toBeVisible();
+  await page.getByLabel("Your password", { exact: true }).fill("right");
+  await page.keyboard.press("Enter");
+  const code = page.getByLabel("Code from your app");
+  await expect(code).toBeFocused();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-code-app-scan");
+  await page.keyboard.type("123456");
+  await page.keyboard.press("Enter");
+
+  const codes = page.getByRole("region", { name: "Your recovery codes" });
+  await expect(codes).toBeFocused();
+  await expect(codes.getByRole("listitem")).toHaveCount(10);
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-code-app-codes");
+  const saving = page.waitForEvent("download");
+  await codes.getByRole("button", { name: "Download" }).click();
+  expect((await saving).suggestedFilename()).toBe("recovery-codes.txt");
+  await codes.getByRole("button", { name: "I have saved them" }).click();
+  await expect(
+    card.getByText("You have 10 recovery codes left."),
+  ).toBeVisible();
+  await expect(card.getByText("On", { exact: true })).toBeVisible();
+
+  await card.getByRole("button", { name: "Turn off" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("textbox")).toBeFocused();
+  await page.keyboard.type("123456");
+  await checkPage(page, "admin-code-app-turn-off", false);
+  await page.keyboard.press("Enter");
+  await expect(card.getByText("Your code app is off.")).toBeVisible();
+  // The keyboard goes on from here, not from the top of the page.
+  await expect(card.getByRole("button", { name: "Set up" })).toBeFocused();
+  expect(problems).toEqual([]);
+});
+
+for (const [role, path] of [
+  ["owner", "/admin/settings?tab=security"],
+  ["manager", "/admin/settings?tab=security"],
+  // Staff do not see Settings.
+  ["staff", "/admin/account"],
+] as const)
+  test(`the ${role} chooses their till PIN`, async ({ page }) => {
+    const problems = watch(page);
+    await signIn(page, role, path);
+    const form = page.getByRole("form", { name: "Your till PIN" });
+    const save = async (pin: string, again = pin) => {
+      await form.getByLabel("New PIN", { exact: true }).fill(pin);
+      await form.getByLabel("New PIN again").fill(again);
+      await form.getByRole("button", { name: "Save PIN" }).click();
+    };
+    await save("4071", "4072");
+    await expect(form).toContainText("The two PINs are not the same.");
+    await save("1234");
+    await expect(form).toContainText(
+      "That PIN can’t be used. Choose a different one.",
+    );
+    await checkPage(page, `admin-till-pin-${role}`);
+    await save("4071");
+    await expect(form).toContainText("PIN saved.");
+    await expect(form.getByLabel("New PIN", { exact: true })).toHaveValue("");
+    await expect(form.getByLabel("New PIN again")).toHaveValue("");
+    expect(page.url()).not.toContain("4071");
+    // The refused one and the saved one were two of the five in an hour.
+    for (const pin of ["4072", "4073", "4074"]) {
+      await save(pin);
+      await expect(form).toContainText("PIN saved.");
+    }
+    await save("4075");
+    await expect(form).toContainText("The PIN was not saved");
+    await expect(form).toContainText("Try again in 50 minutes.");
+    expect(problems).toEqual([]);
+  });
 
 test("a person changes their password and signs out everywhere", async ({
   page,
