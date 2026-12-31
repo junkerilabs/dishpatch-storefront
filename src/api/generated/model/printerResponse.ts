@@ -13,10 +13,13 @@ export interface PrinterResponse {
   claimed?: boolean;
   connection?: PrinterResponseConnection;
   cpuId?: string;
+  drawerDeviceId?: string;
   id?: string;
   lastSeenAt?: string;
   name?: string;
   online?: boolean;
   problems?: PrinterResponseProblemsItem[];
   role?: PrinterResponseRole;
+  /** The kitchen stations it prints for; empty when it prints whole orders */
+  stationIds?: string[];
 }

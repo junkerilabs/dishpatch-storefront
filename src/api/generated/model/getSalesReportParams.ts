@@ -5,6 +5,8 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { GetSalesReportChannel } from './getSalesReportChannel';
+import type { GetSalesReportPaymentMethodItem } from './getSalesReportPaymentMethodItem';
 
 export type GetSalesReportParams = {
   /** The first day, in each location's own time zone; 30 days up to the last if left out */
@@ -13,4 +15,8 @@ export type GetSalesReportParams = {
   to?: string;
   /** Only this location */
   locationId?: string;
+  /** Only orders placed on the website, at a till or in an app */
+  channel?: GetSalesReportChannel;
+  /** Only orders paid in one of these ways, such as the three CASH ones for all cash; every way if left out */
+  paymentMethod?: GetSalesReportPaymentMethodItem[];
 };

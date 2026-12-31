@@ -12,5 +12,6 @@ export interface SalesPaymentMethodResponse {
   foodSales?: string;
   orders?: number;
   paymentMethod?: SalesPaymentMethodResponsePaymentMethod;
+  refunded?: string;
   sales?: string;
 }

@@ -5,11 +5,13 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
-import type { OrderLineRequest } from './orderLineRequest';
+import type { StaffOrderLineRequest } from './staffOrderLineRequest';
 import type { StaffOrderRequestFulfillment } from './staffOrderRequestFulfillment';
 import type { WalkInDetailsRequest } from './walkInDetailsRequest';
 
 export interface StaffOrderRequest {
+  /** A customer found with a search at the till, whose name, phone and email fill in what guest leaves out */
+  customerId?: string;
   fulfillment: StaffOrderRequestFulfillment;
   guest?: WalkInDetailsRequest;
   /**
@@ -23,7 +25,7 @@ export interface StaffOrderRequest {
      * @minItems 1
      * @maxItems 50
      */
-  lines: OrderLineRequest[];
+  lines: StaffOrderLineRequest[];
   requestedTime?: string;
   /**
      * @minLength 0

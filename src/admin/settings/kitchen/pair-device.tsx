@@ -84,15 +84,17 @@ export function PairDevice({
           </DialogHeader>
           <dl className="m-0 grid gap-3">
             <div>
-              <dt className="text-mut text-[13px] font-bold">Web address</dt>
-              <dd className="m-0 font-mono text-lg font-bold break-all">
-                {window.location.host}
-              </dd>
-            </div>
-            <div>
               <dt className="text-mut text-[13px] font-bold">Code</dt>
               <dd className="m-0 font-mono text-4xl font-bold tracking-wide">
                 {made.code}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-mut text-[13px] font-bold">
+                Web address, only if the device asks for it
+              </dt>
+              <dd className="m-0 font-mono text-lg font-bold break-all">
+                {window.location.host}
               </dd>
             </div>
           </dl>

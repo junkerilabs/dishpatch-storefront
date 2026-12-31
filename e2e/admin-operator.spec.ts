@@ -266,7 +266,8 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   await ask.getByLabel("Code from your authenticator app").fill("123456");
   await ask.getByRole("button", { name: "Continue" }).click();
   await expect(ask).toBeHidden();
-  expect((await seen(page)).changes).toHaveLength(3);
+  // The question closes before the change is sent.
+  await expect.poll(async () => (await seen(page)).changes).toHaveLength(3);
   expect(problems).toEqual([]);
 });
 

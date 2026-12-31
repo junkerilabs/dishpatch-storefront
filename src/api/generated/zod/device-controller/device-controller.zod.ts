@@ -9,6 +9,15 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Read how many tills and kitchen screens a location may have
+ */
+export const GetDeviceLimitParams = zod.object({
+  "locationId": zod.uuid()
+})
+
+export const GetDeviceLimitResponse = zod.unknown()
+
+/**
  * Show it to the person at the device, who types it there. It works once, for 15 minutes, and is answered this once.
  * @summary Make a code that pairs a till or a kitchen screen
  */

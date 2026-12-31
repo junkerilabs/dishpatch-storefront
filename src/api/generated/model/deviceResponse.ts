@@ -5,9 +5,12 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { DeviceResponseFeaturesItem } from './deviceResponseFeaturesItem';
 import type { DeviceResponseKind } from './deviceResponseKind';
 
 export interface DeviceResponse {
+  /** What this server can do for a till that earlier ones could not. Only when the device asks about itself; an app ignores a word it doesn't know */
+  features?: DeviceResponseFeaturesItem[];
   id?: string;
   kind?: DeviceResponseKind;
   /** A device that is on signs in every few minutes */

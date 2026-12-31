@@ -15,6 +15,8 @@ export interface KitchenTicketResponse {
   allStationsDone?: boolean;
   bumpedAt?: string;
   cancelledAt?: string;
+  /** When staff last changed the order; absent when they did not */
+  changedAt?: string;
   channel?: KitchenTicketResponseChannel;
   customerName?: string;
   fulfillment?: KitchenTicketResponseFulfillment;
@@ -24,6 +26,8 @@ export interface KitchenTicketResponse {
   orderId?: string;
   orderNumber?: string;
   placedAt?: string;
+  /** What that change took off; absent for nothing */
+  removedLines?: KitchenLine[];
   requestedTime?: string;
   specialInstructions?: string;
   stations?: KitchenStationPart[];

@@ -5,13 +5,18 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { KitchenLineChange } from './kitchenLineChange';
 
 export interface KitchenLine {
+  /** What the order's last change did to the line; absent for nothing */
+  change?: KitchenLineChange;
   choices?: string[];
   done?: boolean;
   itemName?: string;
   lineId?: string;
   quantity?: number;
+  /** How many there were before that; absent when that did not change */
+  quantityBefore?: number;
   specialInstructions?: string;
   stationId?: string;
 }
