@@ -15,15 +15,19 @@ import {
 } from 'msw';
 import type {
   HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
+  PairingCodeLookupRequest,
   RestaurantLookupResponse
 } from '../../model';
 
 
 export const getLookUpRestaurantResponseMock = (overrideResponse: Partial<Extract<RestaurantLookupResponse, object>> = {}): RestaurantLookupResponse => ({name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), tenant: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
+
+export const getLookUpRestaurantByPairingCodeResponseMock = (overrideResponse: Partial<Extract<RestaurantLookupResponse, object>> = {}): RestaurantLookupResponse => ({name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), tenant: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
 
 
 export const getLookUpRestaurantMockHandler = (overrideResponse?: RestaurantLookupResponse | ((info: Parameters<HttpResponseResolver>[0]) => Promise<RestaurantLookupResponse> | RestaurantLookupResponse), options?: RequestHandlerOptions) => {
@@ -37,6 +41,19 @@ export const getLookUpRestaurantMockHandler = (overrideResponse?: RestaurantLook
       })
   }, options)
 }
+
+export const getLookUpRestaurantByPairingCodeMockHandler = (overrideResponse?: RestaurantLookupResponse | ((info: Parameters<HttpResponseResolver<PathParams, PairingCodeLookupRequest>>[0]) => Promise<RestaurantLookupResponse> | RestaurantLookupResponse), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, PairingCodeLookupRequest>('*/api/v1/restaurant-lookup', async (info: Parameters<HttpResponseResolver<PathParams, PairingCodeLookupRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getLookUpRestaurantByPairingCodeResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
 export const getRestaurantLookupControllerMock = () => [
-  getLookUpRestaurantMockHandler()
+  getLookUpRestaurantMockHandler(),
+  getLookUpRestaurantByPairingCodeMockHandler()
 ]
