@@ -6,11 +6,6 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 
-export interface CardMachinePayment {
-  amount?: string;
-  currency?: string;
-  id?: string;
-  orderId?: string;
-  reference?: string;
-  takenAt?: string;
-}
+export type RecordCustomTenderRefundHeaders = {
+  'Idempotency-Key'?: string;
+};

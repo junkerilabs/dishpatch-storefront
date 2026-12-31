@@ -996,6 +996,104 @@ export const usePairWithCode = <TError = Problem,
       > => {
       return useMutation(getPairWithCodeMutationOptions(options), queryClient);
     }
+    export type unpairThisDeviceResponse204 = {
+  data: void
+  status: 204
+}
+
+export type unpairThisDeviceResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type unpairThisDeviceResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type unpairThisDeviceResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 404 | 500>
+}
+
+export type unpairThisDeviceResponseSuccess = (unpairThisDeviceResponse204) & {
+  headers: Headers;
+};
+export type unpairThisDeviceResponseError = (unpairThisDeviceResponse404 | unpairThisDeviceResponse500 | unpairThisDeviceResponseDefault) & {
+  headers: Headers;
+};
+
+export const getUnpairThisDeviceUrl = () => {
+
+
+
+
+  return `/api/v1/device`
+}
+
+/**
+ * @summary Unpair the till that a manager entered their PIN on
+ */
+export const unpairThisDevice = async ( options?: Parameters<typeof apiFetch>[1]): Promise<unpairThisDeviceResponseSuccess> => {
+
+  return apiFetch<unpairThisDeviceResponseSuccess>(getUnpairThisDeviceUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnpairThisDeviceMutationKey = () => ['unpairThisDevice'] as const;
+
+export const getUnpairThisDeviceMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unpairThisDevice>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unpairThisDevice>>, TError,void, TContext> => {
+
+const mutationKey = getUnpairThisDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unpairThisDevice>>, void> = () => {
+
+
+          return  unpairThisDevice(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnpairThisDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof unpairThisDevice>>>
+
+    export type UnpairThisDeviceMutationError = Problem
+
+
+    /** @summary Unpair the till that a manager entered their PIN on */
+export const useUnpairThisDevice = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unpairThisDevice>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unpairThisDevice>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getUnpairThisDeviceMutationOptions(options), queryClient);
+    }
     export type getThisDeviceResponse200 = {
   data: DeviceResponse
   status: 200

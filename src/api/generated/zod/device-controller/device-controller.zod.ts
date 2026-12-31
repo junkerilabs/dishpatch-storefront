@@ -135,6 +135,11 @@ export const PairWithCodeBody = zod.object({
 export const PairWithCodeResponse = zod.void()
 
 /**
+ * @summary Unpair the till that a manager entered their PIN on
+ */
+export const UnpairThisDeviceResponse = zod.void()
+
+/**
  * @summary Read what this device is paired as
  */
 export const GetThisDeviceResponse = zod.unknown()

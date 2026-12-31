@@ -248,6 +248,7 @@ export function paymentWords(order: OrderSummaryResponse) {
     case "PAID": {
       const { paymentMethod }: Paid = order;
       if (paymentMethod === "CARD_AT_TILL") return "Paid by card at the till";
+      if (order.customTenderName) return `Paid with ${order.customTenderName}`;
       const service = serviceName(paymentMethod);
       return service ? `Paid by ${service}` : paidWords[howPaid(order)];
     }

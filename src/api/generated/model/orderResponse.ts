@@ -11,6 +11,7 @@ import type { OrderDeliveryState } from './orderDeliveryState';
 import type { OrderGuest } from './orderGuest';
 import type { OrderHistoryEntry } from './orderHistoryEntry';
 import type { OrderItem } from './orderItem';
+import type { OrderOffline } from './orderOffline';
 import type { OrderResponseChannel } from './orderResponseChannel';
 import type { OrderResponseFulfillment } from './orderResponseFulfillment';
 import type { OrderResponsePayment } from './orderResponsePayment';
@@ -25,6 +26,8 @@ export interface OrderResponse {
   /** When staff last changed an order they took. Only in staff's answers; absent when it is as it was placed */
   changedAt?: string;
   channel?: OrderResponseChannel;
+  /** With paymentMethod CUSTOM_TENDER, what the restaurant's own way to pay was called when the order was paid; absent otherwise */
+  customTenderName?: string;
   /** How to reach whoever ordered, signed in or guest. Only in staff's answers; absent once the customer deleted their account */
   customer?: OrderContact;
   customerId?: string;
@@ -42,6 +45,8 @@ export interface OrderResponse {
   label?: string;
   lines?: OrderItem[];
   locationId?: string;
+  /** How it arrived, when a till took it while it had no connection. Only in staff's answers */
+  offline?: OrderOffline;
   orderNumber?: string;
   payment?: OrderResponsePayment;
   paymentMethod?: OrderResponsePaymentMethod;

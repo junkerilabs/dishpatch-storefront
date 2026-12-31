@@ -15,4 +15,8 @@ export const OrderSummaryResponsePaymentMethod = {
   CASH_ON_DELIVERY: 'CASH_ON_DELIVERY',
   CASH_AT_TILL: 'CASH_AT_TILL',
   CARD_AT_TILL: 'CARD_AT_TILL',
+  GRUBHUB: 'GRUBHUB',
+  DOORDASH: 'DOORDASH',
+  UBER_EATS: 'UBER_EATS',
+  CUSTOM_TENDER: 'CUSTOM_TENDER',
 } as const;

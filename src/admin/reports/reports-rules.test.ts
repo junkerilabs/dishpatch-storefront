@@ -236,6 +236,11 @@ describe("the CSV", () => {
               orders: 2,
               sales: "40.10",
             },
+            { paymentMethod: "CUSTOM_TENDER", orders: 3, sales: "31.00" },
+          ],
+          customTenders: [
+            { name: "House voucher", orders: 2, sales: "21.00" },
+            { name: "Campus Eats", orders: 1, sales: "10.00" },
           ],
         },
       ],
@@ -243,6 +248,10 @@ describe("the CSV", () => {
     );
     const lines = csv.split("\r\n");
     expect(lines).toContain("Uber Eats,2,40.10,");
+    // The restaurant's own ways to pay have a line each, and none together.
+    expect(lines).toContain("House voucher,2,21.00,");
+    expect(lines).toContain("Campus Eats,1,10.00,");
+    expect(csv).not.toContain("31.00");
     expect(lines).toContain("Part of it on delivery services' orders,3.10,");
     expect(lines[0]).toBe("Report,2026-12-21 to 2026-12-22,Downtown");
     // Each money column says whether tax and tips are in it. A name with
