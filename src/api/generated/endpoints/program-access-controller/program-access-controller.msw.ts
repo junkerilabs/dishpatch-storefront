@@ -20,6 +20,7 @@ import type {
 } from 'msw';
 
 import type {
+  PagedModelProgramCallResponse,
   PagedModelProgramConnectionResponse,
   ProgramAccessChange,
   ProgramAccessSettings,
@@ -32,6 +33,8 @@ import type {
 export const getGetProgramAccessSettingsResponseMock = (overrideResponse: Partial<Extract<ProgramAccessSettings, object>> = {}): ProgramAccessSettings => ({allowed: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), available: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), ...overrideResponse})
 
 export const getChangeProgramAccessSettingsResponseMock = (overrideResponse: Partial<Extract<ProgramAccessSettings, object>> = {}): ProgramAccessSettings => ({allowed: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), available: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), ...overrideResponse})
+
+export const getListProgramCallsResponseMock = (overrideResponse: Partial<Extract<PagedModelProgramCallResponse, object>> = {}): PagedModelProgramCallResponse => ({content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({askedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), connectionId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), from: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), undefined]), location: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['ANSWERED','REFUSED','FAILED'] as const), undefined]), programName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), title: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), to: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), undefined]), tool: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), userId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), userName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), page: {number: faker.number.int(), size: faker.number.int(), totalElements: faker.number.int(), totalPages: faker.number.int()}, ...overrideResponse})
 
 export const getListProgramConnectionsResponseMock = (overrideResponse: Partial<Extract<PagedModelProgramConnectionResponse, object>> = {}): PagedModelProgramConnectionResponse => ({content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({approvedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), lastUsedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), permissions: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), scope: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), undefined]), programName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), userId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), userName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), page: {number: faker.number.int(), size: faker.number.int(), totalElements: faker.number.int(), totalPages: faker.number.int()}, ...overrideResponse})
 
@@ -61,6 +64,18 @@ export const getChangeProgramAccessSettingsMockHandler = (overrideResponse?: Pro
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getChangeProgramAccessSettingsResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getListProgramCallsMockHandler = (overrideResponse?: PagedModelProgramCallResponse | ((info: Parameters<HttpResponseResolver>[0]) => Promise<PagedModelProgramCallResponse> | PagedModelProgramCallResponse), options?: RequestHandlerOptions) => {
+  return http.get('*/api/v1/admin/program-calls', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListProgramCallsResponseMock(),
       { status: 200, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
@@ -126,6 +141,7 @@ export const getReviewProgramRequestMockHandler = (overrideResponse?: ProgramReq
 export const getProgramAccessControllerMock = () => [
   getGetProgramAccessSettingsMockHandler(),
   getChangeProgramAccessSettingsMockHandler(),
+  getListProgramCallsMockHandler(),
   getListProgramConnectionsMockHandler(),
   getDisconnectProgramMockHandler(),
   getApproveProgramRequestMockHandler(),

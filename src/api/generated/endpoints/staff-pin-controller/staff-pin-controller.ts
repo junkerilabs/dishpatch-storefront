@@ -123,7 +123,7 @@ export const getApproveActionUrl = () => {
 }
 
 /**
- * Send the approval's id with the action within five minutes. It works once, for the person who asked, the action and the order it names.
+ * Send the approval's id with the action within five minutes. It works once, for the person who asked, the action, the order and the amount it names.
  * @summary Get a manager's approval for one action, with their PIN
  */
 export const approveAction = async (approvalRequest: ApprovalRequest, options?: Parameters<typeof apiFetch>[1]): Promise<approveActionResponseSuccess> => {
@@ -176,7 +176,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ApproveActionMutationVariables = {data: ApprovalRequest}
 
     /**
- * Send the approval's id with the action within five minutes. It works once, for the person who asked, the action and the order it names.
+ * Send the approval's id with the action within five minutes. It works once, for the person who asked, the action, the order and the amount it names.
  * @summary Get a manager's approval for one action, with their PIN
  */
 export const useApproveAction = <TError = Problem,

@@ -92,7 +92,7 @@ export const GetDrawerSessionParams = zod.object({
 export const GetDrawerSessionResponse = zod.unknown()
 
 /**
- * Staff close the drawer of the till they are at, with a manager's CASH_DRAWER approval. Managers and owners need none, and may close any drawer of their location.
+ * Staff close the drawer of the till they are at, with a manager's CLOSE_DRAWER approval. Managers and owners need none, and may close any drawer of their location.
  * @summary Close a till's drawer with the cash counted in it
  */
 export const CloseDrawerSessionParams = zod.object({
@@ -101,7 +101,7 @@ export const CloseDrawerSessionParams = zod.object({
 })
 
 export const CloseDrawerSessionBody = zod.object({
-  "approvalId": zod.uuid().optional().describe('A manager\'s CASH_DRAWER approval, which staff need'),
+  "approvalId": zod.uuid().optional().describe('A manager\'s CLOSE_DRAWER approval, which staff need'),
   "counted": zod.string().describe('The cash counted in the drawer')
 })
 

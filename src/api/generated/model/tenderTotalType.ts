@@ -12,4 +12,8 @@ export type TenderTotalType = typeof TenderTotalType[keyof typeof TenderTotalTyp
 export const TenderTotalType = {
   CASH: 'CASH',
   CARD: 'CARD',
+  GRUBHUB: 'GRUBHUB',
+  DOORDASH: 'DOORDASH',
+  UBER_EATS: 'UBER_EATS',
+  CUSTOM_TENDER: 'CUSTOM_TENDER',
 } as const;

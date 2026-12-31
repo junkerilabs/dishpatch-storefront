@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { OrderItem } from './orderItem';
+import type { OrderOffline } from './orderOffline';
 import type { OrderSummaryResponseChannel } from './orderSummaryResponseChannel';
 import type { OrderSummaryResponseFulfillment } from './orderSummaryResponseFulfillment';
 import type { OrderSummaryResponsePayment } from './orderSummaryResponsePayment';
@@ -16,6 +17,8 @@ export interface OrderSummaryResponse {
   catering?: boolean;
   channel?: OrderSummaryResponseChannel;
   currency?: string;
+  /** With paymentMethod CUSTOM_TENDER, what the restaurant's own way to pay was called when the order was paid; absent otherwise */
+  customTenderName?: string;
   /** The name of whoever ordered, signed in or guest. Only in staff's answers; absent once the customer deleted their account */
   customerName?: string;
   fulfillment?: OrderSummaryResponseFulfillment;
@@ -26,6 +29,8 @@ export interface OrderSummaryResponse {
   label?: string;
   lines?: OrderItem[];
   locationId?: string;
+  /** How it arrived, when a till took it while it had no connection. Only in staff's answers */
+  offline?: OrderOffline;
   orderNumber?: string;
   payment?: OrderSummaryResponsePayment;
   paymentMethod?: OrderSummaryResponsePaymentMethod;

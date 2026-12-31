@@ -21,6 +21,7 @@ export type SettingsTabId =
   | "printers"
   | "stations"
   | "devices"
+  | "ways-to-pay"
   | "emails"
   | "fees"
   | "plan"
@@ -41,6 +42,7 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: "printers", label: "Printers", needs: "MANAGER" },
   { id: "stations", label: "Stations", needs: "MANAGER" },
   { id: "devices", label: "Devices", needs: "MANAGER" },
+  { id: "ways-to-pay", label: "Ways to pay", needs: "MANAGER" },
   { id: "emails", label: "Order emails", needs: "MANAGER" },
   { id: "fees", label: "Fees and tax", needs: "MANAGER" },
   { id: "plan", label: "Plan", needs: "MANAGER" },
@@ -50,11 +52,12 @@ export const settingsTabs: readonly SettingsTab[] = [
 
 /**
  * People, their roles and their sign-in are closed to operators (DS-106), and
- * so is the kitchen's setup: the backend refuses them.
+ * so are the kitchen's setup and the ways to pay: the backend refuses them.
  */
 const notForOperators: readonly SettingsTabId[] = [
   "stations",
   "devices",
+  "ways-to-pay",
   "team",
   "security",
 ];
