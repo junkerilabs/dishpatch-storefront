@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +15,7 @@ import { server } from "@/api/mock-server";
 import { Providers } from "@/lib/providers";
 import { LiveOrders } from "./live-orders";
 import { mostFollowed } from "./use-live-orders";
+import { settleMs } from "./use-open-orders";
 
 const address = { search: "" };
 const push = vi.fn((href: string) => {
@@ -362,6 +370,40 @@ describe("moving an order along", () => {
     ).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(reads).toBe(2);
+  });
+
+  it("ignores a press meant for the button that was there a moment ago", async () => {
+    follow.mockClear();
+    const steps: unknown[] = [];
+    server.use(
+      http.get("*/api/v1/orders/new", () =>
+        HttpResponse.json(list[1], { headers: { ETag: '"4"' } }),
+      ),
+      http.patch("*/api/v1/orders/new/status", async ({ request }) => {
+        steps.push(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    show();
+    await rowOf("1046");
+    await waitFor(() => expect(follow).toHaveBeenCalled());
+    // Someone else starts it, and the button changes under the finger.
+    list[1] = { ...list[1], status: "PREPARING" };
+    follow.mock.calls[0][1].onNews();
+    const ready = await within(await rowOf("1046")).findByRole("button", {
+      name: /Mark ready/,
+    });
+    fireEvent.click(ready);
+    expect(
+      await screen.findByText(/already moved on by someone else/),
+    ).toBeVisible();
+    // Once it has been there for a while, the press is meant.
+    await new Promise((done) => setTimeout(done, settleMs));
+    expect(steps).toEqual([]);
+    fireEvent.click(ready);
+    await waitFor(() =>
+      expect(steps).toEqual([{ status: "READY_FOR_PICKUP" }]),
+    );
   });
 
   it("says so when the change fails for another reason", async () => {

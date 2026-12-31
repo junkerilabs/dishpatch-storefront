@@ -34,6 +34,8 @@ export const refreshEveryMs = 5000;
 const checkEveryMs = 60_000;
 /** How long after the last touch the rows stay where they are. */
 export const holdForMs = 3000;
+/** A press this soon after an order changed was meant for the button before. */
+export const settleMs = 600;
 
 export type Filter = "all" | Stage;
 export const filters: readonly Filter[] = ["all", ...stages];
@@ -115,6 +117,20 @@ export function useOpenOrders(show: Filter) {
     if (!holding) setShown(latest);
   }, [key, holding]);
 
+  // When each order's button last changed, for a press that came too late.
+  const changed = useRef(new Map<string, { status: string; at: number }>());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the rows
+  useEffect(() => {
+    const before = changed.current;
+    changed.current = new Map(
+      all.map(({ id = "", status = "" }) => {
+        const known = before.get(id);
+        if (known?.status === status) return [id, known];
+        return [id, { status, at: known ? Date.now() : 0 }];
+      }),
+    );
+  }, [key]);
+
   const counts = Object.fromEntries(
     filters.map((filter) => [
       filter,
@@ -131,10 +147,11 @@ export function useOpenOrders(show: Filter) {
   const [busyId, setBusyId] = useState<string>();
   const [moved, setMoved] = useState<string>();
   const [failure, setFailure] = useState<unknown>();
+  /** The order this person moved last: a second tap on it says nothing. */
+  const own = useRef<string>(undefined);
 
   async function step(order: OrderSummaryResponse, next: Step) {
     if (!order.id || busyId) return;
-    setBusyId(order.id);
     setMoved(undefined);
     setFailure(undefined);
     const already = (current: OrderSummaryResponse["status"]) => {
@@ -143,17 +160,26 @@ export function useOpenOrders(show: Filter) {
         `Order ${order.orderNumber} was already moved on by someone else${stage ? `: it is now ${stageNames[stage].toLowerCase()}` : ""}.`,
       );
     };
+    const since = Date.now() - (changed.current.get(order.id)?.at ?? 0);
+    if (since < settleMs) {
+      if (own.current !== order.id) already(order.status);
+      return;
+    }
+    setBusyId(order.id);
+    own.current = undefined;
     try {
       // The version the change must carry. It also shows whether someone
       // else moved the order since this list was drawn.
       const fresh = await getOrder(order.id);
       if (fresh.data.status !== order.status) already(fresh.data.status);
-      else
+      else {
         await changeOrderStatus(
           order.id,
           { status: next.to },
           ifMatch(etagOf(fresh)),
         );
+        own.current = order.id;
+      }
     } catch (error) {
       // Someone pressed at the same moment: show what the order is now.
       const beaten =

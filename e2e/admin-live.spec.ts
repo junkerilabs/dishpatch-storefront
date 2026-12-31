@@ -84,10 +84,17 @@ test("it connects again by itself, and says where it was", async ({
   // As every 15 minutes, and whenever the access token runs out.
   await request.post(`${mock}/expire-tokens`);
   await newOrder(request);
+  await expect
+    .poll(async () => {
+      const { open, asked } = await streams(request);
+      return [open, asked.length];
+    })
+    .toEqual([1, 2]);
   await expect(rows(page)).toHaveCount(3, { timeout: 2_000 });
+  await newOrder(request);
+  await expect(rows(page)).toHaveCount(4, { timeout: 2_000 });
   await expect(live(page)).toBeVisible();
-  const { open, asked } = await streams(request);
-  expect(open).toBe(1);
+  const { asked } = await streams(request);
   expect(asked[0]).toBe("");
   // The last event it got, so the backend can say what it missed.
   expect(Date.parse(asked.at(-1) ?? "")).not.toBeNaN();
