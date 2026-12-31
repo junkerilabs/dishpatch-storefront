@@ -13,6 +13,7 @@ const browserTests = [
   "cart.spec.ts",
   "checkout.spec.ts",
   "guest-sign-in.spec.ts",
+  "app-check.spec.ts",
   "guest-password.spec.ts",
   "guest-email-links.spec.ts",
   "guest-account.spec.ts",

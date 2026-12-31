@@ -51,7 +51,8 @@ export const ReprintOrderParams = zod.object({
 })
 
 export const ReprintOrderBody = zod.object({
-  "document": zod.enum(['KITCHEN_TICKET', 'CUSTOMER_RECEIPT', 'TEST_PAGE'])
+  "document": zod.enum(['KITCHEN_TICKET', 'CUSTOMER_RECEIPT', 'TEST_PAGE']),
+  "stationId": zod.uuid().optional().describe('With KITCHEN_TICKET: print only what this station makes, on its printers. When it has none, on those for whole orders, or else on the other kitchen printers. Leave out to print the order\'s tickets as when it was new')
 })
 
 export const ReprintOrderResponse = zod.void()

@@ -32,6 +32,7 @@ import type {
   PagedModelPrinterResponse,
   PrinterBrokerLogin,
   PrinterResponse,
+  PrinterStationsRequest,
   Problem
 } from '../../model';
 
@@ -1006,4 +1007,114 @@ export const useConnectPrinterDrawer = <TError = Problem,
         TContext
       > => {
       return useMutation(getConnectPrinterDrawerMutationOptions(options), queryClient);
+    }
+    export type assignPrinterStationsResponse200 = {
+  data: PrinterResponse
+  status: 200
+}
+
+export type assignPrinterStationsResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type assignPrinterStationsResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type assignPrinterStationsResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type assignPrinterStationsResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 404 | 422 | 500>
+}
+
+export type assignPrinterStationsResponseSuccess = (assignPrinterStationsResponse200) & {
+  headers: Headers;
+};
+export type assignPrinterStationsResponseError = (assignPrinterStationsResponse404 | assignPrinterStationsResponse422 | assignPrinterStationsResponse500 | assignPrinterStationsResponseDefault) & {
+  headers: Headers;
+};
+
+export const getAssignPrinterStationsUrl = (locationId: string,
+    printerId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/printers/${printerId}/stations`
+}
+
+/**
+ * The printer then prints only what these stations make of an order. With no stations it prints whole orders, as a printer for expo does. While none of the location's kitchen printers prints whole orders, each adds the dishes that would be on no ticket: those of a station without a printer, under NO PRINTER with its name, and those that no station makes, under NO STATION.
+ * @summary Choose the kitchen stations a printer prints for
+ */
+export const assignPrinterStations = async (locationId: string,
+    printerId: string,
+    printerStationsRequest: PrinterStationsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<assignPrinterStationsResponseSuccess> => {
+
+  return apiFetch<assignPrinterStationsResponseSuccess>(getAssignPrinterStationsUrl(locationId,printerId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerStationsRequest)
+  }
+);}
+
+
+
+
+
+export const getAssignPrinterStationsMutationKey = () => ['assignPrinterStations'] as const;
+
+export const getAssignPrinterStationsMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignPrinterStations>>, TError,AssignPrinterStationsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignPrinterStations>>, TError,AssignPrinterStationsMutationVariables, TContext> => {
+
+const mutationKey = getAssignPrinterStationsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignPrinterStations>>, AssignPrinterStationsMutationVariables> = (props) => {
+          const {locationId,printerId,data} = props ?? {};
+
+          return  assignPrinterStations(locationId,printerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignPrinterStationsMutationResult = NonNullable<Awaited<ReturnType<typeof assignPrinterStations>>>
+    export type AssignPrinterStationsMutationBody = PrinterStationsRequest
+    export type AssignPrinterStationsMutationError = Problem
+    export type AssignPrinterStationsMutationVariables = {locationId: string;printerId: string;data: PrinterStationsRequest}
+
+    /**
+ * The printer then prints only what these stations make of an order. With no stations it prints whole orders, as a printer for expo does. While none of the location's kitchen printers prints whole orders, each adds the dishes that would be on no ticket: those of a station without a printer, under NO PRINTER with its name, and those that no station makes, under NO STATION.
+ * @summary Choose the kitchen stations a printer prints for
+ */
+export const useAssignPrinterStations = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignPrinterStations>>, TError,AssignPrinterStationsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof assignPrinterStations>>,
+        TError,
+        AssignPrinterStationsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAssignPrinterStationsMutationOptions(options), queryClient);
     }

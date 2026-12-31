@@ -20,4 +20,6 @@ export interface PrinterResponse {
   online?: boolean;
   problems?: PrinterResponseProblemsItem[];
   role?: PrinterResponseRole;
+  /** The kitchen stations it prints for; empty when it prints whole orders */
+  stationIds?: string[];
 }

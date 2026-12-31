@@ -123,3 +123,23 @@ export const ConnectPrinterDrawerBody = zod.object({
 
 export const ConnectPrinterDrawerResponse = zod.unknown()
 
+/**
+ * The printer then prints only what these stations make of an order. With no stations it prints whole orders, as a printer for expo does. While none of the location's kitchen printers prints whole orders, each adds the dishes that would be on no ticket: those of a station without a printer, under NO PRINTER with its name, and those that no station makes, under NO STATION.
+ * @summary Choose the kitchen stations a printer prints for
+ */
+export const AssignPrinterStationsParams = zod.object({
+  "locationId": zod.uuid(),
+  "printerId": zod.uuid()
+})
+
+export const assignPrinterStationsBodyStationIdsMin = 0;
+export const assignPrinterStationsBodyStationIdsMax = 30;
+
+
+
+export const AssignPrinterStationsBody = zod.object({
+  "stationIds": zod.array(zod.uuid()).min(assignPrinterStationsBodyStationIdsMin).max(assignPrinterStationsBodyStationIdsMax)
+})
+
+export const AssignPrinterStationsResponse = zod.unknown()
+

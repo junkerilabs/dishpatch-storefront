@@ -11,4 +11,5 @@ export type OrderTenderEntryType = typeof OrderTenderEntryType[keyof typeof Orde
 
 export const OrderTenderEntryType = {
   CASH: 'CASH',
+  CARD: 'CARD',
 } as const;

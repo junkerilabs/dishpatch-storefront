@@ -22,6 +22,8 @@ import type { OrderTotals } from './orderTotals';
 
 export interface OrderResponse {
   catering?: boolean;
+  /** When staff last changed an order they took. Only in staff's answers; absent when it is as it was placed */
+  changedAt?: string;
   channel?: OrderResponseChannel;
   /** How to reach whoever ordered, signed in or guest. Only in staff's answers; absent once the customer deleted their account */
   customer?: OrderContact;
@@ -44,6 +46,8 @@ export interface OrderResponse {
   payment?: OrderResponsePayment;
   paymentMethod?: OrderResponsePaymentMethod;
   placedAt?: string;
+  /** What that change took off. Only in staff's answers; absent for nothing */
+  removedLines?: OrderItem[];
   requestedTime?: string;
   specialInstructions?: string;
   /** What staff took off it, already part of the discount in totals. Only in staff's answers; absent for none */

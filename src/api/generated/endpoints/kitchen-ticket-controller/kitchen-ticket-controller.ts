@@ -440,7 +440,7 @@ export const getBumpKitchenTicketUrl = (locationId: string,
 }
 
 /**
- * A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready. Bumping twice changes nothing.
+ * A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready; for an order for later it does so from 4 hours before its kitchenAt, and until then the answer is 409. Bumping twice changes nothing.
  * @summary Finish a ticket at a kitchen station, or at expo
  */
 export const bumpKitchenTicket = async (locationId: string,
@@ -495,7 +495,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BumpKitchenTicketMutationVariables = {locationId: string;orderId: string;params?: BumpKitchenTicketParams}
 
     /**
- * A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready. Bumping twice changes nothing.
+ * A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready; for an order for later it does so from 4 hours before its kitchenAt, and until then the answer is 409. Bumping twice changes nothing.
  * @summary Finish a ticket at a kitchen station, or at expo
  */
 export const useBumpKitchenTicket = <TError = Problem,
@@ -781,7 +781,7 @@ export const getStartKitchenTicketUrl = (locationId: string,
 }
 
 /**
- * Moves a confirmed order to PREPARING, which its customer sees. An order for later starts now. Starting an order that is already past that changes nothing.
+ * Moves a confirmed order to PREPARING, which its customer sees. An order for later starts now, from 4 hours before its kitchenAt; until then the answer is 409. Starting an order that is already past that changes nothing.
  * @summary Start a ticket: its order is being prepared
  */
 export const startKitchenTicket = async (locationId: string,
@@ -835,7 +835,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type StartKitchenTicketMutationVariables = {locationId: string;orderId: string}
 
     /**
- * Moves a confirmed order to PREPARING, which its customer sees. An order for later starts now. Starting an order that is already past that changes nothing.
+ * Moves a confirmed order to PREPARING, which its customer sees. An order for later starts now, from 4 hours before its kitchenAt; until then the answer is 409. Starting an order that is already past that changes nothing.
  * @summary Start a ticket: its order is being prepared
  */
 export const useStartKitchenTicket = <TError = Problem,

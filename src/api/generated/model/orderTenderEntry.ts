@@ -16,6 +16,7 @@ export interface OrderTenderEntry {
   drawerSessionId?: string;
   given?: string;
   kind?: OrderTenderEntryKind;
+  reference?: string;
   staffId?: string;
   type?: OrderTenderEntryType;
 }

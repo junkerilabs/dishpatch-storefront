@@ -11,4 +11,5 @@ export type TenderTotalType = typeof TenderTotalType[keyof typeof TenderTotalTyp
 
 export const TenderTotalType = {
   CASH: 'CASH',
+  CARD: 'CARD',
 } as const;

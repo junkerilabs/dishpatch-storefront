@@ -9,4 +9,6 @@ import type { ReprintRequestDocument } from './reprintRequestDocument';
 
 export interface ReprintRequest {
   document: ReprintRequestDocument;
+  /** With KITCHEN_TICKET: print only what this station makes, on its printers. When it has none, on those for whole orders, or else on the other kitchen printers. Leave out to print the order's tickets as when it was new */
+  stationId?: string;
 }

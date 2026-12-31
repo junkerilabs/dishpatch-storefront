@@ -13,9 +13,9 @@ import type { RefundResponseStatus } from './refundResponseStatus';
 export interface RefundResponse {
   amount?: string;
   currency?: string;
-  /** The paired till that gave cash back; absent for a card refund */
+  /** The paired till it was given back at; absent for a refund through Stripe */
   deviceId?: string;
-  /** The drawer session the cash came out of; absent for a card refund */
+  /** The drawer session the cash came out of; absent for any card */
   drawerSessionId?: string;
   failureReason?: string;
   id?: string;
