@@ -19,6 +19,20 @@ export const PrintDrawerSessionParams = zod.object({
 export const PrintDrawerSessionResponse = zod.void()
 
 /**
+ * @summary Print a kitchen ticket from a kitchen screen, once for each request
+ */
+export const PrintKitchenTicketParams = zod.object({
+  "locationId": zod.uuid(),
+  "orderId": zod.uuid()
+})
+
+export const PrintKitchenTicketQueryParams = zod.object({
+  "stationId": zod.uuid().optional().describe('Print only what this station makes; leave out for the whole order')
+})
+
+export const PrintKitchenTicketResponse = zod.void()
+
+/**
  * @summary Page an order's print jobs and how each ended
  */
 export const ListOrderPrintJobsParams = zod.object({

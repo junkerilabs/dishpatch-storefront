@@ -195,6 +195,14 @@ describe("the words on a row", () => {
       expect(
         paymentWords(order({ paymentMethod: paymentMethod as never })),
       ).toBe(words);
+    expect(
+      paymentWords(
+        order({
+          paymentMethod: "CUSTOM_TENDER",
+          customTenderName: "House voucher",
+        }),
+      ),
+    ).toBe("Paid with House voucher");
     // Before it is handed over, cash is still to come.
     expect(
       paymentWords(

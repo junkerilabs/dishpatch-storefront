@@ -288,6 +288,20 @@ export const paymentName = (method: string | undefined) =>
   paymentNames[method ?? ""] ?? serviceName(method) ?? "Other";
 
 /**
+ * Each way to pay with its name. The restaurant's own ones, such as a house
+ * gift voucher, come one by one in place of their sum (KAN-461).
+ */
+export const waysToPay = ({
+  byPaymentMethod = [],
+  customTenders = [],
+}: SalesCurrencyResponse) => [
+  ...byPaymentMethod
+    .filter(({ paymentMethod }) => paymentMethod !== "CUSTOM_TENDER")
+    .map((row) => ({ ...row, name: paymentName(row.paymentMethod) })),
+  ...customTenders,
+];
+
+/**
  * How much of the sales tax is on orders that a delivery service was paid for.
  * Nothing when there is none, or from an older backend.
  */
@@ -441,8 +455,8 @@ export function reportCsv(
       ]),
       [],
       [`Ways to pay (${currency})`, "Orders", salesColumn, averageColumn],
-      ...(one.byPaymentMethod ?? []).map((row) => [
-        paymentName(row.paymentMethod),
+      ...waysToPay(one).map((row) => [
+        row.name,
         row.orders,
         row.sales,
         row.averageOrder,
