@@ -120,5 +120,10 @@
   },
   "allowScripts": {
     "esbuild": false
+  },
+  "overrides": {
+    "orval": {
+      "js-yaml": "4.3.3"
+    }
   }
 }

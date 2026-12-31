@@ -115,6 +115,7 @@ export const privatePaths = [
   "/accept-invite",
   "/preview",
   "/order-proof",
+  "/app-check",
 ];
 
 export function siteSitemap(site: Site, origin: string): MetadataRoute.Sitemap {

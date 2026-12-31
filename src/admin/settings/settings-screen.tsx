@@ -7,7 +7,7 @@ import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { Tab, TabList, TabPanel, Tabs } from "@/components/admin/tabs";
 import { useMyLocations, useScreenLocation } from "../locations";
-import { atLeast } from "../permissions";
+import { atLeast, operatorOf } from "../permissions";
 import { Team } from "../team/team";
 import { useListParams } from "../use-list-params";
 import { DeliveryZones } from "./delivery/delivery-zones";
@@ -15,6 +15,7 @@ import { FeesAndTax } from "./fees";
 import { Devices } from "./kitchen/devices";
 import { Stations } from "./kitchen/stations";
 import { LocationSettings } from "./location/location-settings";
+import { MailAccount } from "./mail-account";
 import { OrderEmails } from "./order-emails";
 import { Plan } from "./plan";
 import { Printers } from "./printers/printers";
@@ -118,11 +119,15 @@ export function SettingsScreen({
           </TabPanel>
           <TabPanel value="emails">
             {locationId ? (
-              <OrderEmails
-                key={locationId}
-                locationId={locationId}
-                locationName={location?.name ?? "this location"}
-              />
+              <div className="grid gap-4">
+                <OrderEmails
+                  key={locationId}
+                  locationId={locationId}
+                  locationName={location?.name ?? "this location"}
+                />
+                {/* The backend shows it to owners only, never to operators. */}
+                {owner && !operatorOf(profile) ? <MailAccount /> : null}
+              </div>
             ) : (
               <NoLocation ready={ready} />
             )}

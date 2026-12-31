@@ -53,6 +53,49 @@ test("an owner turns an order email off, and it stays off", async ({
   expect(problems).toEqual([]);
 });
 
+test("an owner sets up the restaurant's own email account, tests it and removes it", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(
+    page,
+    "owner",
+    `/admin/settings?location=${downtown}&tab=emails`,
+  );
+  const account = page.getByRole("region", { name: "Your own email account" });
+  await account.getByLabel("Sender name").fill("Demo Diner");
+  await account.getByLabel("Sender address").fill("orders@demo.example");
+  await account.getByLabel("Mail server").fill("smtp.demo.example");
+  await account.getByLabel("User name").fill("orders@demo.example");
+  await account.getByRole("button", { name: "Check and save" }).click();
+  await expect(
+    account.getByText("Enter the password for this server and user name."),
+  ).toBeVisible();
+  await account.getByLabel("Password").fill("wrong");
+  await account.getByRole("button", { name: "Check and save" }).click();
+  await expect(account.getByText("Not saved")).toBeVisible();
+  await account.getByLabel("Password").fill("right");
+  await account.getByRole("button", { name: "Check and save" }).click();
+  await expect(account.getByText(/^The account works\./)).toBeVisible();
+  await account.getByRole("button", { name: "Email me a test" }).click();
+  await expect(account.getByText(/^Sent\. Look for it/)).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-settings-mail-account");
+
+  await page.reload();
+  await expect(account.getByLabel("Mail server")).toHaveValue(
+    "smtp.demo.example",
+  );
+  await expect(account.getByLabel("Password")).toHaveValue("");
+  await account.getByRole("button", { name: "Remove the account" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove the account" })
+    .click();
+  await expect(account.getByText(/^Removed\./)).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test("an owner sets the sales tax of a new location that charges none", async ({
   page,
 }) => {

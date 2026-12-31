@@ -117,6 +117,9 @@ beforeEach(() => {
         headers: { ETag: `"${emails.version}"` },
       });
     }),
+    http.get("*/api/v1/admin/mail-account", () =>
+      HttpResponse.json({ ownAccount: false }, { headers: { ETag: '"0"' } }),
+    ),
     http.get("*/api/v1/locations/:id/fees", () =>
       HttpResponse.json({
         feePayer: "CUSTOMER_SERVICE_FEE_AND_SURCHARGE",
@@ -308,6 +311,28 @@ describe("order emails", () => {
     open("emails");
     await screen.findByRole("switch", { name: "Order accepted" });
     expect(screen.queryByText(/arrives right beside/)).toBeNull();
+  });
+});
+
+describe("the restaurant's own email account", () => {
+  it("is an owner's, under the order emails", async () => {
+    open("emails");
+    expect(
+      await screen.findByRole("region", { name: "Your own email account" }),
+    ).toBeVisible();
+  });
+
+  it("is not shown to a manager", async () => {
+    signedIn.profile = {
+      id: "m",
+      roles: ["MANAGER"],
+      managedLocationIds: ["loc-maple"],
+    };
+    open("emails");
+    await screen.findByRole("switch", { name: "Order accepted" });
+    expect(
+      screen.queryByRole("region", { name: "Your own email account" }),
+    ).toBeNull();
   });
 });
 
