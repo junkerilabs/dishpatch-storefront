@@ -55,10 +55,11 @@ test("an owner lets a chat app in and disconnects it", async ({
     route.fulfill({ contentType: "text/html", body: "<h1>Back</h1>" }),
   );
 
-  await page.goto("/admin/settings?tab=security");
+  await page.goto("/admin/orders");
   await page.getByLabel("Email").fill(accounts.owner);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await pressSignIn(page);
+  await page.goto("/admin/settings?tab=security");
   const chat = page.getByRole("switch", { name: "Chat agents" });
   await expect(chat).toHaveAttribute("aria-checked", "false");
   await chat.click();
