@@ -19,4 +19,6 @@ export interface PrintJobResponse {
   printerName?: string;
   reason?: PrintJobResponseReason;
   requestedBy?: string;
+  /** The kitchen stations whose part of the order it is; absent for a whole order */
+  stationNames?: string;
 }

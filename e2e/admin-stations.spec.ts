@@ -78,6 +78,7 @@ test("a manager unpairs a kitchen screen", async ({ page }) => {
   const steamer = page.getByRole("row").filter({ hasText: "Steamer" });
   await expect(steamer).toContainText("Kitchen screen");
   await expect(steamer).toContainText("Yesterday");
+  await expect(page.getByText("2 of 3 devices")).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-devices");
   await page.getByRole("button", { name: "Unpair Steamer" }).click();
@@ -100,7 +101,7 @@ test("a manager makes a code to pair a kitchen screen with", async ({
   await checkPage(page, "admin-devices-pair");
   await page.getByRole("button", { name: "Make a code" }).click();
   const shown = page.getByRole("dialog", { name: "Type this on Wok line" });
-  await expect(shown).toContainText("K7QP-4MXD");
+  await expect(shown).toContainText("K7QPM-4MXDT");
   await checkPage(page, "admin-devices-code");
   await shown.getByRole("button", { name: "Done" }).click();
   await expect(shown).toHaveCount(0);

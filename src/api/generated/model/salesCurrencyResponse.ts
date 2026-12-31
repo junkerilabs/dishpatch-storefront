@@ -6,14 +6,17 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { BestSellerResponse } from './bestSellerResponse';
+import type { SalesChannelResponse } from './salesChannelResponse';
 import type { SalesFulfillmentResponse } from './salesFulfillmentResponse';
 import type { SalesHourResponse } from './salesHourResponse';
 import type { SalesPaymentMethodResponse } from './salesPaymentMethodResponse';
+import type { SalesStaffDiscountResponse } from './salesStaffDiscountResponse';
 import type { SalesTotalsResponse } from './salesTotalsResponse';
 import type { SalesWeekdayHourResponse } from './salesWeekdayHourResponse';
 import type { SalesWeekdayResponse } from './salesWeekdayResponse';
 
 export interface SalesCurrencyResponse {
+  byChannel?: SalesChannelResponse[];
   byFulfillment?: SalesFulfillmentResponse[];
   byHour?: SalesHourResponse[];
   byPaymentMethod?: SalesPaymentMethodResponse[];
@@ -21,6 +24,7 @@ export interface SalesCurrencyResponse {
   byWeekdayAndHour?: SalesWeekdayHourResponse[];
   currency?: string;
   previous?: SalesTotalsResponse;
+  staffDiscounts?: SalesStaffDiscountResponse[];
   topByQuantity?: BestSellerResponse[];
   topBySales?: BestSellerResponse[];
   totals?: SalesTotalsResponse;

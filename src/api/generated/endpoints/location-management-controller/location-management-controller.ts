@@ -34,6 +34,7 @@ import type {
   Problem,
   ReplaceLocationHoursHeaders,
   SpecialHoursRequest,
+  StaffDiscountLimitRequest,
   UpdateLocationHeaders,
   UpdateLocationRequest,
   WeeklyHoursRequest
@@ -1148,4 +1149,102 @@ export const useSetSpecialHours = <TError = Problem,
         TContext
       > => {
       return useMutation(getSetSpecialHoursMutationOptions(options), queryClient);
+    }
+    export type limitStaffDiscountsResponse200 = {
+  data: AdminLocation
+  status: 200
+}
+
+export type limitStaffDiscountsResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type limitStaffDiscountsResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 500>
+}
+
+export type limitStaffDiscountsResponseSuccess = (limitStaffDiscountsResponse200) & {
+  headers: Headers;
+};
+export type limitStaffDiscountsResponseError = (limitStaffDiscountsResponse500 | limitStaffDiscountsResponseDefault) & {
+  headers: Headers;
+};
+
+export const getLimitStaffDiscountsUrl = (locationId: string,) => {
+
+
+
+
+  return `/api/v1/admin/locations/${locationId}/staff-discount-limit`
+}
+
+/**
+ * Starts at 0, when every staff discount needs a manager's approval.
+ * @summary Change how much staff may take off an order without a manager
+ */
+export const limitStaffDiscounts = async (locationId: string,
+    staffDiscountLimitRequest: StaffDiscountLimitRequest, options?: Parameters<typeof apiFetch>[1]): Promise<limitStaffDiscountsResponseSuccess> => {
+
+  return apiFetch<limitStaffDiscountsResponseSuccess>(getLimitStaffDiscountsUrl(locationId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(staffDiscountLimitRequest)
+  }
+);}
+
+
+
+
+
+export const getLimitStaffDiscountsMutationKey = () => ['limitStaffDiscounts'] as const;
+
+export const getLimitStaffDiscountsMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof limitStaffDiscounts>>, TError,LimitStaffDiscountsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof limitStaffDiscounts>>, TError,LimitStaffDiscountsMutationVariables, TContext> => {
+
+const mutationKey = getLimitStaffDiscountsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof limitStaffDiscounts>>, LimitStaffDiscountsMutationVariables> = (props) => {
+          const {locationId,data} = props ?? {};
+
+          return  limitStaffDiscounts(locationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LimitStaffDiscountsMutationResult = NonNullable<Awaited<ReturnType<typeof limitStaffDiscounts>>>
+    export type LimitStaffDiscountsMutationBody = StaffDiscountLimitRequest
+    export type LimitStaffDiscountsMutationError = Problem
+    export type LimitStaffDiscountsMutationVariables = {locationId: string;data: StaffDiscountLimitRequest}
+
+    /**
+ * Starts at 0, when every staff discount needs a manager's approval.
+ * @summary Change how much staff may take off an order without a manager
+ */
+export const useLimitStaffDiscounts = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof limitStaffDiscounts>>, TError,LimitStaffDiscountsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof limitStaffDiscounts>>,
+        TError,
+        LimitStaffDiscountsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLimitStaffDiscountsMutationOptions(options), queryClient);
     }
