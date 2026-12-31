@@ -10,6 +10,9 @@ const { guestProgram, guestRewards, resetRewards, rewardRoutes, usableValue } =
   (await import(
     new URL("./mock-rewards.ts", import.meta.url).href
   )) as typeof import("./mock-rewards");
+const { chatAgentRoutes, resetChatAgents } = (await import(
+  new URL("./mock-chat-agents.ts", import.meta.url).href
+)) as typeof import("./mock-chat-agents");
 const { customerRoutes, resetCustomers } = (await import(
   new URL("./mock-customers.ts", import.meta.url).href
 )) as typeof import("./mock-customers");
@@ -1103,6 +1106,7 @@ createServer(async (request, response) => {
     pictureStorage = true;
     resetPrinters();
     resetKitchen();
+    resetChatAgents();
     memberPoints = 175;
     resetRewards();
     resetSettings();
@@ -1280,6 +1284,18 @@ createServer(async (request, response) => {
         "X-Request-Id": "req-e2e-500",
       },
     );
+  }
+
+  // Which restaurant an address is, for a page that is no restaurant's own.
+  if (route === "GET /restaurant-lookup") {
+    const address =
+      new URL(request.url ?? "", "http://mock").searchParams.get("address") ??
+      "";
+    if (address === "closed") return refuse(403, "TENANT_SUSPENDED");
+    const known = tenants[domains[address] ?? address];
+    return known
+      ? send(200, { name: known.name })
+      : refuse(404, "TENANT_NOT_FOUND");
   }
 
   // As the backend does: the header first, then the site's own domain.
@@ -2299,6 +2315,8 @@ createServer(async (request, response) => {
     refuse,
   };
   if (settingsRoutes(call)) return;
+  // Chat apps that read the restaurant.
+  if (chatAgentRoutes(call)) return;
   // Printers: the list, adding one, its code, test pages and print settings.
   if (printerRoutes(call)) return;
   // The kitchen's stations and late times, and the devices paired to it.

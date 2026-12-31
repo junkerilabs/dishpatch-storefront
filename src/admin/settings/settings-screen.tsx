@@ -150,7 +150,11 @@ export function SettingsScreen({
             <Team me={profile} locationId={params.filters.location} />
           </TabPanel>
           <TabPanel value="security">
-            <Security owner={owner} locationId={params.filters.location} />
+            <Security
+              owner={owner}
+              manager
+              locationId={params.filters.location}
+            />
           </TabPanel>
         </Tabs>
       )}
