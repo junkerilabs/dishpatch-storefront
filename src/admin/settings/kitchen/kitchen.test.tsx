@@ -23,6 +23,7 @@ let version: number;
 let latency: number;
 let saves: { body: KitchenSetupRequest; version: string | null }[];
 let devices: DeviceResponse[];
+let deviceLimit: number;
 let unpaired: string[];
 let codesFor: unknown[];
 
@@ -44,6 +45,7 @@ beforeEach(() => {
   saves = [];
   unpaired = [];
   codesFor = [];
+  deviceLimit = 3;
   devices = [
     { id: "till", name: "Front counter", kind: "TILL" },
     { id: "pass", name: "Pass", kind: "KITCHEN" },
@@ -92,12 +94,15 @@ beforeEach(() => {
     http.get("*/api/v1/admin/locations/loc/devices", () =>
       HttpResponse.json({ content: devices }),
     ),
+    http.get("*/api/v1/admin/locations/loc/device-limit", () =>
+      HttpResponse.json({ limit: deviceLimit, paired: devices.length }),
+    ),
     http.post(
       "*/api/v1/admin/locations/loc/device-pairing-codes",
       async ({ request }) => {
         codesFor.push(await request.json());
         return HttpResponse.json(
-          { code: "K7QP-4MXD", expiresAt: "2026-12-30T01:15:00Z" },
+          { code: "K7QPM-4MXDT", expiresAt: "2026-12-30T01:15:00Z" },
           { status: 201 },
         );
       },
@@ -404,12 +409,12 @@ describe("the devices", () => {
       await screen.findByRole("dialog", { name: "Type this on Wok line" }),
     );
     expect(codesFor).toEqual([{ name: "Wok line", kind: "KITCHEN" }]);
-    expect(shown.getByText("K7QP-4MXD")).toBeVisible();
+    expect(shown.getByText("K7QPM-4MXDT")).toBeVisible();
     expect(shown.getByText(/until 8:15 PM/)).toBeVisible();
     expect(shown.getByText(window.location.host)).toBeVisible();
 
     await userEvent.click(shown.getByRole("button", { name: "Done" }));
-    expect(screen.queryByText("K7QP-4MXD")).toBeNull();
+    expect(screen.queryByText("K7QPM-4MXDT")).toBeNull();
     await waitFor(() => expect(pair).toHaveFocus());
   });
 
@@ -448,6 +453,39 @@ describe("the devices", () => {
     await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
     expect(await screen.findByText("No code made")).toBeVisible();
     expect(screen.getByLabelText("Name")).toHaveValue("Counter");
+  });
+
+  it("counts them, and says what to do when no more fit", async () => {
+    deviceLimit = 2;
+    list();
+    expect(await screen.findByText("2 of 2 devices")).toBeVisible();
+    expect(screen.getByText(/ask Coneeko for more/)).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Unpair Pass" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Unpair",
+      }),
+    );
+    expect(await screen.findByText("1 of 2 devices")).toBeVisible();
+    expect(screen.queryByText(/ask Coneeko for more/)).toBeNull();
+  });
+
+  it("says why no code is made when no more fit", async () => {
+    server.use(
+      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
+        refuse(409, "DEVICE_LIMIT_REACHED"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter");
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(
+      await screen.findByText(/Unpair one, or ask Coneeko for more/),
+    ).toBeVisible();
   });
 
   it("says so when nothing is paired", async () => {

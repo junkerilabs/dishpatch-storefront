@@ -83,7 +83,12 @@ export function kitchenRoutes(call: Call): boolean {
   }
   if (/^POST \/admin\/locations\/[^/]+\/device-pairing-codes$/.test(route)) {
     if (role === "STAFF") return refuse(403, "FORBIDDEN");
-    send(201, { code: "K7QP-4MXD", expiresAt: ago(-15) });
+    send(201, { code: "K7QPM-4MXDT", expiresAt: ago(-15) });
+    return true;
+  }
+  if (/^GET \/admin\/locations\/[^/]+\/device-limit$/.test(route)) {
+    if (role === "STAFF") return refuse(403, "FORBIDDEN");
+    send(200, { limit: 3, paired: devices.length });
     return true;
   }
   const device =
