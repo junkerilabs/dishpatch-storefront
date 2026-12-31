@@ -91,6 +91,24 @@ test("a manager unpairs a kitchen screen", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test("a manager lets the tills show who is calling", async ({ page }) => {
+  const problems = watch(page);
+  await signIn(page, "manager", "devices");
+  const callers = page.getByRole("switch", {
+    name: "Show who is calling on the tills",
+  });
+  await expect(callers).toHaveAttribute("aria-checked", "false");
+  await callers.click();
+  await expect(page.getByText(/^Caller ID is on/)).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-devices-caller-id");
+  await page.reload();
+  await expect(callers).toHaveAttribute("aria-checked", "true");
+  await callers.click();
+  await expect(page.getByText(/^Caller ID is off\./)).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test("a manager makes a code to pair a kitchen screen with", async ({
   page,
 }) => {

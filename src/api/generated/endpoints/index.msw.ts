@@ -73,6 +73,7 @@ export { getPasskeyControllerMock } from './passkey-controller/passkey-controlle
 export { getPaymentAccountControllerMock } from './payment-account-controller/payment-account-controller.msw'
 export { getPaymentControllerMock } from './payment-controller/payment-controller.msw'
 export { getPayoutControllerMock } from './payout-controller/payout-controller.msw'
+export { getPhoneCallControllerMock } from './phone-call-controller/phone-call-controller.msw'
 export { getPlanControllerMock } from './plan-controller/plan-controller.msw'
 export { getPlanStatusControllerMock } from './plan-status-controller/plan-status-controller.msw'
 export { getPlatformArchiveControllerMock } from './platform-archive-controller/platform-archive-controller.msw'

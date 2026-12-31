@@ -16,6 +16,7 @@ import { DataTable } from "@/components/admin/data-table";
 import { enumLabel } from "@/lib/format";
 import { platformName } from "@/lib/platform";
 import { useNow } from "../../orders/use-open-orders";
+import { CallerId } from "./caller-id";
 import { deviceDay, deviceKinds, lastSeen } from "./kitchen-rules";
 import { PairDevice } from "./pair-device";
 
@@ -178,6 +179,7 @@ export function Devices({
         at once; orders a till has not sent yet stay on that till until it is
         paired again.
       </p>
+      <CallerId locationId={locationId} />
       {pairing ? (
         <PairDevice
           locationId={locationId}

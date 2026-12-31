@@ -91,6 +91,7 @@ export * from './bookReservationRequest';
 export * from './brandingRequest';
 export * from './brandingResponse';
 export * from './bumpKitchenTicketParams';
+export * from './callerIdSetting';
 export * from './campaignRequest';
 export * from './campaignRequestDaysOfWeekItem';
 export * from './campaignRequestType';

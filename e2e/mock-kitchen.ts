@@ -1,5 +1,6 @@
 // The kitchen's setup in the stand-in backend (KAN-385): a location's
-// stations and late times, and the tills and kitchen screens paired to it.
+// stations and late times, the tills and kitchen screens paired to it, and
+// whether the tills show who is calling.
 // It follows the backend's KitchenSetupController and DeviceController:
 // whoever works there reads the setup, managers and owners change it and see
 // the devices.
@@ -44,12 +45,14 @@ const firstDevices = () => [
 let setups = new Map<string, ReturnType<typeof firstSetup>>();
 let devices = firstDevices();
 let added = 0;
+const callerId = new Set<string>();
 
 /** Each browser test starts with no stations and the same two devices. */
 export function resetKitchen() {
   setups = new Map();
   devices = firstDevices();
   added = 0;
+  callerId.clear();
 }
 
 /** Answers a call about the kitchen. False when the call is not one of these. */
@@ -89,6 +92,18 @@ export function kitchenRoutes(call: Call): boolean {
   if (/^GET \/admin\/locations\/[^/]+\/device-limit$/.test(route)) {
     if (role === "STAFF") return refuse(403, "FORBIDDEN");
     send(200, { limit: 3, paired: devices.length });
+    return true;
+  }
+  const callers = /^(GET|PUT) \/locations\/([^/]+)\/caller-id$/.exec(route);
+  if (callers) {
+    const [, method, locationId] = callers;
+    if (method === "PUT") {
+      if (role === "STAFF") return refuse(403, "FORBIDDEN");
+      const { on } = JSON.parse(call.body) as { on: boolean };
+      if (on) callerId.add(locationId);
+      else callerId.delete(locationId);
+    }
+    send(200, { on: callerId.has(locationId) });
     return true;
   }
   const device =
