@@ -132,7 +132,7 @@ export function ChatAgents({ owner }: { owner: boolean }) {
             error={failure}
           />
         ) : null}
-        <WhatItReads owner={owner} />
+        <WhatItReads owner={owner} heading="h3" />
         <p className="text-mut text-sm">
           {!on
             ? owner
