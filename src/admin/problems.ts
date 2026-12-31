@@ -1,5 +1,6 @@
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 import { ApiProblem, NotSent } from "@/api/http";
+import { platformName } from "@/lib/platform";
 
 /** 412: the record changed after it was read. */
 export function isEditConflict(error: unknown): error is ApiProblem {
@@ -27,6 +28,8 @@ export function problemText(error: unknown): string {
       : "Too many attempts. Wait a little and try again.";
   if (error.code === "OPERATOR_ACCESS_ENDED")
     return "This operator session has ended. Nothing was changed.";
+  if (error.code === "EXTRA_NOT_ON")
+    return `This location does not have that yet. Ask ${platformName} to turn it on.`;
   if (error.status === 403) return "Your role does not allow this.";
   if (error.status === 404)
     return "This no longer exists. It may have been removed.";

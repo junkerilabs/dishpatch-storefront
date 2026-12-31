@@ -9,6 +9,16 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Print what a till's drawer session came to
+ */
+export const PrintDrawerSessionParams = zod.object({
+  "locationId": zod.uuid(),
+  "sessionId": zod.uuid()
+})
+
+export const PrintDrawerSessionResponse = zod.void()
+
+/**
  * @summary Page an order's print jobs and how each ended
  */
 export const ListOrderPrintJobsParams = zod.object({
@@ -41,7 +51,8 @@ export const ReprintOrderParams = zod.object({
 })
 
 export const ReprintOrderBody = zod.object({
-  "document": zod.enum(['KITCHEN_TICKET', 'CUSTOMER_RECEIPT', 'TEST_PAGE'])
+  "document": zod.enum(['KITCHEN_TICKET', 'CUSTOMER_RECEIPT', 'TEST_PAGE']),
+  "stationId": zod.uuid().optional().describe('With KITCHEN_TICKET: print only what this station makes, on its printers. When it has none, on those for whole orders, or else on the other kitchen printers. Leave out to print the order\'s tickets as when it was new')
 })
 
 export const ReprintOrderResponse = zod.void()

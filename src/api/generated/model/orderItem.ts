@@ -6,15 +6,20 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { LineStation } from './lineStation';
+import type { OrderItemChange } from './orderItemChange';
 import type { OrderItemChoice } from './orderItemChoice';
 
 export interface OrderItem {
+  /** What the order's last change did to the line. Only in staff's answers; absent for nothing */
+  change?: OrderItemChange;
   itemId?: string;
   itemName?: string;
   lineId?: string;
   lineTotal?: string;
   modifiers?: OrderItemChoice[];
   quantity?: number;
+  /** How many there were before that; absent when that did not change */
+  quantityBefore?: number;
   refundedQuantity?: number;
   specialInstructions?: string;
   /** The kitchen station that makes it, as when the order was placed. Only in staff's answers; absent when no station does */

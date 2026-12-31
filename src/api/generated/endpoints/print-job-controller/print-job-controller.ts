@@ -80,7 +80,117 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export type listOrderPrintJobsResponse200 = {
+export type printDrawerSessionResponse202 = {
+  data: void
+  status: 202
+}
+
+export type printDrawerSessionResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type printDrawerSessionResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type printDrawerSessionResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type printDrawerSessionResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type printDrawerSessionResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 202 | 403 | 404 | 409 | 500>
+}
+
+export type printDrawerSessionResponseSuccess = (printDrawerSessionResponse202) & {
+  headers: Headers;
+};
+export type printDrawerSessionResponseError = (printDrawerSessionResponse403 | printDrawerSessionResponse404 | printDrawerSessionResponse409 | printDrawerSessionResponse500 | printDrawerSessionResponseDefault) & {
+  headers: Headers;
+};
+
+export const getPrintDrawerSessionUrl = (locationId: string,
+    sessionId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/drawer-sessions/${sessionId}/print-jobs`
+}
+
+/**
+ * @summary Print what a till's drawer session came to
+ */
+export const printDrawerSession = async (locationId: string,
+    sessionId: string, options?: Parameters<typeof apiFetch>[1]): Promise<printDrawerSessionResponseSuccess> => {
+
+  return apiFetch<printDrawerSessionResponseSuccess>(getPrintDrawerSessionUrl(locationId,sessionId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPrintDrawerSessionMutationKey = () => ['printDrawerSession'] as const;
+
+export const getPrintDrawerSessionMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof printDrawerSession>>, TError,PrintDrawerSessionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof printDrawerSession>>, TError,PrintDrawerSessionMutationVariables, TContext> => {
+
+const mutationKey = getPrintDrawerSessionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof printDrawerSession>>, PrintDrawerSessionMutationVariables> = (props) => {
+          const {locationId,sessionId} = props ?? {};
+
+          return  printDrawerSession(locationId,sessionId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PrintDrawerSessionMutationResult = NonNullable<Awaited<ReturnType<typeof printDrawerSession>>>
+
+    export type PrintDrawerSessionMutationError = Problem
+    export type PrintDrawerSessionMutationVariables = {locationId: string;sessionId: string}
+
+    /** @summary Print what a till's drawer session came to */
+export const usePrintDrawerSession = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof printDrawerSession>>, TError,PrintDrawerSessionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof printDrawerSession>>,
+        TError,
+        PrintDrawerSessionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPrintDrawerSessionMutationOptions(options), queryClient);
+    }
+    export type listOrderPrintJobsResponse200 = {
   data: PagedModelPrintJobResponse
   status: 200
 }
@@ -264,6 +374,11 @@ export type reprintOrderResponse409 = {
   status: 409
 }
 
+export type reprintOrderResponse422 = {
+  data: Problem
+  status: 422
+}
+
 export type reprintOrderResponse500 = {
   data: Problem
   status: 500
@@ -271,13 +386,13 @@ export type reprintOrderResponse500 = {
 
 export type reprintOrderResponseDefault = {
   data: Problem
-  status: Exclude<HTTPStatusCodes, 202 | 400 | 403 | 404 | 409 | 500>
+  status: Exclude<HTTPStatusCodes, 202 | 400 | 403 | 404 | 409 | 422 | 500>
 }
 
 export type reprintOrderResponseSuccess = (reprintOrderResponse202) & {
   headers: Headers;
 };
-export type reprintOrderResponseError = (reprintOrderResponse400 | reprintOrderResponse403 | reprintOrderResponse404 | reprintOrderResponse409 | reprintOrderResponse500 | reprintOrderResponseDefault) & {
+export type reprintOrderResponseError = (reprintOrderResponse400 | reprintOrderResponse403 | reprintOrderResponse404 | reprintOrderResponse409 | reprintOrderResponse422 | reprintOrderResponse500 | reprintOrderResponseDefault) & {
   headers: Headers;
 };
 

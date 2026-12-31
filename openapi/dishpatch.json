@@ -1158,6 +1158,78 @@
         "tags" : [ "design-request-controller" ]
       }
     },
+    "/api/v1/admin/extras" : {
+      "get" : {
+        "operationId" : "listExtras",
+        "parameters" : [ {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 50,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ "extra,ASC" ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelRestaurantExtra"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "List the restaurant's extras, what they cost and any warnings",
+        "tags" : [ "extra-controller" ]
+      }
+    },
     "/api/v1/admin/locations" : {
       "get" : {
         "operationId" : "listAdminLocations",
@@ -2646,6 +2718,54 @@
         "tags" : [ "delivery-zone-controller" ]
       }
     },
+    "/api/v1/admin/locations/{locationId}/device-limit" : {
+      "get" : {
+        "operationId" : "getDeviceLimit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceLimitResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Read how many tills and kitchen screens a location may have",
+        "tags" : [ "device-controller" ]
+      }
+    },
     "/api/v1/admin/locations/{locationId}/device-pairing-codes" : {
       "post" : {
         "description" : "Show it to the person at the device, who types it there. It works once, for 15 minutes, and is answered this once.",
@@ -2689,6 +2809,16 @@
               }
             },
             "description" : "The restaurant has no such location"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "DEVICE_LIMIT_REACHED: an operator can allow the location more devices"
           },
           "429" : {
             "content" : {
@@ -2853,6 +2983,16 @@
               }
             },
             "description" : "The restaurant has no such location"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "DEVICE_LIMIT_REACHED: an operator can allow the location more devices"
           },
           "429" : {
             "content" : {
@@ -5024,6 +5164,74 @@
           }
         },
         "summary" : "Set a location's hours for one date",
+        "tags" : [ "location-management-controller" ]
+      }
+    },
+    "/api/v1/admin/locations/{locationId}/staff-discount-limit" : {
+      "put" : {
+        "description" : "Starts at 0, when every staff discount needs a manager's approval.",
+        "operationId" : "limitStaffDiscounts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffDiscountLimitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminLocation"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "The new version",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Change how much staff may take off an order without a manager",
         "tags" : [ "location-management-controller" ]
       }
     },
@@ -7258,6 +7466,16 @@
               }
             },
             "description" : "Created"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "DEVICE_LIMIT_REACHED: an operator can allow the location more devices"
           },
           "422" : {
             "content" : {
@@ -10069,6 +10287,93 @@
         "tags" : [ "contact-message-controller" ]
       }
     },
+    "/api/v1/locations/{locationId}/customer-searches" : {
+      "post" : {
+        "description" : "Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location with an email. At most 8, the latest to order first, with no next page.",
+        "operationId" : "searchCustomersAtTill",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CustomerSearchRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CustomerSearchResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The caller works at no such location"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many attempts from this address. Try again after Retry-After seconds.",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Find a customer of the location at the till",
+        "tags" : [ "till-customer-controller" ]
+      }
+    },
     "/api/v1/locations/{locationId}/delivery-check" : {
       "post" : {
         "operationId" : "checkDelivery",
@@ -10265,6 +10570,559 @@
         },
         "summary" : "Page a location's disputes and their evidence deadlines, newest first",
         "tags" : [ "location-dispute-controller" ]
+      }
+    },
+    "/api/v1/locations/{locationId}/drawer-sessions" : {
+      "get" : {
+        "operationId" : "listDrawerSessions",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "Zero-based page index (0..N)",
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 0,
+            "minimum" : 0
+          }
+        }, {
+          "description" : "The size of the page to be returned",
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "default" : 10,
+            "minimum" : 1
+          }
+        }, {
+          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "default" : [ "openedAt,DESC" ],
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PagedModelDrawerSessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Page a location's drawer sessions",
+        "tags" : [ "drawer-session-controller" ]
+      },
+      "post" : {
+        "description" : "Cash is taken and given back only while the drawer is open.",
+        "operationId" : "openDrawerSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OpenDrawerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DrawerSessionResponse"
+                }
+              }
+            },
+            "description" : "Open"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The till's drawer is already open"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Open the till's cash drawer with the cash put in it",
+        "tags" : [ "drawer-session-controller" ]
+      }
+    },
+    "/api/v1/locations/{locationId}/drawer-sessions/current" : {
+      "get" : {
+        "operationId" : "getCurrentDrawerSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DrawerSessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The till's drawer is not open"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Read the till's open drawer session",
+        "tags" : [ "drawer-session-controller" ]
+      }
+    },
+    "/api/v1/locations/{locationId}/drawer-sessions/current/movements" : {
+      "post" : {
+        "description" : "Anyone at the till may put cash in. Taking it out and opening the drawer for no sale need a manager or an owner, at the till or with a CASH_DRAWER approval.",
+        "operationId" : "moveDrawerCash",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MoveDrawerCashRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DrawerMovementResponse"
+                }
+              }
+            },
+            "description" : "Recorded",
+            "headers" : {
+              "Idempotent-Replayed" : {
+                "description" : "true on a retry",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "It needs a manager's approval"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The till's drawer is not open"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The drawer doesn't hold that much cash, or the approval can't be used"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Put cash in the till's drawer, take it out, or open it for no sale",
+        "tags" : [ "drawer-session-controller" ]
+      }
+    },
+    "/api/v1/locations/{locationId}/drawer-sessions/{sessionId}" : {
+      "get" : {
+        "description" : "For managers and owners, and for whoever closed it. Until it is closed, the figures are what it comes to so far.",
+        "operationId" : "getDrawerSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DrawerReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The location has no such session"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Read what a drawer session came to",
+        "tags" : [ "drawer-session-controller" ]
+      }
+    },
+    "/api/v1/locations/{locationId}/drawer-sessions/{sessionId}/close" : {
+      "post" : {
+        "description" : "Staff close the drawer of the till they are at, with a manager's CASH_DRAWER approval. Managers and owners need none, and may close any drawer of their location.",
+        "operationId" : "closeDrawerSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseDrawerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DrawerReportResponse"
+                }
+              }
+            },
+            "description" : "Closed; what the session came to"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "It needs a manager's approval"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The location, or the till, has no such session"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The drawer is closed already"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Close a till's drawer with the cash counted in it",
+        "tags" : [ "drawer-session-controller" ]
+      }
+    },
+    "/api/v1/locations/{locationId}/drawer-sessions/{sessionId}/print-jobs" : {
+      "post" : {
+        "operationId" : "printDrawerSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "sessionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "202" : {
+            "description" : "Accepted: the job runs in the background"
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The caller is no manager and did not close the drawer"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The location has no such session"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The location has no receipt printer in use"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Print what a till's drawer session came to",
+        "tags" : [ "print-job-controller" ]
       }
     },
     "/api/v1/locations/{locationId}/email-settings" : {
@@ -10786,7 +11644,7 @@
     },
     "/api/v1/locations/{locationId}/kitchen-tickets/{orderId}/bump" : {
       "post" : {
-        "description" : "A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready. Bumping twice changes nothing.",
+        "description" : "A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready; for an order for later it does so from 4 hours before its kitchenAt, and until then the answer is 409. Bumping twice changes nothing.",
         "operationId" : "bumpKitchenTicket",
         "parameters" : [ {
           "in" : "path",
@@ -10843,7 +11701,7 @@
                 }
               }
             },
-            "description" : "The location has not accepted the order yet"
+            "description" : "The location has not accepted the order yet, or the order is for much later and this would start it or make it ready"
           },
           "422" : {
             "content" : {
@@ -10947,7 +11805,7 @@
                 }
               }
             },
-            "description" : "The location has not accepted the order yet"
+            "description" : "The location has not accepted the order yet, or the order is for much later and this would start it or make it ready"
           },
           "500" : {
             "content" : {
@@ -11033,7 +11891,7 @@
                 }
               }
             },
-            "description" : "The location has not accepted the order yet"
+            "description" : "The location has not accepted the order yet, or the order is for much later and this would start it or make it ready"
           },
           "422" : {
             "content" : {
@@ -11067,6 +11925,83 @@
           }
         },
         "summary" : "Put a ticket back on a kitchen station's screen, or on every screen",
+        "tags" : [ "kitchen-ticket-controller" ]
+      }
+    },
+    "/api/v1/locations/{locationId}/kitchen-tickets/{orderId}/start" : {
+      "post" : {
+        "description" : "Moves a confirmed order to PREPARING, which its customer sees. An order for later starts now, from 4 hours before its kitchenAt; until then the answer is 409. Starting an order that is already past that changes nothing.",
+        "operationId" : "startKitchenTicket",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KitchenTicketResponse"
+                }
+              }
+            },
+            "description" : "The ticket now"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The location has no such order, or the order no such line"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The location has not accepted the order yet, or the order is for much later and this would start it or make it ready"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Start a ticket: its order is being prepared",
         "tags" : [ "kitchen-ticket-controller" ]
       }
     },
@@ -11949,6 +12884,16 @@
             },
             "description" : "None of the location's printers prints this kind of document"
           },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The station makes nothing of the order"
+          },
           "500" : {
             "content" : {
               "application/problem+json" : {
@@ -12803,6 +13748,169 @@
           }
         },
         "summary" : "Print a new claim code on an unclaimed printer",
+        "tags" : [ "printer-controller" ]
+      }
+    },
+    "/api/v1/locations/{locationId}/printers/{printerId}/drawer" : {
+      "put" : {
+        "operationId" : "connectPrinterDrawer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "printerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectDrawerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrinterResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The location has no such printer, or the restaurant no such till"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Say which till's cash drawer is plugged into a printer",
+        "tags" : [ "printer-controller" ]
+      }
+    },
+    "/api/v1/locations/{locationId}/printers/{printerId}/stations" : {
+      "put" : {
+        "description" : "The printer then prints only what these stations make of an order. With no stations it prints whole orders, as a printer for expo does. While none of the location's kitchen printers prints whole orders, each adds the dishes that would be on no ticket: those of a station without a printer, under NO PRINTER with its name, and those that no station makes, under NO STATION.",
+        "operationId" : "assignPrinterStations",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "printerId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PrinterStationsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PrinterResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The location has no such printer"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The printer prints receipts, or the location's kitchen has no such station"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Choose the kitchen stations a printer prints for",
         "tags" : [ "printer-controller" ]
       }
     },
@@ -21958,6 +23066,15 @@
             "minLength" : 0
           }
         }, {
+          "description" : "Only orders still to be paid at the restaurant, such as ones held at a till: not paid online, not cancelled and with something to pay",
+          "in" : "query",
+          "name" : "unpaid",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
           "description" : "Part of the order number or the customer's name, their email, or the phone number of a guest's order. Only owners find a part of an email or phone; for everyone else on the staff it is a whole email or a phone number of at least 10 digits.",
           "in" : "query",
           "name" : "search",
@@ -22056,6 +23173,28 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "description" : "Only orders placed on the website, at a till or in an app",
+          "in" : "query",
+          "name" : "channel",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "WEBSITE", "TILL", "APP" ]
+          }
+        }, {
+          "description" : "Only orders paid in one of these ways, such as the three CASH ones for all cash; every way if left out",
+          "in" : "query",
+          "name" : "paymentMethod",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY", "CASH_AT_TILL", "CARD_AT_TILL" ]
+            },
+            "uniqueItems" : true
+          }
         } ],
         "responses" : {
           "200" : {
@@ -22123,6 +23262,28 @@
           "schema" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }, {
+          "description" : "Only orders placed on the website, at a till or in an app",
+          "in" : "query",
+          "name" : "channel",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "WEBSITE", "TILL", "APP" ]
+          }
+        }, {
+          "description" : "Only orders paid in one of these ways, such as the three CASH ones for all cash; every way if left out",
+          "in" : "query",
+          "name" : "paymentMethod",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY", "CASH_AT_TILL", "CARD_AT_TILL" ]
+            },
+            "uniqueItems" : true
           }
         } ],
         "responses" : {
@@ -22646,6 +23807,15 @@
             "minLength" : 0
           }
         }, {
+          "description" : "Only orders still to be paid at the restaurant, such as ones held at a till: not paid online, not cancelled and with something to pay",
+          "in" : "query",
+          "name" : "unpaid",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
           "description" : "Part of the order number or the customer's name, their email, or the phone number of a guest's order. Only owners find a part of an email or phone; for everyone else on the staff it is a whole email or a phone number of at least 10 digits.",
           "in" : "query",
           "name" : "search",
@@ -22819,6 +23989,356 @@
         },
         "summary" : "Read one order with its status history",
         "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{orderId}/card-machine-payments" : {
+      "post" : {
+        "description" : "Charge the card on the machine first: this moves no money, and opens and changes no drawer. It pays an order that staff took, or one from the website to be paid at the restaurant, once, and its paymentMethod becomes CARD_AT_TILL. Never send a card's number.",
+        "operationId" : "recordCardMachinePayment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CardMachinePaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CardMachinePayment"
+                }
+              }
+            },
+            "description" : "Paid",
+            "headers" : {
+              "Idempotent-Replayed" : {
+                "description" : "true on a retry",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The order was paid already"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The order is paid online, was cancelled or comes to nothing"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Record an order's total as charged on the restaurant's own card machine",
+        "tags" : [ "card-machine-payment-controller" ]
+      }
+    },
+    "/api/v1/orders/{orderId}/card-machine-refunds" : {
+      "post" : {
+        "description" : "For managers and owners at the till, up to the same limit as any refund. Give the money back on the machine first: this only records it, so the refund is settled at once.",
+        "operationId" : "recordCardMachineRefund",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefundBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundResponse"
+                }
+              }
+            },
+            "description" : "Recorded",
+            "headers" : {
+              "Idempotent-Replayed" : {
+                "description" : "true on a retry",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Record money given back on the restaurant's own card machine",
+        "tags" : [ "card-machine-payment-controller" ]
+      }
+    },
+    "/api/v1/orders/{orderId}/cash-payments" : {
+      "post" : {
+        "description" : "Pays an order that staff took, or one from the website to be paid at the restaurant. It is paid once, whoever asks at the same moment, and its paymentMethod becomes CASH_AT_TILL.",
+        "operationId" : "takeCashForOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CashPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashPayment"
+                }
+              }
+            },
+            "description" : "Paid",
+            "headers" : {
+              "Idempotent-Replayed" : {
+                "description" : "true on a retry",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The till's drawer is not open, or the order was paid already"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The guest gave too little, or the order takes no cash"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Take an order's total in cash at the till",
+        "tags" : [ "cash-payment-controller" ]
+      }
+    },
+    "/api/v1/orders/{orderId}/cash-refunds" : {
+      "post" : {
+        "description" : "For managers and owners at the till, up to the same limit as a card refund. The cash comes out of the till's open drawer, so the refund is settled at once.",
+        "operationId" : "giveCashBackForOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefundBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RefundResponse"
+                }
+              }
+            },
+            "description" : "Given back",
+            "headers" : {
+              "Idempotent-Replayed" : {
+                "description" : "true on a retry",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The till's drawer is not open"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Give cash back on an order that was paid in cash",
+        "tags" : [ "cash-payment-controller" ]
       }
     },
     "/api/v1/orders/{orderId}/disputes" : {
@@ -23507,6 +25027,349 @@
         },
         "summary" : "Move a scheduled order to another time and email the customer",
         "tags" : [ "order-controller" ]
+      }
+    },
+    "/api/v1/orders/{orderId}/staff-discount" : {
+      "delete" : {
+        "description" : "Possible until the order is paid.",
+        "operationId" : "removeStaffDiscount",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "The new version",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such order at a location the caller works at"
+          },
+          "412" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The resource changed since the If-Match version was read"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Staff did not take the order, or it was paid, cancelled or handed over"
+          },
+          "428" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The If-Match header is missing"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Take an order's staff discount back",
+        "tags" : [ "staff-discount-controller" ]
+      },
+      "put" : {
+        "description" : "Possible until the order is paid. It comes off the food and drink after any coupon and before tax, and replaces the order's earlier staff discount. Above the location's limit it needs a manager or an owner, or their DISCOUNT approval for this order.",
+        "operationId" : "giveStaffDiscount",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffDiscountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "The new version",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "It is above what staff may give without a manager"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such order at a location the caller works at"
+          },
+          "412" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The resource changed since the If-Match version was read"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Staff did not take the order, or it was paid, cancelled or handed over"
+          },
+          "428" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The If-Match header is missing"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Take a percent or an amount off an order that staff took",
+        "tags" : [ "staff-discount-controller" ]
+      }
+    },
+    "/api/v1/orders/{orderId}/staff-order" : {
+      "put" : {
+        "description" : "Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed.",
+        "operationId" : "changeStaffOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffOrderChangeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrderResponse"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "The new version",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "No such order at a location the caller works at"
+          },
+          "412" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The resource changed since the If-Match version was read"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Staff did not take the order, it was paid, cancelled or handed over, or a new line can't be ordered"
+          },
+          "428" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The If-Match header is missing"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Change an order that staff took, before it is paid",
+        "tags" : [ "staff-order-controller" ]
       }
     },
     "/api/v1/orders/{orderId}/status" : {
@@ -24696,6 +26559,198 @@
         },
         "summary" : "List every restaurant's open design requests",
         "tags" : [ "platform-design-request-controller" ]
+      }
+    },
+    "/api/v1/platform/extras" : {
+      "get" : {
+        "operationId" : "listExtraOffers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExtraOffer"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "List what each extra costs",
+        "tags" : [ "extra-offer-controller" ]
+      }
+    },
+    "/api/v1/platform/extras/{extra}" : {
+      "get" : {
+        "operationId" : "getExtraOffer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "extra",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMER_APP", "TILL", "KITCHEN_SCREEN" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExtraOffer"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "The version",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Get what an extra costs",
+        "tags" : [ "extra-offer-controller" ]
+      },
+      "put" : {
+        "description" : "Restaurants that already have the extra keep the price they have.",
+        "operationId" : "updateExtraOffer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "extra",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMER_APP", "TILL", "KITCHEN_SCREEN" ]
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExtraOfferRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ExtraOffer"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "ETag" : {
+                "description" : "The new version",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "412" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The resource changed since the If-Match version was read"
+          },
+          "428" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The If-Match header is missing"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Change what an extra costs",
+        "tags" : [ "extra-offer-controller" ]
       }
     },
     "/api/v1/platform/fees/processing-rates" : {
@@ -27968,6 +30023,124 @@
         "tags" : [ "platform-tenant-domain-controller" ]
       }
     },
+    "/api/v1/platform/tenants/{tenantId}/extras" : {
+      "get" : {
+        "operationId" : "listTenantExtras",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "tenantId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TenantExtra"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "List the extras that cover a whole restaurant",
+        "tags" : [ "tenant-extra-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{tenantId}/extras/{extra}" : {
+      "put" : {
+        "description" : "PAUSED stops it at once. CANCELED lets it run to paidThrough; left out, to the end of the month that is paid for. The setup fee is recorded once, the first time.",
+        "operationId" : "setTenantExtra",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "tenantId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "extra",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMER_APP", "TILL", "KITCHEN_SCREEN" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExtraRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantExtra"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Turn an extra on or off for a whole restaurant",
+        "tags" : [ "tenant-extra-controller" ]
+      }
+    },
     "/api/v1/platform/tenants/{tenantId}/locations" : {
       "get" : {
         "operationId" : "listTenantLocations",
@@ -28676,6 +30849,261 @@
         },
         "summary" : "Set a tenant's location's categories",
         "tags" : [ "platform-location-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{tenantId}/locations/{locationId}/device-limit" : {
+      "get" : {
+        "operationId" : "getTenantDeviceLimit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "tenantId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceLimitResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Read how many tills and kitchen screens a location may have",
+        "tags" : [ "platform-device-limit-controller" ]
+      },
+      "put" : {
+        "description" : "A lower limit unpairs nothing; it only stops new devices.",
+        "operationId" : "changeTenantDeviceLimit",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "tenantId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeviceLimitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeviceLimitResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Change how many tills and kitchen screens a location may have",
+        "tags" : [ "platform-device-limit-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{tenantId}/locations/{locationId}/extras" : {
+      "get" : {
+        "operationId" : "listLocationExtras",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "tenantId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TenantExtra"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "List a location's extras",
+        "tags" : [ "tenant-extra-controller" ]
+      }
+    },
+    "/api/v1/platform/tenants/{tenantId}/locations/{locationId}/extras/{extra}" : {
+      "put" : {
+        "description" : "PAUSED stops it at once. CANCELED lets it run to paidThrough; left out, to the end of the month that is paid for. The setup fee is recorded once, the first time.",
+        "operationId" : "setLocationExtra",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "tenantId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "extra",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMER_APP", "TILL", "KITCHEN_SCREEN" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ExtraRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TenantExtra"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Turn an extra on or off at a location",
+        "tags" : [ "tenant-extra-controller" ]
       }
     },
     "/api/v1/platform/tenants/{tenantId}/locations/{locationId}/fee-tiers" : {
@@ -31719,6 +34147,82 @@
         },
         "summary" : "Find a restaurant by its short name or website address",
         "tags" : [ "restaurant-lookup-controller" ]
+      },
+      "post" : {
+        "description" : "For a new till or kitchen screen, whose person types the code and nothing else. The code stays usable: pair with it next, with tenant in X-Tenant. This call needs no X-Tenant.",
+        "operationId" : "lookUpRestaurantByPairingCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PairingCodeLookupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RestaurantLookupResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "422" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "INVALID_PAIRING_CODE: the code is unknown, too old or was used already"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many attempts from this address. Try again after Retry-After seconds.",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Find the restaurant that made a pairing code",
+        "tags" : [ "restaurant-lookup-controller" ]
       }
     },
     "/api/v1/site-design" : {
@@ -32585,6 +35089,9 @@
           "slug" : {
             "type" : "string"
           },
+          "staffDiscountLimit" : {
+            "type" : "string"
+          },
           "taxRate" : {
             "type" : "string"
           },
@@ -33439,6 +35946,43 @@
           }
         }
       },
+      "CardMachinePayment" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "takenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CardMachinePaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reference" : {
+            "type" : "string",
+            "description" : "The slip's number or the card's last four digits, to find it on the machine. Never the card's number",
+            "example" : "4242",
+            "pattern" : "[A-Za-z0-9-]{1,10}"
+          }
+        }
+      },
       "CartAddressRequest" : {
         "type" : "object",
         "properties" : {
@@ -33645,6 +36189,49 @@
           }
         },
         "required" : [ "latitude", "longitude" ]
+      },
+      "CashPayment" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "change" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "drawerSessionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "given" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "takenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CashPaymentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "given" : {
+            "type" : "string",
+            "description" : "What the guest handed over, at least the total"
+          }
+        },
+        "required" : [ "given" ]
       },
       "CategoryAssignmentRequest" : {
         "type" : "object",
@@ -34146,6 +36733,9 @@
           "botProtection" : {
             "type" : "boolean"
           },
+          "customerApp" : {
+            "type" : "boolean"
+          },
           "maps" : {
             "type" : "boolean"
           }
@@ -34161,6 +36751,21 @@
             "type" : "string"
           }
         }
+      },
+      "CloseDrawerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "approvalId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A manager's CASH_DRAWER approval, which staff need"
+          },
+          "counted" : {
+            "type" : "string",
+            "description" : "The cash counted in the drawer"
+          }
+        },
+        "required" : [ "counted" ]
       },
       "ClosureRequest" : {
         "type" : "object",
@@ -34234,6 +36839,16 @@
           }
         },
         "required" : [ "state" ]
+      },
+      "ConnectDrawerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deviceId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The paired till; leave it out when no drawer is plugged in"
+          }
+        }
       },
       "ContactMessageReceipt" : {
         "type" : "object",
@@ -34659,6 +37274,23 @@
           }
         }
       },
+      "CustomItemRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0,
+            "pattern" : "[^\\x00-\\x1F\\x7F-\\x9F]*"
+          },
+          "price" : {
+            "type" : "string",
+            "description" : "What one costs, before tax",
+            "example" : "24.50"
+          }
+        },
+        "required" : [ "name", "price" ]
+      },
       "CustomerAccountResponse" : {
         "type" : "object",
         "properties" : {
@@ -34888,6 +37520,33 @@
           }
         }
       },
+      "CustomerSearchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "search" : {
+            "type" : "string",
+            "description" : "Part of a name, a whole phone number or its last four digits, or a whole email; at least three letters or digits",
+            "example" : "sara",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "search" ]
+      },
+      "CustomerSearchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "customers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TillCustomerResponse"
+            }
+          },
+          "more" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "DayPoints" : {
         "type" : "object",
         "properties" : {
@@ -35054,9 +37713,45 @@
           }
         }
       },
+      "DeviceLimitRequest" : {
+        "type" : "object",
+        "properties" : {
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 200,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "limit" ]
+      },
+      "DeviceLimitResponse" : {
+        "type" : "object",
+        "properties" : {
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32",
+            "example" : 3
+          },
+          "paired" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "More than the limit when that was lowered",
+            "example" : 2
+          }
+        }
+      },
       "DeviceResponse" : {
         "type" : "object",
         "properties" : {
+          "features" : {
+            "type" : "array",
+            "description" : "What this server can do for a till that earlier ones could not. Only when the device asks about itself; an app ignores a word it doesn't know",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "CHANGE_ORDERS", "CUSTOM_ITEMS", "CARD_MACHINE_PAYMENTS", "CUSTOMER_SEARCH" ]
+            }
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -35161,6 +37856,173 @@
           }
         }
       },
+      "DrawerMovementResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "approvedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PAY_IN", "PAY_OUT", "NO_SALE" ]
+          },
+          "madeBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DrawerReportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "approvedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cancelledAmount" : {
+            "type" : "string"
+          },
+          "cancelledOrders" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "closedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "counted" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "deviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "difference" : {
+            "type" : "string"
+          },
+          "discountedOrders" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "discounts" : {
+            "type" : "string"
+          },
+          "expected" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "locationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "movements" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DrawerMovementResponse"
+            }
+          },
+          "noSaleCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "openedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "openedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "openingFloat" : {
+            "type" : "string"
+          },
+          "paidIn" : {
+            "type" : "string"
+          },
+          "paidOut" : {
+            "type" : "string"
+          },
+          "tenders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TenderTotal"
+            }
+          }
+        }
+      },
+      "DrawerSessionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "closedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "counted" : {
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "deviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "expected" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "locationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "openedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "openedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "openingFloat" : {
+            "type" : "string"
+          }
+        }
+      },
       "EmailPreferences" : {
         "type" : "object",
         "properties" : {
@@ -35193,6 +38055,112 @@
             "type" : "string"
           }
         }
+      },
+      "ExtraChange" : {
+        "type" : "object",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "fromMonthlyPrice" : {
+            "type" : "string",
+            "example" : "149.00"
+          },
+          "fromStatus" : {
+            "type" : "string",
+            "enum" : [ "TRIALING", "ACTIVE", "PAST_DUE", "PAUSED", "CANCELED" ]
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "toMonthlyPrice" : {
+            "type" : "string",
+            "example" : "129.00"
+          },
+          "toStatus" : {
+            "type" : "string",
+            "enum" : [ "TRIALING", "ACTIVE", "PAST_DUE", "PAUSED", "CANCELED" ]
+          }
+        }
+      },
+      "ExtraOffer" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "extra" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMER_APP", "TILL", "KITCHEN_SCREEN" ]
+          },
+          "monthlyPrice" : {
+            "type" : "string",
+            "example" : "149.00"
+          },
+          "setupFee" : {
+            "type" : "string",
+            "example" : "199.00"
+          },
+          "trialDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ExtraOfferRequest" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string",
+            "pattern" : "[A-Z]{3}"
+          },
+          "monthlyPrice" : {
+            "type" : "string",
+            "example" : "149.00"
+          },
+          "setupFee" : {
+            "type" : "string",
+            "example" : "199.00"
+          },
+          "trialDays" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 365,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "currency", "monthlyPrice", "setupFee" ]
+      },
+      "ExtraRequest" : {
+        "type" : "object",
+        "properties" : {
+          "monthlyPrice" : {
+            "type" : "string",
+            "example" : "129.00"
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "paidThrough" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "TRIALING", "ACTIVE", "PAST_DUE", "PAUSED", "CANCELED" ]
+          },
+          "trialEndsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "status" ]
       },
       "FeePayerChange" : {
         "type" : "object",
@@ -35950,6 +38918,11 @@
       "KitchenLine" : {
         "type" : "object",
         "properties" : {
+          "change" : {
+            "type" : "string",
+            "description" : "What the order's last change did to the line; absent for nothing",
+            "enum" : [ "ADDED", "CHANGED", "REMOVED" ]
+          },
           "choices" : {
             "type" : "array",
             "items" : {
@@ -35969,6 +38942,11 @@
           "quantity" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "quantityBefore" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many there were before that; absent when that did not change"
           },
           "specialInstructions" : {
             "type" : "string"
@@ -36054,6 +39032,11 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "changedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When staff last changed the order; absent when they did not"
+          },
           "channel" : {
             "type" : "string",
             "enum" : [ "WEBSITE", "TILL", "APP" ]
@@ -36088,6 +39071,13 @@
           "placedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "removedLines" : {
+            "type" : "array",
+            "description" : "What that change took off; absent for nothing",
+            "items" : {
+              "$ref" : "#/components/schemas/KitchenLine"
+            }
           },
           "requestedTime" : {
             "type" : "string",
@@ -37234,6 +40224,30 @@
           }
         }
       },
+      "MoveDrawerCashRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string",
+            "description" : "How much; leave it out for NO_SALE"
+          },
+          "approvalId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A manager's CASH_DRAWER approval; staff need it for all but PAY_IN"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PAY_IN", "PAY_OUT", "NO_SALE" ]
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "kind", "reason" ]
+      },
       "NewDesignRequest" : {
         "type" : "object",
         "properties" : {
@@ -37339,6 +40353,16 @@
             "format" : "uri"
           }
         }
+      },
+      "OpenDrawerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "openingFloat" : {
+            "type" : "string",
+            "description" : "The cash put in the drawer"
+          }
+        },
+        "required" : [ "openingFloat" ]
       },
       "OpenReservationTime" : {
         "type" : "object",
@@ -37807,6 +40831,11 @@
       "OrderItem" : {
         "type" : "object",
         "properties" : {
+          "change" : {
+            "type" : "string",
+            "description" : "What the order's last change did to the line. Only in staff's answers; absent for nothing",
+            "enum" : [ "ADDED", "CHANGED", "REMOVED" ]
+          },
           "itemId" : {
             "type" : "string",
             "format" : "uuid"
@@ -37830,6 +40859,11 @@
           "quantity" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "quantityBefore" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many there were before that; absent when that did not change"
           },
           "refundedQuantity" : {
             "type" : "integer",
@@ -37958,6 +40992,11 @@
           "catering" : {
             "type" : "boolean"
           },
+          "changedAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When staff last changed an order they took. Only in staff's answers; absent when it is as it was placed"
+          },
           "channel" : {
             "type" : "string",
             "enum" : [ "WEBSITE", "TILL", "APP" ]
@@ -38025,11 +41064,18 @@
           },
           "paymentMethod" : {
             "type" : "string",
-            "enum" : [ "ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY" ]
+            "enum" : [ "ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY", "CASH_AT_TILL", "CARD_AT_TILL" ]
           },
           "placedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "removedLines" : {
+            "type" : "array",
+            "description" : "What that change took off. Only in staff's answers; absent for nothing",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderItem"
+            }
           },
           "requestedTime" : {
             "type" : "string",
@@ -38037,6 +41083,10 @@
           },
           "specialInstructions" : {
             "type" : "string"
+          },
+          "staffDiscount" : {
+            "$ref" : "#/components/schemas/OrderStaffDiscount",
+            "description" : "What staff took off it, already part of the discount in totals. Only in staff's answers; absent for none"
           },
           "status" : {
             "type" : "string",
@@ -38047,8 +41097,33 @@
             "format" : "uuid",
             "description" : "The staff member who took it. Only in staff's answers; absent when the customer placed it themselves"
           },
+          "tenders" : {
+            "type" : "array",
+            "description" : "What tills took for it and gave back, oldest first. Only in staff's answers; absent when no till took anything",
+            "items" : {
+              "$ref" : "#/components/schemas/OrderTenderEntry"
+            }
+          },
           "totals" : {
             "$ref" : "#/components/schemas/OrderTotals"
+          }
+        }
+      },
+      "OrderStaffDiscount" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "percent" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "COMPLAINT", "MISTAKE", "LONG_WAIT", "STAFF_MEAL", "REGULAR_GUEST", "PROMOTION", "OTHER" ]
           }
         }
       },
@@ -38086,7 +41161,7 @@
           "approvalId" : {
             "type" : "string",
             "format" : "uuid",
-            "description" : "A manager's approval from the till, for cancelling an order that was paid by card"
+            "description" : "A manager's approval from the till, for cancelling an order that was paid by card or taken at a till"
           },
           "reason" : {
             "type" : "string",
@@ -38157,7 +41232,7 @@
           },
           "paymentMethod" : {
             "type" : "string",
-            "enum" : [ "ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY" ]
+            "enum" : [ "ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY", "CASH_AT_TILL", "CARD_AT_TILL" ]
           },
           "placedAt" : {
             "type" : "string",
@@ -38176,6 +41251,47 @@
           },
           "total" : {
             "type" : "string"
+          }
+        }
+      },
+      "OrderTenderEntry" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "change" : {
+            "type" : "string"
+          },
+          "deviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "drawerSessionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "given" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PAYMENT", "REFUND" ]
+          },
+          "reference" : {
+            "type" : "string"
+          },
+          "staffId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD" ]
           }
         }
       },
@@ -38464,6 +41580,21 @@
         },
         "required" : [ "content", "page" ]
       },
+      "PagedModelDrawerSessionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DrawerSessionResponse"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
       "PagedModelFlaggedPaymentResponse" : {
         "type" : "object",
         "properties" : {
@@ -38659,6 +41790,21 @@
         },
         "required" : [ "content", "page" ]
       },
+      "PagedModelRestaurantExtra" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RestaurantExtra"
+            }
+          },
+          "page" : {
+            "$ref" : "#/components/schemas/PageMetadata"
+          }
+        },
+        "required" : [ "content", "page" ]
+      },
       "PagedModelReviewResponse" : {
         "type" : "object",
         "properties" : {
@@ -38800,7 +41946,19 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "example" : "K7QP-4MXD",
+            "example" : "K7QPM-4MXDT",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "code" ]
+      },
+      "PairingCodeLookupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "example" : "K7QPM-4MXDT",
             "maxLength" : 20,
             "minLength" : 0
           }
@@ -38812,7 +41970,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "example" : "K7QP-4MXD"
+            "example" : "K7QPM-4MXDT"
           },
           "expiresAt" : {
             "type" : "string",
@@ -39273,7 +42431,7 @@
           },
           "paymentMethod" : {
             "type" : "string",
-            "enum" : [ "ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY" ]
+            "enum" : [ "ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY", "CASH_AT_TILL", "CARD_AT_TILL" ]
           },
           "redeemPoints" : {
             "type" : "integer",
@@ -39472,6 +42630,11 @@
           "requestedBy" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "stationNames" : {
+            "type" : "string",
+            "description" : "The kitchen stations whose part of the order it is; absent for a whole order",
+            "example" : "Grill, Fryer"
           }
         }
       },
@@ -39590,6 +42753,10 @@
           "cpuId" : {
             "type" : "string"
           },
+          "drawerDeviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -39614,6 +42781,14 @@
           "role" : {
             "type" : "string",
             "enum" : [ "KITCHEN", "RECEIPT" ]
+          },
+          "stationIds" : {
+            "type" : "array",
+            "description" : "The kitchen stations it prints for; empty when it prints whole orders",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           }
         }
       },
@@ -39654,6 +42829,21 @@
           }
         },
         "required" : [ "autoPrint", "charset", "codeTable", "customerCopies", "kitchenCopies", "receipt" ]
+      },
+      "PrinterStationsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "stationIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "stationIds" ]
       },
       "Problem" : {
         "type" : "object",
@@ -40613,6 +43803,16 @@
           "currency" : {
             "type" : "string"
           },
+          "deviceId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The paired till it was given back at; absent for a refund through Stripe"
+          },
+          "drawerSessionId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The drawer session the cash came out of; absent for any card"
+          },
           "failureReason" : {
             "type" : "string"
           },
@@ -40725,6 +43925,11 @@
           "document" : {
             "type" : "string",
             "enum" : [ "KITCHEN_TICKET", "CUSTOMER_RECEIPT", "TEST_PAGE" ]
+          },
+          "stationId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "With KITCHEN_TICKET: print only what this station makes, on its printers. When it has none, on those for whole orders, or else on the other kitchen printers. Leave out to print the order's tickets as when it was new"
           }
         },
         "required" : [ "document" ]
@@ -40971,6 +44176,48 @@
           }
         },
         "required" : [ "resolution" ]
+      },
+      "RestaurantExtra" : {
+        "type" : "object",
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "daysLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "extra" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMER_APP", "TILL", "KITCHEN_SCREEN" ]
+          },
+          "locationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "monthlyPrice" : {
+            "type" : "string",
+            "example" : "149.00"
+          },
+          "on" : {
+            "type" : "boolean"
+          },
+          "paidThrough" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "setupFee" : {
+            "type" : "string",
+            "example" : "199.00"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "NONE", "FREE", "TRIAL", "TRIAL_ENDING", "TRIAL_EXPIRED", "ACTIVE", "RENEWAL_DUE", "PAST_DUE", "PAUSED", "CANCELED" ]
+          },
+          "warning" : {
+            "type" : "string"
+          }
+        }
       },
       "RestaurantLookupResponse" : {
         "type" : "object",
@@ -41225,9 +44472,40 @@
           }
         }
       },
+      "SalesChannelResponse" : {
+        "type" : "object",
+        "properties" : {
+          "averageOrder" : {
+            "type" : "string"
+          },
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "WEBSITE", "TILL", "APP" ]
+          },
+          "foodSales" : {
+            "type" : "string"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "refunded" : {
+            "type" : "string"
+          },
+          "sales" : {
+            "type" : "string"
+          }
+        }
+      },
       "SalesCurrencyResponse" : {
         "type" : "object",
         "properties" : {
+          "byChannel" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalesChannelResponse"
+            }
+          },
           "byFulfillment" : {
             "type" : "array",
             "items" : {
@@ -41263,6 +44541,12 @@
           },
           "previous" : {
             "$ref" : "#/components/schemas/SalesTotalsResponse"
+          },
+          "staffDiscounts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalesStaffDiscountResponse"
+            }
           },
           "topByQuantity" : {
             "type" : "array",
@@ -41340,7 +44624,10 @@
           },
           "paymentMethod" : {
             "type" : "string",
-            "enum" : [ "ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY" ]
+            "enum" : [ "ONLINE", "CASH_ON_PICKUP", "CASH_ON_DELIVERY", "CASH_AT_TILL", "CARD_AT_TILL" ]
+          },
+          "refunded" : {
+            "type" : "string"
           },
           "sales" : {
             "type" : "string"
@@ -41371,6 +44658,22 @@
           "to" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "SalesStaffDiscountResponse" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string"
+          },
+          "orders" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "COMPLAINT", "MISTAKE", "LONG_WAIT", "STAFF_MEAL", "REGULAR_GUEST", "PROMOTION", "OTHER" ]
           }
         }
       },
@@ -42427,9 +45730,177 @@
           }
         }
       },
+      "StaffDiscountLimitRequest" : {
+        "type" : "object",
+        "properties" : {
+          "percent" : {
+            "type" : "string",
+            "example" : "10"
+          }
+        },
+        "required" : [ "percent" ]
+      },
+      "StaffDiscountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string",
+            "description" : "The amount to take off, before tax",
+            "example" : "5.00"
+          },
+          "approvalId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A manager's DISCOUNT approval for this order, from the till"
+          },
+          "note" : {
+            "type" : "string",
+            "description" : "More about it, kept with the discount; the reason OTHER needs one",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "percent" : {
+            "type" : "string",
+            "description" : "A percent or an amount, not both",
+            "example" : "10"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "COMPLAINT", "MISTAKE", "LONG_WAIT", "STAFF_MEAL", "REGULAR_GUEST", "PROMOTION", "OTHER" ]
+          }
+        },
+        "required" : [ "reason" ]
+      },
+      "StaffOrderChangeLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "choiceIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
+          "customItem" : {
+            "$ref" : "#/components/schemas/CustomItemRequest",
+            "description" : "Or something not on the menu"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "For a new line, the menu item"
+          },
+          "lineId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A line of the order that stays, with its item, choices and price as ordered. Left out for a new line"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1
+          },
+          "specialInstructions" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*"
+          }
+        }
+      },
+      "StaffOrderChangeRequest" : {
+        "type" : "object",
+        "properties" : {
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A customer found with a search at the till, whose name, phone and email fill in what guest leaves out"
+          },
+          "fulfillment" : {
+            "type" : "string",
+            "enum" : [ "PICKUP", "DELIVERY", "FOR_HERE" ]
+          },
+          "guest" : {
+            "$ref" : "#/components/schemas/WalkInDetailsRequest",
+            "description" : "Who it is for, if that changes"
+          },
+          "label" : {
+            "type" : "string",
+            "description" : "What staff call the order by. Left out, it has none",
+            "maxLength" : 40,
+            "minLength" : 0,
+            "pattern" : "[^\\x00-\\x1F\\x7F-\\x9F]*"
+          },
+          "lines" : {
+            "type" : "array",
+            "description" : "Everything on the order. A line of it that is missing here is taken off",
+            "items" : {
+              "$ref" : "#/components/schemas/StaffOrderChangeLineRequest"
+            },
+            "maxItems" : 50,
+            "minItems" : 1
+          },
+          "requestedTime" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "The later time it is for. Left out, it is for as soon as possible"
+          },
+          "specialInstructions" : {
+            "type" : "string",
+            "description" : "The note for the whole order. Left out, it has none",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*"
+          }
+        },
+        "required" : [ "fulfillment", "lines" ]
+      },
+      "StaffOrderLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "choiceIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
+          "customItem" : {
+            "$ref" : "#/components/schemas/CustomItemRequest",
+            "description" : "Something not on the menu, sold at a paired till. Give this or itemId"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The menu item. Give this or customItem"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1
+          },
+          "specialInstructions" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0,
+            "pattern" : "[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*"
+          }
+        }
+      },
       "StaffOrderRequest" : {
         "type" : "object",
         "properties" : {
+          "customerId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "A customer found with a search at the till, whose name, phone and email fill in what guest leaves out"
+          },
           "fulfillment" : {
             "type" : "string",
             "enum" : [ "PICKUP", "DELIVERY", "FOR_HERE" ]
@@ -42447,7 +45918,7 @@
           "lines" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/OrderLineRequest"
+              "$ref" : "#/components/schemas/StaffOrderLineRequest"
             },
             "maxItems" : 50,
             "minItems" : 1
@@ -42793,6 +46264,76 @@
           }
         }
       },
+      "TenantExtra" : {
+        "type" : "object",
+        "properties" : {
+          "canceledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "daysLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "extra" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMER_APP", "TILL", "KITCHEN_SCREEN" ]
+          },
+          "history" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ExtraChange"
+            }
+          },
+          "locationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "monthlyPrice" : {
+            "type" : "string",
+            "example" : "149.00"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "offer" : {
+            "$ref" : "#/components/schemas/ExtraOffer"
+          },
+          "on" : {
+            "type" : "boolean"
+          },
+          "paidThrough" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "setupFee" : {
+            "type" : "string",
+            "example" : "199.00"
+          },
+          "setupFeeAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "NONE", "FREE", "TRIAL", "TRIAL_ENDING", "TRIAL_EXPIRED", "ACTIVE", "RENEWAL_DUE", "PAST_DUE", "PAUSED", "CANCELED" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "TRIALING", "ACTIVE", "PAST_DUE", "PAUSED", "CANCELED" ]
+          },
+          "trialEndsAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "warning" : {
+            "type" : "string"
+          }
+        }
+      },
       "TenantLocationResponse" : {
         "type" : "object",
         "properties" : {
@@ -42895,6 +46436,9 @@
             "$ref" : "#/components/schemas/LocationSettings"
           },
           "slug" : {
+            "type" : "string"
+          },
+          "staffDiscountLimit" : {
             "type" : "string"
           },
           "taxRate" : {
@@ -43013,6 +46557,29 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "TenderTotal" : {
+        "type" : "object",
+        "properties" : {
+          "refundCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "refunds" : {
+            "type" : "string"
+          },
+          "saleCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sales" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "CASH", "CARD" ]
+          }
+        }
       },
       "TermsRequest" : {
         "type" : "object",
@@ -43232,6 +46799,28 @@
             "items" : {
               "$ref" : "#/components/schemas/TierLine"
             }
+          }
+        }
+      },
+      "TillCustomerResponse" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastOrderAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
           }
         }
       },
