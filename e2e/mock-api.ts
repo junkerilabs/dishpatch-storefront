@@ -10,9 +10,6 @@ const { guestProgram, guestRewards, resetRewards, rewardRoutes, usableValue } =
   (await import(
     new URL("./mock-rewards.ts", import.meta.url).href
   )) as typeof import("./mock-rewards");
-const { chatAgentRoutes, resetChatAgents } = (await import(
-  new URL("./mock-chat-agents.ts", import.meta.url).href
-)) as typeof import("./mock-chat-agents");
 const { customerRoutes, resetCustomers } = (await import(
   new URL("./mock-customers.ts", import.meta.url).href
 )) as typeof import("./mock-customers");
@@ -50,6 +47,9 @@ const {
   new URL("./mock-website.ts", import.meta.url).href
 )) as typeof import("./mock-website");
 
+const { chatAgentRoutes, resetChatAgents } = (await import(
+  new URL("./mock-chat-agents.ts", import.meta.url).href
+)) as typeof import("./mock-chat-agents");
 const { consolePage, operatorRoutes, operatorTestRoutes, resetOperators } =
   (await import(
     new URL("./mock-operators.ts", import.meta.url).href
@@ -1106,11 +1106,11 @@ createServer(async (request, response) => {
     pictureStorage = true;
     resetPrinters();
     resetKitchen();
-    resetChatAgents();
     memberPoints = 175;
     resetRewards();
     resetSettings();
     resetWebsite();
+    resetChatAgents();
     designs.demo = firstDemoDesign;
     resetLocations();
     resetCustomers();
