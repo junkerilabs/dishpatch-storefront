@@ -223,8 +223,8 @@ export function ChatAgents({ owner }: { owner: boolean }) {
         onClose={close}
       >
         <p>
-          It can read nothing more here, within 15 minutes at the latest. To use
-          it again, connect it from the chat app.
+          From then on it can read nothing here. To use it again, connect it
+          from the chat app.
         </p>
       </ConfirmDialog>
     </Card>
