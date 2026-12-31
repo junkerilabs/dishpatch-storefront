@@ -1,0 +1,37 @@
+name: Scratch settings pictures
+on:
+  push:
+    branches: [scratch/guest-order-emails-pictures]
+permissions: {}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:e2e
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=desktop --project=phone admin-settings.spec.ts --reporter=json > /tmp/report.json
+      - run: |
+          mkdir -p docs/screenshots/guest-order-emails
+          node -e '
+          const fs = require("fs");
+          const walk = (suite) => [...(suite.specs ?? []), ...(suite.suites ?? []).flatMap(walk)];
+          for (const spec of JSON.parse(fs.readFileSync("/tmp/report.json", "utf8")).suites.flatMap(walk))
+            for (const test of spec.tests)
+              for (const file of test.results.flatMap((one) => one.attachments))
+                if (/^admin-settings-emails-off$/.test(file.name))
+                  fs.writeFileSync(`docs/screenshots/guest-order-emails/${file.name.replace("admin-settings-", "")}-${test.projectName}.png`, file.body ? Buffer.from(file.body, "base64") : fs.readFileSync(file.path));
+          '
+          git config user.name "Manish Shrestha"
+          git config user.email "18145348+manishshres@users.noreply.github.com"
+          git add docs/screenshots/guest-order-emails
+          git commit -m "docs(admin): pictures of the switch for emails to guests"
+          git push

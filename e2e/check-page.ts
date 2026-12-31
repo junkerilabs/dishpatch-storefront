@@ -112,7 +112,7 @@ export async function checkPage(
   // Soft, so that one run names every fault on every page it opens.
   expect.soft(await faults(page, notApplicable), name).toEqual([]);
   await test.info().attach(name, {
-    body: await page.screenshot({ fullPage }),
+    body: await page.evaluate(() => window.scrollTo(0, 0)).then(() => page.screenshot({ fullPage })),
     contentType: "image/png",
   });
 }
