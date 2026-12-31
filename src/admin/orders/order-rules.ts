@@ -71,15 +71,17 @@ export type Step = { label: string; to: OrderStatusRequestStatus };
 export function nextStep(order: OrderSummaryResponse): Step | undefined {
   if (isUnpaid(order)) return undefined;
   const delivery = order.fulfillment === "DELIVERY";
+  const forHere = order.fulfillment === "FOR_HERE";
   switch (stageOf(order)) {
     case "new":
       return { label: "Start preparing", to: "PREPARING" };
     case "preparing":
       return {
         label: "Mark ready",
-        to: delivery ? "READY" : "READY_FOR_PICKUP",
+        to: delivery || forHere ? "READY" : "READY_FOR_PICKUP",
       };
     case "ready":
+      if (forHere) return { label: "Served", to: "SERVED" };
       return delivery
         ? { label: "Send out", to: "OUT_FOR_DELIVERY" }
         : { label: "Picked up", to: "PICKED_UP" };
@@ -153,7 +155,7 @@ export function timeRefusal(
  * back, so the kitchen's tablet asks before these.
  */
 export const isLastStep = (step: Step) =>
-  step.to === "PICKED_UP" || step.to === "DELIVERED";
+  step.to === "PICKED_UP" || step.to === "DELIVERED" || step.to === "SERVED";
 
 /**
  * Whether a guest's note speaks of an allergy. The backend has no field for
@@ -250,7 +252,9 @@ export function paymentWords(order: OrderSummaryResponse) {
     case "CASH_DUE":
       return order.fulfillment === "DELIVERY"
         ? "Cash on delivery"
-        : "Pay at pickup";
+        : order.fulfillment === "FOR_HERE"
+          ? "Pay at the till"
+          : "Pay at pickup";
     case "AWAITING_CARD_PAYMENT":
       return "Not paid yet";
     case "PARTIALLY_REFUNDED":
@@ -267,7 +271,42 @@ export const fulfillmentWords = (order: OrderSummaryResponse) =>
     ? "Delivery"
     : order.fulfillment === "PICKUP"
       ? "Pickup"
-      : "Other";
+      : order.fulfillment === "FOR_HERE"
+        ? "For here"
+        : "Other";
+
+/**
+ * Where an order came from, when that is not the restaurant's website: its
+ * own app or its till. The website is where orders come from as a rule, so
+ * it goes without saying.
+ */
+export function sourceWords(order: Pick<OrderSummaryResponse, "channel">) {
+  switch (order.channel) {
+    case "APP":
+      return "From the app";
+    case "TILL":
+      return "From the till";
+    default:
+      return undefined;
+  }
+}
+
+/** The first line of an order's history: who placed it, and where. */
+export function placedWords(order: Pick<OrderResponse, "channel">) {
+  switch (order.channel) {
+    case "APP":
+      return "Placed by the guest in the app";
+    case "TILL":
+      return "Taken at the till";
+    default:
+      return "Placed by the guest";
+  }
+}
+
+/** An order staff took at the till without asking who it was for. */
+export const isWalkIn = (
+  order: Pick<OrderResponse, "channel" | "customerId">,
+) => order.channel === "TILL" && !order.customerId;
 
 /**
  * The rows to show while a finger or the keyboard is on the list: the same
@@ -296,6 +335,8 @@ export function statusWords(status: string | undefined) {
       return "Picked up";
     case "DELIVERED":
       return "Delivered";
+    case "SERVED":
+      return "Served";
     case "CANCELLED":
       return "Cancelled";
     default:
@@ -304,7 +345,10 @@ export function statusWords(status: string | undefined) {
 }
 
 export const isFinished = (status: string | undefined) =>
-  status === "PICKED_UP" || status === "DELIVERED" || status === "CANCELLED";
+  status === "PICKED_UP" ||
+  status === "DELIVERED" ||
+  status === "SERVED" ||
+  status === "CANCELLED";
 
 /**
  * An order whose card payment went through. Cancelling it gives money back,
@@ -419,16 +463,26 @@ export const historyWords = (status: string | undefined) =>
 
 /** What a row shows when the customer has deleted their account. */
 export const NO_NAME = "Account deleted";
+/** What a row shows when staff took the order and asked for no name. */
+export const WALK_IN = "Walk-in";
 
 /**
  * Who ordered, by name. The backend names a signed-in customer in
- * `customerName` and a guest in both; only a customer who has since deleted
- * their account has neither.
+ * `customerName` and a guest in both. An order from the till may have no
+ * name, only what staff called it by; any other order without one is of a
+ * customer who has since deleted their account.
  */
 export function orderName(
-  order: Pick<OrderSummaryResponse, "customerName" | "guestName">,
+  order: Pick<
+    OrderSummaryResponse,
+    "customerName" | "guestName" | "channel" | "label"
+  >,
 ) {
-  return order.customerName?.trim() || order.guestName?.trim() || NO_NAME;
+  return (
+    order.customerName?.trim() ||
+    order.guestName?.trim() ||
+    (order.channel === "TILL" ? order.label?.trim() || WALK_IN : NO_NAME)
+  );
 }
 
 /**
