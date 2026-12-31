@@ -95,7 +95,7 @@ jobs:
           put("SECRETS_KEYSET", json.dumps({"primaryKeyId": key_id, "key": [{"keyData": {"typeUrl": "type.googleapis.com/google.crypto.tink.AesGcmKey", "value": key, "keyMaterialType": "SYMMETRIC"}, "status": "ENABLED", "keyId": key_id, "outputPrefixType": "TINK"}]}, separators=(",", ":")))
           put("DISHPATCH_SEED_PASSWORD", seed)
           put("TURNSTILE_ENABLED", "false")
-          put("PROGRAM_APPROVAL_PAGE", "http://demo.localhost:3200/connect")
+          put("PROGRAM_APPROVAL_PAGE", "http://localhost:3200/connect")
           put("CSRF_OLD_COOKIE_NAME", "false")
           put("RATE_LIMIT_SIGN_IN", "1000")
           put("RATE_LIMIT_UNAUTHORIZED", "1000")
