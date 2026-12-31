@@ -216,6 +216,45 @@ describe("a finished order paid in cash", () => {
   });
 });
 
+describe("an order paid in cash at the till", () => {
+  const till = { status: "CONFIRMED", paymentMethod: "CASH_AT_TILL" };
+
+  it.each(["STAFF", "MANAGER", "OWNER"])(
+    "tells %s that the cash goes back at the till before a cancel",
+    async (role) => {
+      roles = [role];
+      who = till;
+      show();
+      const payment = await screen.findByRole("region", { name: "Payment" });
+      expect(
+        within(payment).getByText("Paid in cash at the till"),
+      ).toBeVisible();
+      const next = screen.getByRole("region", { name: "Next step" });
+      expect(
+        within(next).getByRole("button", { name: "Start preparing" }),
+      ).toBeEnabled();
+      expect(
+        within(next).getByText(/given all of the cash back/),
+      ).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
+      expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
+      expect(screen.queryByText(/\bcard\b(?! to\s+refund)/)).toBeNull();
+    },
+  );
+
+  it("can be cancelled once all the cash went back", async () => {
+    who = { ...till, payment: "REFUNDED" };
+    show();
+    const next = await screen.findByRole("region", { name: "Next step" });
+    await userEvent.click(
+      within(next).getByRole("button", { name: "Cancel order" }),
+    );
+    expect(
+      await screen.findByText("This order is already refunded in full."),
+    ).toBeVisible();
+  });
+});
+
 describe("cancelling an order that is paid by card", () => {
   const nextStep = async () =>
     within(await screen.findByRole("region", { name: "Next step" }));

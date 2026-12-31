@@ -308,10 +308,24 @@ it("an unknown status shows Other without breaking", () => {
 });
 
 it("says how the order is paid, with no card number", () => {
-  expect(paymentLine("PAID")).toBe("Paid online");
-  expect(paymentLine("CASH_DUE")).toBe("Pay in cash");
-  expect(paymentLine("AWAITING_CARD_PAYMENT")).toBe("Not paid yet");
-  expect(paymentLine("A_PAYMENT_ADDED_LATER")).toBeUndefined();
+  const line = (payment: string) => paymentLine({ payment });
+  expect(line("PAID")).toBe("Paid online");
+  expect(line("CASH_DUE")).toBe("Pay in cash");
+  expect(line("AWAITING_CARD_PAYMENT")).toBe("Not paid yet");
+  expect(line("A_PAYMENT_ADDED_LATER")).toBeUndefined();
+});
+
+it.each([
+  ["ONLINE", "Paid online"],
+  ["CASH_ON_PICKUP", "Paid in cash"],
+  ["CASH_ON_DELIVERY", "Paid in cash"],
+  ["CASH_AT_TILL", "Paid in cash"],
+  ["A_WAY_ADDED_LATER", "Paid"],
+])("a guest who paid by %s reads: %s", (paymentMethod, words) => {
+  expect(paymentLine({ payment: "PAID", paymentMethod })).toBe(words);
+  expect(paymentLine({ payment: "PARTIALLY_REFUNDED", paymentMethod })).toBe(
+    `${words}, partly refunded`,
+  );
 });
 
 it("asks every few seconds, slower in the background, and stops at the end", () => {

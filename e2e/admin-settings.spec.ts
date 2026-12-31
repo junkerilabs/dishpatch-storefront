@@ -213,6 +213,44 @@ test("staff set up their sign-in code app, save the recovery codes and turn it o
   expect(problems).toEqual([]);
 });
 
+for (const [role, path] of [
+  ["owner", "/admin/settings?tab=security"],
+  ["manager", "/admin/settings?tab=security"],
+  // Staff do not see Settings.
+  ["staff", "/admin/account"],
+] as const)
+  test(`the ${role} chooses their till PIN`, async ({ page }) => {
+    const problems = watch(page);
+    await signIn(page, role, path);
+    const form = page.getByRole("form", { name: "Your till PIN" });
+    const save = async (pin: string, again = pin) => {
+      await form.getByLabel("New PIN", { exact: true }).fill(pin);
+      await form.getByLabel("New PIN again").fill(again);
+      await form.getByRole("button", { name: "Save PIN" }).click();
+    };
+    await save("4071", "4072");
+    await expect(form).toContainText("The two PINs are not the same.");
+    await save("1234");
+    await expect(form).toContainText(
+      "That PIN can’t be used. Choose a different one.",
+    );
+    await checkPage(page, `admin-till-pin-${role}`);
+    await save("4071");
+    await expect(form).toContainText("PIN saved.");
+    await expect(form.getByLabel("New PIN", { exact: true })).toHaveValue("");
+    await expect(form.getByLabel("New PIN again")).toHaveValue("");
+    expect(page.url()).not.toContain("4071");
+    // The refused one and the saved one were two of the five in an hour.
+    for (const pin of ["4072", "4073", "4074"]) {
+      await save(pin);
+      await expect(form).toContainText("PIN saved.");
+    }
+    await save("4075");
+    await expect(form).toContainText("The PIN was not saved");
+    await expect(form).toContainText("Try again in 50 minutes.");
+    expect(problems).toEqual([]);
+  });
+
 test("a person changes their password and signs out everywhere", async ({
   page,
 }) => {

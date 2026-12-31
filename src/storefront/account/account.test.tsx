@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProfileResponseRolesItem } from "@/api/generated/model";
@@ -8,7 +9,10 @@ import { Account } from "./account";
 import { AccountFrame } from "./account-frame";
 
 let session: Session;
-vi.mock("@/api/session", () => ({ useSession: () => session }));
+vi.mock("@/api/session", () => ({
+  useSession: () => session,
+  profileChanged: () => {},
+}));
 const replace = vi.fn();
 const router = { replace };
 let pathname = "/account";
@@ -17,7 +21,10 @@ vi.mock("next/navigation", () => ({
   useRouter: () => router,
 }));
 
-const signedInAs = (role: ProfileResponseRolesItem): Session => ({
+const signedInAs = (
+  role: ProfileResponseRolesItem,
+  phone?: string,
+): Session => ({
   status: "signedIn",
   profile: {
     id: "u1",
@@ -25,6 +32,7 @@ const signedInAs = (role: ProfileResponseRolesItem): Session => ({
     email: "asha@example.test",
     emailVerified: true,
     roles: [role],
+    phone,
   },
 });
 /** The backend: a customer's own things, refused to everyone else. */
@@ -103,6 +111,75 @@ describe("the account page", () => {
     expect(
       await screen.findByText(/We could not read your email settings/),
     ).toBeVisible();
+  });
+});
+
+describe("the mobile number", () => {
+  function profile() {
+    const changes: unknown[] = [];
+    server.use(
+      http.get("*/api/v1/me", () =>
+        HttpResponse.json({ id: "u1" }, { headers: { ETag: '"3"' } }),
+      ),
+      http.patch("*/api/v1/me", async ({ request }) => {
+        changes.push(await request.json());
+        return HttpResponse.json({ id: "u1" });
+      }),
+    );
+    return changes;
+  }
+  const open = (phone?: string) => {
+    session = signedInAs("CUSTOMER", phone);
+    backend();
+    show();
+    const details = within(
+      screen.getByRole("region", { name: "Personal details" }),
+    );
+    return {
+      user: userEvent.setup(),
+      details,
+      field: details.getByLabelText("Mobile number (optional)"),
+      save: details.getByRole("button", { name: "Save changes" }),
+    };
+  };
+
+  it("is saved in full, and can be corrected", async () => {
+    const changes = profile();
+    const { user, details, field, save } = open("+12175550123");
+    expect(field).toHaveValue("(217) 555-0123");
+    await user.clear(field);
+    await user.type(field, "217 555 0188");
+    await user.click(save);
+    expect(await details.findByText("Saved.")).toBeVisible();
+    expect(changes).toEqual([{ name: "Asha Rai", phone: "+12175550188" }]);
+  });
+
+  it("is taken off the account when emptied", async () => {
+    const changes = profile();
+    const { user, details, field, save } = open("+12175550123");
+    await user.clear(field);
+    await user.click(save);
+    expect(await details.findByText("Saved.")).toBeVisible();
+    expect(changes).toEqual([{ name: "Asha Rai", phone: null }]);
+  });
+
+  it("is left alone when only the name changes", async () => {
+    const changes = profile();
+    const { user, details, save } = open("+12175550123");
+    await user.type(details.getByLabelText("Full name"), " Gurung");
+    await user.click(save);
+    expect(await details.findByText("Saved.")).toBeVisible();
+    expect(changes).toEqual([{ name: "Asha Rai Gurung" }]);
+  });
+
+  it("is said to be wrong beside it, and nothing is sent", async () => {
+    const changes = profile();
+    const { user, details, field, save } = open();
+    await user.type(field, "555");
+    await user.click(save);
+    expect(details.getByRole("alert")).toHaveTextContent(/too short/);
+    expect(field).toHaveAccessibleDescription(/too short/);
+    expect(changes).toEqual([]);
   });
 });
 

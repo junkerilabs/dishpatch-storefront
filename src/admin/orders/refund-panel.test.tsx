@@ -626,6 +626,24 @@ describe("the refund panel", () => {
     expect(screen.getByText(/goes back to the card/)).toBeVisible();
   });
 
+  it("shows what went back at the till, and offers no refund here", async () => {
+    show({
+      paymentMethod: "CASH_AT_TILL" as never,
+      payment: "PARTIALLY_REFUNDED",
+    });
+    expect(screen.getByText(/gives the cash back at the\s+till/)).toBeVisible();
+    expect(await screen.findByText("Paid in cash at the till")).toBeVisible();
+    expect(screen.getByText("Reason: Order arrived late")).toBeVisible();
+    expect(screen.getByText("$58.27")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
+    expect(screen.queryByText(/goes back to the card|Paid by card/)).toBeNull();
+  });
+
+  it("offers no refund for a way of paying it does not know", () => {
+    show({ paymentMethod: "A_WAY_ADDED_LATER" as never });
+    expect(screen.queryByText(/Refund|card/)).toBeNull();
+  });
+
   it("has nothing to refund once the order is paid back in full", async () => {
     server.use(
       http.get("*/api/v1/orders/o1/refunds", () =>

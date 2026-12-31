@@ -46,6 +46,7 @@ import {
   fulfillmentWords,
   historyWords,
   holdsCardPayment,
+  holdsTillCash,
   isFinished,
   isUnpaid,
   nextStep,
@@ -56,6 +57,7 @@ import {
   stageOf,
   stageTones,
   statusWords,
+  tillCashFirst,
 } from "./order-rules";
 import { RefundPanel } from "./refund-panel";
 import { useNow } from "./use-open-orders";
@@ -327,6 +329,8 @@ export function OrderPage() {
               ) : null}
               {finished ? (
                 <p className="text-mut text-sm">{cannotCancelWords(order)}</p>
+              ) : holdsTillCash(order) ? (
+                <p className="text-mut text-sm">{tillCashFirst}</p>
               ) : holdsCardPayment(order) && !manager ? (
                 <p className="text-mut text-sm">
                   This order is paid by card, so only a manager or an owner can

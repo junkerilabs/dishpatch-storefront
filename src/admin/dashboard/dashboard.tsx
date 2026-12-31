@@ -23,6 +23,7 @@ import { formatMoney } from "@/lib/money";
 import { adminHref, useScreenLocation } from "../locations";
 import { openStatuses, sortOpen } from "../orders/order-rules";
 import { atLeast } from "../permissions";
+import { rangeOf, todayIn } from "../reports/reports-rules";
 import { useListParams } from "../use-list-params";
 import {
   busyHours,
@@ -32,7 +33,6 @@ import {
   type Period,
   periodNames,
   periods,
-  rangeOf,
   withOrders,
 } from "./dashboard-rules";
 
@@ -56,8 +56,11 @@ export function Dashboard() {
     ? (params.filters.period as Period)
     : "today";
   const kept = params.filters.location;
-  const { locationId, ready } = useScreenLocation();
-  const range = rangeOf(period, new Date());
+  const { locationId, timeZone, ready } = useScreenLocation();
+  const range = rangeOf(
+    period === "today" ? 1 : Number(period),
+    todayIn(timeZone),
+  );
 
   const report = useGetSalesReport(
     { ...range, locationId },

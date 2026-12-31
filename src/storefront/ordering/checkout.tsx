@@ -27,9 +27,11 @@ import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { formatMoney } from "@/lib/money";
 import { pointsWords } from "@/storefront/account/rewards-rules";
+import { saveProfile } from "@/storefront/account/save-profile";
 import { useCustomer } from "@/storefront/customer";
 import { Photo } from "@/storefront/photo";
 import type { Dish } from "@/storefront/site/dishes";
+import { phoneLabel } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
 import { trackHref } from "@/storefront/tracking/track-rules";
 import { fieldWords, readPhone } from "../phone";
@@ -509,12 +511,20 @@ export function Checkout({
       // key here could make a second order after an answer that was lost.
     },
   });
+  /**
+   * The number typed here: always a guest's, and a customer's only where their
+   * account has none and they gave one.
+   */
+  const typedNumber = (typed: string) =>
+    signedIn && (profile.phone || !typed.trim())
+      ? undefined
+      : readPhone(typed, country);
   const submit = form.handleSubmit(async (values) => {
     if (!locationId || !order) return;
     seenTotal.current = walletTotal.current ?? quotedTotal;
     walletTotal.current = undefined;
     // A number typed the usual way is sent in its full form, + and country.
-    const phone = signedIn ? undefined : readPhone(values.phone, country);
+    const phone = typedNumber(values.phone);
     if (phone && !phone.ok) {
       form.setError("phone", { type: "validate", message: phone.message });
       form.setFocus("phone");
@@ -535,6 +545,10 @@ export function Checkout({
       token = made.token;
     }
     setPaidWith(token ? { token } : undefined);
+    // Staff read a customer's number from the account. It is optional, so
+    // the order goes on even if it could not be saved.
+    if (signedIn && phone?.ok)
+      await saveProfile({ phone: phone.number }).catch(() => undefined);
     const dropOff = values.dropOff.trim();
     const data: PlaceOrderRequest = {
       ...order,
@@ -692,6 +706,18 @@ export function Checkout({
         {formState.errors[name]?.message}
       </p>
     );
+  const phoneField = (label: string) => (
+    <div className={coLabel}>
+      <label htmlFor={`${ids}-phone`}>{label}</label>
+      <input
+        {...field("phone")}
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+      />
+      {fieldError("phone")}
+    </div>
+  );
   const tipInput = (
     <input
       id={`${ids}-tip-amount`}
@@ -839,25 +865,43 @@ export function Checkout({
 
               <Step number={2} id={`${ids}-you`} title="Your details">
                 {signedIn ? (
-                  <div className="flex items-center gap-3.5">
-                    <span
-                      aria-hidden="true"
-                      className="grid size-11 shrink-0 place-items-center rounded-full bg-brand font-bold text-[14px] text-on-brand"
-                    >
-                      {initials}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="m-0 font-bold">{profile?.name}</p>
-                      <p className="m-0 break-words text-[14px] text-quiet">
-                        {profile?.email}
-                      </p>
+                  <>
+                    <div className="flex items-center gap-3.5">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-11 shrink-0 place-items-center rounded-full bg-brand font-bold text-[14px] text-on-brand"
+                      >
+                        {initials}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="m-0 font-bold">{profile?.name}</p>
+                        <p className="m-0 break-words text-[14px] text-quiet">
+                          {profile.email}
+                        </p>
+                        {profile.phone && (
+                          <p className="m-0 text-[14px] text-quiet">
+                            {phoneLabel(profile.phone)}
+                          </p>
+                        )}
+                      </div>
+                      {pages.account && (
+                        <Link href={pages.account} className={coLink}>
+                          Edit <span className="sr-only">your details</span>
+                        </Link>
+                      )}
                     </div>
-                    {pages.account && (
-                      <Link href={pages.account} className={coLink}>
-                        Edit <span className="sr-only">your details</span>
-                      </Link>
+                    {!profile.phone && (
+                      <>
+                        <div className="grid gap-3.5 @min-[560px]:grid-cols-2">
+                          {phoneField("Mobile number (optional)")}
+                        </div>
+                        <p className="m-0 text-[13px] text-quiet">
+                          The restaurant uses this to reach you about your
+                          orders. It is saved to your account.
+                        </p>
+                      </>
                     )}
-                  </div>
+                  </>
                 ) : (
                   <>
                     {staff && (
@@ -888,16 +932,7 @@ export function Checkout({
                         <input {...field("name")} autoComplete="name" />
                         {fieldError("name")}
                       </div>
-                      <div className={coLabel}>
-                        <label htmlFor={`${ids}-phone`}>Mobile number</label>
-                        <input
-                          {...field("phone")}
-                          type="tel"
-                          inputMode="tel"
-                          autoComplete="tel"
-                        />
-                        {fieldError("phone")}
-                      </div>
+                      {phoneField("Mobile number")}
                       <div className={`${coLabel} @min-[560px]:col-span-2`}>
                         <label htmlFor={`${ids}-email`}>Email</label>
                         <input
@@ -932,9 +967,7 @@ export function Checkout({
                         return;
                       }
                       const filled = await form.trigger();
-                      const phone = signedIn
-                        ? undefined
-                        : readPhone(getValues("phone"), country);
+                      const phone = typedNumber(getValues("phone"));
                       if (phone && !phone.ok)
                         form.setError("phone", {
                           type: "validate",
@@ -1290,6 +1323,7 @@ export function Checkout({
                 // Checkout stays closed while the order does not pass.
                 disabled={
                   !passes ||
+                  formState.isSubmitting ||
                   place_.isPending ||
                   cardBusy ||
                   offered.length === 0

@@ -231,6 +231,38 @@ test("a guest orders for a later time the location offers", async ({
   ).toBeVisible();
 });
 
+test("a customer gives a phone number once, and checkout shows it after that", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto("/sign-in?next=/menu");
+  const form = page.getByRole("form", { name: "Sign in" });
+  await form.getByLabel("Email").fill("customer@demo.example");
+  await form.getByLabel("Password", { exact: true }).fill("right");
+  await form.getByRole("button", { name: "Sign in" }).click();
+  // The whole address: the sign-in page's own ends in "next=/menu".
+  await expect(page).toHaveURL("/menu");
+  await toCheckout(page);
+  const phone = page.getByLabel("Mobile number (optional)");
+  await expect(phone).toBeVisible();
+  await checkPage(page, "checkout-customer-phone");
+
+  await phone.fill("555");
+  await page.getByRole("button", { name: /Place pickup order/ }).click();
+  await expect(page.getByText(/That number is too short/)).toBeVisible();
+  await phone.fill("(217) 555-0123");
+  await page.getByRole("button", { name: /Place pickup order/ }).click();
+  await expect(page).toHaveURL(/\/orders\//);
+  expect(await lastOrder(page)).not.toHaveProperty("guest");
+
+  // The next order asks for nothing.
+  await toCheckout(page);
+  await expect(page.getByText("(217) 555-0123")).toBeVisible();
+  await expect(phone).toHaveCount(0);
+  await checkPage(page, "checkout-customer-phone-known");
+  expect(problems).toEqual([]);
+});
+
 test("a member uses a reward at checkout, and orders under their account", async ({
   page,
 }) => {

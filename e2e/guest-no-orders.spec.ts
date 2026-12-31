@@ -115,12 +115,15 @@ test("with online orders switched off, the menu, a dish, the cart and checkout s
 }) => {
   test.setTimeout(180_000);
   const notice = page.locator("[data-no-orders]");
+  const plan = page.getByRole("group", { name: "Pickup or delivery" });
   for (const look of looks) {
     const off = `http://${look}-off.localhost:3100`;
     await page.goto(`${off}/menu`);
     await expect(notice, look).toBeVisible();
     await expect(notice).toContainText(message);
     await expect(page.getByText(/We are closed right now/)).toHaveCount(0);
+    // Nothing to choose for an order that cannot be placed.
+    await expect(plan).toHaveCount(0);
     await checkPage(page, `off-${look}-menu`);
 
     // The plus on the home page opens the dish: to read, not to order.
@@ -138,8 +141,12 @@ test("with online orders switched off, the menu, a dish, the cart and checkout s
     await checkPage(page, `off-${look}-dish`);
 
     await anOrder(page);
+    const checked = page.waitForResponse(/\/cart-check$/);
     await page.goto(`${off}/cart`);
+    // The backend refuses the cart as closed: no second message about it.
+    expect((await checked).status()).toBe(409);
     await expect(notice, look).toBeVisible();
+    await expect(page.getByText(/closed right now/)).toHaveCount(0);
     await expect(
       page.getByRole("link", { name: /Go to checkout/ }),
     ).toHaveAttribute("aria-disabled", "true");
@@ -170,6 +177,12 @@ test("a location that is only closed right now still takes dishes for later", as
       look,
     ).toBeVisible();
     await expect(page.locator("[data-no-orders]")).toHaveCount(0);
+
+    await page.goto(`${shut}/menu`);
+    await expect(
+      page.getByRole("group", { name: "Pickup or delivery" }),
+      look,
+    ).toBeVisible();
 
     await anOrder(page);
     await page.goto(`${shut}/checkout`);

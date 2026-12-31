@@ -296,6 +296,7 @@ type MockOrder = {
   status: string;
   fulfillment: string;
   payment: string;
+  paymentMethod?: string;
   placedAt: string;
   total: string;
   currency: string;
@@ -411,6 +412,7 @@ let tracked:
 
 let failing: { host: string; how: "broken" | "silent" } | undefined;
 let wrongLookups = 0;
+let pinTries = 0;
 // Two restaurants, one of them also on its own domain, and a suspended one.
 const tenants: Record<string, { name: string; dish: string }> = {
   demo: { name: "Namche Kitchen", dish: "Chicken momo" },
@@ -1018,6 +1020,7 @@ const customerOrders = [
 type MockAddress = Record<string, unknown> & { id: string; version: number };
 const newAccount = () => ({
   name: undefined as string | undefined,
+  phone: undefined as string | undefined,
   version: 1,
   orderUpdates: true,
   loyalty: "NOT_JOINED" as "NOT_JOINED" | "JOINED" | "LEFT",
@@ -1114,6 +1117,7 @@ createServer(async (request, response) => {
     histories.clear();
     printJobs.clear();
     refunds.clear();
+    pinTries = 0;
     refundedUnits.clear();
     refundAnswers.clear();
     placed.clear();
@@ -1162,6 +1166,33 @@ createServer(async (request, response) => {
     });
     return send(204);
   }
+  // Not in the contract: a till takes cash for an order, and gives some or
+  // all of it back.
+  if (route === "POST /test/till-cash") {
+    const { orderNumber, back } = JSON.parse(body);
+    const order = orders.find((one) => one.orderNumber === orderNumber);
+    if (!order) return refuse(404, "ORDER_NOT_FOUND");
+    order.paymentMethod = "CASH_AT_TILL";
+    order.payment = !back
+      ? "PAID"
+      : back === order.total
+        ? "REFUNDED"
+        : "PARTIALLY_REFUNDED";
+    if (back)
+      refunds.set(order.id, [
+        {
+          id: uuid(799),
+          kind: back === order.total ? "FULL" : "AMOUNT",
+          amount: back,
+          currency: order.currency,
+          reason: "An item was missing",
+          status: "SUCCEEDED",
+          requestedAt: new Date().toISOString(),
+          source: "DISHPATCH",
+        },
+      ]);
+    return send(204);
+  }
   // Not in the contract: how many points the signed-in member holds.
   if (route === "POST /test/member-points") {
     memberPoints = JSON.parse(body).points;
@@ -1183,7 +1214,8 @@ createServer(async (request, response) => {
   if (route === "POST /test/guest-order") {
     if (!tracked) return refuse(404, "ORDER_NOT_FOUND");
     // A cancellation can say who did it and why, and what was refunded.
-    const { status, changedBy, reason, payment, refunded } = JSON.parse(body);
+    const { status, changedBy, reason, payment, paymentMethod, refunded } =
+      JSON.parse(body);
     tracked.history.push({
       from: tracked.status,
       to: status,
@@ -1193,6 +1225,7 @@ createServer(async (request, response) => {
     });
     tracked.status = status;
     if (payment) tracked.payment = payment;
+    if (paymentMethod) tracked.paymentMethod = paymentMethod;
     if (refunded && tracked.totals)
       tracked.totals = { ...(tracked.totals as object), refunded };
     return send(204);
@@ -1655,6 +1688,8 @@ createServer(async (request, response) => {
     return send(201, { id: uuid(600 + messages.length) });
   }
   if (route === `POST /locations/${uuid(9)}/cart-check`) {
+    // With online orders switched off, no cart passes.
+    if (themed?.[2] === "off") return refuse(409, "LOCATION_CLOSED");
     const [first] = JSON.parse(body).lines;
     const { quantity = 1 } = first;
     // A dish the admin added in this test, at the price it was given.
@@ -1997,13 +2032,19 @@ createServer(async (request, response) => {
     name:
       account.name ?? `Demo ${who.role[0]}${who.role.slice(1).toLowerCase()}`,
     email: `${who.role.toLowerCase()}@${slug}.example`,
+    phone: account.phone,
     emailVerified: !emailUnverified,
     roles: [who.role],
   });
   if (route === "PATCH /me") {
     if (header("if-match") !== `"${account.version}"`)
       return refuse(412, "PRECONDITION_FAILED");
-    account.name = JSON.parse(body).name;
+    // As on the backend: what is left out is kept, and null takes it away.
+    const { name = account.name, phone = account.phone } = JSON.parse(body);
+    if (phone && !fullPhone.test(phone))
+      return refuse(400, "VALIDATION_FAILED", [wrongPhone]);
+    account.name = name;
+    account.phone = phone ?? undefined;
     account.version += 1;
     return send(200, me(), { ETag: `"${account.version}"` });
   }
@@ -2022,6 +2063,20 @@ createServer(async (request, response) => {
     if (String(sent.newPassword).length < 8)
       return refuse(400, "PASSWORD_TOO_SHORT");
     return issue(who);
+  }
+  // The PIN for the restaurant's tills. The backend says no to one that is
+  // easy to guess or someone else's, and after five tries in an hour.
+  if (route === "PUT /me/pin") {
+    if (who.role === "CUSTOMER") return refuse(403, "FORBIDDEN");
+    const { pin } = JSON.parse(body);
+    if (!/^[0-9]{4,6}$/.test(pin)) return refuse(400, "VALIDATION_FAILED");
+    if (++pinTries > 5)
+      return send(
+        429,
+        { code: "RATE_LIMITED", status: 429, requestId: "req-e2e" },
+        { "Content-Type": "application/problem+json", "Retry-After": "3000" },
+      );
+    return pin === "1234" ? refuse(422, "PIN_NOT_ACCEPTED") : send(204);
   }
   // A customer's own things. Staff accounts have none, as on the backend.
   if (
@@ -2748,6 +2803,7 @@ createServer(async (request, response) => {
       byPaymentMethod: [
         { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },
         { paymentMethod: "CASH_ON_PICKUP", orders: 3, sales: "60.00" },
+        { paymentMethod: "CASH_AT_TILL", orders: 4, sales: "71.20" },
       ],
       byWeekday: weekdayNames.map((weekday, index) => ({
         weekday,
@@ -2907,7 +2963,7 @@ createServer(async (request, response) => {
         if (refund.status === "PENDING") refund.status = "SUCCEEDED";
       return send(200, answer);
     }
-    if (order.payment === "CASH_DUE")
+    if (order.payment === "CASH_DUE" || order.paymentMethod === "CASH_AT_TILL")
       return refuse(422, "REFUND_NOT_REFUNDABLE");
     const ask = JSON.parse(body) as {
       kind: string;

@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   OrderDayResponse,
   SalesReportResponse,
@@ -156,6 +156,10 @@ beforeEach(() => {
   );
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 const show = () =>
   render(
     <Providers>
@@ -177,6 +181,28 @@ describe("the periods", () => {
       "aria-pressed",
       "true",
     );
+  });
+
+  it("ends on the restaurant's day for all locations, not the device's", async () => {
+    // Friday evening in Chicago, and already Saturday on a device in Tokyo.
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-26T01:30:00Z"),
+    });
+    server.use(
+      http.get("*/api/v1/locations", () =>
+        HttpResponse.json({
+          content: [
+            { id: "loc-maple", name: "Maple", timeZone: "America/Chicago" },
+            { id: "loc-river", name: "River", timeZone: "America/Chicago" },
+          ],
+        }),
+      ),
+    );
+    show();
+    await totals();
+    expect(asked[0].searchParams.get("to")).toBe("2026-12-25");
   });
 
   it.each([

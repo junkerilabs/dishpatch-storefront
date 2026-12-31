@@ -161,10 +161,19 @@ export function AccountFrame({
   );
 }
 
-export function Said({ ok, text }: { ok?: boolean; text: string | undefined }) {
+export function Said({
+  id,
+  ok,
+  text,
+}: {
+  id?: string;
+  ok?: boolean;
+  text: string | undefined;
+}) {
   if (!text) return null;
   return (
     <p
+      id={id}
       role={ok ? "status" : "alert"}
       className={`m-0 font-semibold text-[14px] ${ok ? "" : "text-destructive"}`}
     >
