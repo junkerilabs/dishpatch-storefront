@@ -158,6 +158,7 @@ describe("the stations", () => {
       {
         version: '"3"',
         body: {
+          commentWords: [],
           lateYellowMinutes: 10,
           lateRedMinutes: 20,
           stations: [
@@ -304,7 +305,7 @@ describe("the stations", () => {
   it("saves the late times beside the stations as they are now", async () => {
     open();
     const yellow = await screen.findByLabelText("Turns yellow after");
-    const save = screen.getByRole("button", { name: /^Save/ });
+    const save = screen.getByRole("button", { name: /^Save.*late/ });
     await userEvent.clear(yellow);
     await userEvent.click(save);
     expect(
@@ -330,6 +331,47 @@ describe("the stations", () => {
       lateYellowMinutes: 8,
       lateRedMinutes: 20,
       stations: [{ id: "Bar" }],
+    });
+  });
+
+  it("colors comments by word and all together, beside the stations as they are", async () => {
+    open();
+    const card = within(
+      await screen.findByRole("region", { name: "Colors of comments" }),
+    );
+    const save = card.getByRole("button", { name: /^Save/ });
+    expect(save).toBeDisabled();
+    await userEvent.selectOptions(
+      card.getByLabelText("All comments"),
+      "Purple",
+    );
+    await userEvent.click(card.getByRole("button", { name: /^Add Mild/ }));
+    await userEvent.click(card.getByRole("button", { name: "Remove hot" }));
+    await userEvent.selectOptions(
+      card.getByLabelText("Color of spicy"),
+      "Pink",
+    );
+    // A word counts once, however it is typed.
+    const another = card.getByLabelText("Another word");
+    const add = card.getByRole("button", { name: "Add word" });
+    await userEvent.type(another, " MILD ");
+    expect(add).toBeDisabled();
+    await userEvent.clear(another);
+    await userEvent.type(another, "Extra  Crispy");
+    await userEvent.selectOptions(card.getByLabelText("Its color"), "Teal");
+    await userEvent.click(add);
+    await userEvent.click(save);
+
+    expect(await card.findByText(/^Saved\./)).toBeVisible();
+    expect(setup).toMatchObject({
+      commentColor: "PURPLE",
+      commentWords: [
+        { word: "mild", color: "BLUE" },
+        { word: "medium", color: "ORANGE" },
+        { word: "spicy", color: "PINK" },
+        { word: "extra crispy", color: "TEAL" },
+      ],
+      stations: [{ id: "Grill" }, { id: "Wok" }],
     });
   });
 

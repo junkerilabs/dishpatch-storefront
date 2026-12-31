@@ -5,6 +5,8 @@ import type { CategoryResponse } from "@/api/generated/model";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { Field, Input, Textarea } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
+import { MarkFields, TicketLine } from "../kitchen-marks/mark-fields";
+import { type Mark, markOf } from "../kitchen-marks/marks";
 import { menuProblem } from "./menu-rules";
 
 /** Runs a save, keeps the dialog open on a refusal and says why. */
@@ -40,7 +42,7 @@ export const refused = (problem: string | undefined) =>
     </Notice>
   ) : null;
 
-/** Adds a category, or changes one's name and description. */
+/** Adds a category, or changes its words and its look on kitchen tickets. */
 export function CategoryDialog({
   category,
   reach,
@@ -51,11 +53,14 @@ export function CategoryDialog({
   category?: CategoryResponse;
   /** "every location" or "Downtown only" */
   reach: string;
-  onSave: (values: { name: string; description: string }) => Promise<unknown>;
+  onSave: (
+    values: { name: string; description: string } & Mark,
+  ) => Promise<unknown>;
   onClose: () => void;
 }) {
   const [name, setName] = useState(category?.name ?? "");
   const [description, setDescription] = useState(category?.description ?? "");
+  const [mark, setMark] = useState(() => markOf(category));
   const [nameError, setNameError] = useState<string>();
   const { busy, problem, save } = useSave(onClose);
   return (
@@ -71,7 +76,11 @@ export function CategoryDialog({
         if (!name.trim()) return setNameError("Give the category a name.");
         setNameError(undefined);
         void save(() =>
-          onSave({ name: name.trim(), description: description.trim() }),
+          onSave({
+            name: name.trim(),
+            description: description.trim(),
+            ...mark,
+          }),
         );
       }}
       fields={
@@ -101,6 +110,28 @@ export function CategoryDialog({
               />
             )}
           </Field>
+          <section
+            aria-label="On kitchen tickets"
+            className="border-line grid gap-3 border-t pt-3"
+          >
+            <div>
+              <h3 className="text-[15px] font-bold">On kitchen tickets</h3>
+              <p className="text-mut text-[13px]">
+                Every dish of this category gets them, unless the dish has its
+                own. Guests never see them.
+              </p>
+            </div>
+            <TicketLine
+              name={name.trim() || "A dish"}
+              comment="Its comments"
+              mark={mark}
+            />
+            <MarkFields
+              mark={mark}
+              none="None"
+              onChange={(change) => setMark({ ...mark, ...change })}
+            />
+          </section>
         </>
       }
     >

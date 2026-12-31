@@ -29,6 +29,8 @@ export function setupOf(read: KitchenSetupResponse): KitchenSetupRequest {
   return {
     lateYellowMinutes: read.lateYellowMinutes ?? 0,
     lateRedMinutes: read.lateRedMinutes ?? 0,
+    commentColor: read.commentColor,
+    commentWords: read.commentWords ?? [],
     stations: (read.stations ?? []).map((station) => ({
       id: station.id,
       name: station.name ?? "",

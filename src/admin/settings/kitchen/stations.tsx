@@ -32,6 +32,7 @@ import { refused, useSave } from "../../menu/menu-dialogs";
 import { itemCount, move } from "../../menu/menu-rules";
 import { useReorder } from "../../menu/use-reorder";
 import { useUnsavedChanges } from "../../use-unsaved-changes";
+import { Comments } from "./comments";
 import {
   assign,
   changeStation,
@@ -146,6 +147,7 @@ export function Stations({
         </>
       )}
       <LateTimes setup={setup} change={change} />
+      <Comments setup={setup} change={change} />
 
       {asking?.kind === "name" ? (
         <StationDialog
@@ -279,7 +281,7 @@ function StationList({
                 >
                   <span>
                     Rename
-                    <span className="max-sm:sr-only"> or recolour</span>
+                    <span className="max-sm:sr-only"> or recolor</span>
                     <span className="sr-only"> {station.name}</span>
                   </span>
                 </Button>

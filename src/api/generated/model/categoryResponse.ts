@@ -5,12 +5,16 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { CategoryResponseKitchenColor } from './categoryResponseKitchenColor';
+import type { CategoryResponseKitchenIcon } from './categoryResponseKitchenIcon';
 import type { CategoryResponseOfferedFor } from './categoryResponseOfferedFor';
 
 export interface CategoryResponse {
   archived?: boolean;
   description?: string;
   id?: string;
+  kitchenColor?: CategoryResponseKitchenColor;
+  kitchenIcon?: CategoryResponseKitchenIcon;
   locationId?: string;
   name?: string;
   offeredFor?: CategoryResponseOfferedFor;

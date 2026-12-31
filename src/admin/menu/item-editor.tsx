@@ -43,6 +43,8 @@ import {
   DISH_PREVIEW,
   DISH_PREVIEW_READY,
 } from "@/storefront/menu/dish-preview";
+import { MarkFields, TicketLine } from "../kitchen-marks/mark-fields";
+import { markOf } from "../kitchen-marks/marks";
 import { adminHref, useMyLocations, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
 import { isEditConflict } from "../problems";
@@ -262,6 +264,8 @@ export function ItemEditor({
             price: typedPrice(values.price) ?? "",
             description: values.description.trim() || undefined,
             tags: values.tags,
+            kitchenIcon: values.kitchenIcon ?? undefined,
+            kitchenColor: values.kitchenColor ?? undefined,
           })
         ).data;
         setMade(latest);
@@ -736,6 +740,31 @@ export function ItemEditor({
                   ))}
                 </ul>
               )}
+            </Card>
+
+            <Card aria-label="On kitchen tickets" className="grid gap-3 p-4">
+              <div>
+                <h2 className="text-[17px] font-bold">On kitchen tickets</h2>
+                <p className="text-mut text-sm">
+                  An icon and a color of its own win over the category’s. Guests
+                  never see them.
+                </p>
+              </div>
+              <TicketLine
+                name={values.name.trim() || "This item"}
+                comment="Its comments"
+                mark={{
+                  kitchenIcon:
+                    values.kitchenIcon ?? markOf(category).kitchenIcon,
+                  kitchenColor:
+                    values.kitchenColor ?? markOf(category).kitchenColor,
+                }}
+              />
+              <MarkFields
+                mark={values}
+                none={`Same as ${category?.name ?? "its category"}`}
+                onChange={set}
+              />
             </Card>
           </fieldset>
           {item ? (

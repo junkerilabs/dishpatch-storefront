@@ -51,7 +51,7 @@ export function StationDialog({
   return (
     <ConfirmDialog
       open
-      title={opened ? `Rename or recolour ${opened.name}` : "Add a station"}
+      title={opened ? `Rename or recolor ${opened.name}` : "Add a station"}
       action={opened ? "Save station" : "Add station"}
       busyAction="Saving…"
       variant="dark"

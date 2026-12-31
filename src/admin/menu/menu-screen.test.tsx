@@ -391,6 +391,8 @@ it("renames a category with its version, and loads the newer one after a refusal
   (categories[0] as Row).version = 2;
   await userEvent.clear(within(dialog).getByLabelText("Name"));
   await userEvent.type(within(dialog).getByLabelText("Name"), "Dumplings");
+  await userEvent.click(within(dialog).getByRole("radio", { name: "Flame" }));
+  await userEvent.click(within(dialog).getByRole("radio", { name: "Orange" }));
   await userEvent.click(
     within(dialog).getByRole("button", { name: "Save category" }),
   );
@@ -403,6 +405,10 @@ it("renames a category with its version, and loads the newer one after a refusal
       within(dialog).getByRole("button", { name: "Save category" }),
     );
     expect(calls.at(-1)?.ifMatch).toBe('"2"');
+  });
+  expect(calls.at(-1)?.body).toMatchObject({
+    kitchenIcon: "FLAME",
+    kitchenColor: "ORANGE",
   });
   expect(
     await screen.findByRole("heading", { name: "Dumplings" }),
