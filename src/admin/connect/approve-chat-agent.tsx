@@ -172,7 +172,7 @@ export function ApproveChatAgent({ restaurant }: { restaurant: string }) {
           you came from.
         </p>
       </Notice>
-      <WhatItReads owner={owner} />
+      <WhatItReads owner={owner} heading="h2" />
       <p className="text-[15px]">
         <b>{locations.length === 1 ? "Location" : "Locations"}:</b>{" "}
         {owner && locations.length !== 1

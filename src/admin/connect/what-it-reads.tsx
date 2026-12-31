@@ -20,17 +20,19 @@ const cannot = [
 ];
 
 function List({
+  heading: Heading,
   title,
   icon,
   lines,
 }: {
+  heading: "h2" | "h3";
   title: string;
   icon: ReactNode;
   lines: readonly string[];
 }) {
   return (
     <div>
-      <h3 className="text-sm font-extrabold">{title}</h3>
+      <Heading className="text-sm font-extrabold">{title}</Heading>
       <ul className="mt-1 list-none p-0">
         {lines.map((line) => (
           <li key={line} className="flex items-start gap-2.5 py-[5px]">
@@ -44,10 +46,18 @@ function List({
 }
 
 /** The two lists from the board "Settings: chat agent, on", side by side where they fit. */
-export function WhatItReads({ owner }: { owner: boolean }) {
+export function WhatItReads({
+  owner,
+  heading,
+}: {
+  owner: boolean;
+  /** The level below the title these lists stand under. */
+  heading: "h2" | "h3";
+}) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-x-6 gap-y-3 text-[15px]">
       <List
+        heading={heading}
         title="It can read"
         lines={owner ? [...reads, ownerReads] : reads}
         icon={
@@ -58,6 +68,7 @@ export function WhatItReads({ owner }: { owner: boolean }) {
         }
       />
       <List
+        heading={heading}
         title="It cannot"
         lines={cannot}
         icon={
