@@ -25,4 +25,4 @@ jobs:
       - run: npm ci
       - run: npm run build:e2e
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test --project=desktop --project=phone admin-live admin-kitchen admin-orders admin-order.spec
+      - run: npx playwright test --project=desktop --project=phone keyboard.spec stack.spec admin-live admin-operator.spec
