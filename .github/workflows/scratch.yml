@@ -1,0 +1,57 @@
+name: scratch
+on:
+  push:
+    branches: [scratch-ways-to-pay]
+permissions: {}
+concurrency:
+  group: scratch-ways-to-pay
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:e2e
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p out
+          npx playwright test --project=desktop --project=phone --reporter=json e2e/admin-ways-to-pay.spec.ts e2e/admin-settings.spec.ts e2e/admin-reports.spec.ts e2e/admin-stations.spec.ts > out/report.json 2> out/err.txt || true
+          node -e '
+            const fs = require("fs");
+            const report = JSON.parse(fs.readFileSync("out/report.json", "utf8"));
+            const lines = [];
+            const walk = (suite) => {
+              for (const spec of suite.specs ?? [])
+                for (const test of spec.tests)
+                  for (const result of test.results) {
+                    lines.push(`${result.status} ${test.projectName} ${spec.title}`);
+                    for (const error of result.errors) lines.push(error.message.replace(/\u001b\[[0-9;]*m/g, "").slice(0, 1500));
+                    for (const one of result.attachments)
+                      if (one.contentType === "image/png") {
+                        const name = `out/${one.name}-${test.projectName}.png`;
+                        if (one.body) fs.writeFileSync(name, Buffer.from(one.body, "base64"));
+                        else if (one.path) fs.copyFileSync(one.path, name);
+                      }
+                  }
+              for (const inner of suite.suites ?? []) walk(inner);
+            };
+            for (const suite of report.suites) walk(suite);
+            fs.writeFileSync("out/result.txt", lines.join("\n"));
+            fs.rmSync("out/report.json");
+          '
+      - if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd out && git init -q -b scratch-ways-to-pay-out && git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm "run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" scratch-ways-to-pay-out
