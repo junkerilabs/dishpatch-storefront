@@ -14,6 +14,7 @@ import { askedFor } from "@/lib/asked-for";
 import { formatMoney } from "@/lib/money";
 import { adminHref } from "../locations";
 import { useListParams } from "../use-list-params";
+import { LiveState } from "./live-state";
 import {
   ago,
   fulfillmentWords,
@@ -155,9 +156,14 @@ export function LiveOrders() {
       <PageHeader
         title="Orders"
         sub={
-          loading
-            ? "Loading…"
-            : `${count} open ${count === 1 ? "order" : "orders"}`
+          loading ? (
+            "Loading…"
+          ) : (
+            <>
+              {count} open {count === 1 ? "order" : "orders"}
+              <LiveState live={list.live} lost={list.lost} />
+            </>
+          )
         }
       >
         <Link

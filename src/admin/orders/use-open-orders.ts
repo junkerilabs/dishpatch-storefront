@@ -23,12 +23,15 @@ import {
   stageOf,
   stages,
 } from "./order-rules";
+import { useLiveOrders } from "./use-live-orders";
 
 // The open orders, as the orders screen and the kitchen's tablet both show
 // them: one list, one order and one set of rules, drawn two ways.
 
-/** How often the list asks the backend again. Live updates come later. */
+/** How often the list asks again while it is not told of each change. */
 export const refreshEveryMs = 5000;
+/** How often it asks all the same while it is. */
+const checkEveryMs = 60_000;
 /** How long after the last touch the rows stay where they are. */
 export const holdForMs = 3000;
 
@@ -82,17 +85,23 @@ export function useOpenOrders(show: Filter) {
     locations.find((one) => one.id === order.locationId)?.timeZone ??
     location?.timeZone;
   const query = { statuses: [...openStatuses], locationId, size: 100 };
+  const queries = useQueryClient();
+  const refresh = () =>
+    queries.invalidateQueries({ queryKey: getListOrdersQueryKey(query) });
+  const followed = locationId ? [{ id: locationId }] : locations;
+  const live = useLiveOrders(
+    ready ? followed.flatMap(({ id }) => id ?? []) : [],
+    refresh,
+  );
   const orders = useListOrders(query, {
     query: {
       enabled: ready,
-      refetchInterval: refreshEveryMs,
+      refetchInterval: ({ state }) =>
+        live && state.status === "success" ? checkEveryMs : refreshEveryMs,
       // Yesterday's answer is better than an empty list while it reloads.
       placeholderData: (previous) => previous,
     },
   });
-  const queries = useQueryClient();
-  const refresh = () =>
-    queries.invalidateQueries({ queryKey: getListOrdersQueryKey(query) });
 
   const { holding, touch } = useHold();
   const latest = sortOpen(orders.data?.data.orders ?? []);
@@ -183,6 +192,8 @@ export function useOpenOrders(show: Filter) {
     clearFailure: () => setFailure(undefined),
     /** The backend cannot be reached. What is on screen may be old. */
     lost,
+    /** Changes show as they happen. Otherwise the list asks every few seconds. */
+    live: live && !lost,
     /** "3:04:05 PM": when the list was last the backend's own answer. */
     updatedAt: orders.dataUpdatedAt
       ? formatDate(new Date(orders.dataUpdatedAt).toISOString(), zone, {
