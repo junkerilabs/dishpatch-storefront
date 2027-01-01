@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+import { accounts, password, pressSignIn } from "../local/backend";
+
+test("one clear picture of each", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto("/admin/orders");
+  await page.getByLabel("Email").fill(accounts.owner);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await pressSignIn(page);
+  await expect(page.locator("main")).toBeVisible();
+  const day = new Date();
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7) - 7);
+  const week = day.toISOString().slice(0, 10);
+  await page.goto(`/admin/time-sheets?week=${week}`);
+  const shift = async (add: number, from: string, to: string, tips: string) => {
+    const on = new Date(day);
+    on.setUTCDate(on.getUTCDate() + add);
+    await page.getByRole("button", { name: "Add a shift" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a shift" });
+    await dialog.getByLabel("Who worked").selectOption({ label: "Demo Staff" });
+    await dialog.getByLabel("Day").fill(on.toISOString().slice(0, 10));
+    await dialog.getByLabel("Clocked in").fill(from);
+    await dialog.getByLabel("Clocked out").fill(to);
+    await dialog.getByLabel("Cash tips").fill(tips);
+    await dialog.getByLabel("Why?").fill("The till was off");
+    await dialog.getByRole("button", { name: "Add the shift" }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await shift(0, "10:00", "15:00", "24.50");
+  await shift(1, "16:00", "22:00", "41.00");
+  await shift(4, "11:00", "19:00", "58.25");
+  await expect(page.getByRole("table", { name: "Shifts" })).toContainText("$58.25");
+  await page.reload();
+  await expect(page.getByRole("table", { name: "Shifts" })).toContainText("$58.25");
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: "pictures/r2-cash-tips.png", fullPage: true });
+  await page.goto("/admin/settings?tab=devices");
+  await expect(page.getByRole("region", { name: "Dishes taken off" })).toBeVisible();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: "pictures/r2-manager-pin.png" });
+});
