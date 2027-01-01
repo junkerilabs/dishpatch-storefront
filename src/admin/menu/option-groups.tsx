@@ -383,6 +383,10 @@ export function OptionGroups({
                     {
                       name: values.name,
                       minChoices: values.minChoices,
+                      ...(values.repeatable !==
+                      (asking.group.repeatable === true)
+                        ? { repeatable: values.repeatable }
+                        : {}),
                       ...(values.maxChoices !== undefined
                         ? { maxChoices: values.maxChoices }
                         : asking.group.maxChoices == null
@@ -398,6 +402,7 @@ export function OptionGroups({
                     name: values.name,
                     minChoices: values.minChoices,
                     maxChoices: values.maxChoices,
+                    ...(values.repeatable ? { repeatable: true } : {}),
                     choices: values.choices,
                   }),
             )
@@ -507,6 +512,7 @@ type GroupValues = {
   name: string;
   minChoices: number;
   maxChoices: number | undefined;
+  repeatable: boolean;
   choices: { name: string; priceDelta: string }[];
 };
 
@@ -531,6 +537,7 @@ function GroupDialog({
         : "1"
       : `${group.maxChoices}`,
   );
+  const [repeatable, setRepeatable] = useState(group?.repeatable === true);
   const [rows, setRows] = useState([
     { name: "", price: "" },
     { name: "", price: "" },
@@ -556,7 +563,7 @@ function GroupDialog({
     if (choices.some((choice) => choice.priceDelta === undefined))
       return setProblem("Enter each extra price as an amount, such as 1.50.");
     const offered = group ? active(group.choices ?? []).length : choices.length;
-    const unmet = rulesProblem(fewest, most, offered);
+    const unmet = rulesProblem(fewest, most, offered, repeatable);
     if (unmet) return setProblem(unmet);
     if (!name.trim()) return;
     void save(() =>
@@ -564,6 +571,7 @@ function GroupDialog({
         name: name.trim(),
         minChoices: fewest,
         maxChoices: most,
+        repeatable,
         choices: choices as GroupValues["choices"],
       }),
     );
@@ -618,6 +626,21 @@ function GroupDialog({
                 />
               )}
             </Field>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <p className="m-0 text-sm">
+              <b>The same choice more than once</b>
+              <br />
+              <span className="text-mut">
+                Staff can add double cheese at the till. Each time counts and
+                adds its price.
+              </span>
+            </p>
+            <Switch
+              label="The same choice more than once"
+              checked={repeatable}
+              onClick={() => setRepeatable(!repeatable)}
+            />
           </div>
           {group ? null : (
             <fieldset className="m-0 grid gap-2 border-0 p-0">

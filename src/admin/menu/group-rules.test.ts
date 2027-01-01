@@ -34,7 +34,7 @@ describe("rules that cannot be met are refused", () => {
   });
   it("up to 4 of 1 choice", () => {
     expect(rulesProblem(0, 4, 1)).toBe(
-      "Guests could choose up to 4, but the group has 1 choice. Add choices or lower the number.",
+      "Guests could choose up to 4, but the group has 1 choice. Add choices, lower the number, or let staff pick the same one again.",
     );
   });
   it("the most below the fewest", () => {
@@ -47,6 +47,10 @@ describe("rules that cannot be met are refused", () => {
     expect(rulesProblem(1, 1, 3)).toBeUndefined();
     expect(rulesProblem(0, undefined, 0)).toBeUndefined();
     expect(rulesProblem(2, 3, 3)).toBeUndefined();
+    expect(rulesProblem(0, 4, 2, true)).toBeUndefined();
+  });
+  it("the website's guests meet the fewest without choosing twice", () => {
+    expect(rulesProblem(3, 4, 2, true)).toContain("have to choose 3");
   });
 });
 

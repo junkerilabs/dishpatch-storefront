@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { DrawerMovementResponse } from './drawerMovementResponse';
+import type { EarlierDrawerCount } from './earlierDrawerCount';
 import type { TenderTotal } from './tenderTotal';
 
 export interface DrawerReportResponse {
@@ -14,12 +15,16 @@ export interface DrawerReportResponse {
   cancelledOrders?: number;
   closedAt?: string;
   closedBy?: string;
+  /** Absent while it is open, and when the account is gone */
+  closedByName?: string;
   counted?: string;
   currency?: string;
   deviceId?: string;
   difference?: string;
   discountedOrders?: number;
   discounts?: string;
+  /** The counts before the drawer was opened again, oldest first; empty when it was closed once */
+  earlierCounts?: EarlierDrawerCount[];
   expected?: string;
   id?: string;
   locationId?: string;

@@ -27,6 +27,16 @@ import type {
 export const getListOrderPrintJobsResponseMock = (overrideResponse: Partial<Extract<PagedModelPrintJobResponse, object>> = {}): PagedModelPrintJobResponse => ({content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), document: faker.helpers.arrayElement([faker.helpers.arrayElement(['KITCHEN_TICKET','CUSTOMER_RECEIPT','TEST_PAGE'] as const), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), outcome: faker.helpers.arrayElement([faker.helpers.arrayElement(['PRINTED','RECEIVED_NOT_PRINTED','TIMED_OUT','DISCARDED','NOT_RECEIVED','EXPIRED'] as const), undefined]), printerId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), printerName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['AUTOMATIC','REPRINT','TEST'] as const), undefined]), requestedBy: faker.helpers.arrayElement([faker.string.uuid(), undefined]), stationNames: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), page: {number: faker.number.int(), size: faker.number.int(), totalElements: faker.number.int(), totalPages: faker.number.int()}, ...overrideResponse})
 
 
+export const getPrintDaySalesMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ locationId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<{ locationId: string }>('*/api/v1/locations/:locationId/day-sales/print-jobs', async (info: Parameters<HttpResponseResolver<{ locationId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 202
+      })
+  }, options)
+}
+
 export const getPrintDrawerSessionMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ locationId: string; sessionId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
   return http.post<{ locationId: string; sessionId: string }>('*/api/v1/locations/:locationId/drawer-sessions/:sessionId/print-jobs', async (info: Parameters<HttpResponseResolver<{ locationId: string; sessionId: string }>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
@@ -79,6 +89,7 @@ export const getPrintTestPageMockHandler = (overrideResponse?: void | ((info: Pa
   }, options)
 }
 export const getPrintJobControllerMock = () => [
+  getPrintDaySalesMockHandler(),
   getPrintDrawerSessionMockHandler(),
   getPrintKitchenTicketMockHandler(),
   getListOrderPrintJobsMockHandler(),
