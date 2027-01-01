@@ -36,7 +36,7 @@ import { pages } from "@/storefront/site/pages";
 import { trackHref } from "@/storefront/tracking/track-rules";
 import { fieldWords, readPhone } from "../phone";
 import { appearanceFrom } from "./card-look";
-import { cardTypes } from "./card-only";
+import { cardTypes, stripeTools } from "./card-only";
 import { type CardFirst, CardPayment } from "./card-payment";
 import { checkBody, useCartCheck } from "./cart-check";
 import { cartProblem } from "./cart-problems";
@@ -450,6 +450,7 @@ export function Checkout({
         current ??
         loadStripe(cardSetup.publishableKey, {
           stripeAccount: cardSetup.stripeAccount,
+          developerTools: stripeTools,
         }),
     );
   }, [cardSetup, cardUnits, cardCurrency]);

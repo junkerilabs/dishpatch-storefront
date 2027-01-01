@@ -1,4 +1,5 @@
 import type {
+  StripeConstructorOptions,
   StripeExpressCheckoutElementOptions,
   StripePaymentElementOptions,
 } from "@stripe/stripe-js";
@@ -10,6 +11,14 @@ import type {
  * nothing switched on there shows up at checkout.
  */
 export const cardTypes = ["card"];
+
+/**
+ * With test keys Stripe lays its own developer tab over the page. Guests and
+ * owners trying a test website have no use for it.
+ */
+export const stripeTools: StripeConstructorOptions["developerTools"] = {
+  assistant: { enabled: false },
+};
 
 /**
  * The card's own fields. Stripe offers Link inside a form for cards alone

@@ -54,7 +54,11 @@ test("the card form is on checkout, and one press places the order and pays", as
   // Stripe is started for this location's own account, for the total shown.
   expect(asked).toHaveLength(1);
   expect(await page.evaluate("window.__stripeStartedWith")).toEqual([
-    { key: "pk_test_e2e", stripeAccount: "acct_e2e" },
+    {
+      key: "pk_test_e2e",
+      stripeAccount: "acct_e2e",
+      developerTools: { assistant: { enabled: false } },
+    },
   ]);
   await expect(total(page)).toHaveText("$13.50");
   // A card, Apple Pay and Google Pay, and nothing else: no Link, and nothing

@@ -33,6 +33,7 @@ import { appearanceFrom } from "./card-look";
 import {
   cardFieldsOptions,
   cardTypes,
+  stripeTools,
   walletButtonsOptions,
 } from "./card-only";
 import {
@@ -150,6 +151,7 @@ export function CardPayment({
             current ??
             loadStripe(data.publishableKey ?? "", {
               stripeAccount: data.stripeAccount,
+              developerTools: stripeTools,
             }),
         );
       return data;

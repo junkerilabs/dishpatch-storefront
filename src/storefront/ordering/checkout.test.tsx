@@ -1470,6 +1470,7 @@ describe("checkout with the card form on the page", () => {
     expect(await screen.findByText("Card fields")).toBeVisible();
     expect(loadStripe).toHaveBeenCalledWith("pk_test_location", {
       stripeAccount: "acct_location",
+      developerTools: { assistant: { enabled: false } },
     });
     // The quote's total, in cents, and no capture or saving of the card.
     expect(elementsOptions.at(-1)).toEqual({

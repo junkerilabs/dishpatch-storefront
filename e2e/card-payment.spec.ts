@@ -64,7 +64,11 @@ test("a guest pays by card on the restaurant's own Stripe account", async ({
   await expect(page.getByRole("button", { name: "Pay $13.50" })).toBeVisible();
   expect(asked).toHaveLength(1);
   expect(await page.evaluate("window.__stripeStartedWith")).toEqual([
-    { key: "pk_test_e2e", stripeAccount: "acct_e2e" },
+    {
+      key: "pk_test_e2e",
+      stripeAccount: "acct_e2e",
+      developerTools: { assistant: { enabled: false } },
+    },
   ]);
   await expect(
     page.getByText("Credit cards add a 3% surcharge. Debit cards do not."),

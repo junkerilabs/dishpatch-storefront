@@ -121,6 +121,7 @@ test("a good card is paid on the restaurant's own Stripe account", async () => {
   );
   expect(loadStripe).toHaveBeenCalledWith("pk_test_location", {
     stripeAccount: "acct_location",
+    developerTools: { assistant: { enabled: false } },
   });
   expect(seen.tokens).toEqual(["ctoken_1"]);
   // The thanks can be on screen a moment before the page is told.
