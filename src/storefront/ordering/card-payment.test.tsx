@@ -443,7 +443,7 @@ test("a bank check that fails asks for the card again, with nothing charged", as
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "We could not verify your card. Nothing was charged.",
   );
-  expect(screen.getByText("Card fields")).toBeVisible();
+  expect(await screen.findByText("Card fields")).toBeVisible();
   expect(seen.starts).toBe(0);
 });
 
