@@ -15,8 +15,12 @@ export interface KitchenTicketResponse {
   allStationsDone?: boolean;
   bumpedAt?: string;
   cancelledAt?: string;
+  /** When staff last changed the order; absent when they did not */
+  changedAt?: string;
   channel?: KitchenTicketResponseChannel;
   customerName?: string;
+  /** Its number where it was made; absent for an order made here */
+  externalNumber?: string;
   fulfillment?: KitchenTicketResponseFulfillment;
   kitchenAt?: string;
   label?: string;
@@ -24,6 +28,10 @@ export interface KitchenTicketResponse {
   orderId?: string;
   orderNumber?: string;
   placedAt?: string;
+  /** Whether a cook put it above the others */
+  priority?: boolean;
+  /** What that change took off; absent for nothing */
+  removedLines?: KitchenLine[];
   requestedTime?: string;
   specialInstructions?: string;
   stations?: KitchenStationPart[];

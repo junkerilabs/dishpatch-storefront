@@ -14,6 +14,7 @@ import * as zod from 'zod';
 export const listOrdersQueryOrderNumberMin = 0;
 export const listOrdersQueryOrderNumberMax = 40;
 
+export const listOrdersQueryUnpaidDefault = false;
 export const listOrdersQuerySearchMin = 0;
 export const listOrdersQuerySearchMax = 100;
 
@@ -31,10 +32,11 @@ export const ListOrdersQueryParams = zod.object({
   "status": zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'SERVED', 'CANCELLED']).optional().describe('Only this status'),
   "statuses": zod.array(zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'SERVED', 'CANCELLED'])).optional().describe('Any of these statuses, such as every open one; repeat it for each. Adds to status when both are given'),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']).optional().describe('Only pickup, delivery or for-here orders'),
-  "channel": zod.enum(['WEBSITE', 'TILL', 'APP']).optional().describe('Only orders placed on the website, at a till or in an app'),
+  "channel": zod.enum(['WEBSITE', 'TILL', 'APP', 'DOORDASH', 'GRUBHUB', 'OTHER_WEBSITE', 'OTHER_TILL']).optional().describe('Only orders placed on the website, at a till or in an app'),
   "from": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed at or after this time'),
   "to": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed before this time'),
   "orderNumber": zod.string().min(listOrdersQueryOrderNumberMin).max(listOrdersQueryOrderNumberMax).optional().describe('Only the order with this number'),
+  "unpaid": zod.boolean().default(listOrdersQueryUnpaidDefault).describe('Only orders still to be paid at the restaurant, such as ones held at a till: not paid online, not cancelled and with something to pay'),
   "search": zod.string().min(listOrdersQuerySearchMin).max(listOrdersQuerySearchMax).optional().describe('Part of the order number or the customer\'s name, their email, or the phone number of a guest\'s order. Only owners find a part of an email or phone; for everyone else on the staff it is a whole email or a phone number of at least 10 digits.'),
   "cursor": zod.string().min(listOrdersQueryCursorMin).max(listOrdersQueryCursorMax).optional().describe('The previous page\'s nextCursor'),
   "size": zod.int().min(listOrdersQuerySizeMin).max(listOrdersQuerySizeMax).default(listOrdersQuerySizeDefault).describe('The most orders on the page')
@@ -48,6 +50,7 @@ export const ListOrdersResponse = zod.unknown()
 export const countOrdersByStatusQueryOrderNumberMin = 0;
 export const countOrdersByStatusQueryOrderNumberMax = 40;
 
+export const countOrdersByStatusQueryUnpaidDefault = false;
 export const countOrdersByStatusQuerySearchMin = 0;
 export const countOrdersByStatusQuerySearchMax = 100;
 
@@ -56,10 +59,11 @@ export const countOrdersByStatusQuerySearchMax = 100;
 export const CountOrdersByStatusQueryParams = zod.object({
   "locationId": zod.uuid().optional().describe('Only this location'),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']).optional().describe('Only pickup, delivery or for-here orders'),
-  "channel": zod.enum(['WEBSITE', 'TILL', 'APP']).optional().describe('Only orders placed on the website, at a till or in an app'),
+  "channel": zod.enum(['WEBSITE', 'TILL', 'APP', 'DOORDASH', 'GRUBHUB', 'OTHER_WEBSITE', 'OTHER_TILL']).optional().describe('Only orders placed on the website, at a till or in an app'),
   "from": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed at or after this time'),
   "to": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed before this time'),
   "orderNumber": zod.string().min(countOrdersByStatusQueryOrderNumberMin).max(countOrdersByStatusQueryOrderNumberMax).optional().describe('Only the order with this number'),
+  "unpaid": zod.boolean().default(countOrdersByStatusQueryUnpaidDefault).describe('Only orders still to be paid at the restaurant, such as ones held at a till: not paid online, not cancelled and with something to pay'),
   "search": zod.string().min(countOrdersByStatusQuerySearchMin).max(countOrdersByStatusQuerySearchMax).optional().describe('Part of the order number or the customer\'s name, their email, or the phone number of a guest\'s order. Only owners find a part of an email or phone; for everyone else on the staff it is a whole email or a phone number of at least 10 digits.')
 })
 
@@ -130,7 +134,7 @@ export const changeOrderStatusBodyReasonMax = 500;
 
 
 export const ChangeOrderStatusBody = zod.object({
-  "approvalId": zod.uuid().optional().describe('A manager\'s approval from the till, for cancelling an order that was paid by card'),
+  "approvalId": zod.uuid().optional().describe('A manager\'s approval from the till, for cancelling an order that was paid by card or taken at a till'),
   "reason": zod.string().min(changeOrderStatusBodyReasonMin).max(changeOrderStatusBodyReasonMax).optional().describe('Why, such as a cancellation reason; kept in the order\'s history'),
   "status": zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'SERVED', 'CANCELLED']).describe('The status asked for')
 })

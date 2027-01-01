@@ -5,7 +5,7 @@ import type {
   OrderSummaryResponse,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
-import { howPaid } from "@/lib/how-paid";
+import { howPaid, serviceName } from "@/lib/how-paid";
 
 // What the kitchen's list shows and does. The backend decides which moves
 // are allowed (its OrderTransitions); this picks the one next step a row
@@ -247,8 +247,13 @@ const paidWords = {
 /** How the order is paid, in the words on the board. */
 export function paymentWords(order: OrderSummaryResponse) {
   switch (order.payment) {
-    case "PAID":
-      return paidWords[howPaid(order)];
+    case "PAID": {
+      const { paymentMethod }: Paid = order;
+      if (paymentMethod === "CARD_AT_TILL") return "Paid by card at the till";
+      if (order.customTenderName) return `Paid with ${order.customTenderName}`;
+      const service = serviceName(paymentMethod);
+      return service ? `Paid by ${service}` : paidWords[howPaid(order)];
+    }
     case "CASH_DUE":
       return order.fulfillment === "DELIVERY"
         ? "Cash on delivery"

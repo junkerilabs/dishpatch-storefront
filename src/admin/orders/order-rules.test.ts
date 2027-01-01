@@ -205,6 +205,24 @@ describe("the words on a row", () => {
       ),
     ).toBe("Paid in cash");
     expect(paymentWords(order({ paymentMethod: "ONLINE" }))).toBe("Paid");
+    // The backend sends these before they are in our API file.
+    for (const [paymentMethod, words] of [
+      ["CARD_AT_TILL", "Paid by card at the till"],
+      ["GRUBHUB", "Paid by Grubhub"],
+      ["DOORDASH", "Paid by DoorDash"],
+      ["UBER_EATS", "Paid by Uber Eats"],
+    ])
+      expect(
+        paymentWords(order({ paymentMethod: paymentMethod as never })),
+      ).toBe(words);
+    expect(
+      paymentWords(
+        order({
+          paymentMethod: "CUSTOM_TENDER",
+          customTenderName: "House voucher",
+        }),
+      ),
+    ).toBe("Paid with House voucher");
     // Before it is handed over, cash is still to come.
     expect(
       paymentWords(

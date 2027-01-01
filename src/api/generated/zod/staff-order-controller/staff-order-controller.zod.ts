@@ -33,8 +33,13 @@ export const quoteStaffOrderBodyLabelRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x
 export const quoteStaffOrderBodyLinesItemChoiceIdsMin = 0;
 export const quoteStaffOrderBodyLinesItemChoiceIdsMax = 100;
 
+export const quoteStaffOrderBodyLinesItemCustomItemNameMin = 0;
+export const quoteStaffOrderBodyLinesItemCustomItemNameMax = 100;
+
+
+export const quoteStaffOrderBodyLinesItemCustomItemNameRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 export const quoteStaffOrderBodyLinesItemQuantityMin = 1;
-export const quoteStaffOrderBodyLinesItemQuantityMax = 500;
+export const quoteStaffOrderBodyLinesItemQuantityMax = 50;
 
 export const quoteStaffOrderBodyLinesItemSpecialInstructionsMin = 0;
 export const quoteStaffOrderBodyLinesItemSpecialInstructionsMax = 500;
@@ -44,6 +49,11 @@ export const quoteStaffOrderBodyLinesItemSpecialInstructionsRegExp = new RegExp(
 export const quoteStaffOrderBodyLinesMin = 1;
 export const quoteStaffOrderBodyLinesMax = 50;
 
+export const quoteStaffOrderBodyOfflineNumberMin = 0;
+export const quoteStaffOrderBodyOfflineNumberMax = 20;
+
+
+export const quoteStaffOrderBodyOfflineNumberRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 export const quoteStaffOrderBodySpecialInstructionsMin = 0;
 export const quoteStaffOrderBodySpecialInstructionsMax = 500;
 
@@ -52,6 +62,7 @@ export const quoteStaffOrderBodySpecialInstructionsRegExp = new RegExp('[^\\x00-
 
 
 export const QuoteStaffOrderBody = zod.object({
+  "customerId": zod.uuid().optional().describe('A customer found with a search at the till, whose name, phone and email fill in what guest leaves out'),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "guest": zod.object({
   "email": zod.email().min(quoteStaffOrderBodyGuestEmailMin).max(quoteStaffOrderBodyGuestEmailMax).optional(),
@@ -61,10 +72,21 @@ export const QuoteStaffOrderBody = zod.object({
   "label": zod.string().min(quoteStaffOrderBodyLabelMin).max(quoteStaffOrderBodyLabelMax).regex(quoteStaffOrderBodyLabelRegExp).optional().describe('What staff call the order by, such as a table number or a name'),
   "lines": zod.array(zod.object({
   "choiceIds": zod.array(zod.uuid()).min(quoteStaffOrderBodyLinesItemChoiceIdsMin).max(quoteStaffOrderBodyLinesItemChoiceIdsMax).optional(),
-  "itemId": zod.uuid(),
+  "customItem": zod.object({
+  "name": zod.string().min(quoteStaffOrderBodyLinesItemCustomItemNameMin).max(quoteStaffOrderBodyLinesItemCustomItemNameMax).regex(quoteStaffOrderBodyLinesItemCustomItemNameRegExp),
+  "price": zod.string().describe('What one costs, before tax')
+}).optional().describe('Something not on the menu, sold at a paired till. Give this or itemId'),
+  "itemId": zod.uuid().optional().describe('The menu item. Give this or customItem'),
   "quantity": zod.int().min(quoteStaffOrderBodyLinesItemQuantityMin).max(quoteStaffOrderBodyLinesItemQuantityMax).optional(),
-  "specialInstructions": zod.string().min(quoteStaffOrderBodyLinesItemSpecialInstructionsMin).max(quoteStaffOrderBodyLinesItemSpecialInstructionsMax).regex(quoteStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional()
+  "specialInstructions": zod.string().min(quoteStaffOrderBodyLinesItemSpecialInstructionsMin).max(quoteStaffOrderBodyLinesItemSpecialInstructionsMax).regex(quoteStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional(),
+  "unitPrice": zod.string().optional().describe('Only in an offline order: what one was sold for, its choices included and before tax. The menu\'s price when left out')
 })).min(quoteStaffOrderBodyLinesMin).max(quoteStaffOrderBodyLinesMax),
+  "offline": zod.object({
+  "id": zod.uuid().describe('The till\'s own id of the order. However often it is sent, one order'),
+  "number": zod.string().min(quoteStaffOrderBodyOfflineNumberMin).max(quoteStaffOrderBodyOfflineNumberMax).regex(quoteStaffOrderBodyOfflineNumberRegExp).describe('The number the till gave it and told the guest'),
+  "takenAt": zod.iso.datetime({"offset":true}).describe('When the till took it, at most 30 days ago'),
+  "total": zod.string().describe('What the till showed the guest. When it is not what the menu asks for, the order is kept as it was sold and says that its price differs')
+}).optional().describe('Only for an order that a paired till took while it had no connection. The order is placed once, at that time and at those prices. A quote ignores it'),
   "requestedTime": zod.iso.datetime({"offset":true}).optional(),
   "specialInstructions": zod.string().min(quoteStaffOrderBodySpecialInstructionsMin).max(quoteStaffOrderBodySpecialInstructionsMax).regex(quoteStaffOrderBodySpecialInstructionsRegExp).optional()
 })
@@ -72,7 +94,7 @@ export const QuoteStaffOrderBody = zod.object({
 export const QuoteStaffOrderResponse = zod.unknown()
 
 /**
- * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do.
+ * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do. An order that a paired till took while it had no connection is sent with offline: it keeps its own time and prices, a dish that sold out since doesn't stop it, and it is placed once however often it is sent.
  * @summary Take an order for a walk-in or a caller
  */
 export const PlaceStaffOrderParams = zod.object({
@@ -100,8 +122,13 @@ export const placeStaffOrderBodyLabelRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x
 export const placeStaffOrderBodyLinesItemChoiceIdsMin = 0;
 export const placeStaffOrderBodyLinesItemChoiceIdsMax = 100;
 
+export const placeStaffOrderBodyLinesItemCustomItemNameMin = 0;
+export const placeStaffOrderBodyLinesItemCustomItemNameMax = 100;
+
+
+export const placeStaffOrderBodyLinesItemCustomItemNameRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 export const placeStaffOrderBodyLinesItemQuantityMin = 1;
-export const placeStaffOrderBodyLinesItemQuantityMax = 500;
+export const placeStaffOrderBodyLinesItemQuantityMax = 50;
 
 export const placeStaffOrderBodyLinesItemSpecialInstructionsMin = 0;
 export const placeStaffOrderBodyLinesItemSpecialInstructionsMax = 500;
@@ -111,6 +138,11 @@ export const placeStaffOrderBodyLinesItemSpecialInstructionsRegExp = new RegExp(
 export const placeStaffOrderBodyLinesMin = 1;
 export const placeStaffOrderBodyLinesMax = 50;
 
+export const placeStaffOrderBodyOfflineNumberMin = 0;
+export const placeStaffOrderBodyOfflineNumberMax = 20;
+
+
+export const placeStaffOrderBodyOfflineNumberRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 export const placeStaffOrderBodySpecialInstructionsMin = 0;
 export const placeStaffOrderBodySpecialInstructionsMax = 500;
 
@@ -119,6 +151,7 @@ export const placeStaffOrderBodySpecialInstructionsRegExp = new RegExp('[^\\x00-
 
 
 export const PlaceStaffOrderBody = zod.object({
+  "customerId": zod.uuid().optional().describe('A customer found with a search at the till, whose name, phone and email fill in what guest leaves out'),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "guest": zod.object({
   "email": zod.email().min(placeStaffOrderBodyGuestEmailMin).max(placeStaffOrderBodyGuestEmailMax).optional(),
@@ -128,13 +161,102 @@ export const PlaceStaffOrderBody = zod.object({
   "label": zod.string().min(placeStaffOrderBodyLabelMin).max(placeStaffOrderBodyLabelMax).regex(placeStaffOrderBodyLabelRegExp).optional().describe('What staff call the order by, such as a table number or a name'),
   "lines": zod.array(zod.object({
   "choiceIds": zod.array(zod.uuid()).min(placeStaffOrderBodyLinesItemChoiceIdsMin).max(placeStaffOrderBodyLinesItemChoiceIdsMax).optional(),
-  "itemId": zod.uuid(),
+  "customItem": zod.object({
+  "name": zod.string().min(placeStaffOrderBodyLinesItemCustomItemNameMin).max(placeStaffOrderBodyLinesItemCustomItemNameMax).regex(placeStaffOrderBodyLinesItemCustomItemNameRegExp),
+  "price": zod.string().describe('What one costs, before tax')
+}).optional().describe('Something not on the menu, sold at a paired till. Give this or itemId'),
+  "itemId": zod.uuid().optional().describe('The menu item. Give this or customItem'),
   "quantity": zod.int().min(placeStaffOrderBodyLinesItemQuantityMin).max(placeStaffOrderBodyLinesItemQuantityMax).optional(),
-  "specialInstructions": zod.string().min(placeStaffOrderBodyLinesItemSpecialInstructionsMin).max(placeStaffOrderBodyLinesItemSpecialInstructionsMax).regex(placeStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional()
+  "specialInstructions": zod.string().min(placeStaffOrderBodyLinesItemSpecialInstructionsMin).max(placeStaffOrderBodyLinesItemSpecialInstructionsMax).regex(placeStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional(),
+  "unitPrice": zod.string().optional().describe('Only in an offline order: what one was sold for, its choices included and before tax. The menu\'s price when left out')
 })).min(placeStaffOrderBodyLinesMin).max(placeStaffOrderBodyLinesMax),
+  "offline": zod.object({
+  "id": zod.uuid().describe('The till\'s own id of the order. However often it is sent, one order'),
+  "number": zod.string().min(placeStaffOrderBodyOfflineNumberMin).max(placeStaffOrderBodyOfflineNumberMax).regex(placeStaffOrderBodyOfflineNumberRegExp).describe('The number the till gave it and told the guest'),
+  "takenAt": zod.iso.datetime({"offset":true}).describe('When the till took it, at most 30 days ago'),
+  "total": zod.string().describe('What the till showed the guest. When it is not what the menu asks for, the order is kept as it was sold and says that its price differs')
+}).optional().describe('Only for an order that a paired till took while it had no connection. The order is placed once, at that time and at those prices. A quote ignores it'),
   "requestedTime": zod.iso.datetime({"offset":true}).optional(),
   "specialInstructions": zod.string().min(placeStaffOrderBodySpecialInstructionsMin).max(placeStaffOrderBodySpecialInstructionsMax).regex(placeStaffOrderBodySpecialInstructionsRegExp).optional()
 })
 
 export const PlaceStaffOrderResponse = zod.void()
+
+/**
+ * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. A staff discount stays, but when staff change the order it comes to no more than they may give or a manager agreed to; staffDiscount.limitedFrom then says what it would have been.
+ * @summary Change an order that staff took, before it is paid
+ */
+export const ChangeStaffOrderParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+export const ChangeStaffOrderHeader = zod.object({
+  "If-Match": zod.string().optional()
+})
+
+export const changeStaffOrderBodyGuestEmailMin = 0;
+export const changeStaffOrderBodyGuestEmailMax = 254;
+
+export const changeStaffOrderBodyGuestNameMin = 0;
+export const changeStaffOrderBodyGuestNameMax = 100;
+
+
+export const changeStaffOrderBodyGuestNameRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyGuestPhoneRegExp = new RegExp('\\+[1-9][0-9]{6,14}');
+export const changeStaffOrderBodyLabelMin = 0;
+export const changeStaffOrderBodyLabelMax = 40;
+
+
+export const changeStaffOrderBodyLabelRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyLinesItemChoiceIdsMin = 0;
+export const changeStaffOrderBodyLinesItemChoiceIdsMax = 100;
+
+export const changeStaffOrderBodyLinesItemCustomItemNameMin = 0;
+export const changeStaffOrderBodyLinesItemCustomItemNameMax = 100;
+
+
+export const changeStaffOrderBodyLinesItemCustomItemNameRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyLinesItemQuantityMin = 1;
+export const changeStaffOrderBodyLinesItemQuantityMax = 50;
+
+export const changeStaffOrderBodyLinesItemSpecialInstructionsMin = 0;
+export const changeStaffOrderBodyLinesItemSpecialInstructionsMax = 500;
+
+
+export const changeStaffOrderBodyLinesItemSpecialInstructionsRegExp = new RegExp('[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyLinesMin = 1;
+export const changeStaffOrderBodyLinesMax = 50;
+
+export const changeStaffOrderBodySpecialInstructionsMin = 0;
+export const changeStaffOrderBodySpecialInstructionsMax = 500;
+
+
+export const changeStaffOrderBodySpecialInstructionsRegExp = new RegExp('[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*');
+
+
+export const ChangeStaffOrderBody = zod.object({
+  "customerId": zod.uuid().optional().describe('A customer found with a search at the till, whose name, phone and email fill in what guest leaves out'),
+  "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
+  "guest": zod.object({
+  "email": zod.email().min(changeStaffOrderBodyGuestEmailMin).max(changeStaffOrderBodyGuestEmailMax).optional(),
+  "name": zod.string().min(changeStaffOrderBodyGuestNameMin).max(changeStaffOrderBodyGuestNameMax).regex(changeStaffOrderBodyGuestNameRegExp).optional(),
+  "phone": zod.string().regex(changeStaffOrderBodyGuestPhoneRegExp).optional()
+}).optional().describe('Who it is for, if that changes'),
+  "label": zod.string().min(changeStaffOrderBodyLabelMin).max(changeStaffOrderBodyLabelMax).regex(changeStaffOrderBodyLabelRegExp).optional().describe('What staff call the order by. Left out, it has none'),
+  "lines": zod.array(zod.object({
+  "choiceIds": zod.array(zod.uuid()).min(changeStaffOrderBodyLinesItemChoiceIdsMin).max(changeStaffOrderBodyLinesItemChoiceIdsMax).optional(),
+  "customItem": zod.object({
+  "name": zod.string().min(changeStaffOrderBodyLinesItemCustomItemNameMin).max(changeStaffOrderBodyLinesItemCustomItemNameMax).regex(changeStaffOrderBodyLinesItemCustomItemNameRegExp),
+  "price": zod.string().describe('What one costs, before tax')
+}).optional().describe('Or something not on the menu'),
+  "itemId": zod.uuid().optional().describe('For a new line, the menu item'),
+  "lineId": zod.uuid().optional().describe('A line of the order that stays, with its item, choices and price as ordered. Left out for a new line'),
+  "quantity": zod.int().min(changeStaffOrderBodyLinesItemQuantityMin).max(changeStaffOrderBodyLinesItemQuantityMax).optional(),
+  "specialInstructions": zod.string().min(changeStaffOrderBodyLinesItemSpecialInstructionsMin).max(changeStaffOrderBodyLinesItemSpecialInstructionsMax).regex(changeStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional()
+})).min(changeStaffOrderBodyLinesMin).max(changeStaffOrderBodyLinesMax).describe('Everything on the order. A line of it that is missing here is taken off'),
+  "requestedTime": zod.iso.datetime({"offset":true}).optional().describe('The later time it is for. Left out, it is for as soon as possible'),
+  "specialInstructions": zod.string().min(changeStaffOrderBodySpecialInstructionsMin).max(changeStaffOrderBodySpecialInstructionsMax).regex(changeStaffOrderBodySpecialInstructionsRegExp).optional().describe('The note for the whole order. Left out, it has none')
+})
+
+export const ChangeStaffOrderResponse = zod.unknown()
 

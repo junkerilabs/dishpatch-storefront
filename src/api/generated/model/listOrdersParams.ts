@@ -31,6 +31,8 @@ export type ListOrdersParams = {
    * @maxLength 40
    */
   orderNumber?: string;
+  /** Only orders still to be paid at the restaurant, such as ones held at a till: not paid online, not cancelled and with something to pay */
+  unpaid?: boolean;
   /**
    * Part of the order number or the customer's name, their email, or the phone number of a guest's order. Only owners find a part of an email or phone; for everyone else on the staff it is a whole email or a phone number of at least 10 digits.
    * @minLength 0

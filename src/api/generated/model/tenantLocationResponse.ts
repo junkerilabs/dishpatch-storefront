@@ -41,6 +41,7 @@ export interface TenantLocationResponse {
   restaurantFee?: string;
   settings?: LocationSettings;
   slug?: string;
+  staffDiscountLimit?: string;
   taxRate?: string;
   termsOfService?: string;
   timeZone?: string;

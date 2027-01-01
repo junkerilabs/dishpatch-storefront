@@ -5,11 +5,17 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { DeviceResponseFeaturesItem } from './deviceResponseFeaturesItem';
 import type { DeviceResponseKind } from './deviceResponseKind';
+import type { KitchenLinkResponse } from './kitchenLinkResponse';
 
 export interface DeviceResponse {
+  /** What this server can do for a till that earlier ones could not. Only when the device asks about itself; an app ignores a word it doesn't know */
+  features?: DeviceResponseFeaturesItem[];
   id?: string;
   kind?: DeviceResponseKind;
+  /** The program that brings this location's orders to its kitchen. Absent when there is none. Only when the device asks about itself */
+  kitchenLink?: KitchenLinkResponse;
   /** A device that is on signs in every few minutes */
   lastSeenAt?: string;
   locationId?: string;

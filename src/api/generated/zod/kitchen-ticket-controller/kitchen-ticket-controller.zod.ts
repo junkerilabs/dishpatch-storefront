@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export const ListKitchenTicketsParams = zod.object({
@@ -40,7 +40,7 @@ export const ListBumpedKitchenTicketsQueryParams = zod.object({
 export const ListBumpedKitchenTicketsResponse = zod.unknown()
 
 /**
- * A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready. Bumping twice changes nothing.
+ * A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready; for an order for later it does so from 4 hours before its kitchenAt, and until then the answer is 409. Bumping twice changes nothing.
  * @summary Finish a ticket at a kitchen station, or at expo
  */
 export const BumpKitchenTicketParams = zod.object({
@@ -70,6 +70,20 @@ export const MarkKitchenLineBody = zod.object({
 export const MarkKitchenLineResponse = zod.unknown()
 
 /**
+ * @summary Put a ticket above the others on every screen, or back in its place
+ */
+export const PrioritizeKitchenTicketParams = zod.object({
+  "locationId": zod.uuid(),
+  "orderId": zod.uuid()
+})
+
+export const PrioritizeKitchenTicketBody = zod.object({
+  "priority": zod.boolean()
+})
+
+export const PrioritizeKitchenTicketResponse = zod.unknown()
+
+/**
  * The lines that were marked done stay marked. An order that is already ready stays ready, because the customer may have been told.
  * @summary Put a ticket back on a kitchen station's screen, or on every screen
  */
@@ -83,4 +97,15 @@ export const RecallKitchenTicketQueryParams = zod.object({
 })
 
 export const RecallKitchenTicketResponse = zod.unknown()
+
+/**
+ * Moves a confirmed order to PREPARING, which its customer sees. An order for later starts now, from 4 hours before its kitchenAt; until then the answer is 409. Starting an order that is already past that changes nothing.
+ * @summary Start a ticket: its order is being prepared
+ */
+export const StartKitchenTicketParams = zod.object({
+  "locationId": zod.uuid(),
+  "orderId": zod.uuid()
+})
+
+export const StartKitchenTicketResponse = zod.unknown()
 

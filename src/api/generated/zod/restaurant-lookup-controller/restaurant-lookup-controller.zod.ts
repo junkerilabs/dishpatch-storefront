@@ -25,3 +25,18 @@ export const LookUpRestaurantQueryParams = zod.object({
 
 export const LookUpRestaurantResponse = zod.unknown()
 
+/**
+ * For a new till or kitchen screen, whose person types the code and nothing else. The code stays usable: pair with it next, with tenant in X-Tenant. This call needs no X-Tenant.
+ * @summary Find the restaurant that made a pairing code
+ */
+export const lookUpRestaurantByPairingCodeBodyCodeMin = 0;
+export const lookUpRestaurantByPairingCodeBodyCodeMax = 20;
+
+
+
+export const LookUpRestaurantByPairingCodeBody = zod.object({
+  "code": zod.string().min(lookUpRestaurantByPairingCodeBodyCodeMin).max(lookUpRestaurantByPairingCodeBodyCodeMax)
+})
+
+export const LookUpRestaurantByPairingCodeResponse = zod.unknown()
+

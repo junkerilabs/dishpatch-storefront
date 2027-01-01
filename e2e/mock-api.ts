@@ -30,6 +30,9 @@ const { printerRoutes, printerTestRoutes, resetPrinters, setPrinterProblems } =
   (await import(
     new URL("./mock-printers.ts", import.meta.url).href
   )) as typeof import("./mock-printers");
+const { resetTenders, tenderRoutes } = (await import(
+  new URL("./mock-tenders.ts", import.meta.url).href
+)) as typeof import("./mock-tenders");
 const { kitchenRoutes, resetKitchen } = (await import(
   new URL("./mock-kitchen.ts", import.meta.url).href
 )) as typeof import("./mock-kitchen");
@@ -1105,6 +1108,7 @@ createServer(async (request, response) => {
     pictureStorage = true;
     resetPrinters();
     resetKitchen();
+    resetTenders();
     memberPoints = 175;
     resetRewards();
     resetSettings();
@@ -2305,6 +2309,7 @@ createServer(async (request, response) => {
   if (printerRoutes(call)) return;
   // The kitchen's stations and late times, and the devices paired to it.
   if (kitchenRoutes(call)) return;
+  if (tenderRoutes(call)) return;
   // Payments: the Stripe account, payouts, refunds and flagged payments.
   if (paymentsRoutes(call)) return;
   // Promo codes, for owners only.
@@ -2806,6 +2811,12 @@ createServer(async (request, response) => {
         { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },
         { paymentMethod: "CASH_ON_PICKUP", orders: 3, sales: "60.00" },
         { paymentMethod: "CASH_AT_TILL", orders: 4, sales: "71.20" },
+        { paymentMethod: "DOORDASH", orders: 3, sales: "64.80" },
+        { paymentMethod: "CUSTOM_TENDER", orders: 3, sales: "58.40" },
+      ],
+      customTenders: [
+        { name: "House voucher", orders: 2, sales: "42.10" },
+        { name: "Campus Eats", orders: 1, sales: "16.30" },
       ],
       byWeekday: weekdayNames.map((weekday, index) => ({
         weekday,

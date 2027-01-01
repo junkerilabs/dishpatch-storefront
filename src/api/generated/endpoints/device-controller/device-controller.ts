@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  DeviceLimitResponse,
   DeviceResponse,
   DeviceSignInRequest,
   DeviceTokenResponse,
@@ -86,6 +87,129 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export type getDeviceLimitResponse200 = {
+  data: DeviceLimitResponse
+  status: 200
+}
+
+export type getDeviceLimitResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getDeviceLimitResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 500>
+}
+
+export type getDeviceLimitResponseSuccess = (getDeviceLimitResponse200) & {
+  headers: Headers;
+};
+export type getDeviceLimitResponseError = (getDeviceLimitResponse500 | getDeviceLimitResponseDefault) & {
+  headers: Headers;
+};
+
+export const getGetDeviceLimitUrl = (locationId: string,) => {
+
+
+
+
+  return `/api/v1/admin/locations/${locationId}/device-limit`
+}
+
+/**
+ * @summary Read how many tills and kitchen screens a location may have
+ */
+export const getDeviceLimit = async (locationId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getDeviceLimitResponseSuccess> => {
+
+  return apiFetch<getDeviceLimitResponseSuccess>(getGetDeviceLimitUrl(locationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeviceLimitQueryKey = (locationId: string,) => {
+    const queryKey = [
+    `/api/v1/admin/locations/${locationId}/device-limit`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getDeviceLimit>>, Problem>;
+    }
+
+
+export const getGetDeviceLimitQueryOptions = <TData = Awaited<ReturnType<typeof getDeviceLimit>>, TError = Problem>(locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceLimit>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeviceLimitQueryKey(locationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeviceLimit>>> = ({ signal }) => getDeviceLimit(locationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: locationId !== null && locationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeviceLimit>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDeviceLimit>>, TError> }
+}
+
+export type GetDeviceLimitQueryResult = NonNullable<Awaited<ReturnType<typeof getDeviceLimit>>>
+export type GetDeviceLimitQueryError = Problem
+
+
+/** @summary Read how many tills and kitchen screens a location may have */
+export function useGetDeviceLimit<TData = Awaited<ReturnType<typeof getDeviceLimit>>, TError = Problem>(
+ locationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceLimit>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeviceLimit>>,
+          TError,
+          Awaited<ReturnType<typeof getDeviceLimit>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDeviceLimit>>, TError> }
+/** @summary Read how many tills and kitchen screens a location may have */
+export function useGetDeviceLimit<TData = Awaited<ReturnType<typeof getDeviceLimit>>, TError = Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceLimit>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDeviceLimit>>,
+          TError,
+          Awaited<ReturnType<typeof getDeviceLimit>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDeviceLimit>>, TError> }
+/** @summary Read how many tills and kitchen screens a location may have */
+export function useGetDeviceLimit<TData = Awaited<ReturnType<typeof getDeviceLimit>>, TError = Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceLimit>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDeviceLimit>>, TError> }
+/** @summary Read how many tills and kitchen screens a location may have */
+export function useGetDeviceLimit<TData = Awaited<ReturnType<typeof getDeviceLimit>>, TError = Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDeviceLimit>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDeviceLimit>>, TError> } {
+
+  const queryOptions = getGetDeviceLimitQueryOptions(locationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDeviceLimit>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 export type makeDevicePairingCodeResponse201 = {
   data: PairingCodeResponse
   status: 201
@@ -94,6 +218,11 @@ export type makeDevicePairingCodeResponse201 = {
 export type makeDevicePairingCodeResponse404 = {
   data: Problem
   status: 404
+}
+
+export type makeDevicePairingCodeResponse409 = {
+  data: Problem
+  status: 409
 }
 
 export type makeDevicePairingCodeResponse429 = {
@@ -108,13 +237,13 @@ export type makeDevicePairingCodeResponse500 = {
 
 export type makeDevicePairingCodeResponseDefault = {
   data: Problem
-  status: Exclude<HTTPStatusCodes, 201 | 404 | 429 | 500>
+  status: Exclude<HTTPStatusCodes, 201 | 404 | 409 | 429 | 500>
 }
 
 export type makeDevicePairingCodeResponseSuccess = (makeDevicePairingCodeResponse201) & {
   headers: Headers;
 };
-export type makeDevicePairingCodeResponseError = (makeDevicePairingCodeResponse404 | makeDevicePairingCodeResponse429 | makeDevicePairingCodeResponse500 | makeDevicePairingCodeResponseDefault) & {
+export type makeDevicePairingCodeResponseError = (makeDevicePairingCodeResponse404 | makeDevicePairingCodeResponse409 | makeDevicePairingCodeResponse429 | makeDevicePairingCodeResponse500 | makeDevicePairingCodeResponseDefault) & {
   headers: Headers;
 };
 
@@ -350,6 +479,11 @@ export type pairDeviceResponse404 = {
   status: 404
 }
 
+export type pairDeviceResponse409 = {
+  data: Problem
+  status: 409
+}
+
 export type pairDeviceResponse429 = {
   data: Problem
   status: 429
@@ -362,13 +496,13 @@ export type pairDeviceResponse500 = {
 
 export type pairDeviceResponseDefault = {
   data: Problem
-  status: Exclude<HTTPStatusCodes, 201 | 404 | 429 | 500>
+  status: Exclude<HTTPStatusCodes, 201 | 404 | 409 | 429 | 500>
 }
 
 export type pairDeviceResponseSuccess = (pairDeviceResponse201) & {
   headers: Headers;
 };
-export type pairDeviceResponseError = (pairDeviceResponse404 | pairDeviceResponse429 | pairDeviceResponse500 | pairDeviceResponseDefault) & {
+export type pairDeviceResponseError = (pairDeviceResponse404 | pairDeviceResponse409 | pairDeviceResponse429 | pairDeviceResponse500 | pairDeviceResponseDefault) & {
   headers: Headers;
 };
 
@@ -755,6 +889,11 @@ export const useSignInDevice = <TError = Problem,
   status: 201
 }
 
+export type pairWithCodeResponse409 = {
+  data: Problem
+  status: 409
+}
+
 export type pairWithCodeResponse422 = {
   data: Problem
   status: 422
@@ -772,13 +911,13 @@ export type pairWithCodeResponse500 = {
 
 export type pairWithCodeResponseDefault = {
   data: Problem
-  status: Exclude<HTTPStatusCodes, 201 | 422 | 429 | 500>
+  status: Exclude<HTTPStatusCodes, 201 | 409 | 422 | 429 | 500>
 }
 
 export type pairWithCodeResponseSuccess = (pairWithCodeResponse201) & {
   headers: Headers;
 };
-export type pairWithCodeResponseError = (pairWithCodeResponse422 | pairWithCodeResponse429 | pairWithCodeResponse500 | pairWithCodeResponseDefault) & {
+export type pairWithCodeResponseError = (pairWithCodeResponse409 | pairWithCodeResponse422 | pairWithCodeResponse429 | pairWithCodeResponse500 | pairWithCodeResponseDefault) & {
   headers: Headers;
 };
 
@@ -856,6 +995,104 @@ export const usePairWithCode = <TError = Problem,
         TContext
       > => {
       return useMutation(getPairWithCodeMutationOptions(options), queryClient);
+    }
+    export type unpairThisDeviceResponse204 = {
+  data: void
+  status: 204
+}
+
+export type unpairThisDeviceResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type unpairThisDeviceResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type unpairThisDeviceResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 404 | 500>
+}
+
+export type unpairThisDeviceResponseSuccess = (unpairThisDeviceResponse204) & {
+  headers: Headers;
+};
+export type unpairThisDeviceResponseError = (unpairThisDeviceResponse404 | unpairThisDeviceResponse500 | unpairThisDeviceResponseDefault) & {
+  headers: Headers;
+};
+
+export const getUnpairThisDeviceUrl = () => {
+
+
+
+
+  return `/api/v1/device`
+}
+
+/**
+ * @summary Unpair the till that a manager entered their PIN on
+ */
+export const unpairThisDevice = async ( options?: Parameters<typeof apiFetch>[1]): Promise<unpairThisDeviceResponseSuccess> => {
+
+  return apiFetch<unpairThisDeviceResponseSuccess>(getUnpairThisDeviceUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnpairThisDeviceMutationKey = () => ['unpairThisDevice'] as const;
+
+export const getUnpairThisDeviceMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unpairThisDevice>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unpairThisDevice>>, TError,void, TContext> => {
+
+const mutationKey = getUnpairThisDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unpairThisDevice>>, void> = () => {
+
+
+          return  unpairThisDevice(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnpairThisDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof unpairThisDevice>>>
+
+    export type UnpairThisDeviceMutationError = Problem
+
+
+    /** @summary Unpair the till that a manager entered their PIN on */
+export const useUnpairThisDevice = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unpairThisDevice>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unpairThisDevice>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getUnpairThisDeviceMutationOptions(options), queryClient);
     }
     export type getThisDeviceResponse200 = {
   data: DeviceResponse

@@ -16,10 +16,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ChangeStaffOrderHeaders,
   OrderQuoteResponse,
   OrderResponse,
   PlaceStaffOrderHeaders,
   Problem,
+  StaffOrderChangeRequest,
   StaffOrderRequest
 } from '../../model';
 
@@ -196,7 +198,7 @@ export const getPlaceStaffOrderUrl = (locationId: string,) => {
 }
 
 /**
- * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do.
+ * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do. An order that a paired till took while it had no connection is sent with offline: it keeps its own time and prices, a dish that sold out since doesn't stop it, and it is placed once however often it is sent.
  * @summary Take an order for a walk-in or a caller
  */
 export const placeStaffOrder = async (locationId: string,
@@ -251,7 +253,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PlaceStaffOrderMutationVariables = {locationId: string;data: StaffOrderRequest;headers?: PlaceStaffOrderHeaders}
 
     /**
- * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do.
+ * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do. An order that a paired till took while it had no connection is sent with offline: it keeps its own time and prices, a dish that sold out since doesn't stop it, and it is placed once however often it is sent.
  * @summary Take an order for a walk-in or a caller
  */
 export const usePlaceStaffOrder = <TError = Problem,
@@ -263,4 +265,123 @@ export const usePlaceStaffOrder = <TError = Problem,
         TContext
       > => {
       return useMutation(getPlaceStaffOrderMutationOptions(options), queryClient);
+    }
+    export type changeStaffOrderResponse200 = {
+  data: OrderResponse
+  status: 200
+}
+
+export type changeStaffOrderResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type changeStaffOrderResponse412 = {
+  data: Problem
+  status: 412
+}
+
+export type changeStaffOrderResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type changeStaffOrderResponse428 = {
+  data: Problem
+  status: 428
+}
+
+export type changeStaffOrderResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type changeStaffOrderResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 404 | 412 | 422 | 428 | 500>
+}
+
+export type changeStaffOrderResponseSuccess = (changeStaffOrderResponse200) & {
+  headers: Headers;
+};
+export type changeStaffOrderResponseError = (changeStaffOrderResponse404 | changeStaffOrderResponse412 | changeStaffOrderResponse422 | changeStaffOrderResponse428 | changeStaffOrderResponse500 | changeStaffOrderResponseDefault) & {
+  headers: Headers;
+};
+
+export const getChangeStaffOrderUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/orders/${orderId}/staff-order`
+}
+
+/**
+ * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. A staff discount stays, but when staff change the order it comes to no more than they may give or a manager agreed to; staffDiscount.limitedFrom then says what it would have been.
+ * @summary Change an order that staff took, before it is paid
+ */
+export const changeStaffOrder = async (orderId: string,
+    staffOrderChangeRequest: StaffOrderChangeRequest,
+    headers?: ChangeStaffOrderHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<changeStaffOrderResponseSuccess> => {
+
+  return apiFetch<changeStaffOrderResponseSuccess>(getChangeStaffOrderUrl(orderId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(staffOrderChangeRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeStaffOrderMutationKey = () => ['changeStaffOrder'] as const;
+
+export const getChangeStaffOrderMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeStaffOrder>>, TError,ChangeStaffOrderMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeStaffOrder>>, TError,ChangeStaffOrderMutationVariables, TContext> => {
+
+const mutationKey = getChangeStaffOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeStaffOrder>>, ChangeStaffOrderMutationVariables> = (props) => {
+          const {orderId,data,headers} = props ?? {};
+
+          return  changeStaffOrder(orderId,data,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeStaffOrderMutationResult = NonNullable<Awaited<ReturnType<typeof changeStaffOrder>>>
+    export type ChangeStaffOrderMutationBody = StaffOrderChangeRequest
+    export type ChangeStaffOrderMutationError = Problem
+    export type ChangeStaffOrderMutationVariables = {orderId: string;data: StaffOrderChangeRequest;headers?: ChangeStaffOrderHeaders}
+
+    /**
+ * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. A staff discount stays, but when staff change the order it comes to no more than they may give or a manager agreed to; staffDiscount.limitedFrom then says what it would have been.
+ * @summary Change an order that staff took, before it is paid
+ */
+export const useChangeStaffOrder = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeStaffOrder>>, TError,ChangeStaffOrderMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeStaffOrder>>,
+        TError,
+        ChangeStaffOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeStaffOrderMutationOptions(options), queryClient);
     }

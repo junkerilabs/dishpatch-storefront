@@ -334,3 +334,17 @@ export const SetSpecialHoursBody = zod.object({
 
 export const SetSpecialHoursResponse = zod.void()
 
+/**
+ * Starts at 0, when every staff discount needs a manager's approval.
+ * @summary Change how much staff may take off an order without a manager
+ */
+export const LimitStaffDiscountsParams = zod.object({
+  "locationId": zod.uuid()
+})
+
+export const LimitStaffDiscountsBody = zod.object({
+  "percent": zod.string()
+})
+
+export const LimitStaffDiscountsResponse = zod.unknown()
+
