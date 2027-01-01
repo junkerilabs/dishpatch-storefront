@@ -79,7 +79,7 @@ export const getResendOrderReceiptUrl = (orderId: string,) => {
 }
 
 /**
- * Goes to the address the order was placed with. A customer whose account was turned off or deleted gets nothing.
+ * Goes to the address the order was placed with. A customer whose account was turned off or deleted gets nothing. It is sent also where the location's order emails are off.
  * @summary Email a customer their order's receipt again
  */
 export const resendOrderReceipt = async (orderId: string, options?: Parameters<typeof apiFetch>[1]): Promise<resendOrderReceiptResponseSuccess> => {
@@ -132,7 +132,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ResendOrderReceiptMutationVariables = {orderId: string}
 
     /**
- * Goes to the address the order was placed with. A customer whose account was turned off or deleted gets nothing.
+ * Goes to the address the order was placed with. A customer whose account was turned off or deleted gets nothing. It is sent also where the location's order emails are off.
  * @summary Email a customer their order's receipt again
  */
 export const useResendOrderReceipt = <TError = Problem,

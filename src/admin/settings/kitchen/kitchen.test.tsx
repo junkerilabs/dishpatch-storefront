@@ -473,6 +473,26 @@ describe("the devices", () => {
     await waitFor(() => expect(pair).toHaveFocus());
   });
 
+  it("says whom to ask when the location does not pay for a till", async () => {
+    server.use(
+      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
+        refuse(409, "EXTRA_NOT_ON"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter");
+    await userEvent.click(screen.getByLabelText("Till"));
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(
+      await screen.findByText(
+        "This location does not have that yet. Ask Coneeko to turn it on.",
+      ),
+    ).toBeVisible();
+  });
+
   it("says so when no code could be made", async () => {
     server.use(
       http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
