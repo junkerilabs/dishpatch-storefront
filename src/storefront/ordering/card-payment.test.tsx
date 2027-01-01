@@ -377,7 +377,7 @@ test("a refused first card asks for a new one, and pays for the same order", asy
   goodCard();
   const onPaid = showFirst(cardFirst());
   expect(await screen.findByText("Your card was declined")).toBeVisible();
-  expect(screen.getByText("Card fields")).toBeVisible();
+  expect(await screen.findByText("Card fields")).toBeVisible();
   await userEvent.click(
     screen.getByRole("button", { name: "Try payment again · $13.53" }),
   );
