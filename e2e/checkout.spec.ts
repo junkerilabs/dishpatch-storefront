@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { dayAhead, dayButton } from "./calendar";
 import { checkPage, watch } from "./check-page";
 
 const mock = "http://localhost:4010";
@@ -209,9 +210,18 @@ test("a guest orders for a later time the location offers", async ({
     checkoutForm(page).getByText("Ready in about 20 minutes"),
   ).toBeVisible();
   await page.getByRole("button", { name: "Change the time" }).click();
-  const time = page.getByRole("combobox", { name: "Time" });
-  await expect(time.locator("option")).toHaveCount(3);
-  await time.selectOption({ index: 1 });
+  // Two days ahead, the last day, has no times: greyed out. So is the day after.
+  await expect(dayButton(page, dayAhead(0))).toBeEnabled();
+  const times = page.getByRole("group", { name: "Time" }).getByRole("button");
+  await expect(times).toHaveCount(2);
+  for (const ahead of [2, 3]) {
+    const day = dayButton(page, dayAhead(ahead));
+    // A day of next month is not on this month's page.
+    if (dayAhead(ahead).slice(0, 7) === dayAhead(0).slice(0, 7))
+      await expect(day).toBeDisabled();
+  }
+  await checkPage(page, "checkout-pick-time");
+  await times.first().click();
   await expect(checkoutForm(page).getByText(/^Today, \d:30 pm$/)).toBeVisible();
   await expect(checkoutForm(page).getByText("Scheduled pickup")).toBeVisible();
   await expect(total(page)).toHaveText("$13.50");
@@ -222,9 +232,9 @@ test("a guest orders for a later time the location offers", async ({
 
   // Another order in the same visit starts at as soon as possible again.
   await page.goto("/menu");
-  await expect(page.getByRole("combobox", { name: "Pickup time" })).toHaveValue(
-    "",
-  );
+  await expect(
+    page.getByRole("button", { name: /^Pickup time As soon as possible/ }),
+  ).toBeVisible();
   await toCheckout(page);
   await expect(
     checkoutForm(page).getByText("As soon as possible", { exact: true }),
@@ -363,9 +373,15 @@ test("on the menu a guest plans the order and takes the running offer", async ({
 
   // Pickup or delivery, and a time the location offers.
   await expect(page.getByRole("radio", { name: "Pickup" })).toBeChecked();
-  const time = page.getByRole("combobox", { name: "Pickup time" });
-  await expect(time.locator("option")).toHaveCount(7);
-  await time.selectOption({ index: 1 });
+  await page.getByRole("button", { name: /^Pickup time/ }).click();
+  const picker = page.getByRole("dialog", { name: "Pickup time" });
+  await expect(picker.getByRole("grid")).toBeVisible();
+  await checkPage(page, "menu-pick-time", false);
+  await picker.getByRole("button", { name: /:30 pm$/ }).click();
+  await expect(picker).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: /^Pickup time Today, \d:30 pm$/ }),
+  ).toBeFocused();
   await checkPage(page, "menu-planned");
 
   await page.getByRole("link", { name: "Add Chicken momo" }).click();

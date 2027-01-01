@@ -20,7 +20,7 @@ const parts = [
 
 const focus =
   "focus-visible:outline-2 focus-visible:outline-foreground focus-visible:outline-offset-2";
-const chip = `flex min-h-[46px] cursor-pointer items-center justify-center whitespace-nowrap rounded-(--radius) border border-border bg-transparent px-2 font-semibold text-foreground data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background data-disabled:cursor-not-allowed data-disabled:text-muted-foreground data-disabled:line-through data-disabled:opacity-60 ${focus}`;
+const chip = `flex min-h-[46px] cursor-pointer flex-col items-center justify-center whitespace-nowrap rounded-(--radius) border border-border bg-transparent px-2 font-semibold text-foreground data-pressed:border-foreground data-pressed:bg-foreground data-pressed:text-background data-disabled:cursor-not-allowed data-disabled:text-muted-foreground data-disabled:line-through data-disabled:opacity-60 ${focus}`;
 const legend = "mb-2.5 p-0 font-bold text-[16px]";
 
 /** The hour a time falls in, on the restaurant's clock. */
@@ -108,8 +108,14 @@ function Times({
             disabled={isNow?.(time)}
             className={chip}
           >
-            {timeLabel(time, timeZone)}
-            {isNow?.(time) && <span className="sr-only"> (now)</span>}
+            <span>{timeLabel(time, timeZone)}</span>
+            {isNow?.(time) && (
+              // The space keeps the two apart in the button's spoken name.
+              <>
+                {" "}
+                <span className="font-normal text-[12px]">now</span>
+              </>
+            )}
           </Toggle>
         ))}
       </ToggleGroup>

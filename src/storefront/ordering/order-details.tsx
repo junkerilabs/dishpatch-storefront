@@ -254,7 +254,7 @@ export function OrderDetails({
                       }}
                     />
                     <span>
-                      <b>{delivery ? "Delivery" : "Pickup"} ASAP</b>
+                      <b>{delivery ? "Delivery" : "Pickup"} ASAP</b>{" "}
                       {minutes && minutes > 0 ? (
                         <span className="block text-[14px] text-quiet">
                           {delivery ? "On its way" : "Ready"} in about {minutes}{" "}
@@ -273,7 +273,7 @@ export function OrderDetails({
                         onChange={() => setScheduling(true)}
                       />
                       <span>
-                        <b>Schedule {delivery ? "delivery" : "pickup"}</b>
+                        <b>Schedule {delivery ? "delivery" : "pickup"}</b>{" "}
                         <span className="block text-[14px] text-quiet">
                           {ahead > 0
                             ? `Any time in the next ${ahead === 1 ? "day" : `${ahead} days`}`
