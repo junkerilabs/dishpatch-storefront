@@ -8,6 +8,8 @@
 import type { PunchRequestKind } from './punchRequestKind';
 
 export interface PunchRequest {
+  /** The cash tips that the person got in the shift, 0 for none; only when they clock out */
+  cashTips?: string;
   id: string;
   kind: PunchRequestKind;
 }

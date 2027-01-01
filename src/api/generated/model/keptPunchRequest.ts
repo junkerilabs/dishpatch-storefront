@@ -9,6 +9,8 @@ import type { KeptPunchRequestKind } from './keptPunchRequestKind';
 
 export interface KeptPunchRequest {
   at: string;
+  /** The cash tips that the person got in the shift, 0 for none; only when they clock out */
+  cashTips?: string;
   id: string;
   kind: KeptPunchRequestKind;
   userId: string;

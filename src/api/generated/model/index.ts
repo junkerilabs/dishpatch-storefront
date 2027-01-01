@@ -263,6 +263,8 @@ export * from './daySalesResponse';
 export * from './daySalesSeller';
 export * from './daySalesSellerChannel';
 export * from './daySalesTakenOff';
+export * from './daySalesTips';
+export * from './daySalesTipsChannel';
 export * from './deleteAccountRequest';
 export * from './deleteAnnouncementHeaders';
 export * from './deleteTenantSiteHtmlBlockHeaders';

@@ -14,6 +14,7 @@ import * as zod from 'zod';
  */
 export const SendKeptTimePunchBody = zod.object({
   "at": zod.iso.datetime({"offset":true}),
+  "cashTips": zod.string().optional().describe('The cash tips that the person got in the shift, 0 for none; only when they clock out'),
   "id": zod.uuid(),
   "kind": zod.enum(['CLOCK_IN', 'CLOCK_OUT', 'START_PAID_BREAK', 'START_UNPAID_BREAK', 'END_BREAK']),
   "userId": zod.uuid()
@@ -31,6 +32,7 @@ export const GetMyTimeClockResponse = zod.unknown()
  * @summary Clock in or out, or begin or end a break
  */
 export const PressTimeClockBody = zod.object({
+  "cashTips": zod.string().optional().describe('The cash tips that the person got in the shift, 0 for none; only when they clock out'),
   "id": zod.uuid(),
   "kind": zod.enum(['CLOCK_IN', 'CLOCK_OUT', 'START_PAID_BREAK', 'START_UNPAID_BREAK', 'END_BREAK'])
 })

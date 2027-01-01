@@ -9,6 +9,7 @@ import type { TimePunchKind } from './timePunchKind';
 
 export interface TimePunch {
   at?: string;
+  cashTips?: string;
   kind?: TimePunchKind;
   matched?: boolean;
   offline?: boolean;

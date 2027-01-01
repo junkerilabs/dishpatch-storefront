@@ -9,6 +9,7 @@ import type { CurrentShift } from './currentShift';
 import type { MyWeek } from './myWeek';
 
 export interface MyTimeClockResponse {
+  asksCashTips?: boolean;
   current?: CurrentShift;
   paidBreaks?: boolean;
   unpaidBreaks?: boolean;

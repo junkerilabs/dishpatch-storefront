@@ -44,6 +44,7 @@ export const changeTimeClockSettingsBodyOvertimeAfterHoursMax = 168;
 
 
 export const ChangeTimeClockSettingsBody = zod.object({
+  "asksCashTips": zod.boolean().optional().describe('Whether the till asks for the cash tips of a shift when somebody clocks out. Left out of a change, it stays as it was'),
   "overtimeAfterHours": zod.int().min(changeTimeClockSettingsBodyOvertimeAfterHoursMin).max(changeTimeClockSettingsBodyOvertimeAfterHoursMax).optional().describe('Absent for no overtime'),
   "paidBreaks": zod.boolean(),
   "unpaidBreaks": zod.boolean(),
@@ -78,6 +79,7 @@ export const AddTimeEntryBody = zod.object({
   "paid": zod.boolean().describe('Whether the break counts as work'),
   "startedAt": zod.iso.datetime({"offset":true})
 })).min(addTimeEntryBodyTimesBreaksMin).max(addTimeEntryBodyTimesBreaksMax),
+  "cashTips": zod.string().optional().describe('The cash tips that the person declared for the shift. Left out of a correction, they stay as they were'),
   "clockedInAt": zod.iso.datetime({"offset":true}).optional(),
   "clockedOutAt": zod.iso.datetime({"offset":true}).optional()
 }),
@@ -168,6 +170,7 @@ export const CorrectTimeEntryBody = zod.object({
   "paid": zod.boolean().describe('Whether the break counts as work'),
   "startedAt": zod.iso.datetime({"offset":true})
 })).min(correctTimeEntryBodyTimesBreaksMin).max(correctTimeEntryBodyTimesBreaksMax),
+  "cashTips": zod.string().optional().describe('The cash tips that the person declared for the shift. Left out of a correction, they stay as they were'),
   "clockedInAt": zod.iso.datetime({"offset":true}).optional(),
   "clockedOutAt": zod.iso.datetime({"offset":true}).optional()
 })

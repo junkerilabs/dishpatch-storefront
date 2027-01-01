@@ -13,6 +13,8 @@ export interface ShiftTimes {
      * @maxItems 20
      */
   breaks: BreakTimes[];
+  /** The cash tips that the person declared for the shift. Left out of a correction, they stay as they were */
+  cashTips?: string;
   clockedInAt?: string;
   clockedOutAt?: string;
 }

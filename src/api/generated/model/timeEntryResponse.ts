@@ -11,6 +11,8 @@ import type { TimeEntryResponseState } from './timeEntryResponseState';
 
 export interface TimeEntryResponse {
   breaks?: BreakTimes[];
+  /** The cash tips declared for it; absent when nobody said any */
+  cashTips?: string;
   clockedInAt?: string;
   clockedOutAt?: string;
   /** The day it began, on which it counts as a whole */

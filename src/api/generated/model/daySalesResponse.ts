@@ -10,6 +10,7 @@ import type { DaySalesPart } from './daySalesPart';
 import type { DaySalesPayment } from './daySalesPayment';
 import type { DaySalesSeller } from './daySalesSeller';
 import type { DaySalesTakenOff } from './daySalesTakenOff';
+import type { DaySalesTips } from './daySalesTips';
 
 export interface DaySalesResponse {
   asOf?: string;
@@ -22,5 +23,7 @@ export interface DaySalesResponse {
   sellers?: DaySalesSeller[];
   /** What came off orders after the kitchen got it, the first first */
   takenOff?: DaySalesTakenOff[];
+  /** Who got tips, the most first; nobody without any */
+  tips?: DaySalesTips[];
   total?: DaySalesPart;
 }

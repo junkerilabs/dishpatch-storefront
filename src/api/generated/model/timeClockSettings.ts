@@ -8,6 +8,8 @@
 import type { TimeClockSettingsWeekStartsOn } from './timeClockSettingsWeekStartsOn';
 
 export interface TimeClockSettings {
+  /** Whether the till asks for the cash tips of a shift when somebody clocks out. Left out of a change, it stays as it was */
+  asksCashTips?: boolean;
   /**
      * Absent for no overtime
      * @minimum 1
