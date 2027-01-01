@@ -85,6 +85,7 @@ export * from './passkey-controller/passkey-controller';
 export * from './payment-account-controller/payment-account-controller';
 export * from './payment-controller/payment-controller';
 export * from './payout-controller/payout-controller';
+export * from './phone-call-controller/phone-call-controller';
 export * from './plan-controller/plan-controller';
 export * from './plan-status-controller/plan-status-controller';
 export * from './platform-archive-controller/platform-archive-controller';
