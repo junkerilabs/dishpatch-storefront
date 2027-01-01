@@ -3,11 +3,11 @@
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  ClockIcon,
   CreditCardIcon,
   type LucideIcon,
   PrinterIcon,
   ReceiptTextIcon,
-  StarIcon,
   UtensilsIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,6 +26,13 @@ const needs: {
   act: string;
 }[] = [
   {
+    icon: ClockIcon,
+    tone: "bg-badbg text-badtx",
+    title: "1 order not started",
+    line: "#A-102, 12 minutes ago",
+    act: "See order",
+  },
+  {
     icon: PrinterIcon,
     tone: "bg-badbg text-badtx",
     title: "Kitchen printer is offline",
@@ -38,13 +45,6 @@ const needs: {
     title: "3 dishes sold out",
     line: "Thukpa, Chili momo, Sel roti",
     act: "See dishes",
-  },
-  {
-    icon: StarIcon,
-    tone: "bg-infobg text-infotx",
-    title: "2 reviews to answer",
-    line: "The oldest is from Wednesday",
-    act: "Answer",
   },
   {
     icon: CreditCardIcon,
