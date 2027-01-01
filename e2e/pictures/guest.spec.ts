@@ -26,7 +26,7 @@ test("orders from every source", async ({ page }) => {
   const shot = async (name: string, path: string, width: number) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(path);
-    await expect(page.getByText(/DEMO-\d+/).first()).toBeVisible();
+    await expect(page.getByText(/DEMO-\d+/).filter({ visible: true }).first()).toBeVisible();
     await page.waitForTimeout(1500);
     console.log(
       `== ${name}\n${(await page.locator("main").innerText()).replace(/\n+/g, " | ")}`,
