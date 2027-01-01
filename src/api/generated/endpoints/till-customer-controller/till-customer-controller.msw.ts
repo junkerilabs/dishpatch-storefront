@@ -20,11 +20,14 @@ import type {
 
 import type {
   CustomerSearchRequest,
-  CustomerSearchResponse
+  CustomerSearchResponse,
+  TillCustomerOrdersResponse
 } from '../../model';
 
 
 export const getSearchCustomersAtTillResponseMock = (overrideResponse: Partial<Extract<CustomerSearchResponse, object>> = {}): CustomerSearchResponse => ({customers: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({email: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), lastOrderAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), phone: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), undefined]), more: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), ...overrideResponse})
+
+export const getGetCustomerOrdersAtTillResponseMock = (overrideResponse: Partial<Extract<TillCustomerOrdersResponse, object>> = {}): TillCustomerOrdersResponse => ({lastAddress: faker.helpers.arrayElement([{city: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), countryCode: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), line1: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), line2: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), postalCode: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), region: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])}, undefined]), orders: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({currency: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), fulfillment: faker.helpers.arrayElement([faker.helpers.arrayElement(['PICKUP','DELIVERY','FOR_HERE'] as const), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), lines: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({change: faker.helpers.arrayElement([faker.helpers.arrayElement(['ADDED','CHANGED','REMOVED'] as const), undefined]), course: faker.helpers.arrayElement([{id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), number: faker.helpers.arrayElement([faker.number.int(), undefined])}, undefined]), discount: faker.helpers.arrayElement([{amount: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), kind: faker.helpers.arrayElement([faker.helpers.arrayElement(['PERCENT','AMOUNT','PRICE','FREE'] as const), undefined]), limitedFrom: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), note: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['COMPLAINT','MISTAKE','LONG_WAIT','STAFF_MEAL','REGULAR_GUEST','PROMOTION','OTHER'] as const), undefined]), units: faker.helpers.arrayElement([faker.number.int(), undefined]), value: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])}, undefined]), held: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), itemId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), itemName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), lineId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), lineTotal: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), modifiers: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({choiceId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), choiceName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), groupName: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), priceDelta: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), undefined]), quantity: faker.helpers.arrayElement([faker.number.int(), undefined]), quantityBefore: faker.helpers.arrayElement([faker.number.int(), undefined]), refundedQuantity: faker.helpers.arrayElement([faker.number.int(), undefined]), seat: faker.helpers.arrayElement([faker.number.int(), undefined]), sentAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), servedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), specialInstructions: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), station: faker.helpers.arrayElement([{id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])}, undefined]), unitPrice: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), undefined]), orderNumber: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), placedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), total: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), undefined]), ...overrideResponse})
 
 
 export const getSearchCustomersAtTillMockHandler = (overrideResponse?: CustomerSearchResponse | ((info: Parameters<HttpResponseResolver<{ locationId: string }, CustomerSearchRequest>>[0]) => Promise<CustomerSearchResponse> | CustomerSearchResponse), options?: RequestHandlerOptions) => {
@@ -38,6 +41,19 @@ export const getSearchCustomersAtTillMockHandler = (overrideResponse?: CustomerS
       })
   }, options)
 }
+
+export const getGetCustomerOrdersAtTillMockHandler = (overrideResponse?: TillCustomerOrdersResponse | ((info: Parameters<HttpResponseResolver<{ locationId: string; customerId: string }>>[0]) => Promise<TillCustomerOrdersResponse> | TillCustomerOrdersResponse), options?: RequestHandlerOptions) => {
+  return http.get<{ locationId: string; customerId: string }>('*/api/v1/locations/:locationId/customers/:customerId/orders', async (info: Parameters<HttpResponseResolver<{ locationId: string; customerId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetCustomerOrdersAtTillResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
 export const getTillCustomerControllerMock = () => [
-  getSearchCustomersAtTillMockHandler()
+  getSearchCustomersAtTillMockHandler(),
+  getGetCustomerOrdersAtTillMockHandler()
 ]

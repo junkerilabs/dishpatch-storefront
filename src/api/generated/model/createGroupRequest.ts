@@ -29,4 +29,6 @@ export interface CreateGroupRequest {
      * @maxLength 100
      */
   name: string;
+  /** Whether a choice may be picked more than once, such as extra cheese twice. Each time counts toward the limits and adds its price */
+  repeatable?: boolean;
 }

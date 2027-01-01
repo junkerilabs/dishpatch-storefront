@@ -8,6 +8,7 @@
 import type { KitchenLineChange } from './kitchenLineChange';
 import type { KitchenLineColor } from './kitchenLineColor';
 import type { KitchenLineIcon } from './kitchenLineIcon';
+import type { LineCourse } from './lineCourse';
 
 export interface KitchenLine {
   /** What the order's last change did to the line; absent for nothing */
@@ -15,6 +16,8 @@ export interface KitchenLine {
   choices?: string[];
   /** The color that the dish or its category has now; absent for none */
   color?: KitchenLineColor;
+  /** The course it is served with; absent for none */
+  course?: LineCourse;
   done?: boolean;
   /** The icon that the dish or its category has now; absent for none */
   icon?: KitchenLineIcon;
@@ -23,6 +26,10 @@ export interface KitchenLine {
   quantity?: number;
   /** How many there were before that; absent when that did not change */
   quantityBefore?: number;
+  /** The guest's place at the table; absent for a dish that the table shares */
+  seat?: number;
+  /** When staff sent its course; absent for a dish to be made since the order came */
+  sentAt?: string;
   /** Whether the dish takes longer than most, so a cook starts it first */
   slow?: boolean;
   specialInstructions?: string;

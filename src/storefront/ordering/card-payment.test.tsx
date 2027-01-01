@@ -14,13 +14,30 @@ const stripe = {
 };
 const elements = { submit: vi.fn() };
 const loadStripe = vi.fn((..._asked: unknown[]) => Promise.resolve(stripe));
+/** The options of Stripe's fields, of its card form and of its buttons. */
+const asked: Record<string, unknown> = {};
 vi.mock("@stripe/stripe-js/pure", () => ({
   loadStripe: (...asked: unknown[]) => loadStripe(...asked),
 }));
 vi.mock("@stripe/react-stripe-js", () => ({
-  Elements: ({ children }: { children: ReactNode }) => children,
-  PaymentElement: () => <p>Card fields</p>,
-  ExpressCheckoutElement: () => null,
+  Elements: ({
+    children,
+    options,
+  }: {
+    children: ReactNode;
+    options?: unknown;
+  }) => {
+    asked.fields = options;
+    return children;
+  },
+  PaymentElement: ({ options }: { options?: unknown }) => {
+    asked.card = options;
+    return <p>Card fields</p>;
+  },
+  ExpressCheckoutElement: ({ options }: { options?: unknown }) => {
+    asked.wallets = options;
+    return null;
+  },
   useStripe: () => stripe,
   useElements: () => elements,
 }));
@@ -109,6 +126,35 @@ test("a good card is paid on the restaurant's own Stripe account", async () => {
   // The thanks can be on screen a moment before the page is told.
   await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
   expect(screen.queryByRole("button", { name: /Pay/ })).toBeNull();
+});
+
+test("an order paid later offers a card, Apple Pay and Google Pay alone", async () => {
+  backend({
+    confirms: [() => HttpResponse.json({ ...started, status: "SUCCEEDED" })],
+  });
+  goodCard();
+  show();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Pay $13.53" }),
+  );
+  // Made for the amount and not from the payment, which would offer all that
+  // the restaurant's Stripe Dashboard has switched on.
+  expect(asked.fields).toEqual({
+    mode: "payment",
+    amount: 1353,
+    currency: "usd",
+    allowedPaymentMethodTypes: ["card"],
+    appearance: expect.anything(),
+  });
+  expect(asked.card).toMatchObject({ wallets: { link: "never" } });
+  expect(asked.wallets).toMatchObject({
+    paymentMethods: { link: "never", klarna: "never" },
+  });
+  // The bank sends the guest back to this page, without the order's link.
+  expect(stripe.createConfirmationToken).toHaveBeenCalledWith({
+    elements,
+    params: { return_url: `${location.origin}${location.pathname}` },
+  });
 });
 
 test("the bank's extra check finishes the payment", async () => {

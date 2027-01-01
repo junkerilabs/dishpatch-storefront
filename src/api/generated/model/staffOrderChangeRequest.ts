@@ -7,6 +7,7 @@
  */
 import type { StaffOrderChangeLineRequest } from './staffOrderChangeLineRequest';
 import type { StaffOrderChangeRequestFulfillment } from './staffOrderChangeRequestFulfillment';
+import type { StaffOrderDeliveryRequest } from './staffOrderDeliveryRequest';
 import type { WalkInDetailsRequest } from './walkInDetailsRequest';
 
 export interface StaffOrderChangeRequest {
@@ -14,9 +15,17 @@ export interface StaffOrderChangeRequest {
   alsoPaid?: boolean;
   /** A customer found with a search at the till, whose name, phone and email fill in what guest leaves out */
   customerId?: string;
+  /** Where to deliver. Left out, a delivery goes where it went, for the same fee */
+  delivery?: StaffOrderDeliveryRequest;
   fulfillment: StaffOrderChangeRequestFulfillment;
   /** Who it is for, if that changes */
   guest?: WalkInDetailsRequest;
+  /**
+     * How many guests there are. Left out, as many as before
+     * @minimum 1
+     * @maximum 999
+     */
+  guests?: number;
   /**
      * What staff call the order by. Left out, it has none
      * @minLength 0
@@ -39,4 +48,6 @@ export interface StaffOrderChangeRequest {
      * @pattern [^\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]*
      */
   specialInstructions?: string;
+  /** The table the guests sit at now. Left out, they stay where they are; an order to take away has none */
+  tableId?: string;
 }

@@ -57,9 +57,27 @@ test("the card form is on checkout, and one press places the order and pays", as
     { key: "pk_test_e2e", stripeAccount: "acct_e2e" },
   ]);
   await expect(total(page)).toHaveText("$13.50");
+  // A card, Apple Pay and Google Pay, and nothing else: no Link, and nothing
+  // the restaurant's Stripe Dashboard has switched on.
   expect(await page.evaluate("window.__elementsOptions")).toEqual([
-    { mode: "payment", amount: 1350, currency: "usd" },
+    {
+      mode: "payment",
+      amount: 1350,
+      currency: "usd",
+      allowedPaymentMethodTypes: ["card"],
+    },
   ]);
+  expect(await page.evaluate("window.__formOptions")).toMatchObject({
+    payment: { wallets: { link: "never" } },
+    expressCheckout: {
+      paymentMethods: {
+        amazonPay: "never",
+        klarna: "never",
+        link: "never",
+        paypal: "never",
+      },
+    },
+  });
   await expect(
     page.getByText(/Card details go straight to our payment provider/),
   ).toBeVisible();
@@ -186,3 +204,44 @@ test("a total that changed is shown, and paid only on another press", async ({
   await paid(page);
   expect((await seen(page)).cardTokens).toEqual(["ctoken_ok"]);
 });
+
+/** To checkout by the site's own links: the tab keeps the pages it left. */
+async function orderAgain(page: Page) {
+  const link = (href: string) =>
+    page.locator(`a[href="${href}"]`).filter({ visible: true }).first();
+  await link("/menu").click();
+  await page.getByRole("link", { name: "Add Pad see ew" }).click();
+  const sheet = page.getByRole("dialog", { name: "Pad see ew" });
+  await sheet.getByRole("button", { name: /Add to order/ }).click();
+  await expect(sheet).toBeHidden();
+  await page
+    .getByRole("link", { name: /Cart, 1 item/ })
+    .first()
+    .click();
+  await page.getByRole("link", { name: /Go to checkout/ }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+}
+
+for (const way of ["Credit or debit card", "Pay at pickup"])
+  test(`a second order in the same tab is a new one (${way})`, async ({
+    page,
+  }) => {
+    await standInForStripe(page);
+    await page.goto(`${site}/menu`);
+    for (const count of [1, 2]) {
+      await orderAgain(page);
+      await expect(checkoutForm(page)).toBeVisible();
+      await expect(total(page)).toHaveText("$13.50");
+      // The order before this one is over, and nothing of it is left here.
+      await expect(page.getByText(/Order A-200|Order received/)).toHaveCount(0);
+      await page.getByLabel("Full name").fill("Asha Rai");
+      await page.getByLabel("Email").fill("asha@example.test");
+      await page.getByLabel("Mobile number").fill("(217) 555-0123");
+      await page.getByRole("radio", { name: way }).check();
+      if (way !== "Pay at pickup")
+        await page.getByLabel("Card number").fill("ok");
+      await place(page);
+      await paid(page);
+      expect((await seen(page)).count).toBe(count);
+    }
+  });

@@ -17,7 +17,7 @@ export const signInToAppHeaderXTurnstileTokenMax = 2048;
 
 
 export const SignInToAppHeader = zod.object({
-  "X-Turnstile-Token": zod.string().max(signInToAppHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
+  "X-Turnstile-Token": zod.string().max(signInToAppHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry, contact-message, gift-card or gift-card-balance')
 })
 
 export const signInToAppBodyCodeMin = 0;

@@ -9,7 +9,7 @@
 export type BookReservationHeaders = {
   'Idempotency-Key'?: string;
   /**
-   * The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message
+   * The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry, contact-message, gift-card or gift-card-balance
    * @maxLength 2048
    */
   'X-Turnstile-Token'?: string;

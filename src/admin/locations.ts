@@ -86,6 +86,10 @@ export function openLine(location: LocationSummary): string {
     return closes ? `Open now · closes ${closes}` : "Open 24 hours";
   }
   const opens = dayAndTime(location.nextOpening, location.timeZone);
+  if (location.paused)
+    return opens
+      ? `Online orders paused · back ${opens}`
+      : "Online orders paused";
   return opens ? `Closed · opens ${opens}` : "Closed";
 }
 

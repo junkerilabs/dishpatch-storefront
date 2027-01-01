@@ -11,7 +11,9 @@ import type { SalesCustomTenderResponse } from './salesCustomTenderResponse';
 import type { SalesFulfillmentResponse } from './salesFulfillmentResponse';
 import type { SalesHourResponse } from './salesHourResponse';
 import type { SalesPaymentMethodResponse } from './salesPaymentMethodResponse';
+import type { SalesPersonDiscountsResponse } from './salesPersonDiscountsResponse';
 import type { SalesStaffDiscountResponse } from './salesStaffDiscountResponse';
+import type { SalesTaxExemptResponse } from './salesTaxExemptResponse';
 import type { SalesTillPaymentResponse } from './salesTillPaymentResponse';
 import type { SalesTotalsResponse } from './salesTotalsResponse';
 import type { SalesWeekdayHourResponse } from './salesWeekdayHourResponse';
@@ -26,8 +28,11 @@ export interface SalesCurrencyResponse {
   byWeekdayAndHour?: SalesWeekdayHourResponse[];
   currency?: string;
   customTenders?: SalesCustomTenderResponse[];
+  discountsByPerson?: SalesPersonDiscountsResponse[];
   previous?: SalesTotalsResponse;
   staffDiscounts?: SalesStaffDiscountResponse[];
+  /** The orders without sales tax because their buyer is exempt from it, for the accountant: the newest first, at most 1,000. Together they are taxExemptSales in totals */
+  taxExempt?: SalesTaxExemptResponse[];
   /** What tills took for these orders, by the way each payment was made, the most first. An order paid in several ways, which byPaymentMethod calls SPLIT, counts here with each of its payments */
   tillPayments?: SalesTillPaymentResponse[];
   topByQuantity?: BestSellerResponse[];

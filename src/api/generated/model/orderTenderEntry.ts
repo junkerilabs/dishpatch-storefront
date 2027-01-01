@@ -20,6 +20,8 @@ export interface OrderTenderEntry {
   /** true for money that went back because the order came to less after a change, or because the guest paid that part another way. The order's total says so already, and refunded does not count it */
   difference?: boolean;
   drawerSessionId?: string;
+  /** What a payment with a gift card left on it; absent for any other */
+  giftCardLeft?: string;
   given?: string;
   /** The payment, or the refund */
   id?: string;

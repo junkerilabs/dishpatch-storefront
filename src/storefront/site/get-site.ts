@@ -1,11 +1,13 @@
 import { cookies, headers } from "next/headers";
 import { cache } from "react";
+import { getGiftCardOffer } from "@/api/generated/endpoints/gift-card-shop-controller/gift-card-shop-controller";
 import { getReservationOptions } from "@/api/generated/endpoints/guest-reservation-controller/guest-reservation-controller";
 import {
   getLocation,
   listLocations,
 } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import { rememberLook } from "@/lib/system-page";
+import { offerOf } from "@/storefront/gift-cards/gift-card-rules";
 import {
   chosenLocation,
   locationCookie,
@@ -30,7 +32,7 @@ export async function siteFor(
     loadTheme(config.look.theme),
   ]);
   const location = chosenLocation(locations, chosenId);
-  const [details, reservations] = await Promise.all([
+  const [details, reservations, giftCards] = await Promise.all([
     // A footer without hours is better than no page.
     location?.id
       ? getLocation(location.id).then(
@@ -45,10 +47,18 @@ export async function siteFor(
           () => false,
         )
       : false,
+    // The same for gift cards.
+    location?.id
+      ? getGiftCardOffer(location.id).then(
+          (response) => offerOf(response.data),
+          () => undefined,
+        )
+      : undefined,
   ]);
   return {
     config,
     reservations,
+    giftCards,
     theme,
     restaurant,
     name: restaurant.name ?? "",

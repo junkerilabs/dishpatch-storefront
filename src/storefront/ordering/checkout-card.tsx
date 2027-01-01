@@ -14,6 +14,7 @@ import type {
 } from "@stripe/stripe-js";
 import { Lock } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
+import { cardFieldsOptions, walletButtonsOptions } from "./card-only";
 
 /** Stripe and its fields, for the code that places the order. */
 export type CardTools = {
@@ -74,6 +75,7 @@ export function Wallets({
   return (
     <>
       <ExpressCheckoutElement
+        options={walletButtonsOptions}
         onReady={({ availablePaymentMethods }) =>
           setAny(
             Object.values(availablePaymentMethods ?? {}).some((one) => one),
@@ -97,7 +99,7 @@ export function Wallets({
 export function CardFields({ problem }: { problem: string | undefined }) {
   return (
     <div className="mt-3.5 grid gap-3 border-line border-t pt-3.5">
-      <PaymentElement />
+      <PaymentElement options={cardFieldsOptions} />
       {problem && (
         <p
           role="alert"

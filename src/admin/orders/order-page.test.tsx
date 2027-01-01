@@ -25,10 +25,12 @@ vi.mock("@/api/session", async (original) => ({
 let zone: string | undefined;
 /** Who ordered, as the backend sends it to staff. */
 let who: Record<string, unknown>;
+let charge: string | undefined;
 beforeEach(() => {
   roles = ["OWNER"];
   zone = "Asia/Kathmandu";
   who = {};
+  charge = undefined;
   server.use(
     http.get("*/api/v1/locations", () =>
       HttpResponse.json({
@@ -45,8 +47,23 @@ beforeEach(() => {
         payment: "PAID",
         placedAt: "2026-07-01T16:00:00Z",
         ...who,
-        totals: { currency: "USD", total: "13.50", subtotal: "13.50" },
-        lines: [{ lineId: "momo", quantity: 1, itemName: "Chicken momo" }],
+        totals: {
+          currency: "USD",
+          total: "13.50",
+          subtotal: "13.50",
+          serviceCharge: charge,
+          ...(who.totals as object | undefined),
+        },
+        lines: [
+          { lineId: "momo", quantity: 1, itemName: "Chicken momo" },
+          {
+            lineId: "tea",
+            quantity: 2,
+            itemName: "Tea",
+            lineTotal: "7.00",
+            discount: { kind: "FREE", units: 1, amount: "3.50" },
+          },
+        ],
         history: [
           {
             status: "CONFIRMED",
@@ -114,6 +131,28 @@ describe("where a delivery goes", () => {
       await screen.findByText("12 Oak Street, Apt 3, Springfield, IL 62701"),
     ).toBeVisible();
     expect(screen.getByText("Ring twice")).toBeVisible();
+  });
+
+  it("writes the address a delivery service sent", async () => {
+    who = {
+      fulfillment: "PICKUP",
+      channel: "GRUBHUB",
+      guestAddress: "12 Main St, Apt 3, Austin, TX 78701",
+    };
+    show();
+    const card = within(
+      await screen.findByRole("region", { name: "Delivery address" }),
+    );
+    expect(card.getByText("12 Main St, Apt 3, Austin, TX 78701")).toBeVisible();
+  });
+
+  it("has no address card where nobody gave one", async () => {
+    who = { fulfillment: "PICKUP", channel: "GRUBHUB" };
+    show();
+    await screen.findByRole("region", { name: "Guest" });
+    expect(
+      screen.queryByRole("region", { name: "Delivery address" }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -255,6 +294,23 @@ describe("where the order came from", () => {
     expect(card.queryByText(/deleted their account/)).toBeNull();
   });
 
+  it("shows the table, its guests and the service charge", async () => {
+    who = {
+      channel: "TILL",
+      fulfillment: "FOR_HERE",
+      table: { id: "t7", name: "7" },
+      guests: 6,
+      serviceCharge: { percent: "18.00", origin: "GUESTS" },
+    };
+    charge = "2.43";
+    show();
+    expect(
+      await screen.findByText(/^Table 7 · 6 guests · From the till · placed/),
+    ).toBeVisible();
+    expect(screen.getByText("Service charge 18%")).toBeVisible();
+    expect(screen.getByText("$2.43")).toBeVisible();
+  });
+
   it("names the place outside that an order was copied from", async () => {
     who = {
       channel: "OTHER_TILL",
@@ -382,6 +438,49 @@ describe("an order paid in cash at the till", () => {
       await screen.findByText("This order is already refunded in full."),
     ).toBeVisible();
   });
+});
+
+it("says what staff took off one dish", async () => {
+  show();
+  const items = await screen.findByRole("region", { name: "Items" });
+  expect(within(items).getByText("Tea").closest("li")).toHaveTextContent(
+    "2 × Tea$7.00Free (1 of 2)-$3.50",
+  );
+});
+
+it("says who bought without sales tax", async () => {
+  who = {
+    totals: {
+      currency: "USD",
+      subtotal: "28.00",
+      tax: "0.00",
+      total: "28.00",
+      taxExemption: { name: "Lincoln School", number: "E-123456" },
+    },
+  };
+  show();
+  expect(await screen.findByText("Tax exempt")).toBeVisible();
+  expect(screen.getByText("Lincoln School, No. E-123456")).toBeVisible();
+});
+
+it("says what a coupon and points took off an order from a till", async () => {
+  who = {
+    totals: {
+      currency: "USD",
+      subtotal: "30.00",
+      discount: "8.00",
+      total: "22.00",
+      rewards: [
+        { kind: "COUPON", name: "SAVE10", amount: "3.00" },
+        { kind: "POINTS", points: 100, amount: "5.00" },
+      ],
+    },
+  };
+  show();
+  expect(await screen.findByText("Coupon SAVE10")).toBeVisible();
+  expect(screen.getByText("$3.00 of the discount")).toBeVisible();
+  expect(screen.getByText("100 points")).toBeVisible();
+  expect(screen.getByText("$5.00 of the discount")).toBeVisible();
 });
 
 describe("cancelling an order that is paid by card", () => {

@@ -4,6 +4,7 @@ import type {
   Location,
   LocationSummary,
 } from "@/api/generated/model";
+import type { GiftCardOffer } from "@/storefront/gift-cards/gift-card-rules";
 import type { SiteConfig, SiteSection } from "@/storefront/site/config";
 import type { Theme } from "@/storefront/theme/schema";
 
@@ -21,6 +22,8 @@ export type Site = {
   details: Location | undefined;
   /** The site's location takes table bookings online. */
   reservations?: boolean;
+  /** The gift cards that the site's location sells here, if any. */
+  giftCards?: GiftCardOffer;
   /**
    * Nobody can order from the site's location, now or for later. The pages
    * then lead to the menu, not to an order.

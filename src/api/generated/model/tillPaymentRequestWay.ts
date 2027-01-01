@@ -13,4 +13,5 @@ export const TillPaymentRequestWay = {
   CASH: 'CASH',
   CARD: 'CARD',
   CUSTOM_TENDER: 'CUSTOM_TENDER',
+  GIFT_CARD: 'GIFT_CARD',
 } as const;

@@ -20,6 +20,8 @@ export interface LocationSummary {
   nextClosing?: string;
   nextOpening?: string;
   openNow?: boolean;
+  /** Whether staff paused online orders, whatever the opening hours; nextOpening then says when they start again, and is left out when nobody said when */
+  paused?: boolean;
   phone?: string;
   slug?: string;
   timeZone?: string;

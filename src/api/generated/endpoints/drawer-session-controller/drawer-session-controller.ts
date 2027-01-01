@@ -29,12 +29,14 @@ import type {
   DrawerMovementResponse,
   DrawerReportResponse,
   DrawerSessionResponse,
+  LastClosedDrawerResponse,
   ListDrawerSessionsParams,
   MoveDrawerCashHeaders,
   MoveDrawerCashRequest,
   OpenDrawerRequest,
   PagedModelDrawerSessionResponse,
-  Problem
+  Problem,
+  ReopenDrawerRequest
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -577,7 +579,143 @@ export const useMoveDrawerCash = <TError = Problem,
       > => {
       return useMutation(getMoveDrawerCashMutationOptions(options), queryClient);
     }
-    export type getDrawerSessionResponse200 = {
+    export type getLastClosedDrawerSessionResponse200 = {
+  data: LastClosedDrawerResponse
+  status: 200
+}
+
+export type getLastClosedDrawerSessionResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getLastClosedDrawerSessionResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 500>
+}
+
+export type getLastClosedDrawerSessionResponseSuccess = (getLastClosedDrawerSessionResponse200) & {
+  headers: Headers;
+};
+export type getLastClosedDrawerSessionResponseError = (getLastClosedDrawerSessionResponse500 | getLastClosedDrawerSessionResponseDefault) & {
+  headers: Headers;
+};
+
+export const getGetLastClosedDrawerSessionUrl = (locationId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/drawer-sessions/last-closed`
+}
+
+/**
+ * It has no amounts, which are for managers and whoever closed it. Empty while the drawer is open.
+ * @summary Name the till's last closed drawer session, which can be opened again
+ */
+export const getLastClosedDrawerSession = async (locationId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getLastClosedDrawerSessionResponseSuccess> => {
+
+  return apiFetch<getLastClosedDrawerSessionResponseSuccess>(getGetLastClosedDrawerSessionUrl(locationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLastClosedDrawerSessionQueryKey = (locationId: string,) => {
+    const queryKey = [
+    `/api/v1/locations/${locationId}/drawer-sessions/last-closed`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getLastClosedDrawerSession>>, Problem>;
+    }
+
+
+export const getGetLastClosedDrawerSessionQueryOptions = <TData = Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError = Problem>(locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLastClosedDrawerSessionQueryKey(locationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLastClosedDrawerSession>>> = ({ signal }) => getLastClosedDrawerSession(locationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: locationId !== null && locationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError> }
+}
+
+export type GetLastClosedDrawerSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getLastClosedDrawerSession>>>
+export type GetLastClosedDrawerSessionQueryError = Problem
+
+
+/**
+ * It has no amounts, which are for managers and whoever closed it. Empty while the drawer is open.
+ * @summary Name the till's last closed drawer session, which can be opened again
+ */
+export function useGetLastClosedDrawerSession<TData = Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError = Problem>(
+ locationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLastClosedDrawerSession>>,
+          TError,
+          Awaited<ReturnType<typeof getLastClosedDrawerSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError> }
+/**
+ * It has no amounts, which are for managers and whoever closed it. Empty while the drawer is open.
+ * @summary Name the till's last closed drawer session, which can be opened again
+ */
+export function useGetLastClosedDrawerSession<TData = Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError = Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLastClosedDrawerSession>>,
+          TError,
+          Awaited<ReturnType<typeof getLastClosedDrawerSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError> }
+/**
+ * It has no amounts, which are for managers and whoever closed it. Empty while the drawer is open.
+ * @summary Name the till's last closed drawer session, which can be opened again
+ */
+export function useGetLastClosedDrawerSession<TData = Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError = Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError> }
+/**
+ * It has no amounts, which are for managers and whoever closed it. Empty while the drawer is open.
+ * @summary Name the till's last closed drawer session, which can be opened again
+ */
+export function useGetLastClosedDrawerSession<TData = Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError = Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError> } {
+
+  const queryOptions = getGetLastClosedDrawerSessionQueryOptions(locationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getLastClosedDrawerSession>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getDrawerSessionResponse200 = {
   data: DrawerReportResponse
   status: 200
 }
@@ -840,4 +978,124 @@ export const useCloseDrawerSession = <TError = Problem,
         TContext
       > => {
       return useMutation(getCloseDrawerSessionMutationOptions(options), queryClient);
+    }
+    export type reopenDrawerSessionResponse200 = {
+  data: DrawerSessionResponse
+  status: 200
+}
+
+export type reopenDrawerSessionResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type reopenDrawerSessionResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type reopenDrawerSessionResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type reopenDrawerSessionResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type reopenDrawerSessionResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type reopenDrawerSessionResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 403 | 404 | 409 | 422 | 500>
+}
+
+export type reopenDrawerSessionResponseSuccess = (reopenDrawerSessionResponse200) & {
+  headers: Headers;
+};
+export type reopenDrawerSessionResponseError = (reopenDrawerSessionResponse403 | reopenDrawerSessionResponse404 | reopenDrawerSessionResponse409 | reopenDrawerSessionResponse422 | reopenDrawerSessionResponse500 | reopenDrawerSessionResponseDefault) & {
+  headers: Headers;
+};
+
+export const getReopenDrawerSessionUrl = (locationId: string,
+    sessionId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/drawer-sessions/${sessionId}/reopen`
+}
+
+/**
+ * The session goes on as if it was never closed, and is counted again at the end; the count it was closed with stays in the report's earlierCounts. Staff need a manager's REOPEN_DRAWER approval, managers and owners none.
+ * @summary Open a till's last closed drawer again
+ */
+export const reopenDrawerSession = async (locationId: string,
+    sessionId: string,
+    reopenDrawerRequest: ReopenDrawerRequest, options?: Parameters<typeof apiFetch>[1]): Promise<reopenDrawerSessionResponseSuccess> => {
+
+  return apiFetch<reopenDrawerSessionResponseSuccess>(getReopenDrawerSessionUrl(locationId,sessionId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reopenDrawerRequest)
+  }
+);}
+
+
+
+
+
+export const getReopenDrawerSessionMutationKey = () => ['reopenDrawerSession'] as const;
+
+export const getReopenDrawerSessionMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenDrawerSession>>, TError,ReopenDrawerSessionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reopenDrawerSession>>, TError,ReopenDrawerSessionMutationVariables, TContext> => {
+
+const mutationKey = getReopenDrawerSessionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reopenDrawerSession>>, ReopenDrawerSessionMutationVariables> = (props) => {
+          const {locationId,sessionId,data} = props ?? {};
+
+          return  reopenDrawerSession(locationId,sessionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReopenDrawerSessionMutationResult = NonNullable<Awaited<ReturnType<typeof reopenDrawerSession>>>
+    export type ReopenDrawerSessionMutationBody = ReopenDrawerRequest
+    export type ReopenDrawerSessionMutationError = Problem
+    export type ReopenDrawerSessionMutationVariables = {locationId: string;sessionId: string;data: ReopenDrawerRequest}
+
+    /**
+ * The session goes on as if it was never closed, and is counted again at the end; the count it was closed with stays in the report's earlierCounts. Staff need a manager's REOPEN_DRAWER approval, managers and owners none.
+ * @summary Open a till's last closed drawer again
+ */
+export const useReopenDrawerSession = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenDrawerSession>>, TError,ReopenDrawerSessionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reopenDrawerSession>>,
+        TError,
+        ReopenDrawerSessionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReopenDrawerSessionMutationOptions(options), queryClient);
     }

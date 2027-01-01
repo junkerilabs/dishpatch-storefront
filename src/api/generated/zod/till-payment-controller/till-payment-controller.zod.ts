@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * In cash, recorded as charged on the restaurant's own card machine, or with one of the location's own ways to pay. The order stays one order: it is paid once its parts come to the total, and its paymentMethod is then SPLIT when they were made in several ways. Say in due what the till shows as left, so that two tills never take the same part. Never send a card's number.
+ * In cash, recorded as charged on the restaurant's own card machine, with one of the location's own ways to pay, or with a gift card. A gift card that has less on it than was asked pays what it has: amount and giftCardLeft say so. The order stays one order: it is paid once its parts come to the total, and its paymentMethod is then SPLIT when they were made in several ways. Say in due what the till shows as left, so that two tills never take the same part. Never send a card's number.
  * @summary Take a part of an order's total at a till, or all that is left
  */
 export const TakeTillPaymentParams = zod.object({
@@ -20,6 +20,7 @@ export const TakeTillPaymentHeader = zod.object({
   "Idempotency-Key": zod.string().optional()
 })
 
+export const takeTillPaymentBodyGiftCardCodeRegExp = new RegExp('[A-Za-z0-9 -]{4,40}');
 export const takeTillPaymentBodyItemsItemUnitsExclusiveMin = 0;
 
 export const takeTillPaymentBodyItemsMin = 0;
@@ -31,6 +32,7 @@ export const takeTillPaymentBodyReferenceRegExp = new RegExp('[A-Za-z0-9#-]{1,20
 export const TakeTillPaymentBody = zod.object({
   "amount": zod.string().optional().describe('How much of the order it pays, without the tip. Left out, with no items either, all that is left'),
   "due": zod.string().describe('What the till shows as left to pay. Refused when it is something else by now'),
+  "giftCardCode": zod.string().regex(takeTillPaymentBodyGiftCardCodeRegExp).optional().describe('With GIFT_CARD, the card\'s code, with or without its hyphens'),
   "given": zod.string().optional().describe('The cash that the guest handed over; just enough if left out'),
   "items": zod.array(zod.object({
   "lineId": zod.uuid(),
@@ -39,7 +41,7 @@ export const TakeTillPaymentBody = zod.object({
   "reference": zod.string().regex(takeTillPaymentBodyReferenceRegExp).optional().describe('The slip\'s number, the card\'s last four digits or such as a voucher\'s number. Never a card\'s number'),
   "tenderId": zod.uuid().optional().describe('With CUSTOM_TENDER, which of the location\'s own ways to pay'),
   "tip": zod.string().optional().describe('The tip on top of the amount, for a card'),
-  "way": zod.enum(['CASH', 'CARD', 'CUSTOM_TENDER'])
+  "way": zod.enum(['CASH', 'CARD', 'CUSTOM_TENDER', 'GIFT_CARD'])
 })
 
 export const TakeTillPaymentResponse = zod.void()
@@ -87,7 +89,7 @@ export const correctTillPaymentBodyReferenceRegExp = new RegExp('[A-Za-z0-9#-]{1
 export const CorrectTillPaymentBody = zod.object({
   "reference": zod.string().regex(correctTillPaymentBodyReferenceRegExp).optional().describe('Never a card\'s number'),
   "tenderId": zod.uuid().optional().describe('With CUSTOM_TENDER, which of the location\'s own ways to pay'),
-  "way": zod.enum(['CASH', 'CARD', 'CUSTOM_TENDER', 'GRUBHUB', 'DOORDASH', 'UBER_EATS'])
+  "way": zod.enum(['CASH', 'CARD', 'CUSTOM_TENDER', 'GIFT_CARD', 'GRUBHUB', 'DOORDASH', 'UBER_EATS'])
 })
 
 export const CorrectTillPaymentResponse = zod.void()

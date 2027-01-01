@@ -16,7 +16,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  Problem
+  Problem,
+  ReceiptEmailRequest
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -31,6 +32,26 @@ export type HTTPStatusCodes = HTTPStatusCode1xx | HTTPStatusCode2xx | HTTPStatus
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 export type resendOrderReceiptResponse202 = {
@@ -58,15 +79,20 @@ export type resendOrderReceiptResponse500 = {
   status: 500
 }
 
+export type resendOrderReceiptResponse502 = {
+  data: Problem
+  status: 502
+}
+
 export type resendOrderReceiptResponseDefault = {
   data: Problem
-  status: Exclude<HTTPStatusCodes, 202 | 404 | 422 | 429 | 500>
+  status: Exclude<HTTPStatusCodes, 202 | 404 | 422 | 429 | 500 | 502>
 }
 
 export type resendOrderReceiptResponseSuccess = (resendOrderReceiptResponse202) & {
   headers: Headers;
 };
-export type resendOrderReceiptResponseError = (resendOrderReceiptResponse404 | resendOrderReceiptResponse422 | resendOrderReceiptResponse429 | resendOrderReceiptResponse500 | resendOrderReceiptResponseDefault) & {
+export type resendOrderReceiptResponseError = (resendOrderReceiptResponse404 | resendOrderReceiptResponse422 | resendOrderReceiptResponse429 | resendOrderReceiptResponse500 | resendOrderReceiptResponse502 | resendOrderReceiptResponseDefault) & {
   headers: Headers;
 };
 
@@ -79,17 +105,18 @@ export const getResendOrderReceiptUrl = (orderId: string,) => {
 }
 
 /**
- * Goes to the address the order was placed with. A customer whose account was turned off or deleted gets nothing. It is sent also where the location's order emails are off.
+ * Goes to the address the order was placed with. A customer whose account was turned off or deleted gets nothing. It is sent also where the location's order emails are off. With email it goes to that address instead, once: the address is not saved, and the answer comes when the mail server has taken the email.
  * @summary Email a customer their order's receipt again
  */
-export const resendOrderReceipt = async (orderId: string, options?: Parameters<typeof apiFetch>[1]): Promise<resendOrderReceiptResponseSuccess> => {
+export const resendOrderReceipt = async (orderId: string,
+    receiptEmailRequest?: ReceiptEmailRequest, options?: Parameters<typeof apiFetch>[1]): Promise<resendOrderReceiptResponseSuccess> => {
 
   return apiFetch<resendOrderReceiptResponseSuccess>(getResendOrderReceiptUrl(orderId),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(receiptEmailRequest)
   }
 );}
 
@@ -114,9 +141,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof resendOrderReceipt>>, ResendOrderReceiptMutationVariables> = (props) => {
-          const {orderId} = props ?? {};
+          const {orderId,data} = props ?? {};
 
-          return  resendOrderReceipt(orderId,requestOptions)
+          return  resendOrderReceipt(orderId,data,requestOptions)
         }
 
 
@@ -127,12 +154,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type ResendOrderReceiptMutationResult = NonNullable<Awaited<ReturnType<typeof resendOrderReceipt>>>
-
+    export type ResendOrderReceiptMutationBody = ReceiptEmailRequest | undefined
     export type ResendOrderReceiptMutationError = Problem
-    export type ResendOrderReceiptMutationVariables = {orderId: string}
+    export type ResendOrderReceiptMutationVariables = {orderId: string;data?: ReceiptEmailRequest}
 
     /**
- * Goes to the address the order was placed with. A customer whose account was turned off or deleted gets nothing. It is sent also where the location's order emails are off.
+ * Goes to the address the order was placed with. A customer whose account was turned off or deleted gets nothing. It is sent also where the location's order emails are off. With email it goes to that address instead, once: the address is not saved, and the answer comes when the mail server has taken the email.
  * @summary Email a customer their order's receipt again
  */
 export const useResendOrderReceipt = <TError = Problem,

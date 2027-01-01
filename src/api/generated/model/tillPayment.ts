@@ -13,6 +13,7 @@ export interface TillPayment {
   currency?: string;
   drawerSessionId?: string;
   due?: string;
+  giftCardLeft?: string;
   given?: string;
   id?: string;
   orderId?: string;

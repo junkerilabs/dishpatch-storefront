@@ -13,8 +13,12 @@ export interface StaffOrderLineRequest {
      * @maxItems 100
      */
   choiceIds?: string[];
+  /** The course it is served with */
+  courseId?: string;
   /** Something not on the menu, sold at a paired till. Give this or itemId */
   customItem?: CustomItemRequest;
+  /** Whether the kitchen waits with it until staff send its course. Needs a courseId */
+  held?: boolean;
   /** The menu item. Give this or customItem */
   itemId?: string;
   /**
@@ -23,6 +27,12 @@ export interface StaffOrderLineRequest {
      */
   quantity?: number;
   /**
+     * The guest's place at the table, from 1; 0 for the whole table and when left out
+     * @minimum 0
+     * @maximum 99
+     */
+  seat?: number;
+  /**
      * @minLength 0
      * @maxLength 500
      * @pattern [^\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]*
@@ -30,4 +40,11 @@ export interface StaffOrderLineRequest {
   specialInstructions?: string;
   /** Only in an offline order: what one was sold for, its choices included and before tax. The menu's price when left out */
   unitPrice?: string;
+  /**
+     * What to leave out of the dish, such as Onion. The kitchen reads NO Onion, and the price stays as it is
+     * @minItems 0
+     * @maxItems 10
+     * @items.pattern (?=.{1,60}$)(?=.*\S)[^\x00-\x1F\x7F-\x9F]*
+     */
+  without?: string[];
 }

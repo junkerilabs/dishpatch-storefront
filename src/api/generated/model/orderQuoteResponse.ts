@@ -15,6 +15,8 @@ export interface OrderQuoteResponse {
   /** The loyalty points this order would earn. For a guest, the points anyone signed in to the program earns at least; a member's tier or first order can add to them. A new member's welcome bonus comes on top. Left out when the program does not run at the location and for a member who left it */
   pointsToEarn?: number;
   restaurantFee?: string;
+  /** The restaurant's service charge for the table, before tax */
+  serviceCharge?: string;
   serviceFee?: string;
   subtotal?: string;
   tax?: string;

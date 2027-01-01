@@ -9,11 +9,22 @@ import * as zod from 'zod';
 
 
 /**
- * Goes to the address the order was placed with. A customer whose account was turned off or deleted gets nothing. It is sent also where the location's order emails are off.
+ * Goes to the address the order was placed with. A customer whose account was turned off or deleted gets nothing. It is sent also where the location's order emails are off. With email it goes to that address instead, once: the address is not saved, and the answer comes when the mail server has taken the email.
  * @summary Email a customer their order's receipt again
  */
 export const ResendOrderReceiptParams = zod.object({
   "orderId": zod.uuid()
+})
+
+export const resendOrderReceiptBodyEmailMin = 0;
+export const resendOrderReceiptBodyEmailMax = 254;
+
+
+export const resendOrderReceiptBodyEmailRegExp = new RegExp('.+@.+\\.[^.]{2,}');
+
+
+export const ResendOrderReceiptBody = zod.object({
+  "email": zod.email().min(resendOrderReceiptBodyEmailMin).max(resendOrderReceiptBodyEmailMax).regex(resendOrderReceiptBodyEmailRegExp).optional().describe('An address for this receipt only. Left out, it goes to the one the order was placed with')
 })
 
 export const ResendOrderReceiptResponse = zod.void()

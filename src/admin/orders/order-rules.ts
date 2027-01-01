@@ -270,6 +270,7 @@ export function paymentWords(order: OrderSummaryResponse) {
     case "PAID": {
       const { paymentMethod }: Paid = order;
       if (paymentMethod === "CARD_AT_TILL") return "Paid by card at the till";
+      if (paymentMethod === "GIFT_CARD") return "Paid with a gift card";
       if (order.customTenderName) return `Paid with ${order.customTenderName}`;
       const service = serviceName(paymentMethod);
       return service ? `Paid by ${service}` : paidWords[howPaid(order)];
@@ -294,6 +295,7 @@ export function paymentWords(order: OrderSummaryResponse) {
 const tenderWords: Readonly<Record<string, string>> = {
   CASH: "Cash",
   CARD: "Card",
+  GIFT_CARD: "Gift card",
 };
 
 /** What a till took or gave back, such as "Card 4242, $4.00 tip". */
@@ -314,6 +316,7 @@ export function tenderName(
       entry.tenderName ?? named(type),
       reference ? ` ${reference}` : "",
     ].join(""),
+    entry.giftCardLeft ? `${money(entry.giftCardLeft)} left on it` : "",
     some(entry.tip) ? `${money(entry.tip)} tip` : "",
     correctedFrom ? `first recorded as ${named(correctedFrom)}` : "",
   ]
@@ -327,8 +330,14 @@ export const fulfillmentWords = (order: OrderSummaryResponse) =>
     : order.fulfillment === "PICKUP"
       ? "Pickup"
       : order.fulfillment === "FOR_HERE"
-        ? "For here"
+        ? order.table?.name
+          ? tableLabel(order.table.name)
+          : "For here"
         : "Other";
+
+/** "Table 7" for a table called 7, and "Booth 2" as it is. */
+export const tableLabel = (name: string) =>
+  /^\d/.test(name) ? `Table ${name}` : name;
 
 /** What to call the places outside that orders are copied from (KAN-434). */
 const outside: Readonly<Record<string, string>> = {

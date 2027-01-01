@@ -5,13 +5,21 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { LineCourse } from './lineCourse';
 import type { LineStation } from './lineStation';
 import type { OrderItemChange } from './orderItemChange';
 import type { OrderItemChoice } from './orderItemChoice';
+import type { OrderLineDiscount } from './orderLineDiscount';
 
 export interface OrderItem {
   /** What the order's last change did to the line. Only in staff's answers; absent for nothing */
   change?: OrderItemChange;
+  /** The course it is served with. Only in staff's answers; absent for none */
+  course?: LineCourse;
+  /** What staff took off this line alone, as part of totals.discount; absent for nothing */
+  discount?: OrderLineDiscount;
+  /** True while the kitchen waits with it until staff send its course. Only in staff's answers; absent otherwise */
+  held?: boolean;
   itemId?: string;
   itemName?: string;
   lineId?: string;
@@ -21,6 +29,12 @@ export interface OrderItem {
   /** How many there were before that; absent when that did not change */
   quantityBefore?: number;
   refundedQuantity?: number;
+  /** The guest's place at the table. Only in staff's answers; absent for a dish that the table shares */
+  seat?: number;
+  /** When staff sent it to the kitchen. Only in staff's answers; absent for one that is held or went there at once */
+  sentAt?: string;
+  /** When it was taken out to the table. Only in staff's answers; absent until staff said so */
+  servedAt?: string;
   specialInstructions?: string;
   /** The kitchen station that makes it, as when the order was placed. Only in staff's answers; absent when no station does */
   station?: LineStation;

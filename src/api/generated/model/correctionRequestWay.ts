@@ -13,6 +13,7 @@ export const CorrectionRequestWay = {
   CASH: 'CASH',
   CARD: 'CARD',
   CUSTOM_TENDER: 'CUSTOM_TENDER',
+  GIFT_CARD: 'GIFT_CARD',
   GRUBHUB: 'GRUBHUB',
   DOORDASH: 'DOORDASH',
   UBER_EATS: 'UBER_EATS',

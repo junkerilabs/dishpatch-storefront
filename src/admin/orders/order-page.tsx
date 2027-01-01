@@ -33,6 +33,7 @@ import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { askedFor } from "@/lib/asked-for";
 import { formatDate } from "@/lib/format";
+import { lineOff } from "@/lib/line-off";
 import { formatMoney } from "@/lib/money";
 import { adminHref, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
@@ -243,8 +244,13 @@ export function OrderPage() {
     ["Discount", totals?.discount, charged(totals?.discount)],
     ["Delivery fee", totals?.deliveryFee, charged(totals?.deliveryFee)],
     ["Restaurant fee", totals?.restaurantFee, charged(totals?.restaurantFee)],
+    [
+      `Service charge${order.serviceCharge?.percent ? ` ${Number(order.serviceCharge.percent)}%` : ""}`,
+      totals?.serviceCharge,
+      charged(totals?.serviceCharge),
+    ],
     ["Service fee", totals?.serviceFee, charged(totals?.serviceFee)],
-    ["Tax", totals?.tax, true],
+    [totals?.taxExemption ? "Tax exempt" : "Tax", totals?.tax, true],
     ["Tip", totals?.tip, charged(totals?.tip)],
     [
       "Credit card surcharge",
@@ -269,6 +275,8 @@ export function OrderPage() {
         title={`Order #${order.orderNumber}`}
         sub={[
           fulfillmentWords(summary),
+          order.guests &&
+            `${order.guests} ${order.guests === 1 ? "guest" : "guests"}`,
           sourceWords(order),
           `placed ${when(order.placedAt)}`,
         ]
@@ -367,36 +375,47 @@ export function OrderPage() {
           <Card aria-labelledby="order-items">
             <CardHead id="order-items" title="Items" />
             <ul className="border-line mx-4 grid gap-2.5 border-y py-3 text-sm">
-              {(order.lines ?? []).map((line) => (
-                <li
-                  key={line.lineId}
-                  className="grid grid-cols-[1fr_auto] gap-x-3"
-                >
-                  <span>
-                    <b>{line.quantity} ×</b> {line.itemName}
-                    {(line.refundedQuantity ?? 0) > 0 && (
-                      <span className="text-mut">
-                        {" "}
-                        · {line.refundedQuantity} refunded
+              {(order.lines ?? []).map((line) => {
+                const off = lineOff(line, totals?.currency);
+                return (
+                  <li
+                    key={line.lineId}
+                    className="grid grid-cols-[1fr_auto] gap-x-3"
+                  >
+                    <span>
+                      <b>{line.quantity} ×</b> {line.itemName}
+                      {(line.refundedQuantity ?? 0) > 0 && (
+                        <span className="text-mut">
+                          {" "}
+                          · {line.refundedQuantity} refunded
+                        </span>
+                      )}
+                    </span>
+                    <span>{money(line.lineTotal)}</span>
+                    {off && (
+                      <>
+                        <span className="text-[13px] font-semibold">
+                          {off.text}
+                        </span>
+                        <span className="text-[13px]">{off.amount}</span>
+                      </>
+                    )}
+                    {(line.modifiers?.length ?? 0) > 0 && (
+                      <span className="text-mut col-span-2 text-[13px]">
+                        {line.modifiers
+                          ?.map((choice) => choice.choiceName)
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     )}
-                  </span>
-                  <span>{money(line.lineTotal)}</span>
-                  {(line.modifiers?.length ?? 0) > 0 && (
-                    <span className="text-mut col-span-2 text-[13px]">
-                      {line.modifiers
-                        ?.map((choice) => choice.choiceName)
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  )}
-                  {line.specialInstructions && (
-                    <span className="text-warntx col-span-2 text-[13px] font-semibold">
-                      Note: {line.specialInstructions}
-                    </span>
-                  )}
-                </li>
-              ))}
+                    {line.specialInstructions && (
+                      <span className="text-warntx col-span-2 text-[13px] font-semibold">
+                        Note: {line.specialInstructions}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             {order.specialInstructions && (
               <p className="text-warntx px-4 pt-3 text-sm font-semibold">
@@ -418,6 +437,24 @@ export function OrderPage() {
                       </dd>
                     </div>
                   ),
+              )}
+              {totals?.rewards?.map(({ kind, name, points, amount }) => (
+                <div key={kind} className="contents">
+                  <dt className="text-mut">
+                    {kind === "COUPON"
+                      ? `Coupon ${name}`
+                      : [name, `${points} points`].filter(Boolean).join(", ")}
+                  </dt>
+                  <dd>{money(amount)} of the discount</dd>
+                </div>
+              ))}
+              {totals?.taxExemption && (
+                <div className="contents">
+                  <dt className="text-mut">Exempt buyer</dt>
+                  <dd>
+                    {`${totals.taxExemption.name}, No. ${totals.taxExemption.number}`}
+                  </dd>
+                </div>
               )}
               <dt className="text-base font-bold">Total</dt>
               <dd className="text-base font-bold">{money(totals?.total)}</dd>
@@ -575,6 +612,14 @@ export function OrderPage() {
                     : []),
                 ]}
               />
+            </Card>
+          )}
+
+          {/* As the delivery service wrote it, on one line. */}
+          {!address && order.guestAddress && (
+            <Card aria-labelledby="order-address">
+              <CardHead id="order-address" title="Delivery address" />
+              <DetailList rows={[["Address", order.guestAddress]]} />
             </Card>
           )}
 
