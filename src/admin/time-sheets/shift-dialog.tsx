@@ -56,6 +56,7 @@ export type Asked = { entryId: string } | { add: true; userId?: string };
 export function ShiftDialog({
   asked,
   withBreaks,
+  withTips,
   locationId,
   timeZone,
   today,
@@ -68,6 +69,8 @@ export function ShiftDialog({
   asked: Asked;
   /** Whether the restaurant has breaks, so one can be added. */
   withBreaks: boolean;
+  /** Whether the till asks for the cash tips of a shift. */
+  withTips: boolean;
   locationId: string;
   timeZone: string;
   today: string;
@@ -93,6 +96,7 @@ export function ShiftDialog({
             <Form
               start={emptyShift(today, asked.userId)}
               withBreaks={withBreaks}
+              withTips={withTips}
               timeZone={timeZone}
               today={today}
               // A manager can't add hours of their own.
@@ -111,6 +115,7 @@ export function ShiftDialog({
           <One
             entryId={asked.entryId}
             withBreaks={withBreaks}
+            withTips={withTips}
             today={today}
             mine={(userId) => !owner && userId === ownId}
             busy={busy}
@@ -138,6 +143,7 @@ type Busy = { busy: boolean; setBusy: (busy: boolean) => void };
 function One({
   entryId,
   withBreaks,
+  withTips,
   today,
   mine,
   busy,
@@ -147,6 +153,7 @@ function One({
 }: Busy & {
   entryId: string;
   withBreaks: boolean;
+  withTips: boolean;
   today: string;
   mine: (userId: string | undefined) => boolean;
   onDone: (note: string) => void;
@@ -216,6 +223,7 @@ function One({
           start={shiftFormOf(entry, timeZone)}
           before={entry}
           withBreaks={withBreaks}
+          withTips={withTips}
           timeZone={timeZone}
           today={today}
           action="Save the times"
@@ -242,6 +250,7 @@ function Form({
   start,
   before,
   withBreaks,
+  withTips,
   timeZone,
   today,
   team,
@@ -256,6 +265,7 @@ function Form({
   start: ShiftForm;
   before?: TimeEntryDetailResponse["entry"];
   withBreaks: boolean;
+  withTips: boolean;
   timeZone: string;
   today: string;
   /** Whom a shift can be added for. */
@@ -475,6 +485,24 @@ function Form({
               Add a break
             </Button>
           ) : null}
+          {withTips && form.clockedOut ? (
+            <Field
+              label="Cash tips"
+              hint="What they say they kept, without tips on cards."
+              error={errors.cashTips}
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  maxLength={9}
+                  value={form.cashTips}
+                  onChange={(event) => change({ cashTips: event.target.value })}
+                />
+              )}
+            </Field>
+          ) : null}
         </>
       )}
       <Field
@@ -540,7 +568,7 @@ const changed: Record<NonNullable<TimeEntryChange["kind"]>, string> = {
 
 /** "9:00 AM to 5:30 PM, unpaid break 12:00 PM to 12:30 PM" */
 function timesText(
-  { clockedInAt, clockedOutAt, breaks = [] }: ShiftTimes,
+  { clockedInAt, clockedOutAt, breaks = [], cashTips }: ShiftTimes,
   day: string | undefined,
   timeZone: string,
 ) {
@@ -552,6 +580,7 @@ function timesText(
       ({ paid, startedAt, endedAt }) =>
         `${paid ? "paid" : "unpaid"} break ${time(startedAt, "?")} to ${time(endedAt, "not ended")}`,
     ),
+    ...(cashTips === undefined ? [] : [`cash tips ${cashTips}`]),
   ].join(", ");
 }
 
@@ -581,6 +610,9 @@ function History({
                 <span>
                   {punch.kind ? pressed[punch.kind] : "Pressed"},{" "}
                   {timeOn(punch.at, day, timeZone)}
+                  {punch.cashTips === undefined
+                    ? null
+                    : `, cash tips ${punch.cashTips}`}
                 </span>
                 {punch.offline ? (
                   <span className="text-mut">

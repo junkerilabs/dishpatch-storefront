@@ -65,6 +65,16 @@ export function timeOn(
   return on === day ? time : `${time}, ${dayText(on)}`;
 }
 
+/** The cash tips of some shifts, in cents first so that they add up. */
+function tipsOf(entries: readonly TimeEntryResponse[]) {
+  const said = entries.flatMap(({ state, cashTips }) =>
+    state === "REMOVED" || cashTips === undefined ? [] : Number(cashTips),
+  );
+  if (said.length === 0) return undefined;
+  const cents = said.reduce((all, tips) => all + Math.round(tips * 100), 0);
+  return (cents / 100).toFixed(2);
+}
+
 /** All the weeks of one person, added up. */
 export function totalsOf({ weeks = [] }: PersonHours) {
   const sum = (read: (week: (typeof weeks)[number]) => number | undefined) =>
@@ -78,6 +88,8 @@ export function totalsOf({ weeks = [] }: PersonHours) {
     paidBreaks: sum(({ paidBreakMinutes }) => paidBreakMinutes),
     unpaidBreaks: sum(({ unpaidBreakMinutes }) => unpaidBreakMinutes),
     notCounted: sum(({ notCounted }) => notCounted),
+    /** None when they never said any. */
+    cashTips: tipsOf(weeks.flatMap(({ entries = [] }) => entries)),
   };
 }
 
@@ -111,6 +123,7 @@ export type ShiftForm = {
   clockedIn: string;
   clockedOut: string;
   breaks: { key: string; paid: boolean; from: string; to: string }[];
+  cashTips: string;
   reason: string;
 };
 
@@ -119,6 +132,7 @@ export type ShiftErrors = {
   day?: string;
   clockedIn?: string;
   clockedOut?: string;
+  cashTips?: string;
   reason?: string;
   /** By the break's key. */
   breaks: Record<string, string>;
@@ -130,6 +144,7 @@ export const emptyShift = (day: string, userId = ""): ShiftForm => ({
   clockedIn: "",
   clockedOut: "",
   breaks: [],
+  cashTips: "",
   reason: "",
 });
 
@@ -158,6 +173,7 @@ export function shiftFormOf(
       from: time(one.startedAt),
       to: time(one.endedAt),
     })),
+    cashTips: entry.cashTips ?? "",
     reason: "",
   };
 }
@@ -220,6 +236,12 @@ export function checkShift(
       errors.breaks[key] = "It has to be within the shift.";
     return { paid, startedAt: startedAt ?? "", endedAt };
   });
+  const cashTips = form.cashTips.trim();
+  // Left out they stay as they were, so nobody takes some off by emptying it.
+  if (!cashTips && before?.cashTips !== undefined)
+    errors.cashTips = "Enter 0 for none.";
+  else if (cashTips && !/^\d{1,6}(\.\d{1,2})?$/.test(cashTips))
+    errors.cashTips = "Enter an amount, such as 24.50.";
   if (!form.reason.trim()) errors.reason = "Say why.";
 
   const { breaks: breakErrors, ...others } = errors;
@@ -233,6 +255,7 @@ export function checkShift(
     times: {
       clockedInAt: start,
       ...(end ? { clockedOutAt: end } : {}),
+      ...(cashTips ? { cashTips } : {}),
       breaks: breaks
         .map(({ endedAt, ...one }) => ({
           ...one,

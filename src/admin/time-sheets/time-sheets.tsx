@@ -8,6 +8,7 @@ import {
   PlusIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { useGetAdminLocation } from "@/api/generated/endpoints/location-management-controller/location-management-controller";
 import {
   exportTimeSheet,
   getGetTimeClockQueryKey,
@@ -33,6 +34,7 @@ import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Segmented } from "@/components/admin/segmented";
+import { formatMoney } from "@/lib/money";
 import { useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
 import { problemText } from "../problems";
@@ -87,6 +89,12 @@ export function TimeSheets() {
     query: { enabled },
   }).data?.data;
   const withBreaks = Boolean(rules?.paidBreaks || rules?.unpaidBreaks);
+  const place = useGetAdminLocation(locationId ?? "", { query: { enabled } });
+  // So do cash tips, where the till asks for them.
+  const tipsIn =
+    rules && rules.asksCashTips !== false
+      ? (place.data?.data.currency ?? "USD")
+      : undefined;
   const data = sheet.data?.data;
   const zone = data?.timeZone ?? timeZone ?? "UTC";
   const today = clockIn(new Date(), zone).date;
@@ -187,6 +195,7 @@ export function TimeSheets() {
           <Hours
             data={data}
             withBreaks={withBreaks}
+            tipsIn={tipsIn}
             loading={sheet.isPending || sheet.isPlaceholderData}
             onPerson={(person) => go({ filters: { person } })}
             download={
@@ -198,6 +207,7 @@ export function TimeSheets() {
           <Shifts
             data={data}
             withBreaks={withBreaks}
+            tipsIn={tipsIn}
             timeZone={zone}
             loading={sheet.isPending || sheet.isPlaceholderData}
             person={params.filters.person ?? ""}
@@ -218,6 +228,7 @@ export function TimeSheets() {
         <ShiftDialog
           asked={asked}
           withBreaks={withBreaks}
+          withTips={tipsIn !== undefined}
           locationId={locationId}
           timeZone={zone}
           today={today}
@@ -345,6 +356,14 @@ function NowCard({
   );
 }
 
+/** What somebody said they got, or that they said nothing. */
+const tipsText = (amount: string | undefined, currency: string) =>
+  amount === undefined ? (
+    <span className="text-mut">Not said</span>
+  ) : (
+    formatMoney({ amount, currency })
+  );
+
 const Problems = ({ entry }: { entry: TimeEntryResponse }) =>
   (entry.problems ?? []).map((problem) => (
     <Chip key={problem} tone="warn">
@@ -356,12 +375,15 @@ const Problems = ({ entry }: { entry: TimeEntryResponse }) =>
 function Hours({
   data,
   withBreaks,
+  tipsIn,
   loading,
   onPerson,
   download,
 }: {
   data: TimeSheetResponse | undefined;
   withBreaks: boolean;
+  /** The currency of cash tips, where the till asks for them. */
+  tipsIn: string | undefined;
   loading: boolean;
   onPerson: (userId: string) => void;
   download:
@@ -461,6 +483,17 @@ function Hours({
           },
         ]
       : []),
+    ...(tipsIn
+      ? [
+          {
+            id: "tips",
+            header: "Cash tips",
+            numeric: true,
+            cell: (person: PersonHours) =>
+              tipsText(totalsOf(person).cashTips, tipsIn),
+          },
+        ]
+      : []),
     {
       id: "open",
       header: "Not counted",
@@ -523,6 +556,7 @@ function Hours({
 function Shifts({
   data,
   withBreaks,
+  tipsIn,
   timeZone,
   loading,
   person,
@@ -531,6 +565,7 @@ function Shifts({
 }: {
   data: TimeSheetResponse | undefined;
   withBreaks: boolean;
+  tipsIn: string | undefined;
   timeZone: string;
   loading: boolean;
   person: string;
@@ -593,6 +628,17 @@ function Shifts({
           ? hoursText(workedMinutes)
           : "Not counted",
     },
+    ...(tipsIn
+      ? [
+          {
+            id: "tips",
+            header: "Cash tips",
+            numeric: true,
+            cell: ({ cashTips }: TimeEntryResponse) =>
+              tipsText(cashTips, tipsIn),
+          },
+        ]
+      : []),
     {
       id: "state",
       header: "Notes",

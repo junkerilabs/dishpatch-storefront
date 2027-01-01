@@ -107,6 +107,12 @@ export function ClockSettings({
                 ? `After ${now.overtimeAfterHours} hours in a week`
                 : "Off",
             ],
+            [
+              "Cash tips",
+              now.asksCashTips === false
+                ? "Not asked for"
+                : "Asked for when somebody clocks out",
+            ],
             ...(owner
               ? []
               : [["Who changes it", "Only the owner."] as [string, string]]),
@@ -183,6 +189,13 @@ export function ClockSettings({
                   )}
                 </Field>
               ) : null}
+              <Check
+                label="Ask for the cash tips when somebody clocks out"
+                checked={form.asksCashTips ?? true}
+                onChange={(event) =>
+                  change({ asksCashTips: event.target.checked })
+                }
+              />
             </div>
           ) : null
         }
