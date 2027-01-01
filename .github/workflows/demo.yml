@@ -1,0 +1,123 @@
+name: Demo check
+
+# The joined website against the merged server. Never merged.
+on:
+  push:
+    branches: [pictures/new-site-old-server]
+
+permissions: {}
+
+jobs:
+  live:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: desktop, run: "--config playwright.local.config.ts --project=desktop" }
+          - { name: phone, run: "--config playwright.local.config.ts --project=phone" }
+          - { name: sweep, run: "--config playwright.pictures.config.ts sweep menu" }
+          - { name: deliveries, run: "--config playwright.pictures.config.ts deliveries" }
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pics
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: junkerilabs/dishpatch
+          ref: main
+          path: backend
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Settings for this run only
+        working-directory: backend
+        run: |
+          python3 - <<'PY'
+          import base64, json, re, secrets
+          s = open(".env.example").read()
+          def put(key, value):
+              global s
+              s, n = re.subn(rf"(?m)^{key}=.*$", lambda _: f"{key}={value}", s)
+              assert n, key
+          owner = secrets.token_hex(12)
+          seed = "Seed-" + secrets.token_hex(10)
+          put("POSTGRES_PASSWORD", owner)
+          put("DATABASE_MIGRATION_PASSWORD", owner)
+          put("DATABASE_PASSWORD", secrets.token_hex(12))
+          put("MQTT_WORKER_PASSWORD", secrets.token_hex(12))
+          for audience in ("CUSTOMER", "STAFF", "OPERATOR"):
+              put(f"ACCESS_TOKEN_{audience}_KEYS", secrets.token_urlsafe(48))
+          key_id = secrets.randbelow(2**31 - 1) + 1
+          key = base64.b64encode(b"\x1a\x20" + secrets.token_bytes(32)).decode()
+          put("SECRETS_KEYSET", json.dumps({"primaryKeyId": key_id, "key": [{"keyData": {"typeUrl": "type.googleapis.com/google.crypto.tink.AesGcmKey", "value": key, "keyMaterialType": "SYMMETRIC"}, "status": "ENABLED", "keyId": key_id, "outputPrefixType": "TINK"}]}, separators=(",", ":")))
+          put("DISHPATCH_SEED_PASSWORD", seed)
+          put("TURNSTILE_ENABLED", "false")
+          put("PROGRAM_APPROVAL_PAGE", "http://localhost:3200/connect")
+          put("CSRF_OLD_COOKIE_NAME", "false")
+          put("RATE_LIMIT_SIGN_IN", "1000")
+          put("RATE_LIMIT_UNAUTHORIZED", "1000")
+          put("GOOGLE_MAPS_SERVER_KEY", "a-stand-in-answers")
+          for limit in ("ORDER_CREATE", "DEVICE_PAIR_WITH_CODE", "DELIVERY_CHECK", "STAFF_PIN", "STAFF_PIN_ADDRESS", "DEVICE_SIGN_IN", "AUTHENTICATOR"):
+              put(f"RATE_LIMIT_{limit}", "1000")
+          put("RATE_LIMIT_GLOBAL", "100000")
+          put("RATE_LIMIT_AUTHENTICATED", "100000")
+          open(".env", "w").write(s)
+          open("../.env.e2e", "w").write(f"E2E_API_ORIGIN=http://localhost:8080\nE2E_SEED_PASSWORD={seed}\n")
+          print(f"::add-mask::{seed}")
+          PY
+
+      - name: Build and start the backend
+        working-directory: backend
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          docker compose up -d --wait
+          ./mvnw -B -ntp -q -DskipTests package
+          # Stands in for Google's address lookup, so no key is needed.
+          nohup node ../pics/e2e/pictures/maps.mjs > ../maps.log 2>&1 &
+          nohup "$JAVA_HOME/bin/java" -jar target/dishpatch-*-SNAPSHOT.jar --spring.profiles.active=local,seed --spring.http.serviceclient.google-maps.base-url=http://127.0.0.1:8099 > ../backend.log 2>&1 &
+          for _ in $(seq 60); do curl -fsS localhost:8080/actuator/health && exit 0; sleep 3; done
+          tail -n 50 ../backend.log; exit 1
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Take the pictures
+        env:
+          SIDE: ${{ matrix.name }}
+        run: |
+          mkdir -p pictures
+          mv pics "$RUNNER_TEMP/pics-used"
+          npx next build
+          npx playwright test ${{ matrix.run }}
+      - name: What the server complained about
+        if: ${{ always() }}
+        run: grep -E " (ERROR|WARN) " backend.log | cut -c1-300 | sort -k5 -u | tail -n 40 || true
+      - name: Write a few pictures to the log
+        if: ${{ matrix.name == 'sweep' }}
+        run: |
+          for one in menu-before menu-after menu-phone; do
+            echo "@@picture $one.jpg"
+            base64 -w 4000 "pictures/$one.jpg"
+          done
+          echo "@@end"
+      - name: Keep the pictures
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-${{ matrix.name }}
+          path: |
+            pictures/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
