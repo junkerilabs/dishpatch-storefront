@@ -28,7 +28,8 @@ import type {
   RecordDeliveryServiceRefundHeaders,
   RecordedPayment,
   RefundBody,
-  RefundResponse
+  RefundResponse,
+  RefundToGiftCardHeaders
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -688,4 +689,103 @@ export const useRecordDeliveryServiceRefund = <TError = Problem,
         TContext
       > => {
       return useMutation(getRecordDeliveryServiceRefundMutationOptions(options), queryClient);
+    }
+    export type refundToGiftCardResponse201 = {
+  data: RefundResponse
+  status: 201
+}
+
+export type refundToGiftCardResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type refundToGiftCardResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 201 | 500>
+}
+
+export type refundToGiftCardResponseSuccess = (refundToGiftCardResponse201) & {
+  headers: Headers;
+};
+export type refundToGiftCardResponseError = (refundToGiftCardResponse500 | refundToGiftCardResponseDefault) & {
+  headers: Headers;
+};
+
+export const getRefundToGiftCardUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/orders/${orderId}/gift-card-refunds`
+}
+
+/**
+ * For managers and owners at the till, up to the same limit as any refund. The card has the money again at once; when it was lost since, the card that took its place gets it.
+ * @summary Put money back on the gift card that paid for an order
+ */
+export const refundToGiftCard = async (orderId: string,
+    refundBody: RefundBody,
+    headers?: RefundToGiftCardHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<refundToGiftCardResponseSuccess> => {
+
+  return apiFetch<refundToGiftCardResponseSuccess>(getRefundToGiftCardUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, headers, options?.headers),
+    body: JSON.stringify(refundBody)
+  }
+);}
+
+
+
+
+
+export const getRefundToGiftCardMutationKey = () => ['refundToGiftCard'] as const;
+
+export const getRefundToGiftCardMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundToGiftCard>>, TError,RefundToGiftCardMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof refundToGiftCard>>, TError,RefundToGiftCardMutationVariables, TContext> => {
+
+const mutationKey = getRefundToGiftCardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refundToGiftCard>>, RefundToGiftCardMutationVariables> = (props) => {
+          const {orderId,data,headers} = props ?? {};
+
+          return  refundToGiftCard(orderId,data,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefundToGiftCardMutationResult = NonNullable<Awaited<ReturnType<typeof refundToGiftCard>>>
+    export type RefundToGiftCardMutationBody = RefundBody
+    export type RefundToGiftCardMutationError = Problem
+    export type RefundToGiftCardMutationVariables = {orderId: string;data: RefundBody;headers?: RefundToGiftCardHeaders}
+
+    /**
+ * For managers and owners at the till, up to the same limit as any refund. The card has the money again at once; when it was lost since, the card that took its place gets it.
+ * @summary Put money back on the gift card that paid for an order
+ */
+export const useRefundToGiftCard = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundToGiftCard>>, TError,RefundToGiftCardMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refundToGiftCard>>,
+        TError,
+        RefundToGiftCardMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRefundToGiftCardMutationOptions(options), queryClient);
     }
