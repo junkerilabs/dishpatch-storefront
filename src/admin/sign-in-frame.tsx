@@ -7,7 +7,8 @@ export function SignInFrame({
   restaurant,
   children,
 }: {
-  restaurant: string;
+  /** Whose site the way back leads to. Without it there is no way back. */
+  restaurant?: string;
   children: ReactNode;
 }) {
   return (
@@ -20,15 +21,17 @@ export function SignInFrame({
           {children}
         </Card>
       </main>
-      <footer className="text-ink2 px-6 py-5 text-center text-sm">
-        Here to order food?{" "}
-        <a
-          href="/"
-          className="inline-flex min-h-11 items-center font-bold text-inherit underline underline-offset-[3px]"
-        >
-          Go to {restaurant}’s site
-        </a>
-      </footer>
+      {restaurant ? (
+        <footer className="text-ink2 px-6 py-5 text-center text-sm">
+          Here to order food?{" "}
+          <a
+            href="/"
+            className="inline-flex min-h-11 items-center font-bold text-inherit underline underline-offset-[3px]"
+          >
+            Go to {restaurant}’s site
+          </a>
+        </footer>
+      ) : null}
     </div>
   );
 }

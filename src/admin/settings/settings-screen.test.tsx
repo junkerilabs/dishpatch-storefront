@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/api/mock-server";
 import { Providers } from "@/lib/providers";
 import { ActivityLog } from "./activity-log";
+import { Security } from "./security";
 import { SettingsScreen } from "./settings-screen";
 
 const address = { pathname: "/admin/settings", search: "" };
@@ -77,6 +78,9 @@ beforeEach(() => {
     termsOfService: "Our terms",
   };
   server.use(
+    http.get("*/api/v1/admin/program-access-settings", () =>
+      HttpResponse.json({ available: true, allowed: false }),
+    ),
     http.get("*/api/v1/locations", () =>
       HttpResponse.json({
         content: [{ id: "loc-maple", name: "Maple Avenue" }],
@@ -626,6 +630,43 @@ describe("security", () => {
       newPassword: "a-new-password",
     });
     expect(screen.getByLabelText("Current password")).toHaveValue("");
+  });
+
+  it.each(["OWNER", "MANAGER"])(
+    "shows the %s the chat agents",
+    async (role) => {
+      signedIn.profile = {
+        id: "p",
+        roles: [role],
+        managedLocationIds: ["loc-maple"],
+      };
+      open("security");
+      expect(
+        await screen.findByRole("heading", { name: "Chat agents" }),
+      ).toBeVisible();
+      expect(
+        screen.queryAllByRole("switch", { name: "Chat agents" }),
+      ).toHaveLength(role === "OWNER" ? 1 : 0);
+    },
+  );
+
+  it("asks and shows staff nothing about chat agents", async () => {
+    let asked = false;
+    server.use(
+      http.get("*/api/v1/admin/program-access-settings", () => {
+        asked = true;
+        return refuse(403, "FORBIDDEN");
+      }),
+    );
+    render(
+      <Providers>
+        <Security owner={false} manager={false} locationId="loc-maple" />
+      </Providers>,
+    );
+    await screen.findByRole("form", { name: "Your till PIN" });
+    await new Promise((done) => setTimeout(done, 50));
+    expect(asked).toBe(false);
+    expect(screen.queryByText("Chat agents")).toBeNull();
   });
 
   it("checks the new password before sending it", async () => {

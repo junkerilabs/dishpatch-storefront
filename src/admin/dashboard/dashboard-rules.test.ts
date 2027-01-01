@@ -48,5 +48,6 @@ it("names hours and ways to get an order", () => {
   ]);
   expect(hourName(undefined)).toBe("");
   expect(fulfillmentName("PICKUP")).toBe("Pickup");
+  expect(fulfillmentName("FOR_HERE")).toBe("For here");
   expect(fulfillmentName("A_WAY_ADDED_LATER")).toBe("Other");
 });

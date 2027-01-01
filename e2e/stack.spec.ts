@@ -118,14 +118,18 @@ test("two tabs share one renewal", async ({ page, request, context }) => {
     (await request.get("http://localhost:4010/test/seen")).json();
   const before = (await seen()).refreshes;
   await request.post("http://localhost:4010/test/expire-tokens");
-  // Both tabs need a new token at the same moment.
-  const open = (tab: typeof page) =>
-    tab.getByRole("button", { name: "Start preparing" }).first().click();
-  await Promise.all([open(page), open(second)]);
-  for (const tab of [page, second])
-    await expect(
-      tab.getByRole("button", { name: "Mark ready for order A-102" }),
-    ).toBeVisible();
+  // Both tabs need a new token at the same moment. Each moves an order of its
+  // own, since a change in one tab shows in the other at once.
+  const ready = (tab: typeof page, order: string) =>
+    tab.getByRole("button", { name: `Mark ready for order ${order}` });
+  await Promise.all([
+    page.getByRole("button", { name: "Start preparing" }).first().click(),
+    ready(second, "A-101").click(),
+  ]);
+  for (const tab of [page, second]) {
+    await expect(ready(tab, "A-102")).toBeVisible();
+    await expect(ready(tab, "A-101")).toHaveCount(0);
+  }
   expect((await seen()).refreshes - before).toBe(1);
 
   // Signing out in one tab signs the other out too.

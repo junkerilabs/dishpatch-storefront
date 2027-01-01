@@ -253,6 +253,7 @@ const paidWords = {
   cash: "Paid in cash",
   till: "Paid in cash",
   parts: "Paid",
+  elsewhere: "Paid",
   other: "Paid",
 } as const;
 
