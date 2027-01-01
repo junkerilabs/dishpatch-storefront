@@ -275,6 +275,23 @@ describe("the CSV", () => {
             { name: "House voucher", orders: 2, sales: "21.00" },
             { name: "Campus Eats", orders: 1, sales: "10.00" },
           ],
+          tillPayments: [
+            {
+              type: "CARD",
+              payments: 2,
+              amount: "44.10",
+              tips: "4.00",
+              refunded: "0.00",
+            },
+            {
+              type: "CUSTOM_TENDER",
+              tenderName: "House voucher",
+              payments: 2,
+              amount: "21.00",
+              tips: "0.00",
+              refunded: "1.00",
+            },
+          ],
         },
       ],
       [{ date: "2026-12-22", currency: "USD", orders: 3, foodSales: "60.30" }],
@@ -284,6 +301,9 @@ describe("the CSV", () => {
     // The restaurant's own ways to pay have a line each, and none together.
     expect(lines).toContain("House voucher,2,21.00,");
     expect(lines).toContain("Campus Eats,1,10.00,");
+    // And what to compare with the card machine and the drawers.
+    expect(lines).toContain("Card,2,44.10,4.00,0.00");
+    expect(lines).toContain("House voucher,2,21.00,0.00,1.00");
     expect(csv).not.toContain("31.00");
     // So do the places that orders were made and paid at.
     expect(lines).toContain("Paid on DoorDash,3,60.00,");

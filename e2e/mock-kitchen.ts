@@ -22,6 +22,8 @@ const firstSetup = () => ({
   lateYellowMinutes: 10,
   lateRedMinutes: 20,
   stations: [] as Station[],
+  commentColor: undefined as string | undefined,
+  commentWords: [] as { word: string; color: string }[],
 });
 const firstDevices = () => [
   {
@@ -68,6 +70,8 @@ export function kitchenRoutes(call: Call): boolean {
       if (call.header("if-match") !== `"${saved.version}"`)
         return refuse(412, "PRECONDITION_FAILED");
       const sent = JSON.parse(call.body) as typeof saved;
+      // Without its words, the comments keep their colors.
+      if (sent.commentWords) saved.commentColor = undefined;
       Object.assign(saved, sent, {
         version: saved.version + 1,
         stations: sent.stations.map((station) => {

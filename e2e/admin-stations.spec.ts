@@ -72,6 +72,27 @@ test("a manager sets up the kitchen with the keyboard alone", async ({
   expect(problems).toEqual([]);
 });
 
+test("a manager colors the comments on kitchen tickets", async ({ page }) => {
+  const problems = watch(page);
+  await signIn(page, "manager", "stations");
+  const card = page.getByRole("region", { name: "Colors of comments" });
+  await card.getByRole("button", { name: /^Add Mild/ }).click();
+  await card.getByLabel("All comments").selectOption("Purple");
+  await card.getByLabel("Its color").selectOption("Teal");
+  await card.getByLabel("Another word").fill("Crispy");
+  await card.getByLabel("Another word").press("Enter");
+  await expect(card.getByRole("listitem")).toHaveCount(5);
+  await checkPage(page, "admin-comment-colors");
+  await card.getByRole("button", { name: /^Save/ }).click();
+  await expect(card.getByText(/^Saved\./)).toBeVisible();
+
+  await page.reload();
+  await expect(card.getByLabel("All comments")).toHaveValue("PURPLE");
+  await expect(card.getByLabel("Color of crispy")).toHaveValue("TEAL");
+  expect(await fits(page)).toBe(true);
+  expect(problems).toEqual([]);
+});
+
 test("a manager unpairs a kitchen screen", async ({ page }) => {
   const problems = watch(page);
   await signIn(page, "manager", "devices");

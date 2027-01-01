@@ -21,12 +21,13 @@ import { formatDate } from "@/lib/format";
 import { deviceKinds } from "./kitchen-rules";
 
 type Kind = NonNullable<DeviceResponse["kind"]>;
-const kinds: Kind[] = ["KITCHEN", "TILL", "TILL_LINK"];
+const kinds: Kind[] = ["KITCHEN", "TILL", "TILL_LINK", "ORDER_READER"];
 const nameMax = 60;
 
 /**
- * Makes a code that pairs a till, a kitchen screen or the link to another
- * till (KAN-433), and shows it once (KAN-386). The code lives in this component's state and nowhere else.
+ * Makes a code that pairs a till, a kitchen screen, the link to another till
+ * (KAN-433) or the reader of order emails (KAN-444), and shows it once
+ * (KAN-386). The code lives in this component's state and nowhere else.
  */
 export function PairDevice({
   locationId,
@@ -151,6 +152,13 @@ export function PairDevice({
           The link is a small program on the other till’s computer that passes
           its orders on to here. A location has one, and it does not count
           toward its devices.
+        </p>
+      ) : null}
+      {kind === "ORDER_READER" ? (
+        <p>
+          The reader turns the order emails of your website, DoorDash and
+          Grubhub into orders here. Choose which ones under Order emails. A
+          location has one, and it does not count toward its devices.
         </p>
       ) : null}
     </ConfirmDialog>

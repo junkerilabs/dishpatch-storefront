@@ -14,6 +14,7 @@ import {
   categoryMaker,
   changeStation,
   type Dish,
+  earlyMax,
   freeColor,
   isMade,
   kitchenProblem,
@@ -22,6 +23,7 @@ import {
   nameProblem,
   nextChoices,
   stationNameMax,
+  typedEarly,
   withChoices,
 } from "./kitchen-rules";
 
@@ -29,7 +31,7 @@ type Change = (
   edit: (setup: KitchenSetupRequest) => KitchenSetupRequest,
 ) => Promise<void>;
 
-/** Adds a station, or changes one's name and colour. */
+/** Adds a station, or changes one's name, color and when it starts. */
 export function StationDialog({
   setup,
   station,
@@ -46,12 +48,14 @@ export function StationDialog({
   const [opened] = useState(station);
   const [name, setName] = useState(opened?.name ?? "");
   const [color, setColor] = useState(() => opened?.color ?? freeColor(setup));
+  const [early, setEarly] = useState(() => String(opened?.earlyMinutes || ""));
   const [nameError, setNameError] = useState<string>();
+  const [earlyError, setEarlyError] = useState<string>();
   const { busy, problem, save } = useSave(onClose, kitchenProblem);
   return (
     <ConfirmDialog
       open
-      title={opened ? `Rename or recolour ${opened.name}` : "Add a station"}
+      title={opened ? `Change ${opened.name}` : "Add a station"}
       action={opened ? "Save station" : "Add station"}
       busyAction="Saving…"
       variant="dark"
@@ -60,8 +64,14 @@ export function StationDialog({
       onConfirm={() => {
         const wrong = nameProblem(setup, opened?.id, name);
         setNameError(wrong);
-        if (wrong) return;
-        const look = { name: name.trim(), color };
+        const earlyMinutes = typedEarly(early);
+        setEarlyError(
+          earlyMinutes === undefined
+            ? `Enter whole minutes, from 0 to ${earlyMax}.`
+            : undefined,
+        );
+        if (wrong || earlyMinutes === undefined) return;
+        const look = { name: name.trim(), color, earlyMinutes };
         void save(() =>
           change((now) =>
             opened
@@ -90,7 +100,7 @@ export function StationDialog({
               />
             )}
           </Field>
-          <Field label="Colour">
+          <Field label="Color">
             {(props) => (
               <input
                 {...props}
@@ -98,6 +108,23 @@ export function StationDialog({
                 value={color}
                 onChange={(event) => setColor(event.target.value.toLowerCase())}
                 className="border-line h-11 w-20 cursor-pointer rounded-md border bg-transparent p-1"
+              />
+            )}
+          </Field>
+          <Field
+            label="Starts earlier, in minutes"
+            hint="For slow dishes, such as a tandoor’s. An order for later shows here this much sooner when it has a dish that takes longer. Leave it empty to start with the rest."
+            error={earlyError}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                value={early}
+                inputMode="numeric"
+                maxLength={3}
+                autoComplete="off"
+                className="w-24"
+                onChange={(event) => setEarly(event.target.value)}
               />
             )}
           </Field>

@@ -32,6 +32,7 @@ import { refused, useSave } from "../../menu/menu-dialogs";
 import { itemCount, move } from "../../menu/menu-rules";
 import { useReorder } from "../../menu/use-reorder";
 import { useUnsavedChanges } from "../../use-unsaved-changes";
+import { Comments } from "./comments";
 import {
   assign,
   changeStation,
@@ -146,6 +147,7 @@ export function Stations({
         </>
       )}
       <LateTimes setup={setup} change={change} />
+      <Comments setup={setup} change={change} />
 
       {asking?.kind === "name" ? (
         <StationDialog
@@ -264,6 +266,11 @@ function StationList({
                 {about ? (
                   <span className="text-mut block text-[13px]">{about}</span>
                 ) : null}
+                {station.earlyMinutes ? (
+                  <span className="text-mut block text-[13px]">
+                    Starts its slow dishes {station.earlyMinutes} min earlier
+                  </span>
+                ) : null}
               </span>
               <span className="flex flex-wrap gap-2">
                 <Button
@@ -278,8 +285,7 @@ function StationList({
                   onClick={() => onAsk({ kind: "name", stationId: station.id })}
                 >
                   <span>
-                    Rename
-                    <span className="max-sm:sr-only"> or recolour</span>
+                    Change
                     <span className="sr-only"> {station.name}</span>
                   </span>
                 </Button>

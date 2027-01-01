@@ -290,26 +290,29 @@ describe("an order paid in cash at the till", () => {
 
   it("holds the till's cash until all of it went back", () => {
     const holds = (payment: OrderSummaryResponse["payment"]) =>
-      holdsTillCash({ payment, paymentMethod: till });
-    expect(holds("PAID")).toBe(true);
-    expect(holds("PARTIALLY_REFUNDED")).toBe(true);
-    expect(holds("REFUNDED")).toBe(false);
+      tillMoneyFirst({ payment, paymentMethod: till });
+    expect(holds("PAID")).toMatch(/given all of the cash back/);
+    expect(holds("PARTIALLY_REFUNDED")).toBe(holds("PAID"));
+    expect(holds("REFUNDED")).toBeUndefined();
     for (const paymentMethod of ["ONLINE", "CASH_ON_PICKUP", undefined])
-      expect(holdsTillCash({ payment: "PAID", paymentMethod })).toBe(false);
+      expect(
+        tillMoneyFirst({ payment: "PAID", paymentMethod }),
+      ).toBeUndefined();
   });
 
   it("never says that a cancel sends its money to a card", () => {
     for (const payment of ["PAID", "PARTIALLY_REFUNDED"] as const) {
+      const first = tillMoneyFirst({ payment, paymentMethod: till });
       expect(cancelMoneyWords({ payment, paymentMethod: till }, "$12.50")).toBe(
-        tillCashFirst,
+        first,
       );
+      expect(first).not.toMatch(/card|online/);
       expect(
         cancelMoneyWords({ payment, paymentMethod: later }, "$12.50"),
       ).toBe(
         "If the guest paid online, the payment goes back to their card by itself.",
       );
     }
-    expect(tillCashFirst).not.toMatch(/card|online/);
     expect(
       cancelMoneyWords({ payment: "REFUNDED", paymentMethod: till }, "$12.50"),
     ).toMatch(/already refunded in full/);
@@ -322,6 +325,62 @@ describe("an order paid in cash at the till", () => {
     expect(words(till)).not.toMatch(/refund/);
     expect(words(later)).toBe(
       "This order is finished, so it can no longer be cancelled.",
+    );
+  });
+});
+
+describe("an order paid in parts at the till", () => {
+  const split = { paymentMethod: "SPLIT", currency: "USD" } as const;
+
+  it("says what is left to pay, or to give back", () => {
+    const words = (paid: string, due: string, giveBack = "0.00") =>
+      paymentWords(
+        order({
+          ...split,
+          payment: Number(due) > 0 ? "CASH_DUE" : "PAID",
+          balance: { paid, due, giveBack },
+        }),
+      );
+    expect(words("5.25", "5.25")).toBe("Partly paid, $5.25 left");
+    expect(words("10.50", "0.00", "3.50")).toBe("Paid, $3.50 to give back");
+    expect(words("0.00", "10.50")).toBe("Pay at pickup");
+    expect(paymentWords(order({ ...split, payment: "PAID" }))).toBe(
+      "Paid in several payments",
+    );
+  });
+
+  it("can be cancelled once each payment went back", () => {
+    const part = { payment: "CASH_DUE", balance: { paid: "5.25" } } as const;
+    expect(tillMoneyFirst(part)).toMatch(/given each payment back/);
+    expect(tillMoneyFirst({ ...split, payment: "PAID" })).toBe(
+      tillMoneyFirst(part),
+    );
+    expect(cancelMoneyWords(part, "$10.50")).toBe(tillMoneyFirst(part));
+    expect(tillMoneyFirst({ ...split, payment: "REFUNDED" })).toBeUndefined();
+    expect(
+      cannotCancelWords({ status: "PICKED_UP", paymentMethod: "SPLIT" }),
+    ).toMatch(/each goes back there/);
+  });
+
+  it("names each payment", () => {
+    const name = (entry: Parameters<typeof tenderName>[0]) =>
+      tenderName(entry, (amount) => `$${amount}`);
+    expect(name({ kind: "PAYMENT", type: "CASH", tip: "0.00" })).toBe("Cash");
+    expect(
+      name({ kind: "PAYMENT", type: "CARD", reference: "4242", tip: "4.00" }),
+    ).toBe("Card 4242, $4.00 tip");
+    expect(
+      name({ kind: "PAYMENT", type: "CASH", correctedFrom: "UBER_EATS" }),
+    ).toBe("Cash, first recorded as Uber Eats");
+    expect(
+      name({
+        kind: "REFUND",
+        type: "CUSTOM_TENDER",
+        tenderName: "House voucher",
+      }),
+    ).toBe("Refund, House voucher");
+    expect(name({ kind: "REFUND", type: "CASH", difference: true })).toBe(
+      "Given back, Cash",
     );
   });
 });
@@ -346,13 +405,13 @@ import {
   cancelMoneyWords,
   cannotCancelWords,
   historyWords,
-  holdsTillCash,
   isDeleted,
   isFinished,
   printDocumentWords,
   printOutcomeWords,
   statusWords,
-  tillCashFirst,
+  tenderName,
+  tillMoneyFirst,
 } from "./order-rules";
 
 describe("one order's page", () => {
