@@ -22,6 +22,7 @@ import { Field, Input, Select } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
 import { Segmented } from "@/components/admin/segmented";
 import { formatDate } from "@/lib/format";
+import { paidWhere } from "@/lib/how-paid";
 import { formatMoney } from "@/lib/money";
 import {
   doubtExpired,
@@ -103,7 +104,11 @@ export function RefundPanel({
   const can = refundable(order);
   const list = useListOrderRefunds(orderId, {
     query: {
-      enabled: orderId !== "" && can !== "cash" && can !== "unpaid",
+      enabled:
+        orderId !== "" &&
+        can !== "cash" &&
+        can !== "elsewhere" &&
+        can !== "unpaid",
       // A pending refund is settled by the bank a little later.
       refetchInterval: (query) =>
         query.state.data?.data.refunds?.some(
@@ -300,7 +305,7 @@ export function RefundPanel({
         id="order-refunds"
         title={open ? "Refund" : "Refunds"}
         sub={
-          can === "cash" || can === "till"
+          can === "cash" || can === "till" || can === "elsewhere"
             ? undefined
             : "Money goes back to the card the guest paid with."
         }
@@ -313,6 +318,11 @@ export function RefundPanel({
             This order is paid in cash, so there is no card to refund. Give the
             money back by hand, at the counter or the door, and note it in your
             till.
+          </p>
+        ) : can === "elsewhere" ? (
+          <p>
+            This order was paid {paidWhere(order.channel)}, so the money is not
+            here. Refund it there.
           </p>
         ) : (
           <>
