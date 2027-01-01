@@ -526,7 +526,7 @@ describe("the numbers", () => {
                   userId: "asha",
                   name: "Asha Rai",
                   orders: 3,
-                  amount: "16.50",
+                  amount: "25.50",
                   wholeOrders: "4.00",
                   dishes: "12.50",
                   freeDishes: 2,
@@ -552,7 +552,7 @@ describe("the numbers", () => {
     const card = screen.getByRole("region", { name: "What staff took off" });
     expect(
       within(card).getByRole("row", { name: /^Asha Rai/ }),
-    ).toHaveTextContent("Asha Rai3$4.00$12.502 for $9.00$16.50");
+    ).toHaveTextContent("Asha Rai3$4.00$12.502 for $9.00$25.50");
     // Whoever left has no name any more.
     expect(
       within(card).getByRole("row", { name: /^Somebody/ }),

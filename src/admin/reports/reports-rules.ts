@@ -557,7 +557,7 @@ export function reportCsv(
               "Off whole orders",
               "Off dishes",
               "Free dishes",
-              "Of it for free dishes",
+              "What the free dishes cost",
               "All of it",
             ],
             ...staffDiscounts(one).map((row) => [
