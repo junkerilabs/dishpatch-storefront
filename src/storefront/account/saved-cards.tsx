@@ -138,7 +138,7 @@ export function SavedCards({ locations }: { locations: Place[] }) {
   // Nothing to say while it is being read, or where no card is ever taken.
   if (!unread && (cards === undefined || taking.length === 0)) return null;
   return (
-    <section aria-labelledby={`${id}-h`} className={accountCard}>
+    <section aria-labelledby={`${id}-h`} className={`${accountCard} gap-2!`}>
       <h2 id={`${id}-h`} className={accountHeading}>
         Payment methods
       </h2>
@@ -223,7 +223,7 @@ export function SavedCards({ locations }: { locations: Place[] }) {
         !unread && (
           <button
             type="button"
-            className={`${accountLink} justify-self-start`}
+            className={`${accountLink} justify-self-start [font-size:inherit]!`}
             onClick={() => {
               setSaid(undefined);
               setAdding(true);
