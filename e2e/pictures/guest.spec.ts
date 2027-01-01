@@ -18,11 +18,11 @@ test("orders from every source", async ({ page }) => {
   const made: { id: string; n: string; ch: string }[] = JSON.parse(
     readFileSync("/tmp/made.json", "utf8"),
   );
-  await page.goto("/admin/sign-in");
+  await page.goto("/admin/orders");
   await page.getByLabel("Email").fill(accounts.owner);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await pressSignIn(page);
-  await expect(page).not.toHaveURL(/sign-in/);
+  await expect(page.getByRole("heading", { name: "Orders" }).first()).toBeVisible();
   const shot = async (name: string, path: string, width: number) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(path);
