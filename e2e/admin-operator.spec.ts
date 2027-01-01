@@ -171,7 +171,7 @@ test("a code that was used already says so plainly", async ({
   await expect(again.getByLabel("Password")).toHaveCount(0);
   await checkPage(again, "admin-operator-used-code");
   // The first window is still the operator's.
-  await first.getByRole("link", { name: "Open the orders list" }).click();
+  await first.getByRole("link", { name: "See orders" }).click();
   await expect(first.getByRole("heading", { name: "Orders" })).toBeVisible();
 });
 
