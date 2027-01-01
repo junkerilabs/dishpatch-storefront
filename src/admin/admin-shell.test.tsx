@@ -318,6 +318,9 @@ describe("the rules", () => {
   it("word the opening line", () => {
     expect(openLine(east)).toBe("Closed · opens Sat 11:00 AM");
     // Open with no closing time: the location does not close.
+    expect(openLine({ ...east, paused: true })).toBe(
+      "Online orders paused · back Sat 11:00 AM",
+    );
     expect(openLine({ openNow: true })).toBe("Open 24 hours");
     expect(openLine({ ...maple, openNow: true, nextClosing: undefined })).toBe(
       "Open 24 hours",

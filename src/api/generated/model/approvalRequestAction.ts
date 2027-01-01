@@ -14,4 +14,5 @@ export const ApprovalRequestAction = {
   DISCOUNT: 'DISCOUNT',
   CASH_DRAWER: 'CASH_DRAWER',
   CLOSE_DRAWER: 'CLOSE_DRAWER',
+  REOPEN_DRAWER: 'REOPEN_DRAWER',
 } as const;
