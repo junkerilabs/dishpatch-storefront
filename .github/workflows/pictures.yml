@@ -14,7 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: before, ref: main }
           - { name: after, ref: pictures/order-guest-name }
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -91,7 +90,7 @@ jobs:
         run: |
           mkdir -p e2e/pictures pictures
           cp pics/e2e/pictures/* e2e/pictures/ && cp pics/playwright.pictures.config.ts .
-          mv pics backend/pics-used
+          mv pics "$RUNNER_TEMP/pics-used"
           npx next build
           npx playwright test --config playwright.pictures.config.ts
       - name: Write the pictures to the log
