@@ -32,30 +32,30 @@ export const updateTenantAppBodyAndroidCertificatesItemRegExp = new RegExp('[0-9
 export const updateTenantAppBodyAndroidCertificatesMin = 0;
 export const updateTenantAppBodyAndroidCertificatesMax = 5;
 
-export const updateTenantAppBodyAndroidPackageMin = 0;
-export const updateTenantAppBodyAndroidPackageMax = 255;
-
-
-export const updateTenantAppBodyAndroidPackageRegExp = new RegExp('[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+');
 export const updateTenantAppBodyAppStoreUrlMin = 0;
 export const updateTenantAppBodyAppStoreUrlMax = 2048;
 
 
 export const updateTenantAppBodyAppStoreUrlRegExp = new RegExp('https://apps\\.apple\\.com/\\S+');
-export const updateTenantAppBodyIosAppIdRegExp = new RegExp('[A-Z0-9]{10}\\.[A-Za-z0-9.-]{1,155}');
+export const updateTenantAppBodyAppleTeamIdRegExp = new RegExp('[A-Z0-9]{10}');
 export const updateTenantAppBodyPlayStoreUrlMin = 0;
 export const updateTenantAppBodyPlayStoreUrlMax = 2048;
 
 
 export const updateTenantAppBodyPlayStoreUrlRegExp = new RegExp('https://play\\.google\\.com/\\S+');
+export const updateTenantAppBodyStoreIdMin = 0;
+export const updateTenantAppBodyStoreIdMax = 155;
+
+
+export const updateTenantAppBodyStoreIdRegExp = new RegExp('[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+');
 
 
 export const UpdateTenantAppBody = zod.object({
   "androidCertificates": zod.array(zod.string().regex(updateTenantAppBodyAndroidCertificatesItemRegExp)).min(updateTenantAppBodyAndroidCertificatesMin).max(updateTenantAppBodyAndroidCertificatesMax).optional(),
-  "androidPackage": zod.string().min(updateTenantAppBodyAndroidPackageMin).max(updateTenantAppBodyAndroidPackageMax).regex(updateTenantAppBodyAndroidPackageRegExp).optional(),
   "appStoreUrl": zod.string().min(updateTenantAppBodyAppStoreUrlMin).max(updateTenantAppBodyAppStoreUrlMax).regex(updateTenantAppBodyAppStoreUrlRegExp).optional(),
-  "iosAppId": zod.string().regex(updateTenantAppBodyIosAppIdRegExp).optional(),
-  "playStoreUrl": zod.string().min(updateTenantAppBodyPlayStoreUrlMin).max(updateTenantAppBodyPlayStoreUrlMax).regex(updateTenantAppBodyPlayStoreUrlRegExp).optional()
+  "appleTeamId": zod.string().regex(updateTenantAppBodyAppleTeamIdRegExp).optional(),
+  "playStoreUrl": zod.string().min(updateTenantAppBodyPlayStoreUrlMin).max(updateTenantAppBodyPlayStoreUrlMax).regex(updateTenantAppBodyPlayStoreUrlRegExp).optional(),
+  "storeId": zod.string().min(updateTenantAppBodyStoreIdMin).max(updateTenantAppBodyStoreIdMax).regex(updateTenantAppBodyStoreIdRegExp).optional()
 })
 
 export const UpdateTenantAppResponse = zod.unknown()

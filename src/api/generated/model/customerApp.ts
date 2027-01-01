@@ -15,22 +15,22 @@ export interface CustomerApp {
   androidCertificates?: string[];
   /**
      * @minLength 0
-     * @maxLength 255
-     * @pattern [A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+
-     */
-  androidPackage?: string;
-  /**
-     * @minLength 0
      * @maxLength 2048
      * @pattern https://apps\.apple\.com/\S+
      */
   appStoreUrl?: string;
-  /** @pattern [A-Z0-9]{10}\.[A-Za-z0-9.-]{1,155} */
-  iosAppId?: string;
+  /** @pattern [A-Z0-9]{10} */
+  appleTeamId?: string;
   /**
      * @minLength 0
      * @maxLength 2048
      * @pattern https://play\.google\.com/\S+
      */
   playStoreUrl?: string;
+  /**
+     * @minLength 0
+     * @maxLength 155
+     * @pattern [a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+
+     */
+  storeId?: string;
 }
