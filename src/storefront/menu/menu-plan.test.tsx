@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
@@ -45,31 +45,41 @@ describe("pickup or delivery, and when, above the menu", () => {
     const user = userEvent.setup();
     render(<MenuPlan location={location} />);
     expect(screen.getByRole("radio", { name: "Pickup" })).toBeChecked();
-    const time = screen.getByRole("combobox", { name: "Pickup time" });
-    expect(
-      screen.getByRole("option", { name: "As soon as possible · 20 min" }),
-    ).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(3));
+    const time = screen.getByRole("button", {
+      name: "Pickup time As soon as possible · 20 min",
+    });
+    // Nothing is asked for until the guest wants another time.
+    expect(asked).toEqual([]);
+    await user.click(time);
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Pickup time" }),
+    );
+    expect(dialog.getByRole("grid")).toBeVisible();
+    await user.click(
+      await dialog.findByRole("button", { name: /^[56]:30 pm$/ }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(asked.every((one) => one.startsWith("PICKUP "))).toBe(true);
-    await user.selectOptions(time, screen.getAllByRole("option")[1]);
     expect(kept().requestedTime).toMatch(/T23:30:00Z$/);
+    expect(
+      screen.getByRole("button", { name: /^Pickup time Today, [56]:30 pm$/ }),
+    ).toBeVisible();
 
     // Delivery has its own times, so the pickup time is let go.
     await user.click(screen.getByRole("radio", { name: "Delivery" }));
     expect(kept()).toEqual({ fulfillment: "DELIVERY" });
-    expect(
-      screen.getByRole("combobox", { name: "Delivery time" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("option", { name: "As soon as possible · 35 min" }),
-    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Delivery time As soon as possible · 35 min",
+      }),
+    );
     await waitFor(() =>
       expect(asked.some((one) => one.startsWith("DELIVERY "))).toBe(true),
     );
   });
 });
 
-it("shows a time chosen at checkout that is further ahead than the menu lists", async () => {
+it("shows a time chosen at checkout, and goes back to as soon as possible", async () => {
   sessionStorage.setItem(
     planKey("loc"),
     JSON.stringify({
@@ -78,22 +88,23 @@ it("shows a time chosen at checkout that is further ahead than the menu lists", 
     }),
   );
   server.use(
-    http.get("*/api/v1/locations/loc/order-times", ({ request }) =>
-      HttpResponse.json({
-        times: [`${new URL(request.url).searchParams.get("date")}T23:30:00Z`],
-      }),
+    http.get("*/api/v1/locations/loc/order-times", () =>
+      HttpResponse.json({ times: [] }),
     ),
   );
   const user = userEvent.setup();
   render(<MenuPlan location={location} />);
-  const time = screen.getByRole("combobox", { name: "Pickup time" });
-  await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(4));
-  expect(time).toHaveValue("2099-03-05T18:00:00Z");
-  expect(time).toHaveDisplayValue(/12:00 pm$/);
-  // And back to as soon as possible.
-  await user.selectOptions(time, "");
+  const time = screen.getByRole("button", {
+    name: /^Pickup time .* 12:00 pm$/,
+  });
+  await user.click(time);
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Order for as soon as possible instead",
+    }),
+  );
   expect(kept()).toEqual({ fulfillment: "PICKUP" });
-  expect(time).toHaveDisplayValue("As soon as possible · 20 min");
+  expect(time).toHaveTextContent("As soon as possible · 20 min");
 });
 
 describe("the offer above the menu", () => {

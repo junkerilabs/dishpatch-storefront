@@ -2,7 +2,7 @@
 
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import Link from "next/link";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import {
   bookReservation,
   listReservationTimes,
@@ -10,17 +10,16 @@ import {
 import type {
   BookedReservationResponse,
   BookReservationRequest,
-  OpenReservationTime,
 } from "@/api/generated/model";
+import { PickDayTime } from "@/components/pick-day-time";
+import { useOpenDays } from "@/lib/open-days";
 import { useCustomer } from "@/storefront/customer";
 import { area, input } from "@/storefront/fields";
 import { readPhone } from "@/storefront/phone";
 import {
   bookingDone,
   bookingKeyFor,
-  dayInFull,
   dayLabel,
-  daysBetween,
   guestsLabel,
   type ReserveProblem,
   reserveProblem,
@@ -35,9 +34,8 @@ const legend = "mb-2.5 p-0 font-bold text-[16px]";
 const chip =
   "flex min-h-[46px] min-w-[52px] cursor-pointer items-center justify-center rounded-button border border-line bg-transparent whitespace-nowrap px-3.5 font-semibold has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-page has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2";
 
-/** The most party sizes and days shown as buttons before a list takes over. */
+/** The most party sizes shown as buttons before a list takes over. */
 const mostSizes = 8;
-const mostDays = 5;
 
 export type ReserveFormProps = {
   locationId: string;
@@ -59,10 +57,6 @@ export type ReserveFormProps = {
   now?: Date;
 };
 
-type Times =
-  | { state: "idle" | "reading" | "failed" }
-  | { state: "read"; times: OpenReservationTime[] };
-
 /**
  * Books a table: party size, day, one of the open times, and who is coming.
  * Only what the location's own options give can be picked.
@@ -81,7 +75,6 @@ export function ReserveForm(props: ReserveFormProps) {
   const asGuest = !useCustomer();
   const id = useId();
   const [today] = useState(() => todayIn(timeZone, props.now ?? new Date()));
-  const days = daysBetween(props.firstDate, props.lastDate);
   const sizes = Array.from(
     { length: Math.max(0, maxPartySize - minPartySize + 1) },
     (_, index) => minPartySize + index,
@@ -89,40 +82,37 @@ export function ReserveForm(props: ReserveFormProps) {
   const [partySize, setPartySize] = useState<number | "more">(
     sizes.includes(2) ? 2 : (sizes[0] ?? minPartySize),
   );
-  const [day, setDay] = useState(days[0] ?? "");
-  const [times, setTimes] = useState<Times>({ state: "idle" });
   const [startsAt, setStartsAt] = useState<string>();
-  const [again, setAgain] = useState(0);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<ReserveProblem>();
   const [booked, setBooked] = useState<BookedReservationResponse>();
   const [botToken, setBotToken] = useState<string>();
   const botCheck = useRef<TurnstileInstance | null>(null);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `again` asks for the same day and party once more
-  useEffect(() => {
-    if (partySize === "more" || !day) return setTimes({ state: "idle" });
-    let current = true;
-    setTimes({ state: "reading" });
-    listReservationTimes(locationId, { date: day, partySize })
-      .then(({ data }) => {
-        if (!current) return;
-        const open = data.times ?? [];
-        setTimes({ state: "read", times: open });
-        // A time that is no longer open is no longer picked.
-        setStartsAt((picked) =>
-          open.some((time) => time.startsAt === picked) ? picked : undefined,
-        );
-      })
-      .catch(() => current && setTimes({ state: "failed" }));
-    return () => {
-      current = false;
-    };
-  }, [locationId, day, partySize, again]);
+  const open = useOpenDays({
+    first: props.firstDate,
+    last: props.lastDate,
+    party: partySize === "more" ? maxPartySize : partySize,
+    on: partySize !== "more",
+    limited: true,
+    read: async (date, size) => {
+      const { data } = await listReservationTimes(locationId, {
+        date,
+        partySize: size,
+      });
+      return (data.times ?? []).flatMap((time) => time.startsAt ?? []);
+    },
+  });
+  const { day, times } = open;
+  // A time that is not open on this day, or for this party, is not picked.
+  const picked =
+    times.state === "read" && times.times.includes(startsAt ?? "")
+      ? startsAt
+      : undefined;
 
   async function book(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || partySize === "more" || !startsAt) return;
+    if (busy || partySize === "more" || !picked) return;
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
     const phone = readPhone(text("phone"), props.countryCode);
@@ -137,7 +127,7 @@ export function ReserveForm(props: ReserveFormProps) {
       email: text("email"),
       note: text("note") || undefined,
       partySize,
-      startsAt,
+      startsAt: picked,
     };
     setBusy(true);
     setProblem(undefined);
@@ -158,7 +148,7 @@ export function ReserveForm(props: ReserveFormProps) {
       setProblem(said);
       if (said.timeGone) {
         setStartsAt(undefined);
-        setAgain((count) => count + 1);
+        open.askAgain();
       }
     } finally {
       // A bot check's token works once.
@@ -201,7 +191,6 @@ export function ReserveForm(props: ReserveFormProps) {
 
   const shownSizes = sizes.slice(0, mostSizes);
   const moreSizes = sizes.slice(mostSizes);
-  const shownDays = days.slice(0, mostDays);
   const wrong = (field: ReserveProblem["field"]) =>
     problem?.field === field ? problem : undefined;
   const describe = (field: ReserveProblem["field"]) => ({
@@ -214,7 +203,6 @@ export function ReserveForm(props: ReserveFormProps) {
         {problem?.text}
       </span>
     );
-  const picked = times.state === "read" && startsAt !== undefined;
 
   return (
     <form onSubmit={book} aria-label="Book a table" className="grid gap-6">
@@ -290,81 +278,16 @@ export function ReserveForm(props: ReserveFormProps) {
         </p>
       ) : (
         <>
-          <fieldset className="m-0 min-w-0 border-0 p-0">
-            <legend className={legend}>Which day?</legend>
-            <div className="flex flex-wrap items-center gap-2">
-              {shownDays.map((one) => (
-                <label key={one} className={chip}>
-                  <input
-                    type="radio"
-                    name="day"
-                    className="sr-only"
-                    checked={day === one}
-                    onChange={() => setDay(one)}
-                  />
-                  {dayLabel(one, today)}
-                </label>
-              ))}
-              {days.length > mostDays && (
-                <label className="flex items-center gap-2 whitespace-nowrap font-semibold text-[14px]">
-                  Pick a date
-                  <input
-                    type="date"
-                    className={`${input} w-auto`}
-                    min={days[0]}
-                    max={days.at(-1)}
-                    value={day}
-                    onChange={(event) =>
-                      days.includes(event.target.value) &&
-                      setDay(event.target.value)
-                    }
-                  />
-                </label>
-              )}
-            </div>
-          </fieldset>
-
-          <fieldset className="m-0 min-w-0 border-0 p-0" aria-live="polite">
-            <legend className={legend}>What time?</legend>
-            {times.state === "reading" && (
-              <p className="m-0 text-quiet">Reading the open times…</p>
-            )}
-            {times.state === "failed" && (
-              <p className="m-0">
-                We could not read the open times.{" "}
-                <button
-                  type="button"
-                  className="cursor-pointer border-0 bg-transparent p-0 font-bold text-ink underline"
-                  onClick={() => setAgain((count) => count + 1)}
-                >
-                  Try again
-                </button>
-              </p>
-            )}
-            {times.state === "read" && times.times.length === 0 && (
-              <p className="m-0">
-                No tables are open for {guestsLabel(partySize)} on{" "}
-                {dayInFull(day)}. Try another day.
-              </p>
-            )}
-            {times.state === "read" && times.times.length > 0 && (
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] gap-2">
-                {times.times.map((time) => (
-                  <label key={time.startsAt} className={chip}>
-                    <input
-                      type="radio"
-                      name="time"
-                      className="sr-only"
-                      required
-                      checked={startsAt === time.startsAt}
-                      onChange={() => setStartsAt(time.startsAt)}
-                    />
-                    {timeLabel(time.startsAt, timeZone)}
-                  </label>
-                ))}
-              </div>
-            )}
-          </fieldset>
+          <PickDayTime
+            open={open}
+            today={today}
+            timeZone={timeZone}
+            value={picked}
+            onPick={setStartsAt}
+            noTimes={(name) =>
+              `No tables are open for ${guestsLabel(partySize)} on ${name}. Try another day.`
+            }
+          />
 
           <div className="grid gap-4 border-line border-t pt-5">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -447,7 +370,7 @@ export function ReserveForm(props: ReserveFormProps) {
                 <span>{busy ? "Booking…" : "Confirm reservation"}</span>{" "}
                 {picked && (
                   <span className="font-medium" data-summary>
-                    {`${guestsLabel(partySize)} · ${dayLabel(day, today)} · ${timeLabel(startsAt, timeZone)}`}
+                    {`${guestsLabel(partySize)} · ${dayLabel(day, today)} · ${timeLabel(picked, timeZone)}`}
                   </span>
                 )}
               </button>

@@ -186,7 +186,7 @@ export function sectionsFor(profile: ProfileResponse | undefined) {
   );
 }
 
-// A Coneeko operator working inside the restaurant from the console
+// A Heyord operator working inside the restaurant from the console
 // (DS-106). The backend gives their token the owner's role and then lets
 // through only what `OperatorAccessRules` lists, so here they count as an
 // owner, less the screens that list leaves out for every operator: the

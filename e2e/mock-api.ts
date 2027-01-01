@@ -1672,7 +1672,13 @@ createServer(async (request, response) => {
       date,
       partySize,
       timeZone: "America/Chicago",
-      times: partySize === 6 ? [] : times.map((startsAt) => ({ startsAt })),
+      // Closed two days from now, and full for four or more the day after.
+      times:
+        partySize === 6 ||
+        date === dayInChicago(2) ||
+        (partySize > 3 && date === dayInChicago(3))
+          ? []
+          : times.map((startsAt) => ({ startsAt })),
     });
   }
   if (route === `POST /locations/${uuid(9)}/reservations`) {
@@ -1806,10 +1812,14 @@ createServer(async (request, response) => {
       lastDate: dayInChicago(2),
       timeZone: "America/Chicago",
       // 5:30 pm and 6:00 pm in Chicago in winter, an hour later in summer.
-      times: [
-        `${date}T23:30:00Z`,
-        `${next.toISOString().slice(0, 10)}T00:00:00Z`,
-      ],
+      // None on the last day.
+      times:
+        date >= dayInChicago(2)
+          ? []
+          : [
+              `${date}T23:30:00Z`,
+              `${next.toISOString().slice(0, 10)}T00:00:00Z`,
+            ],
     });
   }
   // As the real backend: orders and bookings come from customers and guests,

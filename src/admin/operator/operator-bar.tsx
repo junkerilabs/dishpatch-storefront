@@ -32,7 +32,7 @@ export function timeLeftText(expiresAt: string, now: number) {
 }
 
 /**
- * On every admin screen while a Coneeko operator works inside the
+ * On every admin screen while a Heyord operator works inside the
  * restaurant (DS-106): who they are, when their session ends, and the way
  * out. Staff never see it.
  */
