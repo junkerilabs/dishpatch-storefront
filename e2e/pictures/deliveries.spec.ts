@@ -145,6 +145,9 @@ test("every delivery to its end in the portal", async ({ page }) => {
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   console.log(`== cancelled: ${await words(page)}`);
+  await expect(page.getByText(/there is nothing to give back/)).toBeVisible();
+  await expect(page.getByText(/Springfield, IL 62701/)).toBeVisible();
+  await picture(page, "cancelled");
 
   for (const what of ["DoorDash", "Grubhub"]) {
     await page.goto(`/admin/orders/${one(what).id}`);
@@ -164,6 +167,9 @@ test("a cash delivery where staff use a till", async ({ page }) => {
     await row.getByRole("button", { name: new RegExp(`^${step}`) }).click();
   await page.waitForTimeout(2500);
   console.log(`== refused on the list: ${await words(page)}`);
+  await expect(
+    page.getByText(/Take the payment at the till first/),
+  ).toBeVisible();
   await picture(page, "till-refused-list");
   await page.goto(`/admin/orders/${third.id}`);
   await page.getByRole("button", { name: /^Delivered/ }).first().click();
