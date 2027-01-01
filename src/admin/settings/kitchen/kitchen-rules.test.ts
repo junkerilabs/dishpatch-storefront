@@ -17,6 +17,7 @@ import {
   nameProblem,
   nextChoices,
   StationGone,
+  typedEarly,
   withChoices,
 } from "./kitchen-rules";
 
@@ -202,6 +203,12 @@ it("offers a colour no station has, and starts over when all are taken", () => {
   }
   expect(seen.size).toBe(8);
   expect(freeColor(now)).toBe("#b3261e");
+});
+
+it("reads how much earlier a station starts, where nothing means none", () => {
+  expect(["", " 15 ", "0", "120"].map(typedEarly)).toEqual([0, 15, 0, 120]);
+  for (const wrong of ["121", "-5", "1.5", "ten"])
+    expect(typedEarly(wrong), wrong).toBeUndefined();
 });
 
 it("takes whole minutes, yellow before red, up to four hours", () => {

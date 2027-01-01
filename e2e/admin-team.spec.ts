@@ -178,6 +178,46 @@ test("a manager invites staff only, and cannot change an owner", async ({
   expect(problems).toEqual([]);
 });
 
+test("a manager adds an employee with a PIN, changes it and removes them", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto(team);
+  await signIn(page, "manager@demo.example");
+  await page.getByRole("button", { name: "Add an employee" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add an employee" });
+  await dialog.getByLabel("Name").fill("Ana Lopez");
+  await dialog.getByLabel("PIN").fill("1234");
+  await dialog.getByRole("button", { name: "Add employee" }).click();
+  await expect(dialog.getByText(/Choose a different one/)).toBeVisible();
+  await checkPage(page, "admin-team-add-employee");
+  await dialog.getByLabel("PIN").fill("4071");
+  await dialog.getByRole("button", { name: "Add employee" }).click();
+
+  await expect(page.getByRole("heading", { name: "Ana Lopez" })).toBeVisible();
+  await expect(page.getByText("Employee added")).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-team-employee");
+
+  await page.getByRole("button", { name: "Change PIN" }).click();
+  const pin = page.getByRole("dialog", { name: "Change Ana Lopez’s PIN" });
+  await pin.getByLabel("New PIN").fill("925813");
+  await pin.getByRole("button", { name: "Save PIN" }).click();
+  await expect(page.getByText(/PIN changed/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Remove employee" }).click();
+  await page
+    .getByRole("dialog", { name: "Remove Ana Lopez?" })
+    .getByRole("button", { name: "Remove employee" })
+    .click();
+  await expect(page.getByRole("button", { name: "Bring back" })).toBeVisible();
+  await page.getByRole("link", { name: "Team" }).click();
+  await expect(page.getByRole("row", { name: /Ana Lopez/ })).toContainText(
+    "Removed",
+  );
+  expect(problems).toEqual([]);
+});
+
 test("a manager resets the code app of someone who lost their phone", async ({
   page,
 }) => {

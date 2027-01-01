@@ -254,7 +254,7 @@ describe("the menu page", () => {
     expect(
       screen.getByRole("group", { name: "Pickup or delivery" }),
     ).toBeVisible();
-    expect(screen.getByRole("combobox", { name: /Pickup time/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Pickup time/ })).toBeVisible();
   });
 
   it("says so when there is no menu yet", async () => {

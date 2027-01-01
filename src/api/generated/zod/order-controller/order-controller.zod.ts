@@ -141,3 +141,17 @@ export const ChangeOrderStatusBody = zod.object({
 
 export const ChangeOrderStatusResponse = zod.unknown()
 
+/**
+ * The order is again what it was before it was made ready, sent out or handed over, for 24 hours after that. Nobody is emailed. An order whose handover was the only record that it was paid is unpaid again, and only a manager or an owner takes that back.
+ * @summary Take back an order's last move, such as ready or served by mistake
+ */
+export const UndoOrderStatusParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+export const UndoOrderStatusHeader = zod.object({
+  "If-Match": zod.string().optional()
+})
+
+export const UndoOrderStatusResponse = zod.unknown()
+

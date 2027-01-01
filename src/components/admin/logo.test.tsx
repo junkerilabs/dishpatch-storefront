@@ -6,5 +6,5 @@ import { Logo } from "./logo";
 it("the logo spells the platform's name", () => {
   const { container } = render(<Logo />);
   expect(container).toHaveTextContent(platformWordmark);
-  expect(container).toHaveTextContent("coneeko");
+  expect(container).toHaveTextContent("heyord");
 });
