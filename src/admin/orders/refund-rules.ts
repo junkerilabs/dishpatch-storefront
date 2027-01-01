@@ -251,7 +251,10 @@ export function refundStatus(refund: RefundResponse): {
 } {
   switch (refund.status) {
     case "SUCCEEDED":
-      return { words: "Refunded", tone: "ok" };
+      return {
+        words: refund.kind === "DIFFERENCE" ? "Given back" : "Refunded",
+        tone: "ok",
+      };
     case "FAILED":
       return { words: "Failed", tone: "bad" };
     default:
@@ -264,4 +267,6 @@ export const refundKindWords = (refund: RefundResponse) =>
     ? "Whole order"
     : refund.kind === "ITEMS"
       ? "Chosen items"
-      : "An amount";
+      : refund.kind === "DIFFERENCE"
+        ? "Not a refund: the total already counts it"
+        : "An amount";

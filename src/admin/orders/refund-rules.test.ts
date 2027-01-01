@@ -223,6 +223,9 @@ describe("words", () => {
 
   it("names a refund's state", () => {
     expect(refundStatus({ status: "SUCCEEDED" }).words).toBe("Refunded");
+    expect(
+      refundStatus({ status: "SUCCEEDED", kind: "DIFFERENCE" }).words,
+    ).toBe("Given back");
     expect(refundStatus({ status: "PENDING" }).words).toBe("Pending");
     expect(refundStatus({ status: "FAILED" })).toEqual({
       words: "Failed",
