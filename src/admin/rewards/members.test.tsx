@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { server } from "@/api/mock-server";
 import { Providers } from "@/lib/providers";
 import { MemberPage } from "./member-page";
@@ -45,7 +45,10 @@ const noor = () => ({
   ...(override ? { tierOverride: override } : {}),
 });
 
+// A day of this year is written without its year, so the year stands still.
+afterEach(() => vi.useRealTimers());
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-27T18:00:00Z") });
   roles = ["OWNER"];
   calls = [];
   lists = [];
