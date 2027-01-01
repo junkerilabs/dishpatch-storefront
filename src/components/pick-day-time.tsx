@@ -70,6 +70,7 @@ function Times({
   const part =
     split.find((one) => one.name === asked) ??
     split.find((one) => value && one.times.includes(value)) ??
+    split.find((one) => isNow && one.times.some(isNow)) ??
     split[0];
   return (
     <div className="grid gap-3">
@@ -159,7 +160,7 @@ export function PickDayTime({
   const name = dayInFull(day);
   return (
     <div className="@container">
-      <div className="grid gap-5 @xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] @xl:gap-7 *:min-w-0">
+      <div className="grid gap-5 @min-[35rem]:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] @min-[35rem]:gap-7 *:min-w-0">
         <fieldset className="m-0 border-0 p-0">
           <legend className={legend}>{dayTitle}</legend>
           <Calendar

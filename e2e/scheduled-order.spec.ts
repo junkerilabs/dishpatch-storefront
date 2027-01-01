@@ -93,7 +93,9 @@ test("staff move an order for later to another time, until the kitchen starts it
     "A kitchen ticket that has already printed keeps the old time.",
   );
   const confirm = dialog.getByRole("button", { name: "Change time" });
-  const times = dialog.getByRole("group", { name: "Time" }).getByRole("button");
+  const times = dialog
+    .getByRole("group", { name: "Time", exact: true })
+    .getByRole("button");
   await expect(dayButton(dialog, tomorrow)).toHaveAccessibleName(/selected/);
   await expect(times).toHaveCount(2);
   await expect(times.first()).toBeDisabled();
