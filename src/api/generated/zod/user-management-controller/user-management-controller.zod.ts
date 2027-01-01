@@ -32,6 +32,24 @@ export const ListUsersQueryParams = zod.object({
 export const ListUsersResponse = zod.unknown()
 
 /**
+ * They work as staff on the location's paired tills with the PIN, and can't sign in anywhere else until they are given an email. A manager adds people to their own locations only.
+ * @summary Add an employee who has no email
+ */
+export const addEmployeeBodyNameMin = 0;
+export const addEmployeeBodyNameMax = 100;
+
+export const addEmployeeBodyPinRegExp = new RegExp('[0-9]{4,6}');
+
+
+export const AddEmployeeBody = zod.object({
+  "locationId": zod.uuid(),
+  "name": zod.string().min(addEmployeeBodyNameMin).max(addEmployeeBodyNameMax),
+  "pin": zod.string().regex(addEmployeeBodyPinRegExp)
+})
+
+export const AddEmployeeResponse = zod.void()
+
+/**
  * A manager invites staff only. Inviting a manager or an owner takes an owner; anyone else gets 403 ROLE_CHANGE_NOT_ALLOWED.
  * @summary Invite a person to the staff
  */
@@ -69,6 +87,42 @@ export const ResetUserAuthenticatorParams = zod.object({
 })
 
 export const ResetUserAuthenticatorResponse = zod.void()
+
+/**
+ * They get an invitation to choose a password. Their PIN goes on working.
+ * @summary Give an employee without an email one
+ */
+export const GiveUserEmailParams = zod.object({
+  "userId": zod.uuid()
+})
+
+export const giveUserEmailBodyEmailMin = 0;
+export const giveUserEmailBodyEmailMax = 254;
+
+
+
+export const GiveUserEmailBody = zod.object({
+  "email": zod.email().min(giveUserEmailBodyEmailMin).max(giveUserEmailBodyEmailMax)
+})
+
+export const GiveUserEmailResponse = zod.unknown()
+
+/**
+ * An owner changes a manager's or a staff member's; a manager, that of staff who work only at the manager's locations. Nobody changes an owner's or their own here.
+ * @summary Change a person's PIN for the tills
+ */
+export const ChangeUserPinParams = zod.object({
+  "userId": zod.uuid()
+})
+
+export const changeUserPinBodyPinRegExp = new RegExp('[0-9]{4,6}');
+
+
+export const ChangeUserPinBody = zod.object({
+  "pin": zod.string().regex(changeUserPinBodyPinRegExp)
+})
+
+export const ChangeUserPinResponse = zod.void()
 
 /**
  * Only an owner makes someone a manager or an owner; anyone else gets 403 ROLE_CHANGE_NOT_ALLOWED.

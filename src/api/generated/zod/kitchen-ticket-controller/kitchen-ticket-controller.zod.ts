@@ -70,6 +70,21 @@ export const MarkKitchenLineBody = zod.object({
 export const MarkKitchenLineResponse = zod.unknown()
 
 /**
+ * Tickets with priority stay above the others, so a ticket moves among its own. New tickets still come in at the end. 409 also when the ticket to stand behind has left the board.
+ * @summary Put a ticket right behind another one on every screen, or at the front
+ */
+export const MoveKitchenTicketParams = zod.object({
+  "locationId": zod.uuid(),
+  "orderId": zod.uuid()
+})
+
+export const MoveKitchenTicketBody = zod.object({
+  "afterOrderId": zod.uuid().optional().describe('The order it stands right behind; leave out for the front')
+})
+
+export const MoveKitchenTicketResponse = zod.unknown()
+
+/**
  * @summary Put a ticket above the others on every screen, or back in its place
  */
 export const PrioritizeKitchenTicketParams = zod.object({

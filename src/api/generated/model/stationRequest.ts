@@ -14,6 +14,12 @@ export interface StationRequest {
   categoryIds: string[];
   /** @pattern #[0-9a-f]{6} */
   color: string;
+  /**
+     * How many minutes sooner it starts an order for later that has a dish which takes longer. Left out, it stays as it is
+     * @minimum 0
+     * @maximum 120
+     */
+  earlyMinutes?: number;
   id?: string;
   /**
      * @minItems 0

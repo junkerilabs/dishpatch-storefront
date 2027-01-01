@@ -117,8 +117,8 @@ export function CategoryDialog({
             <div>
               <h3 className="text-[15px] font-bold">On kitchen tickets</h3>
               <p className="text-mut text-[13px]">
-                Every dish of this category gets them, unless the dish has its
-                own. Guests never see them.
+                Every dish of this category follows this, unless the dish says
+                otherwise. Guests never see it.
               </p>
             </div>
             <TicketLine

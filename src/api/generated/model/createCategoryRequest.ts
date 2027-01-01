@@ -16,6 +16,7 @@ export interface CreateCategoryRequest {
   description?: string;
   kitchenColor?: CreateCategoryRequestKitchenColor;
   kitchenIcon?: CreateCategoryRequestKitchenIcon;
+  kitchenSlow?: boolean;
   locationId?: string;
   /**
      * @minLength 0

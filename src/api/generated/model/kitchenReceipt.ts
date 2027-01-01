@@ -10,4 +10,11 @@ export interface KitchenReceipt {
   /** The order's changedAt as it was read, or nothing when it had none. After a change by staff the kitchen has to get the order again */
   changedAt?: string;
   orderId: string;
+  /**
+     * The order's number in the program's till, which the kitchen's tickets show. Left out, it stays as it is
+     * @minLength 1
+     * @maxLength 40
+     * @pattern [^\x00-\x1F\x7F-\x9F]*
+     */
+  tillNumber?: string;
 }
