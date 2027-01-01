@@ -261,7 +261,9 @@ export function Devices({
             ? "It is signed out at once. Orders it has not sent yet stay on it until it is paired again."
             : unpairing?.kind === "TILL_LINK"
               ? "It is signed out at once, and orders from the other till stop coming here."
-              : "It is signed out at once and shows no more orders."}{" "}
+              : unpairing?.kind === "ORDER_READER"
+                ? "It is signed out at once, and orders that come by email stop coming here."
+                : "It is signed out at once and shows no more orders."}{" "}
           To use it again, pair it with a new code.
         </p>
       </ConfirmDialog>

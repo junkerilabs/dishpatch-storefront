@@ -129,6 +129,35 @@ export function mayResetCodeApp(
   return yes;
 }
 
+/** What a PIN for the tills looks like, and what to say when one does not. */
+export const pinShape = /^[0-9]{4,6}$/;
+export const PIN_TEXT = "Use 4 to 6 digits.";
+
+export const emailShape = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/**
+ * Whether the signed-in person may give this person another PIN, and why not:
+ * only someone below them. A PIN also approves what a role may do.
+ */
+export function mayChangePin(
+  me: ProfileResponse | undefined,
+  person: AdminUserResponse,
+): Allowed {
+  const mine = roleOf(me);
+  const theirs = staffRole(person);
+  if (!mine || !theirs || rank[mine] < rank.MANAGER)
+    return no("Your role does not allow this.");
+  if (person.id === me?.id)
+    return no("Your own PIN is under Settings, Security.");
+  if (theirs === "OWNER") return no("An owner sets their own PIN.");
+  if (rank[theirs] >= rank[mine])
+    return no("Only an owner changes a manager’s PIN.");
+  return yes;
+}
+
+/** Someone added with only a PIN, who uses the tills and never this admin. */
+export const tillOnly = (person: AdminUserResponse) => !person.email;
+
 export type Standing = {
   label: string;
   tone: "ok" | "warn" | "plain" | "info";
@@ -139,7 +168,8 @@ export function standing(
   person: AdminUserResponse,
   waiting: boolean,
 ): Standing {
-  if (person.status === "DISABLED") return { label: "Disabled", tone: "warn" };
+  if (person.status === "DISABLED")
+    return { label: tillOnly(person) ? "Removed" : "Disabled", tone: "warn" };
   if (waiting) return { label: "Invited", tone: "info" };
   if (person.status === "ACTIVE") return { label: "Active", tone: "ok" };
   return { label: "Other", tone: "plain" };
@@ -151,6 +181,8 @@ export function teamProblem(error: unknown): string | undefined {
   switch (error.code) {
     case "USER_ALREADY_EXISTS":
       return "Someone already has an account with this email address. If they are a guest of the restaurant, an owner can change their role instead of inviting them.";
+    case "EMAIL_ALREADY_SET":
+      return "This person already has an email address. They change it themselves after signing in.";
     case "STAFF_EMAIL_NOT_VERIFIED":
       return "This person has not confirmed their email address yet. They need to use the link in the email they were sent, and then this will work.";
     case "LAST_OWNER":

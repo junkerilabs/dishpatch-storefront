@@ -68,4 +68,6 @@ export interface OrderResponse {
   /** What tills took for it and gave back, oldest first. Only in staff's answers; absent when no till took anything */
   tenders?: OrderTenderEntry[];
   totals?: OrderTotals;
+  /** Where the guest of an order from outside wants it, as that place writes it. Only in staff's answers; absent when that place didn't say */
+  guestAddress?: string;
 }

@@ -21,20 +21,20 @@ const code = (path: string) =>
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/(^|\s)\/\/.*$/gm, "");
 
-test("the platform is called Coneeko", () => {
-  expect(platformName).toBe("Coneeko");
-  expect(platformWordmark).toBe("coneeko");
-  expect(poweredBy).toBe("Powered by Coneeko");
+test("the platform is called Heyord", () => {
+  expect(platformName).toBe("Heyord");
+  expect(platformWordmark).toBe("heyord");
+  expect(poweredBy).toBe("Powered by Heyord");
 });
 
-test("no page shows the old name", () => {
+test("no page shows an old name", () => {
   // Lower-case storage keys and channel names are code names and stay.
-  const old = /Dishpatch|>\s*dishpatch\s*</;
+  const old = /Dishpatch|>\s*dishpatch\s*<|Coneeko(?! KDS)/;
   expect(sources("src").filter((path) => old.test(code(path)))).toEqual([]);
 });
 
 test("the name is written in one file", () => {
-  expect(sources("src").filter((path) => /coneeko/i.test(code(path)))).toEqual([
+  expect(sources("src").filter((path) => /heyord/i.test(code(path)))).toEqual([
     join("src", "lib", "platform.ts"),
   ]);
 });

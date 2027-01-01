@@ -83,7 +83,7 @@ describe("a restaurant's metadata", () => {
     expect(text(second)).not.toMatch(/Namche|momo|namche\.example/i);
     expect(text(first)).not.toMatch(/Pasta|pasta\.example/i);
     for (const data of [first, second])
-      expect(text(data)).not.toMatch(/dishpatch|coneeko/i);
+      expect(text(data)).not.toMatch(/dishpatch|heyord/i);
     // No words or photo of its own yet: a plain sentence, and no picture.
     expect(second.description).toBe(
       "Order online from Pasta House in Decatur for pickup or delivery. See the menu, hours and how to find us.",

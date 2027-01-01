@@ -144,3 +144,22 @@ export const UnpairThisDeviceResponse = zod.void()
  */
 export const GetThisDeviceResponse = zod.unknown()
 
+/**
+ * For the program beside a till that is not ours and the one that reads order emails. Call it every minute, with the problem while there is one, such as a mailbox that can't be reached. When it stays quiet or in trouble for five minutes during opening hours, the location's screens show a warning and the owners get an email.
+ * @summary Say that this program runs
+ */
+export const checkInProgramBodyProblemMin = 0;
+export const checkInProgramBodyProblemMax = 200;
+
+
+export const checkInProgramBodyProblemRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+
+
+export const CheckInProgramBody = zod.object({
+  "ordersSince": zod.iso.datetime({"offset":true}).optional().describe('Since when it does, if somebody switched it on; left out for since it was paired. Earlier orders are not listed'),
+  "problem": zod.string().min(checkInProgramBodyProblemMin).max(checkInProgramBodyProblemMax).regex(checkInProgramBodyProblemRegExp).optional().describe('What keeps it from working, for staff to read; leave it out when it works'),
+  "takesOrders": zod.boolean().optional().describe('Whether it puts the restaurant\'s orders into the till beside it; yes when left out. While it doesn\'t, none of them waits for a person')
+})
+
+export const CheckInProgramResponse = zod.void()
+

@@ -260,7 +260,7 @@ test("each restaurant's site tells search engines about itself alone", async ({
       .locator("title, meta[name], meta[property], link[rel=canonical]")
       .evaluateAll((all) => all.map((one) => one.outerHTML).join(""));
     expect(told.includes(other)).toBe(false);
-    expect(/dishpatch|coneeko/i.test(told)).toBe(false);
+    expect(/dishpatch|coneeko|heyord/i.test(told)).toBe(false);
     const data = await page
       .locator('script[type="application/ld+json"]')
       .first()

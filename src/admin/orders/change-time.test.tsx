@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { format, parseISO } from "date-fns";
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/api/mock-server";
@@ -120,20 +121,24 @@ async function open() {
   show();
   await user.click(await button());
   const dialog = within(await screen.findByRole("dialog"));
-  const time = dialog.getByLabelText("New time");
-  await waitFor(() => expect(time).toBeEnabled());
+  await dialog.findByText(/open on|No times are open/);
   return {
     user,
     dialog,
-    time,
-    day: dialog.getByLabelText("Day"),
+    /** One of the times listed, such as "6:30 pm". */
+    time: (name: string | RegExp) => dialog.getByRole("button", { name }),
+    /** A day on the calendar, some days from now. */
+    day: (ahead: number) =>
+      dialog.getByRole("button", { name: new RegExp(dayName(ahead)) }),
     confirm: dialog.getByRole("button", { name: "Change time" }),
   };
 }
-const words = (select: HTMLElement) =>
-  within(select)
-    .getAllByRole("option")
-    .map((option) => option.textContent?.replace(/\s/g, " "));
+/** "March 5, 2026", as the calendar calls a day. */
+const dayName = (ahead: number) => format(parseISO(day(ahead)), "MMMM d, yyyy");
+const listed = (dialog: ReturnType<typeof within>) =>
+  within(dialog.getByRole("group", { name: "Time" }))
+    .getAllByRole("button")
+    .map((one) => one.textContent);
 
 describe("the button that changes an order's time", () => {
   it("is there for staff until the kitchen starts the order", async () => {
@@ -162,27 +167,23 @@ describe("the button that changes an order's time", () => {
 
 describe("changing an order's time", () => {
   it("offers the location's own days and times, from the order's day on", async () => {
-    const { user, day: days, time, confirm, dialog } = await open();
-    expect(days).toHaveDisplayValue("Tomorrow");
-    expect(within(days).getAllByRole("option")).toHaveLength(4);
-    expect(words(time)).toEqual(["Choose a time", "6:00 PM (now)", "6:30 PM"]);
-    expect(
-      within(time).getByRole("option", { name: /6:00\sPM \(now\)/ }),
-    ).toBeDisabled();
+    const { user, day: on, time, confirm, dialog } = await open();
+    expect(on(1)).toHaveAccessibleName(/selected/);
+    expect(listed(dialog)).toEqual(["6:00 pm now", "6:30 pm"]);
+    expect(time("6:00 pm now")).toBeDisabled();
     expect(confirm).toBeDisabled();
     expect(asked[0].get("fulfillment")).toBe("PICKUP");
     expect(asked[0].get("date")).toBe(day(1));
     expect(asked[0].has("catering")).toBe(false);
 
-    await user.selectOptions(days, day(2));
-    await waitFor(() =>
-      expect(words(time)).toEqual(["Choose a time", "12:15 PM"]),
-    );
-    await user.selectOptions(days, day(3));
-    expect(
-      await dialog.findByText("No times are open that day. Try another day."),
-    ).toBeVisible();
-    expect(time).toBeDisabled();
+    // A time chosen is let go with its day.
+    await user.click(time("6:30 pm"));
+    expect(confirm).toBeEnabled();
+    await user.click(on(2));
+    await waitFor(() => expect(listed(dialog)).toEqual(["12:15 pm"]));
+    expect(confirm).toBeDisabled();
+    // Today and the third day have no times: greyed out.
+    await waitFor(() => expect(asked).toHaveLength(4));
   });
 
   it("says before the change who is told and what must be printed again", async () => {
@@ -201,7 +202,7 @@ describe("changing an order's time", () => {
 
   it("sends the chosen time with the version just read, and shows the new one", async () => {
     const { user, time, confirm } = await open();
-    await user.selectOptions(time, at(1, "18:30"));
+    await user.click(time("6:30 pm"));
     await user.click(confirm);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sent).toEqual([
@@ -220,7 +221,7 @@ describe("changing an order's time", () => {
   it("asks for a reprint when the ticket is already on paper", async () => {
     printed = [{ id: "p", document: "KITCHEN_TICKET", outcome: "PRINTED" }];
     const { user, time, confirm } = await open();
-    await user.selectOptions(time, at(1, "18:30"));
+    await user.click(time("6:30 pm"));
     await user.click(confirm);
     expect(
       await screen.findByText(/ticket shows the old time: print it again/),
@@ -232,7 +233,7 @@ describe("changing an order's time", () => {
     const { user, dialog, time, confirm } = await open();
     expect(dialog.getByText(/tell the customer yourself/)).toBeVisible();
     expect(dialog.queryByText(/gets an email/)).toBeNull();
-    await user.selectOptions(time, at(1, "18:30"));
+    await user.click(time("6:30 pm"));
     await user.click(confirm);
     expect(await screen.findByText(/This order is now for/)).toBeVisible();
     expect(screen.queryByText(/gets an email/)).toBeNull();
@@ -247,8 +248,8 @@ describe("changing an order's time", () => {
   it("starts at today for an order whose day has passed", async () => {
     order = { ...order, requestedTime: at(-1, "18:00") };
     offered[day(0)] = [at(0, "23:45")];
-    const { day: days } = await open();
-    expect(days).toHaveDisplayValue("Today");
+    const { day: on } = await open();
+    expect(on(0)).toHaveAccessibleName(/^Today, .*selected$/);
   });
 });
 
@@ -256,7 +257,7 @@ describe("a time the backend refuses", () => {
   const refuse = async (as: Refusal) => {
     refusal = as;
     const opened = await open();
-    await opened.user.selectOptions(opened.time, at(1, "18:30"));
+    await opened.user.click(opened.time("6:30 pm"));
     await opened.user.click(opened.confirm);
     return opened;
   };
@@ -270,10 +271,13 @@ describe("a time the backend refuses", () => {
   ])(
     "%s keeps the dialog open, says why and reads the times again",
     async (code, status, why) => {
-      const { dialog, time } = await refuse({ code, status });
+      const { dialog, time, confirm } = await refuse({ code, status });
       expect(await dialog.findByRole("alert")).toHaveTextContent(why);
-      expect(time).toHaveValue("");
-      await waitFor(() => expect(asked).toHaveLength(2));
+      const again = () => asked.filter((one) => one.get("date") === day(1));
+      await waitFor(() => expect(again()).toHaveLength(2));
+      await dialog.findByRole("button", { name: "6:30 pm" });
+      expect(time("6:30 pm")).toHaveAttribute("aria-pressed", "false");
+      expect(confirm).toBeDisabled();
     },
   );
 
@@ -294,7 +298,7 @@ describe("a time the backend refuses", () => {
   it("sends nothing when the order has moved on since it was shown", async () => {
     const { user, time, confirm } = await open();
     order = { ...order, requestedTime: at(2, "12:15") };
-    await user.selectOptions(time, at(1, "18:30"));
+    await user.click(time("6:30 pm"));
     await user.click(confirm);
     expect(
       await screen.findByText(/Someone else changed this order/),
@@ -307,7 +311,7 @@ describe("a time the backend refuses", () => {
     expect(await dialog.findByRole("alert")).toHaveTextContent(
       "Your role does not allow this.",
     );
-    expect(time).toHaveValue(at(1, "18:30"));
+    expect(time("6:30 pm")).toHaveAttribute("aria-pressed", "true");
   });
 
   it("offers to load the times again when they could not be", async () => {
@@ -315,7 +319,7 @@ describe("a time the backend refuses", () => {
     server.use(
       http.get("*/api/v1/locations/loc/order-times", () =>
         down
-          ? HttpResponse.json({ code: "RATE_LIMITED" }, { status: 429 })
+          ? HttpResponse.json({ code: "FORBIDDEN" }, { status: 403 })
           : HttpResponse.json({ lastDate: day(3), times: [at(1, "18:30")] }),
       ),
     );
@@ -324,12 +328,12 @@ describe("a time the backend refuses", () => {
     await user.click(await button());
     const dialog = within(await screen.findByRole("dialog"));
     expect(
-      await dialog.findByText("The times could not be loaded"),
+      await dialog.findByText("We could not load the times just now."),
     ).toBeVisible();
     down = false;
     await user.click(dialog.getByRole("button", { name: "Try again" }));
-    await waitFor(() =>
-      expect(dialog.getByLabelText("New time")).toBeEnabled(),
-    );
+    expect(
+      await dialog.findByRole("button", { name: "6:30 pm" }),
+    ).toBeVisible();
   });
 });

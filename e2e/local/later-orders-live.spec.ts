@@ -2,8 +2,10 @@ import {
   type APIRequestContext,
   expect,
   type Locator,
+  type Page,
   test,
 } from "@playwright/test";
+import { dayAhead, dayButton, pickDay } from "../calendar";
 import { checkPage, watch } from "../check-page";
 import {
   accounts,
@@ -66,12 +68,49 @@ async function addPrinter(request: APIRequestContext, locationId: string) {
   return printer;
 }
 
-/** The nth time offered tomorrow in the menu's list, as an instant. */
-const tomorrows = async (picker: Locator, nth: number) =>
-  (await picker
-    .locator('optgroup[label="Tomorrow"] option')
-    .nth(nth)
-    .getAttribute("value")) ?? "";
+/** Picks a time on the calendar: its day, its part of the day, and the time. */
+async function pickTime(
+  within: Page | Locator,
+  instant: string,
+  timeZone: string,
+) {
+  const at = new Date(instant);
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone }).format(at);
+  await pickDay(within, day);
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hour: "numeric",
+      hourCycle: "h23",
+    }).format(at),
+  );
+  const times = within.getByRole("group", { name: "Time", exact: true });
+  await expect(times).toBeVisible();
+  const parts = within.getByRole("group", { name: "Part of the day" });
+  // A day with few times shows them all at once.
+  if (await parts.isVisible())
+    await parts
+      .getByRole("button", {
+        name:
+          hour < 5
+            ? "After midnight"
+            : hour < 12
+              ? "Morning"
+              : hour < 17
+                ? "Afternoon"
+                : "Evening",
+      })
+      .click();
+  const name = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+  })
+    .format(at)
+    .replace(/\s/g, " ")
+    .toLowerCase();
+  await times.getByRole("button", { name, exact: true }).click();
+}
 
 for (const way of ["pickup", "delivery"] as const)
   test(`a guest picks a later time for ${way}, changes it, and it reaches the kitchen`, async ({
@@ -111,8 +150,8 @@ for (const way of ["pickup", "delivery"] as const)
     ).newPage();
     const guestProblems = watch(guest);
     const picker = guest
-      .getByRole("combobox", {
-        name: way === "pickup" ? "Pickup time" : "Delivery time",
+      .getByRole("button", {
+        name: way === "pickup" ? /^Pickup time/ : /^Delivery time/,
       })
       .filter({ visible: true });
     await guest.goto(`/menu?item=${dish.id}`);
@@ -199,12 +238,25 @@ for (const way of ["pickup", "delivery"] as const)
           .click({ timeout: 3_000 });
       await expect(picker).toBeVisible({ timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
-    await expect(picker).toHaveValue("");
-    await expect
-      .poll(() => picker.locator('optgroup[label="Tomorrow"] option').count())
-      .toBeGreaterThan(5);
-    const first = await tomorrows(picker, 2);
-    await picker.selectOption(first);
+    await expect(picker).toContainText("As soon as possible");
+    const offeredOn = async (day: string): Promise<string[]> =>
+      (
+        await (
+          await request.get(
+            `/api/v1/locations/${location.id}/order-times?fulfillment=${way.toUpperCase()}&date=${day}`,
+          )
+        ).json()
+      ).times;
+    const tomorrow = dayAhead(1, zone);
+    const tomorrows = await offeredOn(tomorrow);
+    expect(tomorrows.length).toBeGreaterThan(10);
+    const first = tomorrows[2];
+    await picker.click();
+    const sheetTime = guest.getByRole("dialog", {
+      name: way === "pickup" ? "Pickup time" : "Delivery time",
+    });
+    await pickTime(sheetTime, first, zone);
+    await expect(sheetTime).toBeHidden();
     await checkPage(guest, `later-menu-${way}`);
 
     // The cart says it, and so does checkout.
@@ -221,20 +273,18 @@ for (const way of ["pickup", "delivery"] as const)
 
     // They change it there, starting on the day they had.
     const change = guest.getByRole("button", { name: "Change the time" });
-    const time = guest.getByRole("combobox", { name: "Time", exact: true });
     await change.click();
+    await expect(dayButton(form, tomorrow)).toHaveAccessibleName(/selected/);
     await expect(
-      guest.getByRole("combobox", { name: "Day" }).locator("option:checked"),
-    ).toHaveText("Tomorrow");
-    await expect(time).toHaveValue(first);
-    await expect(
-      guest.getByRole("combobox", { name: "Day" }).locator("option"),
-    ).toHaveCount(6);
+      form.getByRole("button", {
+        name: clock(first).toLowerCase(),
+        exact: true,
+        pressed: true,
+      }),
+    ).toBeVisible();
     await checkPage(guest, `later-checkout-${way}`);
-    const second = await time.locator("option").nth(5).getAttribute("value");
-    if (!second) throw new Error("The backend offered too few times");
-    expect(second).not.toBe(first);
-    await time.selectOption(second);
+    const second = tomorrows[4];
+    await pickTime(form, second, zone);
     await expect(form.getByText(said(second), { exact: true })).toBeVisible();
 
     // Back to as soon as possible, and then to the later time again.
@@ -246,10 +296,7 @@ for (const way of ["pickup", "delivery"] as const)
       form.getByText("As soon as possible", { exact: true }),
     ).toBeVisible();
     await change.click();
-    await guest.getByRole("combobox", { name: "Day" }).selectOption({
-      label: "Tomorrow",
-    });
-    await time.selectOption(second);
+    await pickTime(form, second, zone);
     await expect(form.getByText(said(second), { exact: true })).toBeVisible();
 
     if (way === "delivery") {
@@ -309,10 +356,7 @@ for (const way of ["pickup", "delivery"] as const)
 
     // The time went with the order: their next one starts as soon as possible.
     await guest.goto("/menu");
-    await expect(picker).toHaveValue("");
-    await expect(picker.locator("option:checked")).toHaveText(
-      /^As soon as possible/,
-    );
+    await expect(picker).toContainText("As soon as possible");
 
     // Staff: the order's page and the kitchen's view.
     await page.goto(`/admin/orders/${order.id}`);
@@ -384,29 +428,16 @@ for (const way of ["pickup", "delivery"] as const)
     await expect(dialog).toContainText(
       `It is for tomorrow at ${clock(second)} now.`,
     );
-    const newTime = dialog.getByLabel("New time");
-    await expect(newTime).toBeEnabled();
-    await expect(dialog.getByLabel("Day").locator("option")).toHaveCount(6);
+    await expect(dayButton(dialog, tomorrow)).toHaveAccessibleName(/selected/);
     await expect(
-      newTime.locator("option", { hasText: "(now)" }),
-    ).toHaveAttribute("value", second);
+      dialog.getByRole("button", {
+        name: `${clock(second).toLowerCase()} now`,
+      }),
+    ).toBeDisabled();
     // The same times as the guest was offered for that day.
-    const offered = await (
-      await request.get(
-        `/api/v1/locations/${location.id}/order-times?fulfillment=${way.toUpperCase()}&date=${await dialog.getByLabel("Day").inputValue()}`,
-      )
-    ).json();
-    expect(
-      await newTime
-        .locator("option")
-        .evaluateAll((options) =>
-          options.slice(1).map((one) => (one as HTMLOptionElement).value),
-        ),
-    ).toEqual(offered.times);
-    const third = await newTime.locator("option").nth(9).getAttribute("value");
+    const third = (await offeredOn(tomorrow))[8];
     if (!third) throw new Error("The backend offered too few times");
-    expect(third).not.toBe(second);
-    await newTime.selectOption(third);
+    await pickTime(dialog, third, zone);
     await checkPage(page, `move-dialog-${way}`, false);
     await dialog.getByRole("button", { name: "Change time" }).click();
     await expect(dialog).toBeHidden();
