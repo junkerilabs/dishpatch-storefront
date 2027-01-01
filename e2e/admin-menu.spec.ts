@@ -190,6 +190,37 @@ test("a manager reads the shared menu and changes only their location's own", as
 });
 
 // A real picture, one pixel wide: the page reads its size before sending it.
+test("an owner gives a category and one of its dishes a look on kitchen tickets", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page);
+  await page.getByRole("button", { name: "Edit category" }).click();
+  const dialog = page.getByRole("dialog");
+  // The choices are radio buttons, so the arrows work too.
+  await dialog.getByRole("radio", { name: "Flame" }).press("Space");
+  await dialog.getByRole("radio", { name: "Red" }).press("ArrowRight");
+  await expect(dialog.getByRole("radio", { name: "Orange" })).toBeChecked();
+  await checkPage(page, "admin-category-look");
+  expect(await fits(page)).toBe(true);
+  await dialog.getByRole("button", { name: "Save category" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Edit Chicken momo" }).click();
+  const card = page.getByRole("region", { name: "On kitchen tickets" });
+  const follows = card.getByRole("radio", { name: "Same as Mains" });
+  await expect(follows.first()).toBeChecked();
+  await card.getByText("Green", { exact: true }).click();
+  await checkPage(page, "admin-item-look");
+  await page.getByRole("button", { name: "Save item" }).click();
+  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  await page.reload();
+  await expect(card.getByRole("radio", { name: "Green" })).toBeChecked();
+  await expect(follows.first()).toBeChecked();
+  expect(await fits(page)).toBe(true);
+  expect(problems).toEqual([]);
+});
+
 const onePixel = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGM4UWHzHwAGBAJ87l7R9AAAAABJRU5ErkJggg==",
   "base64",

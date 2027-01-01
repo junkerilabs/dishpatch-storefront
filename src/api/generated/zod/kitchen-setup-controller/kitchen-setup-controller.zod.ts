@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * Without stations every dish is for the whole kitchen, as before. An item that no station makes, itself or through its category, shows at expo only.
+ * Without stations every dish is for the whole kitchen, as before. An item that no station makes, itself or through its category, shows at expo only. A comment under a dish takes the color of the first of commentWords it has, or else its dish's color, or else commentColor.
  * @summary Read a location's kitchen stations, what each makes, and its late times
  */
 export const GetKitchenSetupParams = zod.object({
@@ -19,7 +19,7 @@ export const GetKitchenSetupParams = zod.object({
 export const GetKitchenSetupResponse = zod.unknown()
 
 /**
- * Send every station, in order: one without an id is added and one left out is removed. What a removed station made goes to the station of its category, or to expo only, unless this request gives it to another. Orders already placed keep the stations they had.
+ * Send every station, in order: one without an id is added and one left out is removed. What a removed station made goes to the station of its category, or to expo only, unless this request gives it to another. Orders already placed keep the stations they had. Without commentWords the colors of the comments stay as they are; with it, an empty list too, it and commentColor replace them.
  * @summary Replace a location's kitchen stations, what each makes, and its late times
  */
 export const ChangeKitchenSetupParams = zod.object({
@@ -29,6 +29,14 @@ export const ChangeKitchenSetupParams = zod.object({
 export const ChangeKitchenSetupHeader = zod.object({
   "If-Match": zod.string().optional()
 })
+
+export const changeKitchenSetupBodyCommentWordsItemWordMin = 0;
+export const changeKitchenSetupBodyCommentWordsItemWordMax = 24;
+
+
+export const changeKitchenSetupBodyCommentWordsItemWordRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeKitchenSetupBodyCommentWordsMin = 0;
+export const changeKitchenSetupBodyCommentWordsMax = 20;
 
 export const changeKitchenSetupBodyLateRedMinutesMin = 1;
 export const changeKitchenSetupBodyLateRedMinutesMax = 240;
@@ -54,6 +62,11 @@ export const changeKitchenSetupBodyStationsMax = 30;
 
 
 export const ChangeKitchenSetupBody = zod.object({
+  "commentColor": zod.enum(['RED', 'ORANGE', 'GREEN', 'TEAL', 'BLUE', 'PURPLE', 'PINK', 'BROWN']).optional(),
+  "commentWords": zod.array(zod.object({
+  "color": zod.enum(['RED', 'ORANGE', 'GREEN', 'TEAL', 'BLUE', 'PURPLE', 'PINK', 'BROWN']),
+  "word": zod.string().min(changeKitchenSetupBodyCommentWordsItemWordMin).max(changeKitchenSetupBodyCommentWordsItemWordMax).regex(changeKitchenSetupBodyCommentWordsItemWordRegExp)
+})).min(changeKitchenSetupBodyCommentWordsMin).max(changeKitchenSetupBodyCommentWordsMax).optional(),
   "lateRedMinutes": zod.int().min(changeKitchenSetupBodyLateRedMinutesMin).max(changeKitchenSetupBodyLateRedMinutesMax),
   "lateYellowMinutes": zod.int().min(changeKitchenSetupBodyLateYellowMinutesMin).max(changeKitchenSetupBodyLateYellowMinutesMax),
   "stations": zod.array(zod.object({
