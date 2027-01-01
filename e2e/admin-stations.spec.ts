@@ -138,7 +138,7 @@ test("a manager makes a code to pair a kitchen screen with", async ({
   await page.getByRole("button", { name: "Pair a device" }).click();
   await page.getByLabel("Name").fill("Wok line");
   await checkPage(page, "admin-devices-pair");
-  await page.getByRole("button", { name: "Make a code" }).click();
+  await page.getByRole("button", { name: "Generate code" }).click();
   const shown = page.getByRole("dialog", { name: "Type this on Wok line" });
   await expect(shown).toContainText("K7QPM-4MXDT");
   await checkPage(page, "admin-devices-code");

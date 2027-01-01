@@ -33,7 +33,7 @@ export function problemText(error: unknown): string {
   if (error.code === "DEVICE_LIMIT_REACHED")
     return `This location can't have more devices. Unpair one, or ask ${platformName} for more.`;
   if (error.code === "PROGRAM_ALREADY_PAIRED")
-    return "This location already has one of these. Unpair it first, then make a new code.";
+    return "This location already has one of these. Unpair it first, then generate a new code.";
   if (error.status === 403) return "Your role does not allow this.";
   if (error.status === 404)
     return "This no longer exists. It may have been removed.";
