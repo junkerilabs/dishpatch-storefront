@@ -51,6 +51,10 @@ jobs:
           key = base64.b64encode(b"\x1a\x20" + secrets.token_bytes(32)).decode()
           put("SECRETS_KEYSET", json.dumps({"primaryKeyId": key_id, "key": [{"keyData": {"typeUrl": "type.googleapis.com/google.crypto.tink.AesGcmKey", "value": key, "keyMaterialType": "SYMMETRIC"}, "status": "ENABLED", "keyId": key_id, "outputPrefixType": "TINK"}]}, separators=(",", ":")))
           put("DISHPATCH_SEED_PASSWORD", seed)
+          # Without these two the server asks for the bot check, or for a pause, after this many sign-ins.
+          put("TURNSTILE_ENABLED", "false")
+          put("RATE_LIMIT_AUTHENTICATOR", "1000")
+          put("PROGRAM_APPROVAL_PAGE", "http://localhost:3200/connect")
           put("RATE_LIMIT_SIGN_IN", "1000")
           put("RATE_LIMIT_UNAUTHORIZED", "1000")
           put("GOOGLE_MAPS_SERVER_KEY", "a-stand-in-answers")
@@ -78,7 +82,16 @@ jobs:
 
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:local
+      - run: npx next build
+      - name: Every test but the code app's
+        run: npx playwright test --config playwright.local.config.ts $(ls e2e/local/*.spec.ts | grep -v code-app)
+      # Last and alone: a code app left on locks the owner out of every test after it.
+      - name: The code app's tests
+        if: ${{ always() }}
+        run: PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/code-app npx playwright test --config playwright.local.config.ts --output test-results/code-app code-app-live
+      - name: What the failed pages showed
+        if: ${{ failure() }}
+        run: find test-results -name error-context.md | sort | head -12 | while read -r page; do echo "== $page"; head -c 6000 "$page"; done
       - name: What the server complained about
         if: ${{ always() }}
         run: grep -E " (ERROR|WARN) " backend.log | cut -c1-300 | sort -k5 -u | tail -n 40 || true
