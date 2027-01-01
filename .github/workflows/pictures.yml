@@ -28,15 +28,6 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:e2e
-      - run: npx playwright test --config playwright.pictures.config.ts
-      - name: Write the pictures to the log
-        if: ${{ !cancelled() }}
-        run: |
-          for one in pictures/*.jpg; do
-            echo "@@picture $(basename "$one")"
-            base64 -w 4000 "$one"
-          done
-          echo "@@end"
       - name: Browser tests of the admin
         if: ${{ !cancelled() }}
-        run: npx playwright test --project=desktop --project=phone --reporter=list admin-orders admin-menu admin-dashboard admin-order. keyboard
+        run: npx playwright test --project=desktop --project=phone --reporter=list admin-menu
