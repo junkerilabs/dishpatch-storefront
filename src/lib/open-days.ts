@@ -13,6 +13,8 @@ const lanes = 4;
  */
 const mostAtOnce = 45;
 const moreASecond = 0.8;
+/** How long a guest stays on a party size before the month is asked for. */
+const settled = 400;
 /** How far the picker looks for the first day with a time on its own. */
 const mostDaysToSkip = 14;
 /** A day offered further ahead than this is no use on a calendar. */
@@ -172,11 +174,16 @@ export function useOpenDays({
   }, [missing, day, party, turn, limited, ask]);
 
   // The rest of the month on the calendar, a few days at a time.
+  const partyBefore = useRef(party);
   useEffect(() => {
     if (!on) return;
     let live = true;
+    // Going through the sizes one by one must not use the calls up.
+    const pause = limited && partyBefore.current !== party ? settled : 0;
+    partyBefore.current = party;
     const waiting = days.filter((one) => one.startsWith(month));
     async function lane() {
+      if (pause) await sleep(pause);
       for (let one = waiting.shift(); live && one; one = waiting.shift()) {
         if (now.current.isSettled(one)) continue;
         while (limited) {
