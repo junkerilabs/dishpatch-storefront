@@ -816,14 +816,13 @@ function CurrencyReport({
                             {row.name}
                           </th>
                           {[
-                            row.payments ?? 0,
-                            money(row.amount),
-                            money(row.tips),
-                            money(row.refunded),
-                          ].map((value, index) => (
+                            ["payments", row.payments ?? 0],
+                            ["taken", money(row.amount)],
+                            ["tips", money(row.tips)],
+                            ["refunded", money(row.refunded)],
+                          ].map(([column, value]) => (
                             <td
-                              // biome-ignore lint/suspicious/noArrayIndexKey: The columns never move.
-                              key={index}
+                              key={column}
                               className="text-right tabular-nums"
                             >
                               {value}
