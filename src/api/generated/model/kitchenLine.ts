@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { KitchenLineChange } from './kitchenLineChange';
+import type { KitchenLineColor } from './kitchenLineColor';
+import type { KitchenLineIcon } from './kitchenLineIcon';
 import type { LineCourse } from './lineCourse';
 
 export interface KitchenLine {
@@ -14,7 +16,11 @@ export interface KitchenLine {
   choices?: string[];
   /** The course it is served with; absent for none */
   course?: LineCourse;
+  /** The color that the dish or its category has now; absent for none */
+  color?: KitchenLineColor;
   done?: boolean;
+  /** The icon that the dish or its category has now; absent for none */
+  icon?: KitchenLineIcon;
   itemName?: string;
   lineId?: string;
   quantity?: number;

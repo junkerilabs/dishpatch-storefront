@@ -28,6 +28,8 @@ export function problemText(error: unknown): string {
       : "Too many attempts. Wait a little and try again.";
   if (error.code === "OPERATOR_ACCESS_ENDED")
     return "This operator session has ended. Nothing was changed.";
+  if (error.code === "EXTRA_NOT_ON")
+    return `This location does not have that yet. Ask ${platformName} to turn it on.`;
   if (error.code === "DEVICE_LIMIT_REACHED")
     return `This location can't have more devices. Unpair one, or ask ${platformName} for more.`;
   if (error.code === "PROGRAM_ALREADY_PAIRED")
