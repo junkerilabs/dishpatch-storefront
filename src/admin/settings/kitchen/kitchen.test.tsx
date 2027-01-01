@@ -479,7 +479,7 @@ describe("the devices", () => {
     await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
     expect(
       await screen.findByText(
-        "This location does not have that yet. Ask Coneeko to turn it on.",
+        "This location does not have that yet. Ask Heyord to turn it on.",
       ),
     ).toBeVisible();
   });
