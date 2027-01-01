@@ -36,6 +36,9 @@ const { emailSourceRoutes, resetEmailSources } = (await import(
 const { resetTenders, tenderRoutes } = (await import(
   new URL("./mock-tenders.ts", import.meta.url).href
 )) as typeof import("./mock-tenders");
+const { resetTime, timeRoutes } = (await import(
+  new URL("./mock-time.ts", import.meta.url).href
+)) as typeof import("./mock-time");
 const { kitchenRoutes, resetKitchen } = (await import(
   new URL("./mock-kitchen.ts", import.meta.url).href
 )) as typeof import("./mock-kitchen");
@@ -1127,6 +1130,7 @@ createServer(async (request, response) => {
     resetOrderEvents();
     resetTenders();
     resetEmailSources();
+    resetTime();
     memberPoints = 175;
     resetRewards();
     resetSettings();
@@ -2363,6 +2367,7 @@ createServer(async (request, response) => {
   if (kitchenRoutes(call)) return;
   if (tenderRoutes(call)) return;
   if (emailSourceRoutes(call)) return;
+  if (timeRoutes(call)) return;
   // Payments: the Stripe account, payouts, refunds and flagged payments.
   if (paymentsRoutes(call)) return;
   // Promo codes, for owners only.

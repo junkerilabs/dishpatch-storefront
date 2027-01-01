@@ -310,6 +310,8 @@ describe("the stations", () => {
       lateYellowMinutes: 8,
       stations: [{ id: "Wok" }, { id: "Grill" }],
     });
+    // Answered too, or the slow save lands in the setup of the next test.
+    await waitFor(() => expect(version).toBe(5));
   });
 
   it("saves the late times beside the stations as they are now", async () => {

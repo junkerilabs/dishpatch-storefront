@@ -24,4 +24,5 @@ export const DeviceResponseFeaturesItem = {
   KITCHEN_RECEIPTS: 'KITCHEN_RECEIPTS',
   UNDO_STATUS: 'UNDO_STATUS',
   OTHER_TILL_ORDERS: 'OTHER_TILL_ORDERS',
+  TIME_CLOCK: 'TIME_CLOCK',
 } as const;

@@ -22,7 +22,9 @@ import { formatDate } from "@/lib/format";
 import { adminHref } from "../locations";
 import { type Role, roleNames } from "../permissions";
 import { problemText } from "../problems";
+import { AddEmployeeDialog } from "./employee";
 import {
+  emailShape,
   roleMeans,
   rolesOffered,
   staffRole,
@@ -57,8 +59,6 @@ export function useRefreshTeam() {
       queryKey: getListUsersQueryKey().slice(0, 1),
     });
 }
-
-const emailShape = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** Invites a person by email, with a role the inviter may give. */
 function InviteDialog({
@@ -184,6 +184,7 @@ export function Team({
   const refresh = useRefreshTeam();
   const router = useRouter();
   const [inviting, setInviting] = useState(false);
+  const [adding, setAdding] = useState(false);
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const href = (person: AdminUserResponse) =>
     adminHref(`/settings/team/${person.id}`, locationId);
@@ -193,12 +194,17 @@ export function Team({
       <Card>
         <CardHead
           title="Team"
-          sub="Everyone who can sign in to this admin, and how far their role lets them go."
+          sub="Everyone who works here, and how far their role lets them go."
         >
           {rolesOffered(me).length > 0 ? (
-            <Button variant="dark" small onClick={() => setInviting(true)}>
-              Invite a person
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button small onClick={() => setInviting(true)}>
+                Invite a person
+              </Button>
+              <Button variant="dark" small onClick={() => setAdding(true)}>
+                Add an employee
+              </Button>
+            </div>
           ) : null}
         </CardHead>
         <DataTable<AdminUserResponse>
@@ -225,7 +231,7 @@ export function Team({
                     <span className="text-mut"> (you)</span>
                   ) : null}
                   <span className="text-mut block text-[13px] [overflow-wrap:anywhere]">
-                    {row.email}
+                    {row.email ?? "No email, tills only"}
                   </span>
                 </>
               ),
@@ -272,6 +278,18 @@ export function Team({
           ]}
         />
       </Card>
+      {adding ? (
+        <AddEmployeeDialog
+          me={me}
+          locationId={locationId}
+          onClose={() => setAdding(false)}
+          onAdded={(person) => {
+            setAdding(false);
+            void refresh();
+            router.push(`${href(person)}${locationId ? "&" : "?"}added=1`);
+          }}
+        />
+      ) : null}
       {inviting ? (
         <InviteDialog
           me={me}
