@@ -33,6 +33,7 @@ import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { askedFor } from "@/lib/asked-for";
 import { formatDate } from "@/lib/format";
+import { lineOff } from "@/lib/line-off";
 import { formatMoney } from "@/lib/money";
 import { adminHref, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
@@ -357,36 +358,47 @@ export function OrderPage() {
           <Card aria-labelledby="order-items">
             <CardHead id="order-items" title="Items" />
             <ul className="border-line mx-4 grid gap-2.5 border-y py-3 text-sm">
-              {(order.lines ?? []).map((line) => (
-                <li
-                  key={line.lineId}
-                  className="grid grid-cols-[1fr_auto] gap-x-3"
-                >
-                  <span>
-                    <b>{line.quantity} ×</b> {line.itemName}
-                    {(line.refundedQuantity ?? 0) > 0 && (
-                      <span className="text-mut">
-                        {" "}
-                        · {line.refundedQuantity} refunded
+              {(order.lines ?? []).map((line) => {
+                const off = lineOff(line, totals?.currency);
+                return (
+                  <li
+                    key={line.lineId}
+                    className="grid grid-cols-[1fr_auto] gap-x-3"
+                  >
+                    <span>
+                      <b>{line.quantity} ×</b> {line.itemName}
+                      {(line.refundedQuantity ?? 0) > 0 && (
+                        <span className="text-mut">
+                          {" "}
+                          · {line.refundedQuantity} refunded
+                        </span>
+                      )}
+                    </span>
+                    <span>{money(line.lineTotal)}</span>
+                    {off && (
+                      <>
+                        <span className="text-[13px] font-semibold">
+                          {off.text}
+                        </span>
+                        <span className="text-[13px]">{off.amount}</span>
+                      </>
+                    )}
+                    {(line.modifiers?.length ?? 0) > 0 && (
+                      <span className="text-mut col-span-2 text-[13px]">
+                        {line.modifiers
+                          ?.map((choice) => choice.choiceName)
+                          .filter(Boolean)
+                          .join(" · ")}
                       </span>
                     )}
-                  </span>
-                  <span>{money(line.lineTotal)}</span>
-                  {(line.modifiers?.length ?? 0) > 0 && (
-                    <span className="text-mut col-span-2 text-[13px]">
-                      {line.modifiers
-                        ?.map((choice) => choice.choiceName)
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  )}
-                  {line.specialInstructions && (
-                    <span className="text-warntx col-span-2 text-[13px] font-semibold">
-                      Note: {line.specialInstructions}
-                    </span>
-                  )}
-                </li>
-              ))}
+                    {line.specialInstructions && (
+                      <span className="text-warntx col-span-2 text-[13px] font-semibold">
+                        Note: {line.specialInstructions}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             {order.specialInstructions && (
               <p className="text-warntx px-4 pt-3 text-sm font-semibold">

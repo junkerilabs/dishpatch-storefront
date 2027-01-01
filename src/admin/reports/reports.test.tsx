@@ -486,6 +486,51 @@ describe("the numbers", () => {
     expect(card).toHaveTextContent("20%");
   });
 
+  it("shows what staff took off, by who did", async () => {
+    server.use(
+      http.get("*/api/v1/orders/analytics/summary", () =>
+        HttpResponse.json({
+          currencies: [
+            {
+              ...usd,
+              discountsByPerson: [
+                {
+                  userId: "asha",
+                  name: "Asha Rai",
+                  orders: 3,
+                  amount: "16.50",
+                  wholeOrders: "4.00",
+                  dishes: "12.50",
+                  freeDishes: 2,
+                  freeAmount: "9.00",
+                },
+                {
+                  userId: "gone",
+                  orders: 1,
+                  amount: "1.00",
+                  wholeOrders: "1.00",
+                  dishes: "0.00",
+                  freeDishes: 0,
+                  freeAmount: "0.00",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    show();
+    await totals();
+    const card = screen.getByRole("region", { name: "What staff took off" });
+    expect(
+      within(card).getByRole("row", { name: /^Asha Rai/ }),
+    ).toHaveTextContent("Asha Rai3$4.00$12.502 for $9.00$16.50");
+    // Whoever left has no name any more.
+    expect(
+      within(card).getByRole("row", { name: /^Somebody/ }),
+    ).toHaveTextContent("Somebody1$1.00$0.000$1.00");
+  });
+
   it("shows how guests order and pay", async () => {
     const user = userEvent.setup();
     show();
