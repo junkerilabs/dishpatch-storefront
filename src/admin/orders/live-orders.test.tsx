@@ -435,6 +435,40 @@ describe("moving an order along", () => {
     );
   });
 
+  it("does not show a finished order as new again while its row is held", async () => {
+    server.use(
+      http.get("*/api/v1/orders/new", () =>
+        HttpResponse.json(
+          list.find(({ id }) => id === "new"),
+          { headers: { ETag: '"5"' } },
+        ),
+      ),
+      http.patch("*/api/v1/orders/new/status", async ({ request }) => {
+        const { status } = (await request.json()) as Pick<
+          OrderSummaryResponse,
+          "status"
+        >;
+        list = list.flatMap((one) =>
+          one.id !== "new"
+            ? one
+            : status === "PICKED_UP"
+              ? []
+              : { ...one, status },
+        );
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    show();
+    for (const name of [/Start preparing/, /Mark ready/, /Picked up/])
+      await user.click(
+        await within(await rowOf("1046")).findByRole("button", { name }),
+      );
+    const row = await rowOf("1046");
+    expect(await within(row).findByText("No longer open")).toBeVisible();
+    expect(within(row).queryByRole("button")).toBeNull();
+  });
+
   it("says so when the change fails for another reason", async () => {
     server.use(
       http.get("*/api/v1/orders/new", () =>

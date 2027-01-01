@@ -15,6 +15,7 @@ import { formatDate } from "@/lib/format";
 import { useScreenLocation } from "../locations";
 import {
   heldRows,
+  isFinished,
   openStatuses,
   type Stage,
   type Step,
@@ -110,11 +111,12 @@ export function useOpenOrders(show: Filter) {
   const [shown, setShown] = useState(latest);
   const held = holding ? heldRows(shown, latest) : undefined;
   const all = held ? held.rows : latest;
-  // Remember what is on screen, to hold it still at the next touch.
+  // Remember what is on screen, to hold it still at the next touch. A held row
+  // keeps its newest details, so an order that leaves does not step back.
   const key = all.map((order) => `${order.id}:${order.status}`).join(",");
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the rows
   useEffect(() => {
-    if (!holding) setShown(latest);
+    setShown((rows) => (holding ? heldRows(rows, latest).rows : latest));
   }, [key, holding]);
 
   // When each order's button last changed, for a press that came too late.
@@ -176,6 +178,13 @@ export function useOpenOrders(show: Filter) {
           ifMatch(etagOf(fresh)),
         );
         own.current = `${order.id}:${next.to}`;
+        // The list no longer has it, and its row may be held a little longer.
+        if (isFinished(next.to))
+          setShown((rows) =>
+            rows.map((row) =>
+              row.id === order.id ? { ...row, status: next.to } : row,
+            ),
+          );
       }
     } catch (error) {
       // Someone pressed at the same moment: show what the order is now.
