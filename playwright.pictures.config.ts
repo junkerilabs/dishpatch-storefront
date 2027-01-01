@@ -5,7 +5,7 @@ import base from "./playwright.local.config";
 export default defineConfig({
   ...base,
   testDir: "./e2e/pictures",
-  timeout: 180_000,
+  timeout: 420_000,
   reporter: [["list"]],
   projects: [{ name: "pictures", use: devices["Desktop Chrome"] }],
 });

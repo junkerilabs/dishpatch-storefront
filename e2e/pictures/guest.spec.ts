@@ -120,4 +120,57 @@ test("orders from every source", async ({ page }) => {
     await expect(page.getByText(/already has one of these/)).toBeVisible();
     await picture("pair-second");
   } else await picture("pair");
+
+  // Five wrong PINs lock a till; its list unlocks it.
+  const env = {
+    ...process.env,
+    BASE: "http://demo.localhost:3200",
+    PW: password,
+  };
+  const pins = (mode: string) =>
+    execFileSync("node", ["e2e/pictures/pins.mjs", mode], { env }).toString();
+  console.log(pins("lock"));
+  await page.goto("/admin/settings?tab=devices");
+  await expect(page.getByText("Front counter")).toBeVisible();
+  await page.waitForTimeout(1000);
+  await picture("till-locked");
+  await page.setViewportSize({ width: 390, height: 900 });
+  await picture("till-locked-phone");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  if (side === "after") {
+    await page.getByRole("button", { name: "Unlock Front counter" }).click();
+    await expect(
+      page.getByText(/can enter PINs on Front counter/),
+    ).toBeVisible();
+    await expect(page.getByText(/^Locked after/)).toHaveCount(0);
+    await picture("till-unlocked");
+    console.log("== after unlock", pins("try"));
+  }
+
+  // Every kind of order, from the list to its end.
+  for (const n of [1, 2, 4, 5, 6, 9, 11]) {
+    const { n: number, ch } = made[made.length - n];
+    const pressed: string[] = [];
+    await page.goto("/admin/orders");
+    const row = page.getByRole("row").filter({ hasText: `#${number}` });
+    await expect(row).toBeVisible();
+    for (let i = 0; i < 5; i++) {
+      const step = row.getByRole("button").first();
+      if ((await row.count()) === 0 || (await step.count()) === 0) break;
+      const words = (await step.innerText()).replace(/\s+/g, " ");
+      pressed.push(words);
+      await step.click();
+      await page.waitForTimeout(2000);
+      const wrong = await page.getByRole("alert").allInnerTexts();
+      if (wrong.some(Boolean)) pressed.push(`!! ${wrong.join(" ")}`);
+      if (
+        (await row.count()) &&
+        (await step.count()) &&
+        (await step.innerText()).replace(/\s+/g, " ") === words
+      )
+        break;
+    }
+    const left = (await row.count()) ? "still open" : "finished";
+    console.log(`== steps ${number} ${ch}: ${pressed.join(" > ")} = ${left}`);
+  }
 });
