@@ -223,6 +223,15 @@ describe("the CSV", () => {
             },
             { name: "=SUM(A1)", sold: 1, foodSales: "1.00" },
           ],
+          byChannel: [
+            {
+              channel: "GRUBHUB",
+              orders: 2,
+              sales: "50.00",
+              averageOrder: "22.10",
+            },
+            { channel: "ONE_ADDED_LATER" as never, orders: 1, sales: "9.00" },
+          ],
           byPaymentMethod: [
             { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },
             // The backend sends it before it is in our API file.
@@ -248,6 +257,8 @@ describe("the CSV", () => {
     );
     const lines = csv.split("\r\n");
     expect(lines).toContain("Uber Eats,2,40.10,");
+    expect(lines).toContain("Grubhub,2,50.00,22.10");
+    expect(lines).toContain("Other,1,9.00,");
     // The restaurant's own ways to pay have a line each, and none together.
     expect(lines).toContain("House voucher,2,21.00,");
     expect(lines).toContain("Campus Eats,1,10.00,");

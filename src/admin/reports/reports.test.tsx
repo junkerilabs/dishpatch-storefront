@@ -110,6 +110,11 @@ const usd = {
       averageOrder: "35.80",
     },
   ],
+  byChannel: [
+    { channel: "WEBSITE" as const, orders: 70, sales: "2000.00" },
+    { channel: "TILL" as const, orders: 20, sales: "566.30" },
+    { channel: "OTHER_TILL" as const, orders: 10, sales: "300.00" },
+  ],
   byPaymentMethod: [
     { paymentMethod: "ONLINE" as const, orders: 90, sales: "2600.00" },
     { paymentMethod: "CASH_ON_PICKUP" as const, orders: 10, sales: "266.30" },
@@ -167,6 +172,29 @@ const show = () =>
     </Providers>,
   );
 const totals = () => screen.findByLabelText("Totals");
+
+describe("sales by channel", () => {
+  it("has a line for each place that orders came from", async () => {
+    show();
+    await totals();
+    const card = within(
+      screen.getByRole("region", { name: "Sales by channel" }),
+    );
+    expect(card.getAllByRole("row").map((row) => row.textContent)).toEqual([
+      "ChannelOrdersSales with tax and tips",
+      "Website70$2,000.00",
+      "Till20$566.30",
+      "Another till10$300.00",
+    ]);
+  });
+
+  it("is left out when the backend does not count it", async () => {
+    report = { currencies: [{ ...usd, byChannel: undefined }] };
+    show();
+    await totals();
+    expect(screen.queryByText("Sales by channel")).toBeNull();
+  });
+});
 
 describe("the periods", () => {
   it("starts with 30 days, for all locations", async () => {

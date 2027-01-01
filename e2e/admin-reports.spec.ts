@@ -64,6 +64,12 @@ test("an owner reads how the last 30 days went at one location", async ({
     how.getByRole("img", { name: /Pickup 67 percent of orders/ }),
   ).toBeVisible();
   await expect(how).toContainText("Orders with a promo code");
+  const channels = page.getByRole("region", { name: "Sales by channel" });
+  await expect(channels.getByRole("rowheader")).toHaveText([
+    "Website",
+    "Till",
+    "DoorDash",
+  ]);
   const ways = page.getByRole("region", { name: "Ways to pay" });
   await expect(ways).toContainText("Cash at pickup");
   await expect(ways).toContainText("Cash at the till");
