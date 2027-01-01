@@ -1,0 +1,39 @@
+name: Real card form
+on:
+  push:
+    branches: [scratch/real-card-form]
+permissions: {}
+concurrency:
+  group: real-card-form
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chrome || true
+      - run: npm run build:e2e >/dev/null
+      - run: openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 2 -subj "/CN=momo-staging.ozonerestro.com.np" 2>/dev/null
+      - run: echo "127.0.0.1 cards.localhost demo.localhost pay.localhost" | sudo tee -a /etc/hosts
+      - name: Dark theme
+        continue-on-error: true
+        run: LOOK=dark xvfb-run -a npx playwright test --config real.both.ts --project=computer --project=phone
+      - name: Light theme
+        run: |
+          sed -i '/^  lotus: {$/,/^  },$/s/theme: "TABLE"/theme: "HIMAL"/' e2e/mock-api.ts
+          LOOK=light xvfb-run -a npx playwright test --config real.both.ts
+      - if: ${{ always() }}
+        run: |
+          true
+          cd real-out && for f in */*.png; do echo "PIC-START $f"; base64 -w 3000 "$f" | sed 's/^/PIC:/'; echo "PIC-END"; done
