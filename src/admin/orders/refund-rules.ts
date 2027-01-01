@@ -24,12 +24,19 @@ export type RefundKind = "FULL" | "ITEMS" | "AMOUNT";
  * and a way of paying that is not known here is offered no refund.
  */
 export type Refundable =
-  "card" | "cash" | "till" | "elsewhere" | "unpaid" | "done" | "unknown";
+  | "card"
+  | "cash"
+  | "till"
+  | "parts"
+  | "elsewhere"
+  | "unpaid"
+  | "done"
+  | "unknown";
 export function refundable(
   order: Pick<OrderResponse, "payment"> & { paymentMethod?: string },
 ): Refundable {
   const paid = howPaid(order);
-  if (paid === "cash" || paid === "till") return paid;
+  if (paid === "cash" || paid === "till" || paid === "parts") return paid;
   // Its refund is made where it was paid, once it was.
   if (paid === "elsewhere")
     return order.payment === "PAID" ? "elsewhere" : "unpaid";
@@ -255,7 +262,10 @@ export function refundStatus(refund: RefundResponse): {
 } {
   switch (refund.status) {
     case "SUCCEEDED":
-      return { words: "Refunded", tone: "ok" };
+      return {
+        words: refund.kind === "DIFFERENCE" ? "Given back" : "Refunded",
+        tone: "ok",
+      };
     case "FAILED":
       return { words: "Failed", tone: "bad" };
     default:
@@ -268,4 +278,6 @@ export const refundKindWords = (refund: RefundResponse) =>
     ? "Whole order"
     : refund.kind === "ITEMS"
       ? "Chosen items"
-      : "An amount";
+      : refund.kind === "DIFFERENCE"
+        ? "Not a refund: the total already counts it"
+        : "An amount";

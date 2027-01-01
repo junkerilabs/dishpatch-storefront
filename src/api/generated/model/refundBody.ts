@@ -18,6 +18,8 @@ export interface RefundBody {
      */
   items?: Item[];
   kind: RefundBodyKind;
+  /** For an order paid in several ways at a till: the payment that it goes back on, which tenders names. A FULL refund then gives back what is left of that payment. Left out, it goes back on one that was made the same way and has enough left */
+  paymentId?: string;
   /**
      * Why the money goes back; needed to ask for a refund
      * @minLength 0

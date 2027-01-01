@@ -135,6 +135,7 @@ export * from './staff-sign-in-settings-controller/staff-sign-in-settings-contro
 export * from './stripe-webhook-controller/stripe-webhook-controller';
 export * from './tenant-extra-controller/tenant-extra-controller';
 export * from './till-customer-controller/till-customer-controller';
+export * from './till-payment-controller/till-payment-controller';
 export * from './time-clock-controller/time-clock-controller';
 export * from './time-sheet-controller/time-sheet-controller';
 export * from './user-management-controller/user-management-controller';

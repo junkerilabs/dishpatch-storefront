@@ -283,6 +283,7 @@ const paymentNames: Readonly<Record<string, string>> = {
   CASH_ON_DELIVERY: "Cash on delivery",
   CASH_AT_TILL: "Cash at the till",
   CARD_AT_TILL: "Card at the till",
+  SPLIT: "Several payments at the till",
   ELSEWHERE: "Paid elsewhere",
 };
 export const paymentName = (method: string | undefined) =>
@@ -328,6 +329,26 @@ export const waysToPay = ({
     }),
   ...customTenders,
 ];
+
+const tillPaymentNames: Readonly<Record<string, string>> = {
+  CASH: "Cash",
+  CARD: "Card",
+};
+
+/**
+ * What the tills took, by the way each payment was made, to compare with the
+ * card machine's own total and the drawers. Of an order that was paid in
+ * parts, each part counts. Nothing from an older backend.
+ */
+export const tillTakings = ({ tillPayments = [] }: SalesCurrencyResponse) =>
+  tillPayments.map((row) => ({
+    ...row,
+    name:
+      row.tenderName ??
+      tillPaymentNames[row.type ?? ""] ??
+      serviceName(row.type) ??
+      "Other",
+  }));
 
 /**
  * How much of the sales tax is on orders that a delivery service was paid for.
@@ -412,6 +433,9 @@ export function reportCsv(
             ],
           ]
         : []),
+      ...(totals?.tips === undefined
+        ? []
+        : [["Tips (before refunds)", totals.tips, previous?.tips]]),
       ["Orders", totals?.orders, previous?.orders],
       [averageColumn, totals?.averageOrder, previous?.averageOrder],
       [
@@ -497,6 +521,25 @@ export function reportCsv(
         row.sales,
         row.averageOrder,
       ]),
+      ...(tillTakings(one).length > 0
+        ? [
+            [],
+            [
+              `What tills took (${currency})`,
+              "Payments",
+              "Taken with tips, before refunds",
+              "Tips in it",
+              "Refunded",
+            ],
+            ...tillTakings(one).map((row) => [
+              row.name,
+              row.payments,
+              row.amount,
+              row.tips,
+              row.refunded,
+            ]),
+          ]
+        : []),
     );
   }
   return `${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;

@@ -44,7 +44,8 @@ export const RequestOrderRefundBody = zod.object({
   "lineId": zod.uuid(),
   "units": zod.int().gt(requestOrderRefundBodyItemsItemUnitsExclusiveMin).optional()
 })).min(requestOrderRefundBodyItemsMin).max(requestOrderRefundBodyItemsMax).optional().describe('For an item refund: the units per order line'),
-  "kind": zod.enum(['FULL', 'AMOUNT', 'ITEMS']),
+  "kind": zod.enum(['FULL', 'AMOUNT', 'ITEMS', 'DIFFERENCE']),
+  "paymentId": zod.uuid().optional().describe('For an order paid in several ways at a till: the payment that it goes back on, which tenders names. A FULL refund then gives back what is left of that payment. Left out, it goes back on one that was made the same way and has enough left'),
   "reason": zod.string().min(requestOrderRefundBodyReasonMin).max(requestOrderRefundBodyReasonMax).optional().describe('Why the money goes back; needed to ask for a refund')
 })
 
@@ -73,7 +74,8 @@ export const QuoteOrderRefundBody = zod.object({
   "lineId": zod.uuid(),
   "units": zod.int().gt(quoteOrderRefundBodyItemsItemUnitsExclusiveMin).optional()
 })).min(quoteOrderRefundBodyItemsMin).max(quoteOrderRefundBodyItemsMax).optional().describe('For an item refund: the units per order line'),
-  "kind": zod.enum(['FULL', 'AMOUNT', 'ITEMS']),
+  "kind": zod.enum(['FULL', 'AMOUNT', 'ITEMS', 'DIFFERENCE']),
+  "paymentId": zod.uuid().optional().describe('For an order paid in several ways at a till: the payment that it goes back on, which tenders names. A FULL refund then gives back what is left of that payment. Left out, it goes back on one that was made the same way and has enough left'),
   "reason": zod.string().min(quoteOrderRefundBodyReasonMin).max(quoteOrderRefundBodyReasonMax).optional().describe('Why the money goes back; needed to ask for a refund')
 })
 
