@@ -5,6 +5,7 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { OrderBalance } from './orderBalance';
 import type { OrderItem } from './orderItem';
 import type { OrderOffline } from './orderOffline';
 import type { OrderSummaryResponseChannel } from './orderSummaryResponseChannel';
@@ -14,6 +15,8 @@ import type { OrderSummaryResponsePaymentMethod } from './orderSummaryResponsePa
 import type { OrderSummaryResponseStatus } from './orderSummaryResponseStatus';
 
 export interface OrderSummaryResponse {
+  /** While tills hold something else than the total: a part was paid, or staff changed the order after it was paid. Only in staff's answers; absent otherwise */
+  balance?: OrderBalance;
   catering?: boolean;
   /** When staff last changed an order they took; absent when they did not. Only in staff's answers */
   changedAt?: string;
