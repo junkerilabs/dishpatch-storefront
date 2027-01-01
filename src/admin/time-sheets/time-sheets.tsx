@@ -13,6 +13,7 @@ import {
   getGetTimeClockQueryKey,
   getGetTimeSheetQueryKey,
   useGetTimeClock,
+  useGetTimeClockSettings,
   useGetTimeSheet,
 } from "@/api/generated/endpoints/time-sheet-controller/time-sheet-controller";
 import type {
@@ -81,6 +82,11 @@ export function TimeSheets() {
   const clock = useGetTimeClock(locationId ?? "", {
     query: { enabled, refetchInterval: NOW_AGAIN_MS },
   });
+  // Breaks show only where the restaurant has them.
+  const rules = useGetTimeClockSettings(locationId ?? "", {
+    query: { enabled },
+  }).data?.data;
+  const withBreaks = Boolean(rules?.paidBreaks || rules?.unpaidBreaks);
   const data = sheet.data?.data;
   const zone = data?.timeZone ?? timeZone ?? "UTC";
   const today = clockIn(new Date(), zone).date;
@@ -180,6 +186,7 @@ export function TimeSheets() {
         <>
           <Hours
             data={data}
+            withBreaks={withBreaks}
             loading={sheet.isPending || sheet.isPlaceholderData}
             onPerson={(person) => go({ filters: { person } })}
             download={
@@ -190,6 +197,7 @@ export function TimeSheets() {
           />
           <Shifts
             data={data}
+            withBreaks={withBreaks}
             timeZone={zone}
             loading={sheet.isPending || sheet.isPlaceholderData}
             person={params.filters.person ?? ""}
@@ -209,6 +217,7 @@ export function TimeSheets() {
       {asked && locationId ? (
         <ShiftDialog
           asked={asked}
+          withBreaks={withBreaks}
           locationId={locationId}
           timeZone={zone}
           today={today}
@@ -346,11 +355,13 @@ const Problems = ({ entry }: { entry: TimeEntryResponse }) =>
 /** Each person's hours in the weeks shown, and the files for payroll. */
 function Hours({
   data,
+  withBreaks,
   loading,
   onPerson,
   download,
 }: {
   data: TimeSheetResponse | undefined;
+  withBreaks: boolean;
   loading: boolean;
   onPerson: (userId: string) => void;
   download:
@@ -439,12 +450,17 @@ function Hours({
       numeric: true,
       cell: (person) => <b>{hoursText(totalsOf(person).worked)}</b>,
     },
-    {
-      id: "breaks",
-      header: "Unpaid breaks",
-      numeric: true,
-      cell: (person) => hoursText(totalsOf(person).unpaidBreaks),
-    },
+    ...(withBreaks
+      ? [
+          {
+            id: "breaks",
+            header: "Unpaid breaks",
+            numeric: true,
+            cell: (person: PersonHours) =>
+              hoursText(totalsOf(person).unpaidBreaks),
+          },
+        ]
+      : []),
     {
       id: "open",
       header: "Not counted",
@@ -466,7 +482,7 @@ function Hours({
       <CardHead
         id="hours-title"
         title="Hours by person"
-        sub="Without unpaid breaks. A shift that still goes on, or misses a time, is not counted yet."
+        sub={`${withBreaks ? "Without unpaid breaks. " : ""}A shift that still goes on, or misses a time, is not counted yet.`}
       />
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
         {(["WEEKS", "SHIFTS"] as const).map((rows) => (
@@ -506,6 +522,7 @@ function Hours({
 /** Every shift of the weeks shown, of one person or of everybody. */
 function Shifts({
   data,
+  withBreaks,
   timeZone,
   loading,
   person,
@@ -513,6 +530,7 @@ function Shifts({
   onOpen,
 }: {
   data: TimeSheetResponse | undefined;
+  withBreaks: boolean;
   timeZone: string;
   loading: boolean;
   person: string;
@@ -550,18 +568,22 @@ function Shifts({
         timeOn(clockedOutAt, date, timeZone) ||
         (state === "WORKING" ? "Still at work" : "Missing"),
     },
-    {
-      id: "breaks",
-      header: "Breaks",
-      cell: ({ breaks = [], date }) =>
-        breaks.length === 0
-          ? "None"
-          : breaks.map(({ paid, startedAt, endedAt }) => (
-              <span key={startedAt} className="block whitespace-nowrap">
-                {`${timeOn(startedAt, date, timeZone)} to ${timeOn(endedAt, date, timeZone) || "now"}, ${paid ? "paid" : "unpaid"}`}
-              </span>
-            )),
-    },
+    ...(withBreaks
+      ? [
+          {
+            id: "breaks",
+            header: "Breaks",
+            cell: ({ breaks = [], date }: TimeEntryResponse) =>
+              breaks.length === 0
+                ? "None"
+                : breaks.map(({ paid, startedAt, endedAt }) => (
+                    <span key={startedAt} className="block whitespace-nowrap">
+                      {`${timeOn(startedAt, date, timeZone)} to ${timeOn(endedAt, date, timeZone) || "now"}, ${paid ? "paid" : "unpaid"}`}
+                    </span>
+                  )),
+          },
+        ]
+      : []),
     {
       id: "hours",
       header: "Hours",

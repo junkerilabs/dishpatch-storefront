@@ -55,6 +55,7 @@ export type Asked = { entryId: string } | { add: true; userId?: string };
  */
 export function ShiftDialog({
   asked,
+  withBreaks,
   locationId,
   timeZone,
   today,
@@ -65,6 +66,8 @@ export function ShiftDialog({
   onClose,
 }: {
   asked: Asked;
+  /** Whether the restaurant has breaks, so one can be added. */
+  withBreaks: boolean;
   locationId: string;
   timeZone: string;
   today: string;
@@ -89,6 +92,7 @@ export function ShiftDialog({
             />
             <Form
               start={emptyShift(today, asked.userId)}
+              withBreaks={withBreaks}
               timeZone={timeZone}
               today={today}
               // A manager can't add hours of their own.
@@ -106,6 +110,7 @@ export function ShiftDialog({
         ) : (
           <One
             entryId={asked.entryId}
+            withBreaks={withBreaks}
             today={today}
             mine={(userId) => !owner && userId === ownId}
             busy={busy}
@@ -132,6 +137,7 @@ type Busy = { busy: boolean; setBusy: (busy: boolean) => void };
 
 function One({
   entryId,
+  withBreaks,
   today,
   mine,
   busy,
@@ -140,6 +146,7 @@ function One({
   onClose,
 }: Busy & {
   entryId: string;
+  withBreaks: boolean;
   today: string;
   mine: (userId: string | undefined) => boolean;
   onDone: (note: string) => void;
@@ -208,6 +215,7 @@ function One({
           key={etagOf(read.data)}
           start={shiftFormOf(entry, timeZone)}
           before={entry}
+          withBreaks={withBreaks}
           timeZone={timeZone}
           today={today}
           action="Save the times"
@@ -233,6 +241,7 @@ function One({
 function Form({
   start,
   before,
+  withBreaks,
   timeZone,
   today,
   team,
@@ -246,6 +255,7 @@ function Form({
 }: Busy & {
   start: ShiftForm;
   before?: TimeEntryDetailResponse["entry"];
+  withBreaks: boolean;
   timeZone: string;
   today: string;
   /** Whom a shift can be added for. */
@@ -443,26 +453,28 @@ function Form({
               ) : null}
             </fieldset>
           ))}
-          <Button
-            small
-            className="justify-self-start"
-            onClick={() =>
-              change({
-                breaks: [
-                  ...form.breaks,
-                  {
-                    key: crypto.randomUUID(),
-                    paid: false,
-                    from: "",
-                    to: "",
-                  },
-                ],
-              })
-            }
-          >
-            <PlusIcon aria-hidden="true" className="size-4" />
-            Add a break
-          </Button>
+          {withBreaks ? (
+            <Button
+              small
+              className="justify-self-start"
+              onClick={() =>
+                change({
+                  breaks: [
+                    ...form.breaks,
+                    {
+                      key: crypto.randomUUID(),
+                      paid: false,
+                      from: "",
+                      to: "",
+                    },
+                  ],
+                })
+              }
+            >
+              <PlusIcon aria-hidden="true" className="size-4" />
+              Add a break
+            </Button>
+          ) : null}
         </>
       )}
       <Field

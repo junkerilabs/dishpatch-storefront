@@ -29,7 +29,7 @@ test("a manager fills in a forgotten clock-out, and the hours count", async ({
   await expect(
     page.getByRole("heading", { name: "Time sheets" }),
   ).toBeVisible();
-  // Four days of 9:45 and one of 8 hours after an unpaid lunch.
+  // Four days of 9:45 and one of 8 hours.
   await expect(hours(page, /Maya/)).toContainText("47 h 00 min");
   await expect(hours(page, /Maya/)).toContainText("7 h 00 min");
   await expect(hours(page, /Dev/)).toContainText("9 h 15 min");
@@ -74,15 +74,12 @@ test("a shift is added and another one removed, each with a reason", async ({
   await add.getByLabel("Day").fill("2026-12-22");
   await add.getByLabel("Clocked in").fill("10:00");
   await add.getByLabel("Clocked out").fill("15:00");
-  await add.getByRole("button", { name: "Add a break" }).click();
-  await add.getByLabel("Break 1 began").fill("12:00");
-  await add.getByLabel("Break 1 ended").fill("12:30");
   await add.getByLabel("Why?").fill("The till was off");
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-time-sheets-add");
   await add.getByRole("button", { name: "Add the shift" }).click();
   await expect(page.getByText("The shift was added.")).toBeVisible();
-  await expect(hours(page, /Dev/)).toContainText("13 h 45 min");
+  await expect(hours(page, /Dev/)).toContainText("14 h 15 min");
 
   await page
     .getByRole("button", { name: "Open Dev Shah, Mon, Dec 21" })
@@ -92,7 +89,7 @@ test("a shift is added and another one removed, each with a reason", async ({
   await dialog.getByLabel("Why is it removed?").fill("Pressed by mistake");
   await dialog.getByRole("button", { name: "Remove it" }).click();
   await expect(page.getByText("The shift was removed.")).toBeVisible();
-  await expect(hours(page, /Dev/)).toContainText("4 h 30 min");
+  await expect(hours(page, /Dev/)).toContainText("5 h 00 min");
   await expect(
     page.getByRole("table", { name: "Shifts" }).getByText("Removed"),
   ).toBeVisible();

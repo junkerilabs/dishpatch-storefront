@@ -26,15 +26,6 @@ const days: Record<Day, string> = {
 };
 const WEEK_HOURS = 168;
 
-const breaksText = ({ paidBreaks, unpaidBreaks }: TimeClockSettings) =>
-  paidBreaks && unpaidBreaks
-    ? "Paid and unpaid"
-    : paidBreaks
-      ? "Paid only"
-      : unpaidBreaks
-        ? "Unpaid only"
-        : "None";
-
 /** How the location counts a week. The owner changes it, a manager reads it. */
 export function ClockSettings({
   locationId,
@@ -116,7 +107,6 @@ export function ClockSettings({
                 ? `After ${now.overtimeAfterHours} hours in a week`
                 : "Off",
             ],
-            ["Breaks on the till", breaksText(now)],
             ...(owner
               ? []
               : [["Who changes it", "Only the owner."] as [string, string]]),
@@ -193,20 +183,6 @@ export function ClockSettings({
                   )}
                 </Field>
               ) : null}
-              <Check
-                label="Paid breaks on the till"
-                checked={form.paidBreaks}
-                onChange={(event) =>
-                  change({ paidBreaks: event.target.checked })
-                }
-              />
-              <Check
-                label="Unpaid breaks on the till"
-                checked={form.unpaidBreaks}
-                onChange={(event) =>
-                  change({ unpaidBreaks: event.target.checked })
-                }
-              />
             </div>
           ) : null
         }

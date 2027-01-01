@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -147,8 +147,8 @@ beforeEach(() => {
   settings = {
     weekStartsOn: "MONDAY",
     overtimeAfterHours: 40,
-    paidBreaks: true,
-    unpaidBreaks: true,
+    paidBreaks: false,
+    unpaidBreaks: false,
   };
   const keep = async (request: Request, answer: object, status = 200) => {
     sent.push({
@@ -249,11 +249,34 @@ describe("the time sheet", () => {
     const shifts = await table("Shifts");
     const late = within(shifts).getByRole("row", { name: /^Tue, Dec 29/ });
     expect(late).toHaveTextContent("2:15 AM, Wed, Dec 30");
-    expect(late).toHaveTextContent("9:00 PM to 9:30 PM, unpaid");
     expect(late).toHaveTextContent("Corrected");
     const open = within(shifts).getByRole("row", { name: /^Mon, Dec 28/ });
     expect(open).toHaveTextContent(/Missing.*Not counted/);
     expect(open).toHaveTextContent("Sent later");
+  });
+
+  it("has breaks only where the restaurant has them", async () => {
+    show();
+    const without = await table("Shifts");
+    expect(
+      within(without).queryByRole("columnheader", { name: "Breaks" }),
+    ).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Add a shift" }));
+    expect(screen.queryByRole("button", { name: "Add a break" })).toBeNull();
+    cleanup();
+
+    settings = { ...settings, unpaidBreaks: true };
+    show();
+    const shifts = await table("Shifts");
+    expect(
+      await within(shifts).findByRole("columnheader", { name: "Breaks" }),
+    ).toBeVisible();
+    expect(
+      within(shifts).getByRole("row", { name: /^Tue, Dec 29/ }),
+    ).toHaveTextContent("9:00 PM to 9:30 PM, unpaid");
+    expect(
+      screen.getByRole("columnheader", { name: "Unpaid breaks" }),
+    ).toBeVisible();
   });
 
   it("has no overtime where the owner turned it off", async () => {
@@ -335,7 +358,8 @@ describe("the time sheet", () => {
 });
 
 describe("a correction", () => {
-  it("fills in a forgotten clock-out, with a reason and the version", async () => {
+  it("fills in a forgotten clock-out and a break, with a reason and the version", async () => {
+    settings = { ...settings, unpaidBreaks: true };
     show();
     const dialog = await fix();
     expect(dialog).toHaveTextContent(/They never clocked out/);
@@ -350,7 +374,7 @@ describe("a correction", () => {
     expect(sent).toEqual([]);
     await userEvent.type(screen.getByLabelText("Clocked out"), "17:30");
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Add a break" }),
+      await within(dialog).findByRole("button", { name: "Add a break" }),
     );
     await userEvent.type(screen.getByLabelText("Break 1 began"), "12:00");
     await userEvent.type(screen.getByLabelText("Break 1 ended"), "12:30");
@@ -518,7 +542,6 @@ describe("how hours are counted", () => {
       screen.getByLabelText("Week starts on"),
       "SUNDAY",
     );
-    await userEvent.click(screen.getByLabelText("Paid breaks on the till"));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("The settings were saved.")).toBeVisible();
     expect(sent).toEqual([
@@ -528,7 +551,7 @@ describe("how hours are counted", () => {
         body: {
           weekStartsOn: "SUNDAY",
           paidBreaks: false,
-          unpaidBreaks: true,
+          unpaidBreaks: false,
         },
       },
     ]);

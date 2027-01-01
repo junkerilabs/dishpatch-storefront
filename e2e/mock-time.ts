@@ -39,8 +39,8 @@ export function resetTime() {
   settings = {
     weekStartsOn: "MONDAY",
     overtimeAfterHours: 40,
-    paidBreaks: true,
-    unpaidBreaks: true,
+    paidBreaks: false,
+    unpaidBreaks: false,
   };
   settingsVersion = 0;
   const shift = (
@@ -70,21 +70,9 @@ export function resetTime() {
       ...more,
     };
   };
-  const lunch = {
-    paid: false,
-    startedAt: at("2026-12-22", "17:00"),
-    endedAt: at("2026-12-22", "17:30"),
-  };
   shifts = [
     ...[21, 23, 24, 25].map((day) => shift(MAYA, day, "14:00", "23:45")),
-    shift(MAYA, 22, "14:00", "22:30", {
-      times: {
-        clockedInAt: at("2026-12-22", "14:00"),
-        clockedOutAt: at("2026-12-22", "22:30"),
-        breaks: [lunch],
-      },
-      offline: true,
-    }),
+    shift(MAYA, 22, "14:00", "22:00", { offline: true }),
     shift(DEV, 21, "21:00", "06:15"),
     shift(DEV, 23, "21:00", undefined),
     shift(DEV, 26, "15:00", undefined, { working: true }),
@@ -158,7 +146,7 @@ function sheet(from: string | null, count: number) {
                 workedMinutes: worked,
                 overtimeMinutes: Math.max(0, worked - limit),
                 paidBreakMinutes: 0,
-                unpaidBreakMinutes: userId === MAYA ? 30 : 0,
+                unpaidBreakMinutes: 0,
                 notCounted: own.filter(
                   ({ state }) =>
                     state === "WORKING" || state === "NO_CLOCK_OUT",
