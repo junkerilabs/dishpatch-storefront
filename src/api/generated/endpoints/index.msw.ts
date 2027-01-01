@@ -127,4 +127,6 @@ export { getStaffSignInSettingsControllerMock } from './staff-sign-in-settings-c
 export { getStripeWebhookControllerMock } from './stripe-webhook-controller/stripe-webhook-controller.msw'
 export { getTenantExtraControllerMock } from './tenant-extra-controller/tenant-extra-controller.msw'
 export { getTillCustomerControllerMock } from './till-customer-controller/till-customer-controller.msw'
+export { getTimeClockControllerMock } from './time-clock-controller/time-clock-controller.msw'
+export { getTimeSheetControllerMock } from './time-sheet-controller/time-sheet-controller.msw'
 export { getUserManagementControllerMock } from './user-management-controller/user-management-controller.msw'
