@@ -121,6 +121,7 @@ export { getStaffPinControllerMock } from './staff-pin-controller/staff-pin-cont
 export { getStaffReservationControllerMock } from './staff-reservation-controller/staff-reservation-controller.msw'
 export { getStaffSignInSettingsControllerMock } from './staff-sign-in-settings-controller/staff-sign-in-settings-controller.msw'
 export { getStripeWebhookControllerMock } from './stripe-webhook-controller/stripe-webhook-controller.msw'
+export { getTaxExemptionControllerMock } from './tax-exemption-controller/tax-exemption-controller.msw'
 export { getTillCustomerControllerMock } from './till-customer-controller/till-customer-controller.msw'
 export { getTillPaymentControllerMock } from './till-payment-controller/till-payment-controller.msw'
 export { getUserManagementControllerMock } from './user-management-controller/user-management-controller.msw'

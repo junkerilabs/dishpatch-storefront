@@ -196,7 +196,7 @@ export function TrackOrder({
     ["Delivery fee", totals?.deliveryFee, charged(totals?.deliveryFee)],
     ["Restaurant fee", totals?.restaurantFee, charged(totals?.restaurantFee)],
     ["Service fee", totals?.serviceFee, charged(totals?.serviceFee)],
-    ["Tax", totals?.tax, true],
+    [totals?.taxExemption ? "Tax exempt" : "Tax", totals?.tax, true],
     ["Tip", totals?.tip, charged(totals?.tip)],
     [
       "Credit card surcharge",

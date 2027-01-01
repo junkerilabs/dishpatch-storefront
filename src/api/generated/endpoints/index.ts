@@ -127,6 +127,7 @@ export * from './staff-pin-controller/staff-pin-controller';
 export * from './staff-reservation-controller/staff-reservation-controller';
 export * from './staff-sign-in-settings-controller/staff-sign-in-settings-controller';
 export * from './stripe-webhook-controller/stripe-webhook-controller';
+export * from './tax-exemption-controller/tax-exemption-controller';
 export * from './till-customer-controller/till-customer-controller';
 export * from './till-payment-controller/till-payment-controller';
 export * from './user-management-controller/user-management-controller';

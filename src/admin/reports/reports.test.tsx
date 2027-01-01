@@ -559,6 +559,47 @@ describe("the numbers", () => {
     ).toHaveTextContent("Somebody1$1.00$0.000$1.00");
   });
 
+  it("lists the orders without sales tax", async () => {
+    server.use(
+      http.get("*/api/v1/orders/analytics/summary", () =>
+        HttpResponse.json({
+          currencies: [
+            {
+              ...usd,
+              totals: { ...usd.totals, taxExemptSales: "28.00" },
+              taxExempt: [
+                {
+                  orderId: "o7",
+                  orderNumber: "MAIN-7",
+                  placedAt: "2026-12-21T17:30:00Z",
+                  name: "Lincoln School",
+                  number: "E-123456",
+                  foodSales: "28.00",
+                  refunded: "3.50",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    show();
+    await totals();
+    const card = screen.getByRole("region", { name: "Tax exempt orders" });
+    expect(within(card).getByRole("row", { name: /MAIN-7/ })).toHaveTextContent(
+      "MAIN-7Dec 21Lincoln SchoolE-123456$28.00$3.50",
+    );
+    expect(within(card).getByRole("link", { name: "MAIN-7" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/orders/o7"),
+    );
+    expect(
+      screen.getByText(
+        "None on $28.00 of food and drink for tax exempt buyers.",
+      ),
+    ).toBeVisible();
+  });
+
   it("shows how guests order and pay", async () => {
     const user = userEvent.setup();
     show();

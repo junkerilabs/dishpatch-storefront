@@ -21,6 +21,8 @@ export interface SalesTotalsResponse {
   returningGuestOrders?: number;
   sales?: string;
   tax?: string;
+  /** The part of foodSales without sales tax because the buyer is exempt from it */
+  taxExemptSales?: string;
   /** The tips on these orders, before refunds */
   tips?: string;
 }

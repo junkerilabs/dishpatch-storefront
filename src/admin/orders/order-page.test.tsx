@@ -401,6 +401,21 @@ it("says what staff took off one dish", async () => {
   );
 });
 
+it("says who bought without sales tax", async () => {
+  who = {
+    totals: {
+      currency: "USD",
+      subtotal: "28.00",
+      tax: "0.00",
+      total: "28.00",
+      taxExemption: { name: "Lincoln School", number: "E-123456" },
+    },
+  };
+  show();
+  expect(await screen.findByText("Tax exempt")).toBeVisible();
+  expect(screen.getByText("Lincoln School, No. E-123456")).toBeVisible();
+});
+
 describe("cancelling an order that is paid by card", () => {
   const nextStep = async () =>
     within(await screen.findByRole("region", { name: "Next step" }));

@@ -245,7 +245,7 @@ export function OrderPage() {
     ["Delivery fee", totals?.deliveryFee, charged(totals?.deliveryFee)],
     ["Restaurant fee", totals?.restaurantFee, charged(totals?.restaurantFee)],
     ["Service fee", totals?.serviceFee, charged(totals?.serviceFee)],
-    ["Tax", totals?.tax, true],
+    [totals?.taxExemption ? "Tax exempt" : "Tax", totals?.tax, true],
     ["Tip", totals?.tip, charged(totals?.tip)],
     [
       "Credit card surcharge",
@@ -430,6 +430,14 @@ export function OrderPage() {
                       </dd>
                     </div>
                   ),
+              )}
+              {totals?.taxExemption && (
+                <div className="contents">
+                  <dt className="text-mut">Exempt buyer</dt>
+                  <dd>
+                    {`${totals.taxExemption.name}, No. ${totals.taxExemption.number}`}
+                  </dd>
+                </div>
               )}
               <dt className="text-base font-bold">Total</dt>
               <dd className="text-base font-bold">{money(totals?.total)}</dd>

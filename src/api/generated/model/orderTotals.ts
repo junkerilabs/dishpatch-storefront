@@ -5,6 +5,7 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { OrderTaxExemption } from './orderTaxExemption';
 
 export interface OrderTotals {
   creditCardSurcharge?: string;
@@ -16,6 +17,8 @@ export interface OrderTotals {
   serviceFee?: string;
   subtotal?: string;
   tax?: string;
+  /** The buyer who is exempt from sales tax; absent for an order that is taxed */
+  taxExemption?: OrderTaxExemption;
   tip?: string;
   total?: string;
 }
