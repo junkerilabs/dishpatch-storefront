@@ -983,10 +983,10 @@ describe("checkout", () => {
     // Today and the two days after it, and no other.
     const day = (name: string) =>
       screen.getByRole("button", { name: new RegExp(`${name}, 2026`) });
-    expect(day("March 13th")).toBeDisabled();
-    for (const one of ["March 14th", "March 15th", "March 16th"])
+    expect(day("March 13")).toBeDisabled();
+    for (const one of ["March 14", "March 15", "March 16"])
       expect(day(one)).toBeEnabled();
-    expect(day("March 17th")).toBeDisabled();
+    expect(day("March 17")).toBeDisabled();
     expect(screen.getByRole("button", { name: "7:00 pm" })).toBeVisible();
     await user.click(half);
     // The keyboard is back where it was.
@@ -1034,7 +1034,7 @@ describe("checkout", () => {
     expect(screen.getByText("Tomorrow, 6:00 pm")).toBeVisible();
     await user.click(change);
     expect(
-      screen.getByRole("button", { name: /March 15th, 2026, selected/ }),
+      screen.getByRole("button", { name: /March 15, 2026, selected/ }),
     ).toBeVisible();
     expect(
       await screen.findByRole("button", { name: "6:00 pm", pressed: true }),

@@ -8,6 +8,7 @@ import { enUS } from "react-day-picker/locale/en-US";
 import { Calendar } from "@/components/ui/calendar";
 import type { OpenDays } from "@/lib/open-days";
 import { dayInFull, timeLabel } from "@/storefront/reserve/reserve-rules";
+import { TypeDay } from "./type-day";
 
 /** More times than this are split into parts of the day. */
 const mostTogether = 12;
@@ -125,7 +126,8 @@ function Times({
 }
 
 /**
- * A month calendar, and the open times of the day tapped on it. Days without a
+ * A month calendar with the day as a field to type in, and the open times of
+ * that day. Days without a
  * time are greyed out and cannot be tapped. The calendar is react-day-picker,
  * which brings its own keyboard and screen reader support. It works in days of
  * the page's own clock, so a day goes in and comes out as the same date in any
@@ -163,10 +165,16 @@ export function PickDayTime({
       <div className="grid gap-5 @min-[35rem]:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] @min-[35rem]:gap-7 *:min-w-0">
         <fieldset className="m-0 border-0 p-0">
           <legend className={legend}>{dayTitle}</legend>
+          <TypeDay open={open} today={today} noTimes={noTimes} />
           <Calendar
             mode="single"
             required
             locale={enUS}
+            labels={{
+              // The number on the button is part of its spoken name.
+              labelDayButton: (date, { today, selected }) =>
+                `${today ? "Today, " : ""}${format(date, "EEEE, MMMM d, yyyy")}${selected ? ", selected" : ""}`,
+            }}
             showOutsideDays={false}
             className="w-full max-w-[22rem] bg-transparent p-0 [--cell-radius:var(--radius)] [--cell-size:2.75rem]"
             classNames={{

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { dayAhead, dayButton } from "./calendar";
+import { asTyped, dayAhead, dayButton, dayField } from "./calendar";
 import { checkPage, watch } from "./check-page";
 
 const mock = "http://localhost:4010";
@@ -222,6 +222,16 @@ test("a guest orders for a later time the location offers", async ({
     if (dayAhead(ahead).slice(0, 7) === dayAhead(0).slice(0, 7))
       await expect(day).toBeDisabled();
   }
+  // The day can be typed too. One without times is not taken.
+  const date = dayField(page);
+  await expect(date).toHaveValue(asTyped(dayAhead(0)));
+  await date.fill(asTyped(dayAhead(2)));
+  await expect(page.getByText(/^No times are open on /)).toBeVisible();
+  await checkPage(page, "checkout-typed-closed-day");
+  await date.fill(asTyped(dayAhead(1)));
+  await expect(dayButton(page, dayAhead(1))).toHaveAccessibleName(/selected/);
+  await date.fill(asTyped(dayAhead(0)));
+  await expect(dayButton(page, dayAhead(0))).toHaveAccessibleName(/selected/);
   await checkPage(page, "checkout-pick-time");
   await times.first().click();
   await expect(checkoutForm(page).getByText(/^Today, \d:30 pm$/)).toBeVisible();

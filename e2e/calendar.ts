@@ -28,3 +28,11 @@ export async function pickDay(within: Page | Locator, day: string) {
   }
   await dayButton(within, day).click();
 }
+
+/** The day's field, which a day can be typed in instead. */
+export const dayField = (within: Page | Locator) =>
+  within.getByRole("textbox", { name: "Date, as month/day/year" });
+
+/** "2026-03-14" as it is typed: "03/14/2026". */
+export const asTyped = (day: string) =>
+  `${day.slice(5, 7)}/${day.slice(8)}/${day.slice(0, 4)}`;
