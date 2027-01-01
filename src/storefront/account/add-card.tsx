@@ -68,7 +68,7 @@ export function AddCard({
 
   return (
     <div ref={frame} className="grid gap-4 border-line border-t pt-4">
-      <h3 className="sf-h m-0 text-[18px]">Add a card</h3>
+      <h3 className="m-0 font-bold text-[16px]">Add a card</h3>
       {places.length > 1 && (
         <label className={accountLabel}>
           For orders from
