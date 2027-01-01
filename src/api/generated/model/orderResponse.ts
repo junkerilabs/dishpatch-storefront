@@ -18,9 +18,12 @@ import type { OrderResponseFulfillment } from './orderResponseFulfillment';
 import type { OrderResponsePayment } from './orderResponsePayment';
 import type { OrderResponsePaymentMethod } from './orderResponsePaymentMethod';
 import type { OrderResponseStatus } from './orderResponseStatus';
+import type { OrderServiceCharge } from './orderServiceCharge';
 import type { OrderStaffDiscount } from './orderStaffDiscount';
+import type { OrderTable } from './orderTable';
 import type { OrderTenderEntry } from './orderTenderEntry';
 import type { OrderTotals } from './orderTotals';
+import type { OrderVisit } from './orderVisit';
 
 export interface OrderResponse {
   catering?: boolean;
@@ -44,8 +47,12 @@ export interface OrderResponse {
   guestAddress?: string;
   /** Only on a guest's newly placed order: the token of the order's link, to start its card payment and open it later */
   guestToken?: string;
+  /** How many guests there are. Only in staff's answers; absent when nobody said */
+  guests?: number;
   history?: OrderHistoryEntry[];
   id?: string;
+  /** The check that has its dishes since staff put the two together. Only in staff's answers; absent otherwise */
+  joinedInto?: string;
   /** What staff call the order by, such as a table number or a name */
   label?: string;
   lines?: OrderItem[];
@@ -59,15 +66,21 @@ export interface OrderResponse {
   /** What that change took off. Only in staff's answers; absent for nothing */
   removedLines?: OrderItem[];
   requestedTime?: string;
+  /** The restaurant's service charge, whose amount is in totals, or that staff took it off. Only in staff's answers; absent for none */
+  serviceCharge?: OrderServiceCharge;
   specialInstructions?: string;
   /** What staff took off it, already part of the discount in totals. Only in staff's answers; absent for none */
   staffDiscount?: OrderStaffDiscount;
   status?: OrderResponseStatus;
+  /** Where the guests sit. Only in staff's answers; absent without a table */
+  table?: OrderTable;
   /** The staff member who took it. Only in staff's answers; absent when the customer placed it themselves */
   takenBy?: string;
   /** What tills took for it and gave back, oldest first. Only in staff's answers; absent when no till took anything */
   tenders?: OrderTenderEntry[];
   totals?: OrderTotals;
+  /** How its guests are served. Only in staff's answers; absent without a table */
+  visit?: OrderVisit;
   /** While tills hold something else than the total: a part was paid, or staff changed the order after it was paid. Only in staff's answers; absent otherwise */
   balance?: OrderBalance;
 }

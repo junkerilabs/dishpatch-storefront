@@ -13,6 +13,8 @@ export interface OrderTotals {
   discount?: string;
   refunded?: string;
   restaurantFee?: string;
+  /** The restaurant's service charge for the table, before tax. serviceFee is something else */
+  serviceCharge?: string;
   serviceFee?: string;
   subtotal?: string;
   tax?: string;
