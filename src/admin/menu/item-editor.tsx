@@ -266,6 +266,7 @@ export function ItemEditor({
             tags: values.tags,
             kitchenIcon: values.kitchenIcon ?? undefined,
             kitchenColor: values.kitchenColor ?? undefined,
+            kitchenSlow: values.kitchenSlow ?? undefined,
           })
         ).data;
         setMade(latest);
@@ -746,8 +747,8 @@ export function ItemEditor({
               <div>
                 <h2 className="text-[17px] font-bold">On kitchen tickets</h2>
                 <p className="text-mut text-sm">
-                  An icon and a color of its own win over the category’s. Guests
-                  never see them.
+                  What it says itself wins over its category. Guests never see
+                  it.
                 </p>
               </div>
               <TicketLine
@@ -758,10 +759,13 @@ export function ItemEditor({
                     values.kitchenIcon ?? markOf(category).kitchenIcon,
                   kitchenColor:
                     values.kitchenColor ?? markOf(category).kitchenColor,
+                  kitchenSlow:
+                    values.kitchenSlow ?? markOf(category).kitchenSlow,
                 }}
               />
               <MarkFields
                 mark={values}
+                follows
                 none={`Same as ${category?.name ?? "its category"}`}
                 onChange={set}
               />

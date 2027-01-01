@@ -23,6 +23,8 @@ export interface KitchenLine {
   quantity?: number;
   /** How many there were before that; absent when that did not change */
   quantityBefore?: number;
+  /** Whether the dish takes longer than most, so a cook starts it first */
+  slow?: boolean;
   specialInstructions?: string;
   stationId?: string;
 }

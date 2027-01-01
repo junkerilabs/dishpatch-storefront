@@ -105,6 +105,8 @@ export * from './program-warning-controller/program-warning-controller.zod';
 export * from './public-announcement-controller/public-announcement-controller.zod';
 export * from './public-location-controller/public-location-controller.zod';
 export * from './public-menu-controller/public-menu-controller.zod';
+export * from './push-phone-controller/push-phone-controller.zod';
+export * from './push-preference-controller/push-preference-controller.zod';
 export * from './recent-refund-controller/recent-refund-controller.zod';
 export * from './recorded-payment-controller/recorded-payment-controller.zod';
 export * from './refund-controller/refund-controller.zod';

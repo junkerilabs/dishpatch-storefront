@@ -26,6 +26,11 @@ export const ConfirmKitchenReceiptsParams = zod.object({
   "locationId": zod.uuid()
 })
 
+export const confirmKitchenReceiptsBodyOrdersItemTillNumberMin = 1;
+export const confirmKitchenReceiptsBodyOrdersItemTillNumberMax = 40;
+
+
+export const confirmKitchenReceiptsBodyOrdersItemTillNumberRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 export const confirmKitchenReceiptsBodyOrdersMin = 0;
 export const confirmKitchenReceiptsBodyOrdersMax = 100;
 
@@ -34,7 +39,8 @@ export const confirmKitchenReceiptsBodyOrdersMax = 100;
 export const ConfirmKitchenReceiptsBody = zod.object({
   "orders": zod.array(zod.object({
   "changedAt": zod.iso.datetime({"offset":true}).optional().describe('The order\'s changedAt as it was read, or nothing when it had none. After a change by staff the kitchen has to get the order again'),
-  "orderId": zod.uuid()
+  "orderId": zod.uuid(),
+  "tillNumber": zod.string().min(confirmKitchenReceiptsBodyOrdersItemTillNumberMin).max(confirmKitchenReceiptsBodyOrdersItemTillNumberMax).regex(confirmKitchenReceiptsBodyOrdersItemTillNumberRegExp).optional().describe('The order\'s number in the program\'s till, which the kitchen\'s tickets show. Left out, it stays as it is')
 })).min(confirmKitchenReceiptsBodyOrdersMin).max(confirmKitchenReceiptsBodyOrdersMax)
 })
 

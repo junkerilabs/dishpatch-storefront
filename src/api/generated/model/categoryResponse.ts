@@ -15,6 +15,7 @@ export interface CategoryResponse {
   id?: string;
   kitchenColor?: CategoryResponseKitchenColor;
   kitchenIcon?: CategoryResponseKitchenIcon;
+  kitchenSlow?: boolean;
   locationId?: string;
   name?: string;
   offeredFor?: CategoryResponseOfferedFor;

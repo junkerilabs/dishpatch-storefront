@@ -45,6 +45,7 @@ export const CreateMenuItemBody = zod.object({
   "imageUrl": zod.string().min(createMenuItemBodyImageUrlMin).max(createMenuItemBodyImageUrlMax).regex(createMenuItemBodyImageUrlRegExp).optional(),
   "kitchenColor": zod.enum(['RED', 'ORANGE', 'GREEN', 'TEAL', 'BLUE', 'PURPLE', 'PINK', 'BROWN']).optional(),
   "kitchenIcon": zod.enum(['FLAME', 'TIMER', 'STAR', 'LEAF', 'MEAT', 'FISH', 'BREAD', 'POT', 'BOWL', 'COLD', 'DRINK', 'DESSERT']).optional(),
+  "kitchenSlow": zod.boolean().optional(),
   "locationId": zod.uuid().optional(),
   "name": zod.string().min(createMenuItemBodyNameMin).max(createMenuItemBodyNameMax),
   "price": zod.string(),
@@ -105,6 +106,7 @@ export const UpdateMenuItemBody = zod.object({
   "imageUrl": zod.string().min(updateMenuItemBodyImageUrlMin).max(updateMenuItemBodyImageUrlMax).regex(updateMenuItemBodyImageUrlRegExp).optional(),
   "kitchenColor": zod.union([zod.literal('RED'),zod.literal('ORANGE'),zod.literal('GREEN'),zod.literal('TEAL'),zod.literal('BLUE'),zod.literal('PURPLE'),zod.literal('PINK'),zod.literal('BROWN'),zod.literal(null)]).nullish().describe('The color on the kitchen\'s tickets; null removes it'),
   "kitchenIcon": zod.union([zod.literal('FLAME'),zod.literal('TIMER'),zod.literal('STAR'),zod.literal('LEAF'),zod.literal('MEAT'),zod.literal('FISH'),zod.literal('BREAD'),zod.literal('POT'),zod.literal('BOWL'),zod.literal('COLD'),zod.literal('DRINK'),zod.literal('DESSERT'),zod.literal(null)]).nullish().describe('The icon on the kitchen\'s tickets; null removes it'),
+  "kitchenSlow": zod.boolean().nullish().describe('Whether it takes longer than most, so that a cook starts it first. For an item, null follows its category'),
   "name": zod.string().min(updateMenuItemBodyNameMin).max(updateMenuItemBodyNameMax).regex(updateMenuItemBodyNameRegExp).optional(),
   "price": zod.string().optional(),
   "tags": zod.array(zod.string().min(updateMenuItemBodyTagsItemMin).max(updateMenuItemBodyTagsItemMax)).min(updateMenuItemBodyTagsMin).max(updateMenuItemBodyTagsMax).optional()

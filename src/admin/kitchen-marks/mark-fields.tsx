@@ -55,6 +55,10 @@ function Choices<Value extends string>({
   );
 }
 
+/** A category that says nothing takes as long as most. */
+const paceOf = (slow: boolean | null, follows: boolean) =>
+  slow ? "slow" : slow === false && follows ? "usual" : null;
+
 const swatch = (color: MarkColor) => (
   <span
     aria-hidden="true"
@@ -71,13 +75,21 @@ export const colorOptions = (Object.keys(markColors) as MarkColor[]).map(
   }),
 );
 
-/** The icon and the color of a category or a dish on kitchen tickets. */
+const paces = { slow: "Takes longer", usual: "Like most dishes" } as const;
+
+/**
+ * The icon and the color of a category or a dish on kitchen tickets, and
+ * whether cooks should start it first.
+ */
 export function MarkFields({
   mark,
   none,
+  follows = false,
   onChange,
 }: {
   mark: Mark;
+  /** Whether it follows a category in what it doesn't say itself. */
+  follows?: boolean;
   /** What choosing nothing means: "None", or the category's own. */
   none: string;
   onChange: (change: Partial<Mark>) => void;
@@ -105,6 +117,24 @@ export function MarkFields({
         options={colorOptions}
         onChange={(kitchenColor) => onChange({ kitchenColor })}
       />
+      <div>
+        <Choices
+          legend="Time to make"
+          none={follows ? none : paces.usual}
+          value={paceOf(mark.kitchenSlow, follows)}
+          options={(follows
+            ? (["slow", "usual"] as const)
+            : (["slow"] as const)
+          ).map((value) => ({ value, label: paces[value], picture: null }))}
+          onChange={(pace) =>
+            onChange({ kitchenSlow: pace ? pace === "slow" : null })
+          }
+        />
+        <p className="text-mut mt-1.5 text-[13px]">
+          A dish that takes longer has a flame and an orange edge on its ticket,
+          so cooks start it first.
+        </p>
+      </div>
     </div>
   );
 }

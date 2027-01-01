@@ -25,6 +25,11 @@ export interface CategoryChanges {
      */
   kitchenIcon?: CategoryChangesKitchenIcon;
   /**
+     * Whether it takes longer than most, so that a cook starts it first. For an item, null follows its category
+     * @nullable
+     */
+  kitchenSlow?: boolean | null;
+  /**
      * @minLength 0
      * @maxLength 100
      * @pattern (?s).*\S.*
