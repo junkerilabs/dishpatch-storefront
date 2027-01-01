@@ -507,6 +507,7 @@ export function PersonPage() {
   const isWaiting = waiting.has(person.id);
   const words = standing(person, isWaiting);
   const role = staffRole(person);
+  const working = person.status === "ACTIVE";
   return (
     <PageMain>
       {crumb}
@@ -520,7 +521,7 @@ export function PersonPage() {
           </>
         }
       />
-      {params.get("added") && tillOnly(person) ? (
+      {params.get("added") && tillOnly(person) && working ? (
         <Notice tone="ok" title="Employee added">
           <p>
             Tell {person.name} their PIN. They enter it on the till to clock in
@@ -558,8 +559,8 @@ export function PersonPage() {
         </Card>
         <RoleCard me={me} person={person} team={team ?? []} />
         {atLeast(me, "OWNER") ? <LocationsCard person={person} /> : null}
-        <PinCard me={me} person={person} />
-        {tillOnly(person) ? (
+        {working ? <PinCard me={me} person={person} /> : null}
+        {working && tillOnly(person) ? (
           <EmailCard
             person={person}
             onInvited={() => {

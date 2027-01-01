@@ -574,8 +574,10 @@ describe("an employee without an email", () => {
   it("has no role to change and no code app, and is removed and brought back", async () => {
     ana();
     asManager();
+    address.search = "added=1";
     const user = userEvent.setup();
     showPerson("ana");
+    expect(await screen.findByText("Employee added")).toBeVisible();
     await user.click(
       await screen.findByRole("button", { name: "Remove employee" }),
     );
@@ -594,6 +596,9 @@ describe("an employee without an email", () => {
       await screen.findByRole("button", { name: "Bring back" }),
     ).toBeVisible();
     expect(screen.getByText("Removed")).toBeVisible();
+    // Neither says anything about somebody whose PIN no longer works.
+    expect(screen.queryByText("Employee added")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change PIN" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Bring back" }));
     await user.click(
       within(
