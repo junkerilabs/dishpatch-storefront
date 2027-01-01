@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { DrawerMovementResponse } from './drawerMovementResponse';
+import type { GiftCardTotal } from './giftCardTotal';
 import type { TenderTotal } from './tenderTotal';
 
 export interface DrawerReportResponse {
@@ -21,6 +22,7 @@ export interface DrawerReportResponse {
   discountedOrders?: number;
   discounts?: string;
   expected?: string;
+  giftCards?: GiftCardTotal[];
   id?: string;
   locationId?: string;
   movements?: DrawerMovementResponse[];

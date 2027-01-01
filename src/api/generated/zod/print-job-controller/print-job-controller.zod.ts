@@ -82,3 +82,14 @@ export const PrintTestPageParams = zod.object({
 
 export const PrintTestPageResponse = zod.void()
 
+/**
+ * With its code and what is on it now. The guest pays with it.
+ * @summary Print the slip of a gift card
+ */
+export const PrintGiftCardParams = zod.object({
+  "locationId": zod.uuid(),
+  "cardId": zod.uuid()
+})
+
+export const PrintGiftCardResponse = zod.void()
+

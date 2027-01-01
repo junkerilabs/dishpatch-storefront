@@ -283,6 +283,7 @@ const paymentNames: Readonly<Record<string, string>> = {
   CASH_ON_DELIVERY: "Cash on delivery",
   CASH_AT_TILL: "Cash at the till",
   CARD_AT_TILL: "Card at the till",
+  GIFT_CARD: "Gift card",
   SPLIT: "Several payments at the till",
   ELSEWHERE: "Paid elsewhere",
 };
@@ -333,6 +334,7 @@ export const waysToPay = ({
 const tillPaymentNames: Readonly<Record<string, string>> = {
   CASH: "Cash",
   CARD: "Card",
+  GIFT_CARD: "Gift card",
 };
 
 /**

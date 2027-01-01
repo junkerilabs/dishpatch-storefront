@@ -78,10 +78,21 @@ export const getPrintTestPageMockHandler = (overrideResponse?: void | ((info: Pa
       })
   }, options)
 }
+
+export const getPrintGiftCardMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ locationId: string; cardId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<{ locationId: string; cardId: string }>('*/api/v1/locations/:locationId/gift-cards/:cardId/print-jobs', async (info: Parameters<HttpResponseResolver<{ locationId: string; cardId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 202
+      })
+  }, options)
+}
 export const getPrintJobControllerMock = () => [
   getPrintDrawerSessionMockHandler(),
   getPrintKitchenTicketMockHandler(),
   getListOrderPrintJobsMockHandler(),
   getReprintOrderMockHandler(),
-  getPrintTestPageMockHandler()
+  getPrintTestPageMockHandler(),
+  getPrintGiftCardMockHandler()
 ]

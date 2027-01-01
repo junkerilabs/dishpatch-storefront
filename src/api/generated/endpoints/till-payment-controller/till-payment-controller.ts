@@ -105,7 +105,7 @@ export const getTakeTillPaymentUrl = (orderId: string,) => {
 }
 
 /**
- * In cash, recorded as charged on the restaurant's own card machine, or with one of the location's own ways to pay. The order stays one order: it is paid once its parts come to the total, and its paymentMethod is then SPLIT when they were made in several ways. Say in due what the till shows as left, so that two tills never take the same part. Never send a card's number.
+ * In cash, recorded as charged on the restaurant's own card machine, with one of the location's own ways to pay, or with a gift card. A gift card that has less on it than was asked pays what it has: amount and giftCardLeft say so. The order stays one order: it is paid once its parts come to the total, and its paymentMethod is then SPLIT when they were made in several ways. Say in due what the till shows as left, so that two tills never take the same part. Never send a card's number.
  * @summary Take a part of an order's total at a till, or all that is left
  */
 export const takeTillPayment = async (orderId: string,
@@ -160,7 +160,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type TakeTillPaymentMutationVariables = {orderId: string;data: TillPaymentRequest;headers?: TakeTillPaymentHeaders}
 
     /**
- * In cash, recorded as charged on the restaurant's own card machine, or with one of the location's own ways to pay. The order stays one order: it is paid once its parts come to the total, and its paymentMethod is then SPLIT when they were made in several ways. Say in due what the till shows as left, so that two tills never take the same part. Never send a card's number.
+ * In cash, recorded as charged on the restaurant's own card machine, with one of the location's own ways to pay, or with a gift card. A gift card that has less on it than was asked pays what it has: amount and giftCardLeft say so. The order stays one order: it is paid once its parts come to the total, and its paymentMethod is then SPLIT when they were made in several ways. Say in due what the till shows as left, so that two tills never take the same part. Never send a card's number.
  * @summary Take a part of an order's total at a till, or all that is left
  */
 export const useTakeTillPayment = <TError = Problem,

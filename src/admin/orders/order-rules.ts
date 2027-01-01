@@ -270,6 +270,7 @@ export function paymentWords(order: OrderSummaryResponse) {
     case "PAID": {
       const { paymentMethod }: Paid = order;
       if (paymentMethod === "CARD_AT_TILL") return "Paid by card at the till";
+      if (paymentMethod === "GIFT_CARD") return "Paid with a gift card";
       if (order.customTenderName) return `Paid with ${order.customTenderName}`;
       const service = serviceName(paymentMethod);
       return service ? `Paid by ${service}` : paidWords[howPaid(order)];
@@ -294,6 +295,7 @@ export function paymentWords(order: OrderSummaryResponse) {
 const tenderWords: Readonly<Record<string, string>> = {
   CASH: "Cash",
   CARD: "Card",
+  GIFT_CARD: "Gift card",
 };
 
 /** What a till took or gave back, such as "Card 4242, $4.00 tip". */
@@ -314,6 +316,7 @@ export function tenderName(
       entry.tenderName ?? named(type),
       reference ? ` ${reference}` : "",
     ].join(""),
+    entry.giftCardLeft ? `${money(entry.giftCardLeft)} left on it` : "",
     some(entry.tip) ? `${money(entry.tip)} tip` : "",
     correctedFrom ? `first recorded as ${named(correctedFrom)}` : "",
   ]

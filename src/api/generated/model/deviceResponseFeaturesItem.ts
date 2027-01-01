@@ -26,4 +26,5 @@ export const DeviceResponseFeaturesItem = {
   LINE_DISCOUNTS: 'LINE_DISCOUNTS',
   TAX_EXEMPTIONS: 'TAX_EXEMPTIONS',
   REWARDS: 'REWARDS',
+  GIFT_CARDS: 'GIFT_CARDS',
 } as const;
