@@ -37,4 +37,5 @@ export const DeviceResponseFeaturesItem = {
   TABLE_SERVICE: 'TABLE_SERVICE',
   LINE_DISCOUNTS: 'LINE_DISCOUNTS',
   TAX_EXEMPTIONS: 'TAX_EXEMPTIONS',
+  REWARDS: 'REWARDS',
 } as const;

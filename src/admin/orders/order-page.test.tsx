@@ -463,6 +463,26 @@ it("says who bought without sales tax", async () => {
   expect(screen.getByText("Lincoln School, No. E-123456")).toBeVisible();
 });
 
+it("says what a coupon and points took off an order from a till", async () => {
+  who = {
+    totals: {
+      currency: "USD",
+      subtotal: "30.00",
+      discount: "8.00",
+      total: "22.00",
+      rewards: [
+        { kind: "COUPON", name: "SAVE10", amount: "3.00" },
+        { kind: "POINTS", points: 100, amount: "5.00" },
+      ],
+    },
+  };
+  show();
+  expect(await screen.findByText("Coupon SAVE10")).toBeVisible();
+  expect(screen.getByText("$3.00 of the discount")).toBeVisible();
+  expect(screen.getByText("100 points")).toBeVisible();
+  expect(screen.getByText("$5.00 of the discount")).toBeVisible();
+});
+
 describe("cancelling an order that is paid by card", () => {
   const nextStep = async () =>
     within(await screen.findByRole("region", { name: "Next step" }));

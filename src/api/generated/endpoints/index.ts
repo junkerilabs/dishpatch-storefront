@@ -83,6 +83,7 @@ export * from './order-controller/order-controller';
 export * from './order-email-settings-controller/order-email-settings-controller';
 export * from './order-quote-controller/order-quote-controller';
 export * from './order-receipt-controller/order-receipt-controller';
+export * from './order-rewards-controller/order-rewards-controller';
 export * from './order-stream-controller/order-stream-controller';
 export * from './order-table-controller/order-table-controller';
 export * from './order-times-controller/order-times-controller';
