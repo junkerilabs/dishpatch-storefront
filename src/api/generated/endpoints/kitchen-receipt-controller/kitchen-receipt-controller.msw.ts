@@ -6,6 +6,10 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import {
+  faker
+} from '@faker-js/faker';
+
+import {
   HttpResponse,
   http
 } from 'msw';
@@ -15,9 +19,12 @@ import type {
 } from 'msw';
 
 import type {
-  KitchenReceiptsRequest
+  KitchenReceiptsRequest,
+  MissingInKitchenResponse
 } from '../../model';
 
+
+export const getListOrdersMissingInKitchenResponseMock = (overrideResponse: Partial<Extract<MissingInKitchenResponse, object>> = {}): MissingInKitchenResponse => ({orders: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({orderId: faker.helpers.arrayElement([faker.string.uuid(), undefined]), orderNumber: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), placedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined])})), undefined]), ...overrideResponse})
 
 
 export const getStopKitchenReceiptsMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ locationId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
@@ -39,7 +46,20 @@ export const getConfirmKitchenReceiptsMockHandler = (overrideResponse?: void | (
       })
   }, options)
 }
+
+export const getListOrdersMissingInKitchenMockHandler = (overrideResponse?: MissingInKitchenResponse | ((info: Parameters<HttpResponseResolver<{ locationId: string }>>[0]) => Promise<MissingInKitchenResponse> | MissingInKitchenResponse), options?: RequestHandlerOptions) => {
+  return http.get<{ locationId: string }>('*/api/v1/locations/:locationId/kitchen-receipts/missing', async (info: Parameters<HttpResponseResolver<{ locationId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListOrdersMissingInKitchenResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
 export const getKitchenReceiptControllerMock = () => [
   getStopKitchenReceiptsMockHandler(),
-  getConfirmKitchenReceiptsMockHandler()
+  getConfirmKitchenReceiptsMockHandler(),
+  getListOrdersMissingInKitchenMockHandler()
 ]

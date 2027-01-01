@@ -123,7 +123,7 @@ export const getListKitchenTicketsUrl = (locationId: string,
 }
 
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. Two hours after the location closes, those from before are gone. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export const listKitchenTickets = async (locationId: string,
@@ -175,7 +175,7 @@ export type ListKitchenTicketsQueryError = Problem
 
 
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. Two hours after the location closes, those from before are gone. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitchenTickets>>, TError = Problem>(
@@ -190,7 +190,7 @@ export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitc
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKitchenTickets>>, TError> }
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. Two hours after the location closes, those from before are gone. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitchenTickets>>, TError = Problem>(
@@ -205,7 +205,7 @@ export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitc
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKitchenTickets>>, TError> }
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. Two hours after the location closes, those from before are gone. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitchenTickets>>, TError = Problem>(
@@ -214,7 +214,7 @@ export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitc
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKitchenTickets>>, TError> }
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. Two hours after the location closes, those from before are gone. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitchenTickets>>, TError = Problem>(
@@ -778,7 +778,7 @@ export const getRecallKitchenTicketUrl = (locationId: string,
 }
 
 /**
- * The lines that were marked done stay marked. An order that is already ready stays ready, because the customer may have been told.
+ * The lines that were marked done stay marked. An order that was ready is being made again; one that was sent out or handed over stays so.
  * @summary Put a ticket back on a kitchen station's screen, or on every screen
  */
 export const recallKitchenTicket = async (locationId: string,
@@ -833,7 +833,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RecallKitchenTicketMutationVariables = {locationId: string;orderId: string;params?: RecallKitchenTicketParams}
 
     /**
- * The lines that were marked done stay marked. An order that is already ready stays ready, because the customer may have been told.
+ * The lines that were marked done stay marked. An order that was ready is being made again; one that was sent out or handed over stays so.
  * @summary Put a ticket back on a kitchen station's screen, or on every screen
  */
 export const useRecallKitchenTicket = <TError = Problem,
