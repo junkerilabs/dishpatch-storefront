@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useState } from "react";
 import {
   listSavedCards,
+  makeSavedCardDefault,
   removeSavedCard,
 } from "@/api/generated/endpoints/saved-card-controller/saved-card-controller";
 import type { SavedCardResponse } from "@/api/generated/model";
@@ -117,6 +118,26 @@ export function SavedCards({ locations }: { locations: Place[] }) {
     void read();
   }, [read]);
 
+  async function makeDefault(card: Card) {
+    const place = card.places[0]?.id;
+    if (!card.id || !place) return;
+    setSaid(undefined);
+    setBusyId(card.id);
+    try {
+      await makeSavedCardDefault(place, card.id);
+      setOpenId(undefined);
+      setSaid({
+        ok: true,
+        text: `${cardName(card)} is offered first at checkout from now on.`,
+      });
+    } catch (error) {
+      setSaid({ ok: false, text: accountProblem(error) });
+    } finally {
+      await read();
+      setBusyId(undefined);
+    }
+  }
+
   async function remove(card: Card) {
     const place = card.places[0]?.id;
     if (!card.id || !place) return;
@@ -171,7 +192,14 @@ export function SavedCards({ locations }: { locations: Place[] }) {
                 <CreditCard className="size-[18px]" />
               </span>
               <div className="grid min-w-0 flex-1 gap-0.5 [overflow-wrap:anywhere]">
-                <span className="font-bold">{cardName(card)}</span>
+                <span className="flex flex-wrap items-center gap-2 font-bold">
+                  {cardName(card)}
+                  {card.isDefault && (
+                    <span className="rounded-full bg-band px-2.5 py-0.5 font-bold text-[11px] uppercase tracking-wider">
+                      Default
+                    </span>
+                  )}
+                </span>
                 <span className="text-[15px] text-quiet">
                   {cardExpiry(card)}
                 </span>
@@ -194,6 +222,18 @@ export function SavedCards({ locations }: { locations: Place[] }) {
               </button>
               {openId === card.id && (
                 <div className="flex basis-full flex-wrap gap-x-5 pl-[52px]">
+                  {/* A backend that cannot keep a default says nothing of one. */}
+                  {card.isDefault === false && (
+                    <button
+                      type="button"
+                      className={`${accountQuiet} min-h-[44px]`}
+                      disabled={busyId === card.id}
+                      onClick={() => void makeDefault(card)}
+                    >
+                      Make default
+                      <span className="sr-only">: {cardName(card)}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={`${accountQuiet} min-h-[44px]`}

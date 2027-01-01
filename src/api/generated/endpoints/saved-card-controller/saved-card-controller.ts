@@ -494,3 +494,103 @@ export const useRemoveSavedCard = <TError = Problem,
       > => {
       return useMutation(getRemoveSavedCardMutationOptions(options), queryClient);
     }
+    export type makeSavedCardDefaultResponse204 = {
+  data: void
+  status: 204
+}
+
+export type makeSavedCardDefaultResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type makeSavedCardDefaultResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type makeSavedCardDefaultResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 404 | 500>
+}
+
+export type makeSavedCardDefaultResponseSuccess = (makeSavedCardDefaultResponse204) & {
+  headers: Headers;
+};
+export type makeSavedCardDefaultResponseError = (makeSavedCardDefaultResponse404 | makeSavedCardDefaultResponse500 | makeSavedCardDefaultResponseDefault) & {
+  headers: Headers;
+};
+
+export const getMakeSavedCardDefaultUrl = (locationId: string,
+    cardId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/saved-cards/${cardId}/default`
+}
+
+/**
+ * @summary Offer one of the customer's cards first at checkout
+ */
+export const makeSavedCardDefault = async (locationId: string,
+    cardId: string, options?: Parameters<typeof apiFetch>[1]): Promise<makeSavedCardDefaultResponseSuccess> => {
+
+  return apiFetch<makeSavedCardDefaultResponseSuccess>(getMakeSavedCardDefaultUrl(locationId,cardId),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getMakeSavedCardDefaultMutationKey = () => ['makeSavedCardDefault'] as const;
+
+export const getMakeSavedCardDefaultMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof makeSavedCardDefault>>, TError,MakeSavedCardDefaultMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof makeSavedCardDefault>>, TError,MakeSavedCardDefaultMutationVariables, TContext> => {
+
+const mutationKey = getMakeSavedCardDefaultMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof makeSavedCardDefault>>, MakeSavedCardDefaultMutationVariables> = (props) => {
+          const {locationId,cardId} = props ?? {};
+
+          return  makeSavedCardDefault(locationId,cardId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MakeSavedCardDefaultMutationResult = NonNullable<Awaited<ReturnType<typeof makeSavedCardDefault>>>
+
+    export type MakeSavedCardDefaultMutationError = Problem
+    export type MakeSavedCardDefaultMutationVariables = {locationId: string;cardId: string}
+
+    /** @summary Offer one of the customer's cards first at checkout */
+export const useMakeSavedCardDefault = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof makeSavedCardDefault>>, TError,MakeSavedCardDefaultMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof makeSavedCardDefault>>,
+        TError,
+        MakeSavedCardDefaultMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMakeSavedCardDefaultMutationOptions(options), queryClient);
+    }

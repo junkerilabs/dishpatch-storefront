@@ -78,8 +78,7 @@ See each pull request named DS-83 for the pictures beside the boards.
    times. Past orders, panels and headings take the board's sizes and gaps.
    Still different: "Track this order" where the board has "Get directions"
    and "Call us"; no points under the name; the account's panels are the
-   app's own (no data download; saved cards without "Default"); the site
-   footer stays.
+   app's own (no data download); the site footer stays.
 
 4. **Contact and reservation.** One page heading for both, with the board's
    gaps and a 19 px sentence; the form card and the gaps beside it at the

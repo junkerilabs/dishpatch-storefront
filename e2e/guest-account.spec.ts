@@ -231,7 +231,7 @@ for (const role of ["owner", "staff"])
     expect(problems).toEqual([]);
   });
 
-test("a customer sees the cards Stripe keeps for them, and removes one", async ({
+test("a customer sees the cards Stripe keeps for them, chooses the default and removes one", async ({
   page,
   browser,
 }) => {
@@ -245,6 +245,15 @@ test("a customer sees the cards Stripe keeps for them, and removes one", async (
   await checkPage(page, "account-cards");
   if (boardsDir())
     await besideBoard(browser, page, "ThemeHimalAccount", "account-cards");
+  await panel
+    .getByRole("button", { name: "Edit American Express ending 0005" })
+    .click();
+  const visa = panel.getByRole("listitem").filter({ hasText: "Visa" });
+  const amex = panel.getByRole("listitem").filter({ hasText: "American" });
+  await expect(visa.getByText("Default", { exact: true })).toBeVisible();
+  await amex.getByRole("button", { name: "Make default" }).click();
+  await expect(amex.getByText("Default", { exact: true })).toBeVisible();
+  await expect(visa.getByText("Default", { exact: true })).toHaveCount(0);
   await panel
     .getByRole("button", { name: "Edit American Express ending 0005" })
     .click();

@@ -1052,8 +1052,22 @@ const newAccount = () => ({
   addresses: [] as MockAddress[],
   // Downtown's Stripe account keeps two cards for this customer.
   savedCards: [
-    { id: "pm_1", brand: "visa", last4: "4242", expMonth: 8, expYear: 2034 },
-    { id: "pm_2", brand: "amex", last4: "0005", expMonth: 1, expYear: 2024 },
+    {
+      id: "pm_1",
+      brand: "visa",
+      last4: "4242",
+      expMonth: 8,
+      expYear: 2034,
+      isDefault: true,
+    },
+    {
+      id: "pm_2",
+      brand: "amex",
+      last4: "0005",
+      expMonth: 1,
+      expYear: 2024,
+      isDefault: false,
+    },
   ],
   made: 0,
 });
@@ -2221,11 +2235,12 @@ createServer(async (request, response) => {
           },
     );
   }
-  const cardPath = /^\/locations\/([^/]+)\/saved-cards(?:\/(\w+))?$/.exec(
-    pathname.replace("/api/v1", ""),
-  );
+  const cardPath =
+    /^\/locations\/([^/]+)\/saved-cards(?:\/(\w+))?(\/default)?$/.exec(
+      pathname.replace("/api/v1", ""),
+    );
   if (cardPath && who.role === "CUSTOMER") {
-    const [, place, card] = cardPath;
+    const [, place, card, choose] = cardPath;
     if (request.method === "GET")
       return send(200, place === uuid(9) ? account.savedCards : []);
     if (request.method === "POST" && card === "session")
@@ -2243,6 +2258,7 @@ createServer(async (request, response) => {
           last4: "4444",
           expMonth: 4,
           expYear: 2035,
+          isDefault: false,
         },
         ...account.savedCards,
       ];
@@ -2254,6 +2270,10 @@ createServer(async (request, response) => {
     }
     if (!account.savedCards.some(({ id }) => id === card))
       return refuse(404, "NOT_FOUND");
+    if (choose) {
+      for (const one of account.savedCards) one.isDefault = one.id === card;
+      return send(204);
+    }
     account.savedCards = account.savedCards.filter(({ id }) => id !== card);
     return send(204);
   }

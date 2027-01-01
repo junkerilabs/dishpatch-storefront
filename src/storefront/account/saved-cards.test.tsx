@@ -235,4 +235,60 @@ describe("saved cards on the account page", () => {
       );
     });
   });
+
+  it("makes another card the default, and says so", async () => {
+    let chosen = "pm_1";
+    const asked: string[] = [];
+    const amex = { ...visa, id: "pm_2", brand: "amex", last4: "0005" };
+    backend({
+      "loc-1": () =>
+        HttpResponse.json(
+          [visa, amex].map((card) => ({
+            ...card,
+            isDefault: card.id === chosen,
+          })),
+        ) as Response,
+    });
+    server.use(
+      http.put(
+        "*/api/v1/locations/:id/saved-cards/:card/default",
+        ({ params }) => {
+          asked.push(`${params.id} ${params.card}`);
+          chosen = String(params.card);
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+    render(<SavedCards locations={one} />);
+    const [first, second] = await screen.findAllByRole("listitem");
+    expect(within(first as HTMLElement).getByText("Default")).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Edit ?Visa ending 4242/ }),
+    );
+    // The default itself has nothing to choose.
+    expect(screen.queryByRole("button", { name: /Make default/ })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Edit ?American Express/ }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: /Make default/ }));
+    expect(
+      await screen.findByText(
+        "American Express ending 0005 is offered first at checkout from now on.",
+      ),
+    ).toBeVisible();
+    expect(asked).toEqual(["loc-1 pm_2"]);
+    await waitFor(() =>
+      expect(within(second as HTMLElement).getByText("Default")).toBeVisible(),
+    );
+  });
+
+  it("says nothing of a default where the backend keeps none", async () => {
+    backend({ "loc-1": [visa] });
+    render(<SavedCards locations={one} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /Edit ?Visa ending 4242/ }),
+    );
+    expect(screen.queryByText("Default")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Make default/ })).toBeNull();
+  });
 });
