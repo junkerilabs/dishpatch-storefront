@@ -89,7 +89,7 @@ describe("the restaurant's own email account", () => {
   it("says whose address is used until one is set, and offers no test", async () => {
     show();
     expect(
-      await screen.findByText(/come from Coneeko’s address, with your/),
+      await screen.findByText(/come from Heyord’s address, with your/),
     ).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Email me a test" }),
