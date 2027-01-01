@@ -13,4 +13,8 @@ export const SalesChannelResponseChannel = {
   WEBSITE: 'WEBSITE',
   TILL: 'TILL',
   APP: 'APP',
+  DOORDASH: 'DOORDASH',
+  GRUBHUB: 'GRUBHUB',
+  OTHER_WEBSITE: 'OTHER_WEBSITE',
+  OTHER_TILL: 'OTHER_TILL',
 } as const;

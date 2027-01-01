@@ -12,4 +12,6 @@ export type DeviceResponseKind = typeof DeviceResponseKind[keyof typeof DeviceRe
 export const DeviceResponseKind = {
   TILL: 'TILL',
   KITCHEN: 'KITCHEN',
+  TILL_LINK: 'TILL_LINK',
+  ORDER_READER: 'ORDER_READER',
 } as const;

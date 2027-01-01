@@ -322,7 +322,12 @@ export function kitchenProblem(error: unknown): string {
 export const deviceKinds: Record<
   NonNullable<DeviceResponse["kind"]>,
   string
-> = { TILL: "Till", KITCHEN: "Kitchen screen" };
+> = {
+  TILL: "Till",
+  KITCHEN: "Kitchen screen",
+  TILL_LINK: "Link to another till",
+  ORDER_READER: "Email reader",
+};
 
 /**
  * A device that is on signs in again before its 15 minutes are over. One
