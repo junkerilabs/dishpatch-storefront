@@ -87,7 +87,7 @@ export function MenuScreen() {
   const currency = place?.currency;
   const queries = useQueryClient();
 
-  const [part, setPart] = useState<Part>("shared");
+  const [asked, setPart] = useState<Part>();
   const askedView = useSearchParams().get("view");
   const [view, setView] = useState<"items" | "groups" | "archived">(
     askedView === "groups" ? "groups" : "items",
@@ -103,6 +103,24 @@ export function MenuScreen() {
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
 
+  // The screen opens on the shared menu, or on the location's own menu when
+  // only that one holds anything. Once it has opened, the person chooses.
+  const shared = useListMenuCategories(undefined, {
+    query: { enabled: ready && !asked },
+  });
+  const sharedEmpty =
+    shared.isSuccess && active(shared.data.data ?? []).length === 0;
+  const own = useListMenuCategories(
+    { locationId },
+    { query: { enabled: !asked && sharedEmpty && Boolean(locationId) } },
+  );
+  const ownFilled = active(own.data?.data ?? []).length > 0;
+  const part = asked ?? (sharedEmpty && ownFilled ? "own" : "shared");
+  const opened =
+    (shared.isFetched && !sharedEmpty) ||
+    (sharedEmpty && (own.isFetched || !locationId));
+  if (!asked && opened) setPart(part);
+
   // An owner changes any part. A manager changes their location's own part.
   const mayChange = part === "own" || atLeast(profile, "OWNER");
   const whom = reach(part, location?.name);
@@ -110,7 +128,11 @@ export function MenuScreen() {
 
   const list = useListMenuCategories(
     part === "own" ? { locationId } : undefined,
-    { query: { enabled: ready && (part === "shared" || Boolean(locationId)) } },
+    {
+      query: {
+        enabled: ready && opened && (part === "shared" || Boolean(locationId)),
+      },
+    },
   );
   const categories = list.data?.data ?? [];
   const itemLists = useQueries({
