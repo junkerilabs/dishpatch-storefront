@@ -40,7 +40,6 @@ export interface AdminLocation {
   settings?: LocationSettings;
   slug?: string;
   staffDiscountLimit?: string;
-  takingOffNeedsManager?: boolean;
   taxRate?: string;
   termsOfService?: string;
   timeZone?: string;

@@ -17,6 +17,7 @@ import type {
 
 import type {
   ChangeStaffOrderHeaders,
+  ChangeStaffOrderParams,
   OrderQuoteResponse,
   OrderResponse,
   PlaceStaffOrderHeaders,
@@ -313,23 +314,32 @@ export type changeStaffOrderResponseError = (changeStaffOrderResponse403 | chang
   headers: Headers;
 };
 
-export const getChangeStaffOrderUrl = (orderId: string,) => {
+export const getChangeStaffOrderUrl = (orderId: string,
+    params?: ChangeStaffOrderParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/v1/orders/${orderId}/staff-order`
+  return stringifiedParams.length > 0 ? `/api/v1/orders/${orderId}/staff-order?${stringifiedParams}` : `/api/v1/orders/${orderId}/staff-order`
 }
 
 /**
- * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. Staff discounts stay, but when staff change the order they come to no more than staff may give or a manager agreed to; limitedFrom then says what one would have been. With alsoPaid, an order that is paid can be changed until it is handed over: balance then says what is due or goes back. Taking a dish off that the kitchen already has takes a takeOffReason, and staff need a manager's approval for it too where the location asks for one; until the kitchen has it, it just comes off.
+ * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. Staff discounts stay, but when staff change the order they come to no more than staff may give or a manager agreed to; limitedFrom then says what one would have been. With alsoPaid, an order that is paid can be changed until it is handed over: balance then says what is due or goes back. Taking a dish off that the kitchen already has takes a takeOffReason from a till that says canAskWhy, and staff need a manager's approval for it too where the location asks for one; until the kitchen has it, it just comes off.
  * @summary Change an order that staff took
  */
 export const changeStaffOrder = async (orderId: string,
     staffOrderChangeRequest: StaffOrderChangeRequest,
+    params?: ChangeStaffOrderParams,
     headers?: ChangeStaffOrderHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<changeStaffOrderResponseSuccess> => {
 
-  return apiFetch<changeStaffOrderResponseSuccess>(getChangeStaffOrderUrl(orderId),
+  return apiFetch<changeStaffOrderResponseSuccess>(getChangeStaffOrderUrl(orderId,params),
   {
     ...options,
     method: 'PUT',
@@ -359,9 +369,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeStaffOrder>>, ChangeStaffOrderMutationVariables> = (props) => {
-          const {orderId,data,headers} = props ?? {};
+          const {orderId,data,params,headers} = props ?? {};
 
-          return  changeStaffOrder(orderId,data,headers,requestOptions)
+          return  changeStaffOrder(orderId,data,params,headers,requestOptions)
         }
 
 
@@ -374,10 +384,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeStaffOrderMutationResult = NonNullable<Awaited<ReturnType<typeof changeStaffOrder>>>
     export type ChangeStaffOrderMutationBody = StaffOrderChangeRequest
     export type ChangeStaffOrderMutationError = Problem
-    export type ChangeStaffOrderMutationVariables = {orderId: string;data: StaffOrderChangeRequest;headers?: ChangeStaffOrderHeaders}
+    export type ChangeStaffOrderMutationVariables = {orderId: string;data: StaffOrderChangeRequest;params?: ChangeStaffOrderParams;headers?: ChangeStaffOrderHeaders}
 
     /**
- * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. Staff discounts stay, but when staff change the order they come to no more than staff may give or a manager agreed to; limitedFrom then says what one would have been. With alsoPaid, an order that is paid can be changed until it is handed over: balance then says what is due or goes back. Taking a dish off that the kitchen already has takes a takeOffReason, and staff need a manager's approval for it too where the location asks for one; until the kitchen has it, it just comes off.
+ * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. Staff discounts stay, but when staff change the order they come to no more than staff may give or a manager agreed to; limitedFrom then says what one would have been. With alsoPaid, an order that is paid can be changed until it is handed over: balance then says what is due or goes back. Taking a dish off that the kitchen already has takes a takeOffReason from a till that says canAskWhy, and staff need a manager's approval for it too where the location asks for one; until the kitchen has it, it just comes off.
  * @summary Change an order that staff took
  */
 export const useChangeStaffOrder = <TError = Problem,
