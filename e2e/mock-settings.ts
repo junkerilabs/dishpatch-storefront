@@ -321,6 +321,35 @@ export function settingsRoutes(call: Call): boolean {
     return true;
   }
 
+  if (route === "GET /admin/extras") {
+    if (role !== "OWNER") return refuse(403, "FORBIDDEN");
+    send(200, {
+      content: [
+        {
+          extra: "CUSTOMER_APP",
+          on: true,
+          state: "CANCELED",
+          daysLeft: 12,
+          paidThrough: "2027-01-31T17:00:00Z",
+          monthlyPrice: "149.00",
+          setupFee: "199.00",
+          currency: "USD",
+        },
+        {
+          extra: "TILL",
+          locationId: uuid(9),
+          on: true,
+          state: "FREE",
+          monthlyPrice: "0.00",
+          setupFee: "0.00",
+          currency: "USD",
+        },
+      ],
+      page: { size: 100, number: 0, totalElements: 2, totalPages: 1 },
+    });
+    return true;
+  }
+
   if (route === "GET /admin/billing") {
     if (role === "STAFF") return refuse(403, "FORBIDDEN");
     send(200, {

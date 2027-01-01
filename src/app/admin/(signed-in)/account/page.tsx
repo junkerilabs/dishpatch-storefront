@@ -12,7 +12,7 @@ export default function AccountPage() {
   return (
     <PageMain>
       <PageHeader title="Your sign-in" />
-      <Security owner={false} locationId={undefined} />
+      <Security owner={false} manager={false} locationId={undefined} />
     </PageMain>
   );
 }

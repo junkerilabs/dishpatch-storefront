@@ -20,15 +20,19 @@ export type RefundKind = "FULL" | "ITEMS" | "AMOUNT";
  * from a card order: the way it was paid comes first. An order from before
  * the backend sent `paymentMethod` is judged by `payment`, as it always was.
  * Cash that a till took goes back at the till, which the backend asks for,
+ * one paid where it was made goes back there, which the backend asks for too,
  * and a way of paying that is not known here is offered no refund.
  */
 export type Refundable =
-  "card" | "cash" | "till" | "unpaid" | "done" | "unknown";
+  "card" | "cash" | "till" | "elsewhere" | "unpaid" | "done" | "unknown";
 export function refundable(
   order: Pick<OrderResponse, "payment"> & { paymentMethod?: string },
 ): Refundable {
   const paid = howPaid(order);
   if (paid === "cash" || paid === "till") return paid;
+  // Its refund is made where it was paid, once it was.
+  if (paid === "elsewhere")
+    return order.payment === "PAID" ? "elsewhere" : "unpaid";
   if (paid === "other") return "unknown";
   switch (order.payment) {
     case "PAID":

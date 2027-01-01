@@ -162,7 +162,8 @@ type ApiOptions = RequestInit & { asGuest?: boolean };
 
 /**
  * Every generated endpoint calls this. A 401 renews the session once and
- * sends the request again. A second 401 ends the session.
+ * sends the request again. A second 401 ends the session. A stream of events
+ * is handed over unread, as its generated endpoint asks.
  */
 export async function apiFetch<T>(
   url: string,
@@ -174,7 +175,12 @@ export async function apiFetch<T>(
   return send<T>(url, options, session?.epoch());
 }
 
-type Answer = { response: Response; data: unknown; isJson: boolean };
+type Answer = {
+  response: Response;
+  data?: unknown;
+  isJson: boolean;
+  isStream?: boolean;
+};
 
 /** One request and its answer, read. `token` is whose request it is. */
 async function exchange(
@@ -205,6 +211,8 @@ async function exchange(
     const late = readCsrfCookie();
     if (late) response = await ask(late);
   }
+  if (headers.get("Accept") === "text/event-stream")
+    return { response, isJson: false, isStream: true };
   const text = await response.text();
   const isJson = /\bjson\b/.test(response.headers.get("Content-Type") ?? "");
   const data = text && isJson ? JSON.parse(text) : text || undefined;
@@ -215,6 +223,7 @@ const problemOf = ({ response, data, isJson }: Answer) =>
   new ApiProblem(isJson ? (data as Partial<Problem>) : {}, response);
 
 function finish<T>(answer: Answer): T {
+  if (answer.isStream) return answer.response as T;
   if (!answer.response.ok) throw problemOf(answer);
   const { data, response } = answer;
   return { data, status: response.status, headers: response.headers } as T;
