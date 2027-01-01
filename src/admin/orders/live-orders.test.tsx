@@ -509,6 +509,30 @@ describe("moving an order along", () => {
     expect(alert).toHaveTextContent("The order was not changed");
     expect(alert).toHaveTextContent("Request ID: req-7");
   });
+
+  it("sends staff to the till when the order has to be paid there first", async () => {
+    server.use(
+      http.get("*/api/v1/orders/new", () =>
+        HttpResponse.json(list[1], { headers: { ETag: '"4"' } }),
+      ),
+      http.patch("*/api/v1/orders/new/status", () =>
+        HttpResponse.json(
+          { code: "ORDER_NOT_PAID", title: "Order not paid yet" },
+          { status: 422 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    show();
+    await user.click(
+      within(await rowOf("1046")).getByRole("button", {
+        name: /Start preparing/,
+      }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This order is not paid yet. Take the payment at the till first",
+    );
+  });
 });
 
 describe("keeping up", () => {

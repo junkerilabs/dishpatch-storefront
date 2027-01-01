@@ -38,6 +38,9 @@ export function problemText(error: unknown): string {
   if (error.status === 401) return "Your session has ended. Sign in again.";
   if (error.code === "VALIDATION_FAILED")
     return "Some values were not accepted. Check the marked fields.";
+  // Cash belongs in the drawer of a till, where there is one.
+  if (error.code === "ORDER_NOT_PAID")
+    return "This order is not paid yet. Take the payment at the till first, then try again.";
   if (error.status >= 500)
     return "The server had a problem. Try again, and quote the request ID if it keeps happening.";
   return error.message;
