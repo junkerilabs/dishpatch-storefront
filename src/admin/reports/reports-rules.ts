@@ -294,8 +294,8 @@ const channelNames: Readonly<Record<string, string>> = {
   TILL: "Till",
   DOORDASH: "DoorDash",
   GRUBHUB: "Grubhub",
-  OTHER_WEBSITE: "Another website",
-  OTHER_TILL: "Another till",
+  OTHER_WEBSITE: "Other website",
+  OTHER_TILL: "Other till",
 };
 /** Where orders were placed (KAN-434). */
 export const channelName = (channel: string | undefined) =>

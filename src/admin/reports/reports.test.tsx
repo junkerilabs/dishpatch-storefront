@@ -184,7 +184,7 @@ describe("sales by channel", () => {
       "ChannelOrdersSales with tax and tips",
       "Website70$2,000.00",
       "Till20$566.30",
-      "Another till10$300.00",
+      "Other till10$300.00",
     ]);
   });
 
