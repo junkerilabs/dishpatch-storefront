@@ -11,6 +11,7 @@ import { atLeast, operatorOf } from "../permissions";
 import { Team } from "../team/team";
 import { useListParams } from "../use-list-params";
 import { DeliveryZones } from "./delivery/delivery-zones";
+import { EmailSources } from "./email-sources";
 import { FeesAndTax } from "./fees";
 import { Devices } from "./kitchen/devices";
 import { Stations } from "./kitchen/stations";
@@ -137,6 +138,15 @@ export function SettingsScreen({
                   locationId={locationId}
                   locationName={location?.name ?? "this location"}
                 />
+                {/* The kitchen's setup is closed to operators, and so is this. */}
+                {operatorOf(profile) ? null : (
+                  <EmailSources
+                    key={`sources-${locationId}`}
+                    locationId={locationId}
+                    locationName={location?.name ?? "this location"}
+                    timeZone={location?.timeZone}
+                  />
+                )}
                 {/* The backend shows it to owners only, never to operators. */}
                 {owner && !operatorOf(profile) ? <MailAccount /> : null}
               </div>
@@ -156,7 +166,7 @@ export function SettingsScreen({
             )}
           </TabPanel>
           <TabPanel value="plan">
-            <Plan locationId={locationId} />
+            <Plan locationId={locationId} owner={owner} />
           </TabPanel>
           <TabPanel value="team">
             <Team me={profile} locationId={params.filters.location} />

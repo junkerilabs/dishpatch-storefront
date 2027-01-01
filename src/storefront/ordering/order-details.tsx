@@ -11,17 +11,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatMoney } from "@/lib/money";
-import { PlanTime, readyMinutes } from "@/storefront/menu/menu-plan";
+import { readyMinutes } from "@/storefront/menu/menu-plan";
 import { Icon } from "@/storefront/sections/icons";
 import { SheetClose, sheetTitle } from "@/storefront/sheet-close";
 import { addressLine } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
 import { dayLabel, timeLabel, todayIn } from "../reserve/reserve-rules";
 import { DeliveryAddress } from "./checkout-delivery";
-import { coError, coLink, Fact } from "./checkout-frame";
+import { coChoiceBox, coError, coLink, coRadio, Fact } from "./checkout-frame";
 import { useDeliveryPlace } from "./delivery-place";
 import { type Fulfillment, fittingPlan, useOrderPlan } from "./order-plan";
 import { takesLaterOrders } from "./order-times";
+import { PickOrderTime } from "./pick-order-time";
 
 const ways = { pickup: "PICKUP", delivery: "DELIVERY" } as const;
 
@@ -61,7 +62,10 @@ export function OrderDetails({
   const plan = fittingPlan(stored.plan, offers);
   const delivery = plan.fulfillment === "DELIVERY";
   const [open, setOpen] = useState(false);
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<"address" | "time">();
+  // "Schedule" is pressed before there is a time to keep.
+  const [scheduling, setScheduling] = useState(false);
+  const [now] = useState(() => new Date());
   const opener = useRef<HTMLButtonElement>(null);
 
   // `?order=` opens the pop-up on the way the guest pressed, if it is offered.
@@ -89,26 +93,28 @@ export function OrderDetails({
 
   if (!location?.id || (!offers.pickup && !offers.delivery)) return null;
 
+  const scheduled = scheduling || Boolean(plan.requestedTime);
   const switchTo = (way: Fulfillment) => {
-    setMissing(false);
+    setMissing(undefined);
     // A time offered for pickup may not be offered for delivery.
     stored.set({ fulfillment: way, couponCode: plan.couponCode });
   };
   const place = delivery ? kept.place : undefined;
   const minutes = readyMinutes(location, plan.fulfillment);
   const zone = location.timeZone;
+  const ahead = location.scheduledOrders?.daysAhead ?? 0;
   const when = plan.requestedTime
     ? `${dayLabel(todayIn(zone, new Date(plan.requestedTime)), todayIn(zone, new Date()))}, ${timeLabel(plan.requestedTime, zone)}`
-    : "As soon as possible";
+    : scheduled
+      ? "Pick a time"
+      : "As soon as possible";
   const fee = formatMoney(place?.fee ?? {});
   const minimum = formatMoney(place?.minimum ?? {});
   const street = place?.address.line1;
 
   function start() {
-    if (delivery && !place) {
-      setMissing(true);
-      return;
-    }
+    if (delivery && !place) return setMissing("address");
+    if (scheduled && !plan.requestedTime) return setMissing("time");
     setOpen(false);
   }
 
@@ -143,7 +149,10 @@ export function OrderDetails({
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) setMissing(false);
+          if (!next) {
+            setMissing(undefined);
+            setScheduling(false);
+          }
         }}
       >
         <DialogContent
@@ -212,7 +221,7 @@ export function OrderDetails({
                 signedIn={session.status === "signedIn"}
                 place={place}
                 onPlace={(next) => {
-                  if (next) setMissing(false);
+                  if (next) setMissing(undefined);
                   kept.set(next);
                 }}
                 onInstructions={() => {}}
@@ -221,16 +230,73 @@ export function OrderDetails({
                 start={kept.place?.address}
               />
             )}
-            <div className="grid gap-2.5">
-              <p className="m-0 font-bold">When would you like it?</p>
-              <PlanTime
-                location={location}
-                plan={plan}
-                onPlan={stored.set}
-                className="w-full"
-              />
-              {/* Where no later time can be picked, the one answer is written out. */}
-              {!takesLaterOrders(location) && (
+            <fieldset className="m-0 grid min-w-0 gap-2.5 border-0 p-0 *:min-w-0">
+              <legend className="mb-2.5 p-0 font-bold">
+                When would you like it?
+              </legend>
+              {takesLaterOrders(location) ? (
+                <>
+                  <label
+                    className={`${coChoiceBox} flex cursor-pointer gap-3.5`}
+                  >
+                    <input
+                      type="radio"
+                      name={`${id}-when`}
+                      className={coRadio}
+                      checked={!scheduled}
+                      onChange={() => {
+                        setScheduling(false);
+                        setMissing(undefined);
+                        stored.set({
+                          fulfillment: plan.fulfillment,
+                          couponCode: plan.couponCode,
+                        });
+                      }}
+                    />
+                    <span>
+                      <b>{delivery ? "Delivery" : "Pickup"} ASAP</b>{" "}
+                      {minutes && minutes > 0 ? (
+                        <span className="block text-[14px] text-quiet">
+                          {delivery ? "On its way" : "Ready"} in about {minutes}{" "}
+                          minutes
+                        </span>
+                      ) : null}
+                    </span>
+                  </label>
+                  <div className={`${coChoiceBox} grid gap-4 *:min-w-0`}>
+                    <label className="flex cursor-pointer gap-3.5">
+                      <input
+                        type="radio"
+                        name={`${id}-when`}
+                        className={coRadio}
+                        checked={scheduled}
+                        onChange={() => setScheduling(true)}
+                      />
+                      <span>
+                        <b>Schedule {delivery ? "delivery" : "pickup"}</b>{" "}
+                        <span className="block text-[14px] text-quiet">
+                          {ahead > 0
+                            ? `Any time in the next ${ahead === 1 ? "day" : `${ahead} days`}`
+                            : "Later today"}
+                        </span>
+                      </span>
+                    </label>
+                    {scheduled && (
+                      <PickOrderTime
+                        key={plan.fulfillment}
+                        location={{ ...location, id: location.id }}
+                        plan={plan}
+                        now={now}
+                        onPick={(time) => {
+                          setMissing(undefined);
+                          stored.set({ ...plan, requestedTime: time });
+                        }}
+                      />
+                    )}
+                  </div>
+                </>
+              ) : (
+                // Where no later time can be picked, the one answer is written out.
                 <p className="m-0 text-[15px] text-quiet">
                   <b className="text-ink">As soon as possible.</b>
                   {minutes && minutes > 0
@@ -238,13 +304,14 @@ export function OrderDetails({
                     : ""}
                 </p>
               )}
-            </div>
+            </fieldset>
           </div>
           <div className="grid gap-2 border-line border-t px-[22px] py-3.5 *:min-w-0">
             <p role="alert" className={`${coError} empty:hidden`}>
-              {missing
-                ? "Check your delivery address first, or switch to pickup."
-                : ""}
+              {missing === "address" &&
+                "Check your delivery address first, or switch to pickup."}
+              {missing === "time" &&
+                "Pick a time first, or order for as soon as possible."}
             </p>
             <button
               type="button"

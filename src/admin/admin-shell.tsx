@@ -26,7 +26,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { LocationSummary, ProfileResponse } from "@/api/generated/model";
 import { signOut } from "@/api/session";
 import { buttonClass, IconButton, linkClass } from "@/components/admin/button";
-import { Mark } from "@/components/admin/logo";
+import { Logo } from "@/components/admin/logo";
 import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import {
@@ -42,7 +42,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { platformName, platformWordmark } from "@/lib/platform";
+import { platformName } from "@/lib/platform";
 import {
   adminHref,
   type Chosen,
@@ -365,10 +365,9 @@ export function AdminShell({
         <Link
           href={adminHref(mine[0]?.path ?? "", kept)}
           aria-label={`${platformName} admin home`}
-          className="font-heading text-paper inline-flex items-center gap-2 px-1.5 text-[21px] leading-[1.08] font-extrabold tracking-[-0.03em] no-underline"
+          className="inline-flex px-1.5"
         >
-          <Mark size={24} />
-          {platformWordmark}
+          <Logo dark height={30} />
         </Link>
         {switcher}
         <Sections mine={mine} current={current} locationId={kept} />

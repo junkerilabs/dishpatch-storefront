@@ -80,6 +80,43 @@ test("an owner turns every email to guests off, and on again", async ({
   expect(problems).toEqual([]);
 });
 
+test("a manager chooses which places' emails bring orders", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(
+    page,
+    "manager",
+    `/admin/settings?location=${downtown}&tab=emails`,
+  );
+  const choice = (place: string, mode: string) =>
+    page
+      .getByRole("group", { name: place })
+      .getByRole("button", { name: mode, exact: true });
+  await expect(choice("DoorDash", "Off")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await choice("Your other website", "List only").focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText("Its emails are read and compared, and no order is made."),
+  ).toBeVisible();
+  await choice("DoorDash", "Live").click();
+  await expect(page.getByText(/Live since/)).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-settings-email-sources");
+
+  await page.reload();
+  for (const [place, mode] of [
+    ["Your other website", "List only"],
+    ["DoorDash", "Live"],
+    ["Grubhub", "Off"],
+  ] as const)
+    await expect(choice(place, mode)).toHaveAttribute("aria-pressed", "true");
+  expect(problems).toEqual([]);
+});
+
 test("an owner sets up the restaurant's own email account, tests it and removes it", async ({
   page,
 }) => {
@@ -187,6 +224,10 @@ test("an owner reads the fees and the plan, and accepts the surcharge notice", a
     "Trial ending",
   );
   await expect(page.getByText(/The trial ends in 3 days\./)).toBeVisible();
+  const extras = page.getByRole("table", { name: "Extras" });
+  await expect(extras.getByRole("row", { name: /Your own app/ })).toContainText(
+    "works until Jan 31, 2027",
+  );
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-settings-plan");
   expect(problems).toEqual([]);
@@ -365,7 +406,7 @@ test("an owner reads the activity log in plain words, page by page", async ({
   await expect(first).toContainText("Demo Owner");
   await expect(
     table.getByRole("row", { name: /Changed who pays the fees/ }).first(),
-  ).toContainText("Coneeko");
+  ).toContainText("Heyord");
   await expect(
     table.getByRole("row", { name: /A new kind of event/ }).first(),
   ).toContainText("Someone no longer on the team");

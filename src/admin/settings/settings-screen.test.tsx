@@ -49,7 +49,10 @@ let acknowledgedAt: string | undefined;
 let place: Record<string, unknown>;
 let placeVersion: number;
 let changes: { body: Record<string, unknown>; version: string | null }[];
+let askedForExtras = false;
+
 beforeEach(() => {
+  askedForExtras = false;
   address.pathname = "/admin/settings";
   address.search = "";
   push.mockClear();
@@ -188,6 +191,34 @@ beforeEach(() => {
         page: { size: 50, number: 0, totalElements: 1, totalPages: 1 },
       }),
     ),
+    http.get("*/api/v1/admin/extras", () => {
+      askedForExtras = true;
+      return HttpResponse.json({
+        content: [
+          {
+            extra: "CUSTOMER_APP",
+            on: true,
+            state: "CANCELED",
+            daysLeft: 12,
+            paidThrough: "2027-01-31T17:00:00Z",
+            monthlyPrice: "149.00",
+            setupFee: "199.00",
+            currency: "USD",
+          },
+          {
+            extra: "TILL",
+            locationId: "loc-maple",
+            on: true,
+            state: "PAST_DUE",
+            warning: "The payment for the till is late.",
+            monthlyPrice: "29.00",
+            setupFee: "0.00",
+            currency: "USD",
+          },
+        ],
+        page: { size: 100, number: 0, totalElements: 2, totalPages: 1 },
+      });
+    }),
   );
 });
 
@@ -417,11 +448,11 @@ describe("fees and tax", () => {
       ),
     ).toBeVisible();
     expect(
-      screen.getAllByText(/Only Coneeko changes this\. Ask Coneeko/)[0],
+      screen.getAllByText(/Only Heyord changes this\. Ask Heyord/)[0],
     ).toBeVisible();
     // The location's state stopped allowing the surcharge.
     expect(screen.getByText("guests pay a service fee")).toBeVisible();
-    const fee = screen.getByRole("table", { name: "The Coneeko fee" });
+    const fee = screen.getByRole("table", { name: "The Heyord fee" });
     expect(within(fee).getByText("$0.99")).toBeVisible();
     // Nothing on the tab changes a fee: its one box is the tax rate's.
     expect(screen.getAllByRole("textbox")).toEqual([
@@ -596,9 +627,39 @@ describe("the plan", () => {
     expect(row).toHaveTextContent("3 days left");
     expect(screen.getByText("The trial ends in 3 days.")).toBeVisible();
     expect(
-      screen.getByText(/Only Coneeko changes a plan\. Ask Coneeko/),
+      screen.getByText(/Only Heyord changes a plan\. Ask Heyord/),
     ).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("shows an owner the extras, what they cost and how long a cancelled one works", async () => {
+    open("plan");
+    const table = await screen.findByRole("table", { name: "Extras" });
+    const app = await within(table).findByRole("row", { name: /Your own app/ });
+    for (const text of [
+      "Every location",
+      "Cancelled",
+      "works until Jan 31, 2027",
+      "$149.00",
+      "$199.00",
+    ])
+      expect(app).toHaveTextContent(text);
+    const till = within(table).getByRole("row", { name: /Till/ });
+    expect(till).toHaveTextContent("Maple Avenue");
+    expect(till).toHaveTextContent("Payment overdue");
+    expect(screen.getByText("The payment for the till is late.")).toBeVisible();
+  });
+
+  it("asks for no extras for a manager", async () => {
+    signedIn.profile = {
+      id: "m",
+      roles: ["MANAGER"],
+      managedLocationIds: ["loc-maple"],
+    };
+    open("plan");
+    await screen.findByRole("row", { name: /Maple Avenue/ });
+    expect(screen.queryByRole("table", { name: "Extras" })).toBeNull();
+    expect(askedForExtras).toBe(false);
   });
 });
 
@@ -895,7 +956,7 @@ describe("the activity log", () => {
     expect(failed).toHaveTextContent("Failed");
     expect(
       within(table).getByRole("row", { name: /Changed who pays the fees/ }),
-    ).toHaveTextContent("Coneeko");
+    ).toHaveTextContent("Heyord");
     // No code is shown as it is.
     expect(table).not.toHaveTextContent(/[A-Z]+_[A-Z]+/);
     expect(screen.getByText("Showing 1–3 of 120")).toBeVisible();

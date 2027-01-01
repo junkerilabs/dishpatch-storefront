@@ -24,7 +24,7 @@ test("the sign-in page shows only the fields and Sign in, in the admin look", as
     /^\s*Sign in\s*Email\s*Password\s*Sign in\s*Forgot password\?\s*$/,
   );
   // The platform's name, and nowhere its old one.
-  await expect(page.getByRole("banner")).toHaveText("coneeko");
+  await expect(page.getByRole("banner")).toHaveText("heyord");
   await expect(page.locator("body")).not.toContainText(/dishpatch/i);
   await expect(
     page.getByRole("link", { name: "Go to Namche Kitchen’s site" }),

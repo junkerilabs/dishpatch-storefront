@@ -48,7 +48,7 @@ test("a guest asks for delivery to the demo location before filling the cart", a
   await expect(
     popup.getByText("Delivery fee $3.99. Smallest order $10.00."),
   ).toBeVisible();
-  await expect(popup.getByRole("combobox", { name: /time/ })).toHaveValue("");
+  await expect(popup.getByRole("radio", { name: /ASAP/ })).toBeChecked();
   await checkPage(page, "order-details-delivery", false);
   if (hasBoard("ThemeHimalStart"))
     await besideBoard(browser, page, "ThemeHimalStart", "order-details");
@@ -99,8 +99,16 @@ test("the pickup button opens the pop-up on pickup, and a guest can just look", 
   const popup = details(page);
   await expect(popup.getByText("Pickup", { exact: true })).toBeChecked();
   await expect(popup.getByLabel("Street address")).toHaveCount(0);
-  await expect(popup.getByRole("combobox", { name: /time/ })).toHaveValue("");
+  await expect(popup.getByRole("radio", { name: /ASAP/ })).toBeChecked();
   await checkPage(page, "order-details-pickup", false);
+  // A later time is picked on the calendar.
+  await popup.getByText("Schedule pickup", { exact: true }).click();
+  await expect(
+    popup.getByRole("group", { name: "Time", exact: true }),
+  ).toBeVisible();
+  await checkPage(page, "order-details-schedule", false);
+  await popup.getByText("Pickup ASAP", { exact: true }).click();
+  await expect(popup.getByRole("grid")).toHaveCount(0);
   await popup
     .getByRole("button", { name: "Just looking? See the menu first" })
     .click();

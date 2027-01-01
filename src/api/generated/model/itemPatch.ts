@@ -5,6 +5,8 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { ItemPatchKitchenColor } from './itemPatchKitchenColor';
+import type { ItemPatchKitchenIcon } from './itemPatchKitchenIcon';
 
 export interface ItemPatch {
   /**
@@ -18,6 +20,16 @@ export interface ItemPatch {
      * @pattern https://\S+
      */
   imageUrl?: string;
+  /**
+     * The color on the kitchen's tickets; null removes it
+     * @nullable
+     */
+  kitchenColor?: ItemPatchKitchenColor;
+  /**
+     * The icon on the kitchen's tickets; null removes it
+     * @nullable
+     */
+  kitchenIcon?: ItemPatchKitchenIcon;
   /**
      * @minLength 0
      * @maxLength 150

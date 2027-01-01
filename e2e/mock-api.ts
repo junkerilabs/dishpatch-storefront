@@ -30,6 +30,9 @@ const { printerRoutes, printerTestRoutes, resetPrinters, setPrinterProblems } =
   (await import(
     new URL("./mock-printers.ts", import.meta.url).href
   )) as typeof import("./mock-printers");
+const { emailSourceRoutes, resetEmailSources } = (await import(
+  new URL("./mock-email-sources.ts", import.meta.url).href
+)) as typeof import("./mock-email-sources");
 const { resetTenders, tenderRoutes } = (await import(
   new URL("./mock-tenders.ts", import.meta.url).href
 )) as typeof import("./mock-tenders");
@@ -1126,6 +1129,7 @@ createServer(async (request, response) => {
     resetKitchen();
     resetOrderEvents();
     resetTenders();
+    resetEmailSources();
     resetTime();
     memberPoints = 175;
     resetRewards();
@@ -1672,7 +1676,13 @@ createServer(async (request, response) => {
       date,
       partySize,
       timeZone: "America/Chicago",
-      times: partySize === 6 ? [] : times.map((startsAt) => ({ startsAt })),
+      // Closed two days from now, and full for four or more the day after.
+      times:
+        partySize === 6 ||
+        date === dayInChicago(2) ||
+        (partySize > 3 && date === dayInChicago(3))
+          ? []
+          : times.map((startsAt) => ({ startsAt })),
     });
   }
   if (route === `POST /locations/${uuid(9)}/reservations`) {
@@ -1806,10 +1816,14 @@ createServer(async (request, response) => {
       lastDate: dayInChicago(2),
       timeZone: "America/Chicago",
       // 5:30 pm and 6:00 pm in Chicago in winter, an hour later in summer.
-      times: [
-        `${date}T23:30:00Z`,
-        `${next.toISOString().slice(0, 10)}T00:00:00Z`,
-      ],
+      // None on the last day.
+      times:
+        date >= dayInChicago(2)
+          ? []
+          : [
+              `${date}T23:30:00Z`,
+              `${next.toISOString().slice(0, 10)}T00:00:00Z`,
+            ],
     });
   }
   // As the real backend: orders and bookings come from customers and guests,
@@ -2352,6 +2366,7 @@ createServer(async (request, response) => {
   // The kitchen's stations and late times, and the devices paired to it.
   if (kitchenRoutes(call)) return;
   if (tenderRoutes(call)) return;
+  if (emailSourceRoutes(call)) return;
   if (timeRoutes(call)) return;
   // Payments: the Stripe account, payouts, refunds and flagged payments.
   if (paymentsRoutes(call)) return;

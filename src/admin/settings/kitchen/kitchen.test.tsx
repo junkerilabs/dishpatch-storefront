@@ -168,6 +168,7 @@ describe("the stations", () => {
       {
         version: '"3"',
         body: {
+          commentWords: [],
           lateYellowMinutes: 10,
           lateRedMinutes: 20,
           stations: [
@@ -309,12 +310,14 @@ describe("the stations", () => {
       lateYellowMinutes: 8,
       stations: [{ id: "Wok" }, { id: "Grill" }],
     });
+    // Answered too, or the slow save lands in the setup of the next test.
+    await waitFor(() => expect(version).toBe(5));
   });
 
   it("saves the late times beside the stations as they are now", async () => {
     open();
     const yellow = await screen.findByLabelText("Turns yellow after");
-    const save = screen.getByRole("button", { name: /^Save/ });
+    const save = screen.getByRole("button", { name: /^Save.*late/ });
     await userEvent.clear(yellow);
     await userEvent.click(save);
     expect(
@@ -340,6 +343,47 @@ describe("the stations", () => {
       lateYellowMinutes: 8,
       lateRedMinutes: 20,
       stations: [{ id: "Bar" }],
+    });
+  });
+
+  it("colors comments by word and all together, beside the stations as they are", async () => {
+    open();
+    const card = within(
+      await screen.findByRole("region", { name: "Colors of comments" }),
+    );
+    const save = card.getByRole("button", { name: /^Save/ });
+    expect(save).toBeDisabled();
+    await userEvent.selectOptions(
+      card.getByLabelText("All comments"),
+      "Purple",
+    );
+    await userEvent.click(card.getByRole("button", { name: /^Add Mild/ }));
+    await userEvent.click(card.getByRole("button", { name: "Remove hot" }));
+    await userEvent.selectOptions(
+      card.getByLabelText("Color of spicy"),
+      "Pink",
+    );
+    // A word counts once, however it is typed.
+    const another = card.getByLabelText("Another word");
+    const add = card.getByRole("button", { name: "Add word" });
+    await userEvent.type(another, " MILD ");
+    expect(add).toBeDisabled();
+    await userEvent.clear(another);
+    await userEvent.type(another, "Extra  Crispy");
+    await userEvent.selectOptions(card.getByLabelText("Its color"), "Teal");
+    await userEvent.click(add);
+    await userEvent.click(save);
+
+    expect(await card.findByText(/^Saved\./)).toBeVisible();
+    expect(setup).toMatchObject({
+      commentColor: "PURPLE",
+      commentWords: [
+        { word: "mild", color: "BLUE" },
+        { word: "medium", color: "ORANGE" },
+        { word: "spicy", color: "PINK" },
+        { word: "extra crispy", color: "TEAL" },
+      ],
+      stations: [{ id: "Grill" }, { id: "Wok" }],
     });
   });
 
@@ -464,6 +508,26 @@ describe("the devices", () => {
     await waitFor(() => expect(pair).toHaveFocus());
   });
 
+  it("says whom to ask when the location does not pay for a till", async () => {
+    server.use(
+      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
+        refuse(409, "EXTRA_NOT_ON"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter");
+    await userEvent.click(screen.getByLabelText("Till"));
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(
+      await screen.findByText(
+        "This location does not have that yet. Ask Heyord to turn it on.",
+      ),
+    ).toBeVisible();
+  });
+
   it("says so when no code could be made", async () => {
     server.use(
       http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
@@ -485,7 +549,7 @@ describe("the devices", () => {
     deviceLimit = 2;
     list();
     expect(await screen.findByText("2 of 2 devices")).toBeVisible();
-    expect(screen.getByText(/ask Coneeko for more/)).toBeVisible();
+    expect(screen.getByText(/ask Heyord for more/)).toBeVisible();
 
     await userEvent.click(screen.getByRole("button", { name: "Unpair Pass" }));
     await userEvent.click(
@@ -494,7 +558,7 @@ describe("the devices", () => {
       }),
     );
     expect(await screen.findByText("1 of 2 devices")).toBeVisible();
-    expect(screen.queryByText(/ask Coneeko for more/)).toBeNull();
+    expect(screen.queryByText(/ask Heyord for more/)).toBeNull();
   });
 
   it("says why no code is made when no more fit", async () => {
@@ -510,7 +574,7 @@ describe("the devices", () => {
     await userEvent.type(screen.getByLabelText("Name"), "Counter");
     await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
     expect(
-      await screen.findByText(/Unpair one, or ask Coneeko for more/),
+      await screen.findByText(/Unpair one, or ask Heyord for more/),
     ).toBeVisible();
   });
 
@@ -544,6 +608,27 @@ describe("the devices", () => {
     expect(
       await screen.findByText(/already has one of these\. Unpair it first/),
     ).toBeVisible();
+  });
+
+  it("makes a code for the reader of order emails, and says what unpairing it stops", async () => {
+    devices = [{ id: "reader", name: "Order emails", kind: "ORDER_READER" }];
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Unpair Order emails" }),
+    );
+    expect(
+      screen.getByText(/orders that come by email stop coming here/),
+    ).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Order emails");
+    await userEvent.click(screen.getByLabelText("Email reader"));
+    expect(screen.getByText(/Choose which ones/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
+    expect(codesFor).toEqual([{ name: "Order emails", kind: "ORDER_READER" }]);
   });
 
   it("says what unpairing the link stops", async () => {

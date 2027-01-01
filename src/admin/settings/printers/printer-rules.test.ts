@@ -163,7 +163,7 @@ describe("why a printer step was refused", () => {
       /Print a new code/,
     );
     expect(printerProblem(problem(409, "PRINTER_NOT_CLAIMED"))).toMatch(
-      /first login from Coneeko support/,
+      /first login from Heyord support/,
     );
     expect(printerProblem(problem(409, "PRINTER_USES_OWN_BROKER"))).toMatch(
       /own broker/,

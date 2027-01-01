@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { afterEach, expect, test, vi } from "vitest";
@@ -66,17 +66,23 @@ test("only the location's party sizes and days are offered, and no occasion", as
     "6 guests",
     "7 or more",
   ]);
+  // One month at a time, from today to the last day the location takes.
   const days = screen.getByRole("group", { name: "Which day?" });
+  const day = (name: RegExp) => within(days).getByRole("button", { name });
+  expect(within(days).getByRole("grid", { name: "March 2026" })).toBeVisible();
+  expect(day(/March 13, 2026/)).toBeDisabled();
+  expect(day(/^Today, Saturday, March 14, 2026, selected$/)).toBeEnabled();
+  expect(day(/March 31, 2026/)).toBeEnabled();
+  expect(day(/Previous Month/)).toHaveAttribute("aria-disabled", "true");
+  await userEvent.click(day(/Next Month/));
   expect(
-    within(days)
-      .getAllByRole("radio")
-      .map((radio) => radio.closest("label")?.textContent),
-  ).toEqual(["Today", "Tomorrow", "Monday", "Tuesday", "Wednesday"]);
-  const date = within(days).getByLabelText("Pick a date");
-  expect(date).toHaveAttribute("min", "2026-03-14");
-  expect(date).toHaveAttribute("max", "2026-04-13");
+    await within(days).findByRole("grid", { name: "April 2026" }),
+  ).toBeVisible();
+  expect(day(/April 13, 2026/)).toBeEnabled();
+  expect(day(/April 14, 2026/)).toBeDisabled();
+  expect(day(/Next Month/)).toHaveAttribute("aria-disabled", "true");
   expect(screen.queryByText(/occasion|text you|15 minutes/i)).toBeNull();
-  expect(await screen.findByRole("radio", { name: "7:00 pm" })).toBeVisible();
+  expect(await screen.findByRole("button", { name: "7:00 pm" })).toBeVisible();
 });
 
 test("a party over the largest size is told to call", async () => {
@@ -131,7 +137,7 @@ test("one press makes one booking, with the same key when it is sent again", asy
   );
   show();
   await userEvent.click(screen.getByRole("radio", { name: /^4\s*guests$/ }));
-  await userEvent.click(await screen.findByRole("radio", { name: "7:00 pm" }));
+  await userEvent.click(await screen.findByRole("button", { name: "7:00 pm" }));
   expect(screen.getByText("4 guests · Today · 7:00 pm")).toBeVisible();
   await fillGuest();
   await userEvent.type(
@@ -190,7 +196,7 @@ test.each([
     }),
   );
   show();
-  await userEvent.click(await screen.findByRole("radio", { name: "7:00 pm" }));
+  await userEvent.click(await screen.findByRole("button", { name: "7:00 pm" }));
   await fillGuest();
   await userEvent.click(
     screen.getByRole("button", { name: /^Confirm reservation/ }),
@@ -213,7 +219,7 @@ test("a time taken a moment ago is explained, and the others are offered", async
     }),
   );
   show();
-  await userEvent.click(await screen.findByRole("radio", { name: "7:00 pm" }));
+  await userEvent.click(await screen.findByRole("button", { name: "7:00 pm" }));
   await fillGuest();
   await userEvent.click(
     screen.getByRole("button", { name: /^Confirm reservation/ }),
@@ -222,11 +228,58 @@ test("a time taken a moment ago is explained, and the others are offered", async
     "That time was taken a moment ago. Here are the times still open: please pick another.",
   );
   await expect
-    .poll(() => screen.queryByRole("radio", { name: "7:00 pm" }))
+    .poll(() => screen.queryByRole("button", { name: "7:00 pm" }))
     .toBeNull();
-  expect(screen.getByRole("radio", { name: "7:30 pm" })).not.toBeChecked();
+  expect(
+    await screen.findByRole("button", { name: "7:30 pm" }),
+  ).toHaveAttribute("aria-pressed", "false");
   expect(
     screen.getByRole("button", { name: /^Confirm reservation/ }),
   ).toBeDisabled();
   expect(screen.getByLabelText("Full name")).toHaveValue("Asha Rai");
+});
+
+test("the day and time of another day are booked, and a day without a table cannot be tapped", async () => {
+  // A minute after the tests before this one, which used up the room there is
+  // for asking ahead.
+  const later = Date.now() + 90_000;
+  const clock = vi.spyOn(Date, "now").mockImplementation(() => later);
+  // Closed on Mondays, and full for four on Tuesday the 17th.
+  server.use(
+    http.get("*/api/v1/locations/loc/reservation-times", ({ request }) => {
+      const asked = new URL(request.url).searchParams;
+      const date = asked.get("date") ?? "";
+      const none =
+        new Date(`${date}T12:00:00Z`).getUTCDay() === 1 ||
+        (date === "2026-03-17" && Number(asked.get("partySize")) >= 4);
+      return HttpResponse.json({
+        times: none ? [] : [{ startsAt: `${date}T23:00:00Z` }],
+      });
+    }),
+  );
+  show();
+  const day = (name: string) =>
+    screen.getByRole("button", { name: new RegExp(`${name}, 2026`) });
+  await waitFor(() => expect(day("March 16")).toBeDisabled());
+  await waitFor(() => expect(day("March 23")).toBeDisabled());
+  expect(day("March 17")).toBeEnabled();
+  await userEvent.click(day("March 17"));
+  await userEvent.click(await screen.findByRole("button", { name: "6:00 pm" }));
+  expect(screen.getByText("2 guests · Tuesday · 6:00 pm")).toBeVisible();
+
+  // Four find that day full: said so, and nothing is picked any more.
+  await userEvent.click(screen.getByRole("radio", { name: /^4\s*guests$/ }));
+  expect(
+    await screen.findByText(
+      "No tables are open for 4 guests on Tuesday, March 17. Try another day.",
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: /^Confirm reservation/ }),
+  ).toBeDisabled();
+  // A day with no table for two has none for four, known without asking.
+  expect(day("March 16")).toBeDisabled();
+  await userEvent.click(day("March 18"));
+  expect(day("March 17")).toBeDisabled();
+  clock.mockRestore();
 });

@@ -130,7 +130,7 @@ test("a manager adds a printer step by step, with a second code after the first 
 
   // The first login is support's to give.
   await expect(page.getByText("Step 3 of 5: Connect it")).toBeVisible();
-  await expect(page.getByText("Contact Coneeko support")).toBeVisible();
+  await expect(page.getByText("Contact Heyord support")).toBeVisible();
   await expect(page.getByText("60A44C3B0A01").first()).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-printers-add-support");
