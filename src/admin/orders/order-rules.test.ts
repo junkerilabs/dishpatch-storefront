@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { OrderSummaryResponse } from "@/api/generated/model";
 import {
   ago,
+  fulfillmentWords,
   heldRows,
   isLastStep,
   isLater,
@@ -12,7 +13,9 @@ import {
   orderContact,
   orderName,
   paymentWords,
+  placedWords,
   sortOpen,
+  sourceWords,
   stageOf,
   startsAt,
 } from "./order-rules";
@@ -77,6 +80,23 @@ describe("the next step", () => {
     expect(
       nextStep(order({ ...delivery, status: "OUT_FOR_DELIVERY" })),
     ).toEqual({ label: "Delivered", to: "DELIVERED" });
+  });
+
+  it("follows an order to eat in to the table", () => {
+    const forHere = { fulfillment: "FOR_HERE", channel: "TILL" } as const;
+    expect(nextStep(order({ ...forHere, status: "PREPARING" }))).toEqual({
+      label: "Mark ready",
+      to: "READY",
+    });
+    const served = { label: "Served", to: "SERVED" } as const;
+    expect(nextStep(order({ ...forHere, status: "READY" }))).toEqual(served);
+    expect(isLastStep(served)).toBe(true);
+    expect(isFinished("SERVED")).toBe(true);
+    expect(statusWords("SERVED")).toBe("Served");
+    expect(fulfillmentWords(forHere)).toBe("For here");
+    expect(paymentWords({ ...forHere, payment: "CASH_DUE" })).toBe(
+      "Pay at the till",
+    );
   });
 
   it("offers nothing for an unpaid online order, or a finished one", () => {
@@ -463,6 +483,21 @@ describe("orders asked for a set time", () => {
   });
 });
 
+describe("where an order came from", () => {
+  it("is said for the app and the till, and not for the website", () => {
+    expect(sourceWords({ channel: "APP" })).toBe("From the app");
+    expect(sourceWords({ channel: "TILL" })).toBe("From the till");
+    expect(sourceWords({ channel: "WEBSITE" })).toBeUndefined();
+    // An older backend sends no channel.
+    expect(sourceWords({})).toBeUndefined();
+    expect(placedWords({ channel: "APP" })).toBe(
+      "Placed by the guest in the app",
+    );
+    expect(placedWords({ channel: "TILL" })).toBe("Taken at the till");
+    expect(placedWords({})).toBe("Placed by the guest");
+  });
+});
+
 describe("who ordered", () => {
   it("names a signed-in customer as it names a guest", () => {
     // A guest's order carries both names; a signed-in customer's only one.
@@ -477,6 +512,15 @@ describe("who ordered", () => {
   it("says the account is gone when the backend sends no name", () => {
     expect(orderName({})).toBe(NO_NAME);
     expect(orderName({ customerName: "  " })).toBe(NO_NAME);
+  });
+
+  it("calls a till order by its label, or a walk-in", () => {
+    expect(orderName({ channel: "TILL" })).toBe("Walk-in");
+    expect(orderName({ channel: "TILL", label: "Table 4" })).toBe("Table 4");
+    expect(
+      orderName({ channel: "TILL", label: "Table 4", customerName: "Maya" }),
+    ).toBe("Maya");
+    expect(orderName({ channel: "APP" })).toBe(NO_NAME);
   });
 
   it("reaches a signed-in customer by the details the backend now sends", () => {
