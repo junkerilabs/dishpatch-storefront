@@ -1,11 +1,15 @@
 "use client";
 
-import { setTakeOffApproval } from "@/api/generated/endpoints/location-management-controller/location-management-controller";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  getGetTakeOffApprovalQueryKey,
+  setTakeOffApproval,
+  useGetTakeOffApproval,
+} from "@/api/generated/endpoints/location-management-controller/location-management-controller";
 import { Card } from "@/components/admin/card";
 import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Switch } from "@/components/admin/switch";
-import { useLocation } from "../location/use-location";
 import { useSave } from "../location/use-save";
 
 const label = "A manager’s PIN to take off a dish that was sent";
@@ -15,23 +19,27 @@ const label = "A manager’s PIN to take off a dish that was sent";
  * already has. It is on at first, and only an owner changes it.
  */
 export function TakeOffApproval({ locationId }: { locationId: string }) {
-  const { admin, place, shared } = useLocation(locationId);
-  const save = useSave(shared.refresh);
+  const setting = useGetTakeOffApproval(locationId);
+  const queries = useQueryClient();
+  const save = useSave(setting.refetch);
 
-  if (admin.isPending) return null;
-  if (!place)
+  if (setting.isPending) return null;
+  if (!setting.data)
     return (
       <ProblemNotice
         title="Who may take dishes off could not be loaded"
-        error={admin.error}
-        onRetry={() => void admin.refetch()}
+        error={setting.error}
+        onRetry={() => void setting.refetch()}
       />
     );
 
-  const needed = place.takingOffNeedsManager ?? true;
+  const { needed } = setting.data.data;
   const change = () =>
     save.run(async () =>
-      shared.apply(await setTakeOffApproval(locationId, { needed: !needed })),
+      queries.setQueryData(
+        getGetTakeOffApprovalQueryKey(locationId),
+        await setTakeOffApproval(locationId, { needed: !needed }),
+      ),
     );
   return (
     <Card aria-label="Dishes taken off" className="px-4 py-3">

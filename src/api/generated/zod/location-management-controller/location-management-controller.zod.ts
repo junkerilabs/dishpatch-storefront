@@ -349,6 +349,15 @@ export const LimitStaffDiscountsBody = zod.object({
 export const LimitStaffDiscountsResponse = zod.unknown()
 
 /**
+ * @summary Read whether staff need a manager to take a dish off a sent order
+ */
+export const GetTakeOffApprovalParams = zod.object({
+  "locationId": zod.uuid()
+})
+
+export const GetTakeOffApprovalResponse = zod.unknown()
+
+/**
  * Starts on. A dish that the kitchen does not have yet comes off without one. Why a dish came off is asked either way.
  * @summary Change whether staff need a manager to take a dish off a sent order
  */

@@ -35,7 +35,7 @@ import type {
   ReplaceLocationHoursHeaders,
   SpecialHoursRequest,
   StaffDiscountLimitRequest,
-  TakeOffApprovalRequest,
+  TakeOffApproval,
   UpdateLocationHeaders,
   UpdateLocationRequest,
   WeeklyHoursRequest
@@ -1249,8 +1249,131 @@ export const useLimitStaffDiscounts = <TError = Problem,
       > => {
       return useMutation(getLimitStaffDiscountsMutationOptions(options), queryClient);
     }
-    export type setTakeOffApprovalResponse200 = {
-  data: AdminLocation
+    export type getTakeOffApprovalResponse200 = {
+  data: TakeOffApproval
+  status: 200
+}
+
+export type getTakeOffApprovalResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getTakeOffApprovalResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 500>
+}
+
+export type getTakeOffApprovalResponseSuccess = (getTakeOffApprovalResponse200) & {
+  headers: Headers;
+};
+export type getTakeOffApprovalResponseError = (getTakeOffApprovalResponse500 | getTakeOffApprovalResponseDefault) & {
+  headers: Headers;
+};
+
+export const getGetTakeOffApprovalUrl = (locationId: string,) => {
+
+
+
+
+  return `/api/v1/admin/locations/${locationId}/take-off-approval`
+}
+
+/**
+ * @summary Read whether staff need a manager to take a dish off a sent order
+ */
+export const getTakeOffApproval = async (locationId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getTakeOffApprovalResponseSuccess> => {
+
+  return apiFetch<getTakeOffApprovalResponseSuccess>(getGetTakeOffApprovalUrl(locationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTakeOffApprovalQueryKey = (locationId: string,) => {
+    const queryKey = [
+    `/api/v1/admin/locations/${locationId}/take-off-approval`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getTakeOffApproval>>, Problem>;
+    }
+
+
+export const getGetTakeOffApprovalQueryOptions = <TData = Awaited<ReturnType<typeof getTakeOffApproval>>, TError = Problem>(locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTakeOffApproval>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTakeOffApprovalQueryKey(locationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTakeOffApproval>>> = ({ signal }) => getTakeOffApproval(locationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: locationId !== null && locationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTakeOffApproval>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTakeOffApproval>>, TError> }
+}
+
+export type GetTakeOffApprovalQueryResult = NonNullable<Awaited<ReturnType<typeof getTakeOffApproval>>>
+export type GetTakeOffApprovalQueryError = Problem
+
+
+/** @summary Read whether staff need a manager to take a dish off a sent order */
+export function useGetTakeOffApproval<TData = Awaited<ReturnType<typeof getTakeOffApproval>>, TError = Problem>(
+ locationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTakeOffApproval>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTakeOffApproval>>,
+          TError,
+          Awaited<ReturnType<typeof getTakeOffApproval>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTakeOffApproval>>, TError> }
+/** @summary Read whether staff need a manager to take a dish off a sent order */
+export function useGetTakeOffApproval<TData = Awaited<ReturnType<typeof getTakeOffApproval>>, TError = Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTakeOffApproval>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTakeOffApproval>>,
+          TError,
+          Awaited<ReturnType<typeof getTakeOffApproval>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTakeOffApproval>>, TError> }
+/** @summary Read whether staff need a manager to take a dish off a sent order */
+export function useGetTakeOffApproval<TData = Awaited<ReturnType<typeof getTakeOffApproval>>, TError = Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTakeOffApproval>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTakeOffApproval>>, TError> }
+/** @summary Read whether staff need a manager to take a dish off a sent order */
+export function useGetTakeOffApproval<TData = Awaited<ReturnType<typeof getTakeOffApproval>>, TError = Problem>(
+ locationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTakeOffApproval>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTakeOffApproval>>, TError> } {
+
+  const queryOptions = getGetTakeOffApprovalQueryOptions(locationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTakeOffApproval>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type setTakeOffApprovalResponse200 = {
+  data: TakeOffApproval
   status: 200
 }
 
@@ -1284,14 +1407,14 @@ export const getSetTakeOffApprovalUrl = (locationId: string,) => {
  * @summary Change whether staff need a manager to take a dish off a sent order
  */
 export const setTakeOffApproval = async (locationId: string,
-    takeOffApprovalRequest: TakeOffApprovalRequest, options?: Parameters<typeof apiFetch>[1]): Promise<setTakeOffApprovalResponseSuccess> => {
+    takeOffApproval: TakeOffApproval, options?: Parameters<typeof apiFetch>[1]): Promise<setTakeOffApprovalResponseSuccess> => {
 
   return apiFetch<setTakeOffApprovalResponseSuccess>(getSetTakeOffApprovalUrl(locationId),
   {
     ...options,
     method: 'PUT',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(takeOffApprovalRequest)
+    body: JSON.stringify(takeOffApproval)
   }
 );}
 
@@ -1329,9 +1452,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SetTakeOffApprovalMutationResult = NonNullable<Awaited<ReturnType<typeof setTakeOffApproval>>>
-    export type SetTakeOffApprovalMutationBody = TakeOffApprovalRequest
+    export type SetTakeOffApprovalMutationBody = TakeOffApproval
     export type SetTakeOffApprovalMutationError = Problem
-    export type SetTakeOffApprovalMutationVariables = {locationId: string;data: TakeOffApprovalRequest}
+    export type SetTakeOffApprovalMutationVariables = {locationId: string;data: TakeOffApproval}
 
     /**
  * Starts on. A dish that the kitchen does not have yet comes off without one. Why a dish came off is asked either way.
