@@ -246,6 +246,7 @@ describe("an order paid in cash at the till", () => {
     roles = ["MANAGER"];
     who = {
       status: "CONFIRMED",
+      channel: "TILL",
       paymentMethod: "SPLIT",
       tenders: [
         { id: "1", kind: "PAYMENT", type: "CASH", amount: "5.25" },

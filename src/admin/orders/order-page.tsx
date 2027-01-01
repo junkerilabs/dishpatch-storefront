@@ -436,7 +436,11 @@ export function OrderPage() {
             />
             <ol className="grid gap-2.5 px-4 pb-4 text-sm">
               <li className="grid grid-cols-[1fr_auto] gap-x-3">
-                <span>Placed by the guest</span>
+                <span>
+                  {order.channel === "TILL"
+                    ? "Taken at the till"
+                    : "Placed by the guest"}
+                </span>
                 <span className="text-mut">{when(order.placedAt)}</span>
               </li>
               {(order.history ?? [])
@@ -521,7 +525,9 @@ export function OrderPage() {
                   : [
                       [
                         "Account",
-                        "This customer has deleted their account, so their name, phone and email are gone.",
+                        order.channel === "TILL"
+                          ? "The till took this order without a guest's details."
+                          : "This customer has deleted their account, so their name, phone and email are gone.",
                       ],
                     ]
               }
