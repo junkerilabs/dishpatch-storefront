@@ -500,7 +500,7 @@ describe("the devices", () => {
     list();
     const pair = await screen.findByRole("button", { name: "Pair a device" });
     await userEvent.click(pair);
-    const make = screen.getByRole("button", { name: "Make a code" });
+    const make = screen.getByRole("button", { name: "Generate code" });
     await userEvent.click(make);
     expect(screen.getByText("Give the device a name.")).toBeVisible();
     expect(codesFor).toEqual([]);
@@ -532,7 +532,9 @@ describe("the devices", () => {
     );
     await userEvent.type(screen.getByLabelText("Name"), "Counter");
     await userEvent.click(screen.getByLabelText("Till"));
-    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Generate code" }),
+    );
     expect(
       await screen.findByText(
         "This location does not have that yet. Ask Heyord to turn it on.",
@@ -552,8 +554,10 @@ describe("the devices", () => {
     );
     await userEvent.type(screen.getByLabelText("Name"), "Counter");
     await userEvent.click(screen.getByLabelText("Till"));
-    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
-    expect(await screen.findByText("No code made")).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Generate code" }),
+    );
+    expect(await screen.findByText("No code generated")).toBeVisible();
     expect(screen.getByLabelText("Name")).toHaveValue("Counter");
   });
 
@@ -584,7 +588,9 @@ describe("the devices", () => {
       await screen.findByRole("button", { name: "Pair a device" }),
     );
     await userEvent.type(screen.getByLabelText("Name"), "Counter");
-    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Generate code" }),
+    );
     expect(
       await screen.findByText(/Unpair one, or ask Heyord for more/),
     ).toBeVisible();
@@ -599,7 +605,9 @@ describe("the devices", () => {
     expect(screen.queryByText(/does not count/)).toBeNull();
     await userEvent.click(screen.getByLabelText("Link to another till"));
     expect(screen.getByText(/does not count/)).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Generate code" }),
+    );
     expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
     expect(codesFor).toEqual([{ name: "Counter PC", kind: "TILL_LINK" }]);
   });
@@ -616,7 +624,9 @@ describe("the devices", () => {
     );
     await userEvent.type(screen.getByLabelText("Name"), "Counter PC");
     await userEvent.click(screen.getByLabelText("Link to another till"));
-    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Generate code" }),
+    );
     expect(
       await screen.findByText(/already has one of these\. Unpair it first/),
     ).toBeVisible();
@@ -638,7 +648,9 @@ describe("the devices", () => {
     await userEvent.type(screen.getByLabelText("Name"), "Order emails");
     await userEvent.click(screen.getByLabelText("Email reader"));
     expect(screen.getByText(/Choose which ones/)).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Generate code" }),
+    );
     expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
     expect(codesFor).toEqual([{ name: "Order emails", kind: "ORDER_READER" }]);
   });
