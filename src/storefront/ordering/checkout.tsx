@@ -36,6 +36,7 @@ import { pages } from "@/storefront/site/pages";
 import { trackHref } from "@/storefront/tracking/track-rules";
 import { fieldWords, readPhone } from "../phone";
 import { appearanceFrom } from "./card-look";
+import { cardTypes } from "./card-only";
 import { type CardFirst, CardPayment } from "./card-payment";
 import { checkBody, useCartCheck } from "./cart-check";
 import { cartProblem } from "./cart-problems";
@@ -454,16 +455,11 @@ export function Checkout({
         ? {
             mode: "payment" as const,
             ...cardAmount,
-            ...(cardSetup?.allowedPaymentMethodTypes
-              ? {
-                  allowedPaymentMethodTypes:
-                    cardSetup.allowedPaymentMethodTypes,
-                }
-              : {}),
+            allowedPaymentMethodTypes: cardTypes,
             appearance: cardLook,
           }
         : undefined,
-    [cardAmount, cardSetup, cardLook],
+    [cardAmount, cardLook],
   );
   /** The card form shows: there is something to pay, and Stripe is here. */
   const cardHere = Boolean(cardSetup && cardUnits && cardStripe && cardOptions);

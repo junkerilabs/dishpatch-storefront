@@ -31,7 +31,13 @@ import { ApiProblem } from "@/api/http";
 import { formatMoney } from "@/lib/money";
 import { appearanceFrom } from "./card-look";
 import {
+  cardFieldsOptions,
+  cardTypes,
+  walletButtonsOptions,
+} from "./card-only";
+import {
   type CardSetup,
+  minorUnits,
   type PaymentPhase,
   paymentRefusal,
   phaseOf,
@@ -269,8 +275,20 @@ export function CardPayment({
     amount: payment?.amount,
     currency: payment?.currency,
   });
-  const types = card?.setup.allowedPaymentMethodTypes;
   const clientSecret = payment?.clientSecret;
+  // The form is made for the amount to pay, before or after the order is
+  // placed. Made from the payment itself, it would offer whatever the
+  // restaurant's Stripe Dashboard has switched on.
+  const toPay =
+    card ??
+    (clientSecret
+      ? {
+          amount: minorUnits(payment?.amount, payment?.currency),
+          currency: payment?.currency?.toLowerCase(),
+          label: amount,
+          returnUrl: `${window.location.origin}${window.location.pathname}`,
+        }
+      : undefined);
 
   return (
     <div ref={frame} className="grid w-full max-w-[520px] gap-4">
@@ -339,40 +357,25 @@ export function CardPayment({
       {phase === "pay" &&
         !taking &&
         !(held && !message) &&
-        (card && stripe ? (
+        (stripe && toPay?.amount && toPay.currency ? (
           <Elements
+            // A new try after a cancelled one has a new secret.
+            key={card ? undefined : clientSecret}
             stripe={stripe}
             options={{
               mode: "payment",
-              amount: card.amount,
-              currency: card.currency,
-              ...(types ? { allowedPaymentMethodTypes: types } : {}),
+              amount: toPay.amount,
+              currency: toPay.currency,
+              allowedPaymentMethodTypes: cardTypes,
               appearance: appearanceFrom(frame.current),
             }}
           >
             <PayForm
               again={declined}
-              amount={card.label || undefined}
+              amount={toPay.label || undefined}
               confirm={confirm}
               setMessage={setMessage}
-              returnUrl={card.returnUrl}
-            />
-          </Elements>
-        ) : stripe && clientSecret ? (
-          <Elements
-            // A new try after a cancelled one has a new secret.
-            key={clientSecret}
-            stripe={stripe}
-            options={{
-              clientSecret,
-              appearance: appearanceFrom(frame.current),
-            }}
-          >
-            <PayForm
-              again={declined}
-              amount={payment?.amount ? amount : undefined}
-              confirm={confirm}
-              setMessage={setMessage}
+              returnUrl={toPay.returnUrl}
             />
           </Elements>
         ) : (
@@ -416,8 +419,8 @@ function PayForm({
   amount: string | undefined;
   confirm: (confirmationToken: string) => Promise<boolean>;
   setMessage: (message: string | undefined) => void;
-  /** Where the bank sends the guest back to, with the card form first. */
-  returnUrl?: string;
+  /** Where the bank sends the guest back to. */
+  returnUrl: string;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -437,7 +440,7 @@ function PayForm({
       const { error, confirmationToken } = await stripe.createConfirmationToken(
         {
           elements,
-          ...(returnUrl ? { params: { return_url: returnUrl } } : {}),
+          params: { return_url: returnUrl },
         },
       );
       if (error || !confirmationToken) {
@@ -464,11 +467,12 @@ function PayForm({
       {/* Shows Apple Pay or Google Pay only where the device and the
           domain allow them, and nothing otherwise. */}
       <ExpressCheckoutElement
+        options={walletButtonsOptions}
         onConfirm={async (event) => {
           if (!(await pay())) event.paymentFailed({ reason: "fail" });
         }}
       />
-      <PaymentElement />
+      <PaymentElement options={cardFieldsOptions} />
       <button
         type="submit"
         disabled={!stripe || busy}
