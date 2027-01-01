@@ -48,12 +48,16 @@ import {
   holdsCardPayment,
   holdsTillCash,
   isFinished,
+  isNamelessOutside,
   isUnpaid,
+  isWalkIn,
   nextStep,
   orderContact,
   paymentWords,
+  placedWords,
   printDocumentWords,
   printOutcomeWords,
+  sourceWords,
   stageOf,
   stageTones,
   statusWords,
@@ -260,7 +264,13 @@ export function OrderPage() {
       </Link>
       <PageHeader
         title={`Order #${order.orderNumber}`}
-        sub={`${fulfillmentWords(summary)} · placed ${when(order.placedAt)}`}
+        sub={[
+          fulfillmentWords(summary),
+          sourceWords(order),
+          `placed ${when(order.placedAt)}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       >
         <Chip tone={stage ? stageTones[stage] : "plain"}>
           {statusWords(order.status)}
@@ -433,7 +443,7 @@ export function OrderPage() {
             />
             <ol className="grid gap-2.5 px-4 pb-4 text-sm">
               <li className="grid grid-cols-[1fr_auto] gap-x-3">
-                <span>Placed by the guest</span>
+                <span>{placedWords(order)}</span>
                 <span className="text-mut">{when(order.placedAt)}</span>
               </li>
               {(order.history ?? [])
@@ -515,12 +525,23 @@ export function OrderPage() {
                           ][])
                         : []),
                     ]
-                  : [
-                      [
-                        "Account",
-                        "This customer has deleted their account, so their name, phone and email are gone.",
-                      ],
-                    ]
+                  : isWalkIn(order)
+                    ? [
+                        [
+                          "Name",
+                          order.label
+                            ? `${order.label}. Staff took no contact details.`
+                            : "Walk-in. Staff took no contact details.",
+                        ],
+                      ]
+                    : isNamelessOutside(order)
+                      ? [["Name", "No name or contact details came with it."]]
+                      : [
+                          [
+                            "Account",
+                            "This customer has deleted their account, so their name, phone and email are gone.",
+                          ],
+                        ]
               }
             />
           </Card>

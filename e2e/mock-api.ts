@@ -344,6 +344,8 @@ const seedOrders = (): MockOrder[] =>
       // Zoe ordered signed in; everyone else as a guest.
       guestName: guestName === "Zoe" ? "Zoe Lama" : guestName,
       ...(guestName === "Zoe" ? { customerId: uuid(60) } : {}),
+      // Jon ordered in the restaurant's own app.
+      channel: guestName === "Jon" ? "APP" : "WEBSITE",
       status,
       fulfillment,
       payment,
