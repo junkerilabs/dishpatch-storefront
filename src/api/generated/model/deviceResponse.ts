@@ -8,6 +8,7 @@
 import type { DeviceResponseFeaturesItem } from './deviceResponseFeaturesItem';
 import type { DeviceResponseKind } from './deviceResponseKind';
 import type { KitchenLinkResponse } from './kitchenLinkResponse';
+import type { OrderProgramResponse } from './orderProgramResponse';
 
 export interface DeviceResponse {
   /** What this server can do for a till that earlier ones could not. Only when the device asks about itself; an app ignores a word it doesn't know */
@@ -20,6 +21,8 @@ export interface DeviceResponse {
   lastSeenAt?: string;
   locationId?: string;
   name?: string;
+  /** The programs that bring this location orders from outside and say that they are running. Only when the device asks about itself */
+  orderPrograms?: OrderProgramResponse[];
   pairedAt?: string;
   pairedByName?: string;
   /** Set while PIN entry is locked after too many wrong PINs */

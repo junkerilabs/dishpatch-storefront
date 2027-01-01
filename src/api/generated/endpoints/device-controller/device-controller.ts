@@ -1217,3 +1217,193 @@ export function useGetThisDevice<TData = Awaited<ReturnType<typeof getThisDevice
 
 
 
+export type sayProgramStopsResponse204 = {
+  data: void
+  status: 204
+}
+
+export type sayProgramStopsResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type sayProgramStopsResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 500>
+}
+
+export type sayProgramStopsResponseSuccess = (sayProgramStopsResponse204) & {
+  headers: Headers;
+};
+export type sayProgramStopsResponseError = (sayProgramStopsResponse500 | sayProgramStopsResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSayProgramStopsUrl = () => {
+
+
+
+
+  return `/api/v1/device/heartbeat`
+}
+
+/**
+ * @summary Say that this program was stopped on purpose, so nobody misses it
+ */
+export const sayProgramStops = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sayProgramStopsResponseSuccess> => {
+
+  return apiFetch<sayProgramStopsResponseSuccess>(getSayProgramStopsUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getSayProgramStopsMutationKey = () => ['sayProgramStops'] as const;
+
+export const getSayProgramStopsMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sayProgramStops>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sayProgramStops>>, TError,void, TContext> => {
+
+const mutationKey = getSayProgramStopsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sayProgramStops>>, void> = () => {
+
+
+          return  sayProgramStops(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SayProgramStopsMutationResult = NonNullable<Awaited<ReturnType<typeof sayProgramStops>>>
+
+    export type SayProgramStopsMutationError = Problem
+
+
+    /** @summary Say that this program was stopped on purpose, so nobody misses it */
+export const useSayProgramStops = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sayProgramStops>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sayProgramStops>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSayProgramStopsMutationOptions(options), queryClient);
+    }
+    export type sayProgramRunsResponse204 = {
+  data: void
+  status: 204
+}
+
+export type sayProgramRunsResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type sayProgramRunsResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 500>
+}
+
+export type sayProgramRunsResponseSuccess = (sayProgramRunsResponse204) & {
+  headers: Headers;
+};
+export type sayProgramRunsResponseError = (sayProgramRunsResponse500 | sayProgramRunsResponseDefault) & {
+  headers: Headers;
+};
+
+export const getSayProgramRunsUrl = () => {
+
+
+
+
+  return `/api/v1/device/heartbeat`
+}
+
+/**
+ * For a program that brings orders from outside. Call it every minute, and only while it can read what it reads, such as the mailbox: kitchen screens warn when it falls silent.
+ * @summary Say that this program is running and finds the orders it brings
+ */
+export const sayProgramRuns = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sayProgramRunsResponseSuccess> => {
+
+  return apiFetch<sayProgramRunsResponseSuccess>(getSayProgramRunsUrl(),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getSayProgramRunsMutationKey = () => ['sayProgramRuns'] as const;
+
+export const getSayProgramRunsMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sayProgramRuns>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sayProgramRuns>>, TError,void, TContext> => {
+
+const mutationKey = getSayProgramRunsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sayProgramRuns>>, void> = () => {
+
+
+          return  sayProgramRuns(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SayProgramRunsMutationResult = NonNullable<Awaited<ReturnType<typeof sayProgramRuns>>>
+
+    export type SayProgramRunsMutationError = Problem
+
+
+    /**
+ * For a program that brings orders from outside. Call it every minute, and only while it can read what it reads, such as the mailbox: kitchen screens warn when it falls silent.
+ * @summary Say that this program is running and finds the orders it brings
+ */
+export const useSayProgramRuns = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sayProgramRuns>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sayProgramRuns>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSayProgramRunsMutationOptions(options), queryClient);
+    }

@@ -9,6 +9,7 @@
 export interface StationResponse {
   categoryIds?: string[];
   color?: string;
+  earlyMinutes?: number;
   id?: string;
   itemIds?: string[];
   name?: string;

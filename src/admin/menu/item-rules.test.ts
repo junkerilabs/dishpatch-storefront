@@ -28,6 +28,7 @@ describe("the item form", () => {
       tags: ["Halal"],
       kitchenIcon: null,
       kitchenColor: null,
+      kitchenSlow: null,
     });
     expect(formOf(undefined, "c2")).toEqual({
       name: "",
@@ -37,6 +38,7 @@ describe("the item form", () => {
       tags: [],
       kitchenIcon: null,
       kitchenColor: null,
+      kitchenSlow: null,
     });
   });
   it("needs a name, a price and a category", () => {
@@ -49,11 +51,15 @@ describe("the item form", () => {
     expect(checkForm({ ...saved, price: "twelve" }).price).toBeDefined();
     expect(checkForm({ ...saved, price: "12.505" }).price).toBeDefined();
   });
-  it("sends a chosen icon or color, and null to follow the category again", () => {
+  it("sends a chosen icon, color or pace, and null to follow the category again", () => {
     const green = { ...saved, kitchenColor: "GREEN" as const };
     expect(isDirty(green, saved)).toBe(true);
     expect(changesOf(green, saved)).toEqual({ kitchenColor: "GREEN" });
     expect(changesOf(saved, green)).toEqual({ kitchenColor: null });
+    const usual = { ...saved, kitchenSlow: false };
+    expect(isDirty(usual, saved)).toBe(true);
+    expect(changesOf(usual, saved)).toEqual({ kitchenSlow: false });
+    expect(changesOf(saved, usual)).toEqual({ kitchenSlow: null });
   });
   it("sends only what changed, and the price as a string", () => {
     expect(changesOf(saved, saved)).toEqual({});

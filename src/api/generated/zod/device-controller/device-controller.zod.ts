@@ -144,3 +144,14 @@ export const UnpairThisDeviceResponse = zod.void()
  */
 export const GetThisDeviceResponse = zod.unknown()
 
+/**
+ * @summary Say that this program was stopped on purpose, so nobody misses it
+ */
+export const SayProgramStopsResponse = zod.void()
+
+/**
+ * For a program that brings orders from outside. Call it every minute, and only while it can read what it reads, such as the mailbox: kitchen screens warn when it falls silent.
+ * @summary Say that this program is running and finds the orders it brings
+ */
+export const SayProgramRunsResponse = zod.void()
+

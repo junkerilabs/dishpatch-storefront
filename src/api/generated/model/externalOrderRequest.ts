@@ -56,6 +56,13 @@ export interface ExternalOrderRequest {
      */
   specialInstructions?: string;
   tax?: string;
+  /**
+     * Its number in the till beside which the program runs, for an order that was made elsewhere and copied there. The kitchen's tickets show it. Left out, it stays as it is
+     * @minLength 1
+     * @maxLength 40
+     * @pattern [^\x00-\x1F\x7F-\x9F]*
+     */
+  tillNumber?: string;
   tip?: string;
   /** What the guest pays there. What the lines, the discount, the tax and the tip leave unexplained is kept as a fee or a discount, so the total is never refused */
   total: string;
