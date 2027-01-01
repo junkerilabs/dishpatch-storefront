@@ -16,7 +16,7 @@ jobs:
         include:
           - { name: desktop, run: "--config playwright.local.config.ts --project=desktop" }
           - { name: phone, run: "--config playwright.local.config.ts --project=phone" }
-          - { name: sweep, run: "--config playwright.pictures.config.ts sweep menu" }
+          - { name: sweep, run: "--config playwright.pictures.config.ts sweep menu show" }
           - { name: deliveries, run: "--config playwright.pictures.config.ts deliveries" }
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: junkerilabs/dishpatch
-          ref: feat/till-features-joined
+          ref: 68bb36a628008c082cc968fa114f1a40af7aef87
           path: backend
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

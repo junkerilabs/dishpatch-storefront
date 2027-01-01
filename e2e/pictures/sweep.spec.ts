@@ -71,14 +71,14 @@ async function sweep(page: Page, who: string, paths: string[]) {
 }
 
 for (const who of ["owner", "manager", "staff"] as const)
-  test(`every page of the portal as ${who}`, async ({ page }) => {
+  test(`every page of the portal as ${who}`, async ({ page, request }) => {
+    const headers = await asOwner(request);
     await page.goto("/admin/orders");
     await page.getByLabel("Email").fill(accounts[who]);
     await page.getByLabel("Password", { exact: true }).fill(password);
     await pressSignIn(page);
     await expect(page.locator("main")).toBeVisible();
-    const headers = await asOwner(page.request);
-    const orders = await (await page.request.get("/api/v1/orders?size=3", { headers })).json().catch(() => ({}));
+    const orders = await (await request.get("/api/v1/orders?size=3", { headers })).json().catch(() => ({}));
     const details = (orders.content ?? []).map((order: { id: string }) => `/admin/orders/${order.id}`);
     await sweep(page, who, [...admin, ...details]);
   });
