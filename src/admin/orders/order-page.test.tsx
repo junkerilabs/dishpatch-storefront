@@ -206,6 +206,24 @@ describe("where the order came from", () => {
     expect(card.queryByText(/deleted their account/)).toBeNull();
   });
 
+  it("names the place outside that an order was copied from", async () => {
+    who = {
+      channel: "OTHER_TILL",
+      externalNumber: "8841",
+      fulfillment: "PICKUP",
+    };
+    show();
+    expect(
+      await screen.findByText(
+        /^Pickup · From the other till, #8841 · placed Jul 1/,
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("Taken at the other till")).toBeVisible();
+    const card = within(screen.getByRole("region", { name: "Guest" }));
+    expect(card.getByText(/^No name or contact details/)).toBeVisible();
+    expect(card.queryByText(/deleted their account/)).toBeNull();
+  });
+
   it("says nothing about an order from the website", async () => {
     who = { channel: "WEBSITE", fulfillment: "PICKUP", guest };
     show();

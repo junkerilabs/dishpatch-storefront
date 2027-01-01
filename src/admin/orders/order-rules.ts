@@ -280,12 +280,29 @@ export const fulfillmentWords = (order: OrderSummaryResponse) =>
         ? "For here"
         : "Other";
 
+/** What to call the places outside that orders are copied from (KAN-434). */
+const outside: Readonly<Record<string, string>> = {
+  DOORDASH: "DoorDash",
+  GRUBHUB: "Grubhub",
+  OTHER_WEBSITE: "the other website",
+  OTHER_TILL: "the other till",
+};
+const outsideName = ({ channel }: Pick<OrderSummaryResponse, "channel">) =>
+  outside[channel ?? ""];
+
 /**
  * Where an order came from, when that is not the restaurant's website: its
- * own app or its till. The website is where orders come from as a rule, so
- * it goes without saying.
+ * own app, its till, or a place outside with the number the order has there.
+ * The website is where orders come from as a rule, so it goes without saying.
  */
-export function sourceWords(order: Pick<OrderSummaryResponse, "channel">) {
+export function sourceWords(
+  order: Pick<OrderSummaryResponse, "channel" | "externalNumber">,
+) {
+  const place = outsideName(order);
+  if (place)
+    return order.externalNumber
+      ? `From ${place}, #${order.externalNumber}`
+      : `From ${place}`;
   switch (order.channel) {
     case "APP":
       return "From the app";
@@ -303,10 +320,19 @@ export function placedWords(order: Pick<OrderResponse, "channel">) {
       return "Placed by the guest in the app";
     case "TILL":
       return "Taken at the till";
-    default:
-      return "Placed by the guest";
+    case "OTHER_TILL":
+      return "Taken at the other till";
+    default: {
+      const place = outsideName(order);
+      return place ? `Placed on ${place}` : "Placed by the guest";
+    }
   }
 }
+
+/** An order that came from outside without saying who it was for. */
+export const isNamelessOutside = (
+  order: Pick<OrderResponse, "channel" | "customerId">,
+) => outsideName(order) !== undefined && !order.customerId;
 
 /** An order staff took at the till without asking who it was for. */
 export const isWalkIn = (
@@ -470,12 +496,14 @@ export const historyWords = (status: string | undefined) =>
 export const NO_NAME = "Account deleted";
 /** What a row shows when staff took the order and asked for no name. */
 export const WALK_IN = "Walk-in";
+/** What a row shows when the place outside passed no name on. */
+export const GUEST = "Guest";
 
 /**
  * Who ordered, by name. The backend names a signed-in customer in
  * `customerName` and a guest in both. An order from the till may have no
- * name, only what staff called it by; any other order without one is of a
- * customer who has since deleted their account.
+ * name, only what staff called it by, and one from outside none at all; any
+ * other order without one is of a customer who has since deleted their account.
  */
 export function orderName(
   order: Pick<
@@ -483,11 +511,13 @@ export function orderName(
     "customerName" | "guestName" | "channel" | "label"
   >,
 ) {
-  return (
+  const given =
     order.customerName?.trim() ||
     order.guestName?.trim() ||
-    (order.channel === "TILL" ? order.label?.trim() || WALK_IN : NO_NAME)
-  );
+    order.label?.trim();
+  if (given) return given;
+  if (order.channel === "TILL") return WALK_IN;
+  return outsideName(order) ? GUEST : NO_NAME;
 }
 
 /**

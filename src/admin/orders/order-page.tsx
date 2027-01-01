@@ -48,6 +48,7 @@ import {
   holdsCardPayment,
   holdsTillCash,
   isFinished,
+  isNamelessOutside,
   isUnpaid,
   isWalkIn,
   nextStep,
@@ -533,12 +534,14 @@ export function OrderPage() {
                             : "Walk-in. Staff took no contact details.",
                         ],
                       ]
-                    : [
-                        [
-                          "Account",
-                          "This customer has deleted their account, so their name, phone and email are gone.",
-                        ],
-                      ]
+                    : isNamelessOutside(order)
+                      ? [["Name", "No name or contact details came with it."]]
+                      : [
+                          [
+                            "Account",
+                            "This customer has deleted their account, so their name, phone and email are gone.",
+                          ],
+                        ]
               }
             />
           </Card>

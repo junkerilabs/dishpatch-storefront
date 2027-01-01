@@ -496,6 +496,20 @@ describe("where an order came from", () => {
     expect(placedWords({ channel: "TILL" })).toBe("Taken at the till");
     expect(placedWords({})).toBe("Placed by the guest");
   });
+
+  it("names the place outside, and the order's number there", () => {
+    expect(sourceWords({ channel: "DOORDASH", externalNumber: "8841" })).toBe(
+      "From DoorDash, #8841",
+    );
+    expect(sourceWords({ channel: "GRUBHUB" })).toBe("From Grubhub");
+    expect(sourceWords({ channel: "OTHER_WEBSITE" })).toBe(
+      "From the other website",
+    );
+    expect(placedWords({ channel: "DOORDASH" })).toBe("Placed on DoorDash");
+    expect(placedWords({ channel: "OTHER_TILL" })).toBe(
+      "Taken at the other till",
+    );
+  });
 });
 
 describe("who ordered", () => {
@@ -521,6 +535,13 @@ describe("who ordered", () => {
       orderName({ channel: "TILL", label: "Table 4", customerName: "Maya" }),
     ).toBe("Maya");
     expect(orderName({ channel: "APP" })).toBe(NO_NAME);
+  });
+
+  it("does not blame a deleted account for a copied order without a name", () => {
+    expect(orderName({ channel: "OTHER_TILL" })).toBe("Guest");
+    expect(orderName({ channel: "DOORDASH", guestName: "Dev P." })).toBe(
+      "Dev P.",
+    );
   });
 
   it("reaches a signed-in customer by the details the backend now sends", () => {
