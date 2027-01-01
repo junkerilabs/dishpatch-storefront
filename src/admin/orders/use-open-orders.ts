@@ -15,6 +15,7 @@ import { formatDate } from "@/lib/format";
 import { useScreenLocation } from "../locations";
 import {
   heldRows,
+  isFinished,
   openStatuses,
   type Stage,
   type Step,
@@ -23,14 +24,19 @@ import {
   stageOf,
   stages,
 } from "./order-rules";
+import { useLiveOrders } from "./use-live-orders";
 
 // The open orders, as the orders screen and the kitchen's tablet both show
 // them: one list, one order and one set of rules, drawn two ways.
 
-/** How often the list asks the backend again. Live updates come later. */
+/** How often the list asks again while it is not told of each change. */
 export const refreshEveryMs = 5000;
+/** How often it asks all the same while it is. */
+const checkEveryMs = 60_000;
 /** How long after the last touch the rows stay where they are. */
 export const holdForMs = 3000;
+/** A press this soon after an order changed was meant for the button before. */
+export const settleMs = 600;
 
 export type Filter = "all" | Stage;
 export const filters: readonly Filter[] = ["all", ...stages];
@@ -82,29 +88,50 @@ export function useOpenOrders(show: Filter) {
     locations.find((one) => one.id === order.locationId)?.timeZone ??
     location?.timeZone;
   const query = { statuses: [...openStatuses], locationId, size: 100 };
+  const queries = useQueryClient();
+  const refresh = () =>
+    queries.invalidateQueries({ queryKey: getListOrdersQueryKey(query) });
+  const followed = locationId ? [{ id: locationId }] : locations;
+  const live = useLiveOrders(
+    ready ? followed.flatMap(({ id }) => id ?? []) : [],
+    refresh,
+  );
   const orders = useListOrders(query, {
     query: {
       enabled: ready,
-      refetchInterval: refreshEveryMs,
+      refetchInterval: ({ state }) =>
+        live && state.status === "success" ? checkEveryMs : refreshEveryMs,
       // Yesterday's answer is better than an empty list while it reloads.
       placeholderData: (previous) => previous,
     },
   });
-  const queries = useQueryClient();
-  const refresh = () =>
-    queries.invalidateQueries({ queryKey: getListOrdersQueryKey(query) });
 
   const { holding, touch } = useHold();
   const latest = sortOpen(orders.data?.data.orders ?? []);
   const [shown, setShown] = useState(latest);
   const held = holding ? heldRows(shown, latest) : undefined;
   const all = held ? held.rows : latest;
-  // Remember what is on screen, to hold it still at the next touch.
+  // Remember what is on screen, to hold it still at the next touch. A held row
+  // keeps its newest details, so an order that leaves does not step back.
   const key = all.map((order) => `${order.id}:${order.status}`).join(",");
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the rows
   useEffect(() => {
-    if (!holding) setShown(latest);
+    setShown((rows) => (holding ? heldRows(rows, latest).rows : latest));
   }, [key, holding]);
+
+  // When each order's button last changed, for a press that came too late.
+  const changed = useRef(new Map<string, { status: string; at: number }>());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for the rows
+  useEffect(() => {
+    const before = changed.current;
+    changed.current = new Map(
+      all.map(({ id = "", status = "" }) => {
+        const known = before.get(id);
+        if (known?.status === status) return [id, known];
+        return [id, { status, at: known ? Date.now() : 0 }];
+      }),
+    );
+  }, [key]);
 
   const counts = Object.fromEntries(
     filters.map((filter) => [
@@ -122,10 +149,11 @@ export function useOpenOrders(show: Filter) {
   const [busyId, setBusyId] = useState<string>();
   const [moved, setMoved] = useState<string>();
   const [failure, setFailure] = useState<unknown>();
+  /** The change this person made last: its new button is no surprise to them. */
+  const own = useRef<string>(undefined);
 
   async function step(order: OrderSummaryResponse, next: Step) {
     if (!order.id || busyId) return;
-    setBusyId(order.id);
     setMoved(undefined);
     setFailure(undefined);
     const already = (current: OrderSummaryResponse["status"]) => {
@@ -134,17 +162,30 @@ export function useOpenOrders(show: Filter) {
         `Order ${order.orderNumber} was already moved on by someone else${stage ? `: it is now ${stageNames[stage].toLowerCase()}` : ""}.`,
       );
     };
+    const since = Date.now() - (changed.current.get(order.id)?.at ?? 0);
+    if (since < settleMs && own.current !== `${order.id}:${order.status}`)
+      return already(order.status);
+    setBusyId(order.id);
     try {
       // The version the change must carry. It also shows whether someone
       // else moved the order since this list was drawn.
       const fresh = await getOrder(order.id);
       if (fresh.data.status !== order.status) already(fresh.data.status);
-      else
+      else {
         await changeOrderStatus(
           order.id,
           { status: next.to },
           ifMatch(etagOf(fresh)),
         );
+        own.current = `${order.id}:${next.to}`;
+        // The list no longer has it, and its row may be held a little longer.
+        if (isFinished(next.to))
+          setShown((rows) =>
+            rows.map((row) =>
+              row.id === order.id ? { ...row, status: next.to } : row,
+            ),
+          );
+      }
     } catch (error) {
       // Someone pressed at the same moment: show what the order is now.
       const beaten =
@@ -183,6 +224,8 @@ export function useOpenOrders(show: Filter) {
     clearFailure: () => setFailure(undefined),
     /** The backend cannot be reached. What is on screen may be old. */
     lost,
+    /** Changes show as they happen. Otherwise the list asks every few seconds. */
+    live: live && !lost,
     /** "3:04:05 PM": when the list was last the backend's own answer. */
     updatedAt: orders.dataUpdatedAt
       ? formatDate(new Date(orders.dataUpdatedAt).toISOString(), zone, {

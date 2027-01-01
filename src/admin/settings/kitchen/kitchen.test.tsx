@@ -25,6 +25,7 @@ let saves: { body: KitchenSetupRequest; version: string | null }[];
 let devices: DeviceResponse[];
 let deviceLimit: number;
 let unpaired: string[];
+let unlocked: string[];
 let codesFor: unknown[];
 
 const station = (id: string, categoryIds: string[] = []) => ({
@@ -44,6 +45,7 @@ beforeEach(() => {
   latency = 0;
   saves = [];
   unpaired = [];
+  unlocked = [];
   codesFor = [];
   deviceLimit = 3;
   devices = [
@@ -105,6 +107,14 @@ beforeEach(() => {
           { code: "K7QPM-4MXDT", expiresAt: "2026-12-30T01:15:00Z" },
           { status: 201 },
         );
+      },
+    ),
+    http.delete(
+      "*/api/v1/admin/locations/loc/devices/:id/pin-lock",
+      ({ params }) => {
+        unlocked.push(String(params.id));
+        devices = devices.map(({ pinLockedAt, ...one }) => one);
+        return new HttpResponse(null, { status: 204 });
       },
     ),
     http.delete("*/api/v1/admin/locations/loc/devices/:id", ({ params }) => {
@@ -416,6 +426,42 @@ describe("the devices", () => {
       { wrapper: Providers },
     );
 
+  it("unlocks a till that wrong PINs locked", async () => {
+    devices[0].pinLockedAt = "2026-12-29T23:00:00Z";
+    list();
+    expect(await screen.findByText(/^Locked after wrong PINs/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Unlock Pass" })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Unlock Front counter" }),
+    );
+    expect(
+      await screen.findByText("People can enter PINs on Front counter again."),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByText(/^Locked after wrong PINs/)).toBeNull(),
+    );
+    expect(unlocked).toEqual(["till"]);
+    expect(unpaired).toEqual([]);
+    expect(screen.getByRole("heading", { name: "Devices" })).toHaveFocus();
+  });
+
+  it("says so when a till could not be unlocked", async () => {
+    devices[0].pinLockedAt = "2026-12-29T23:00:00Z";
+    server.use(
+      http.delete("*/api/v1/admin/locations/loc/devices/:id/pin-lock", () =>
+        refuse(403, "FORBIDDEN"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Unlock Front counter" }),
+    );
+    expect(await screen.findByText("Not unlocked")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Unlock Front counter" }),
+    ).toBeEnabled();
+  });
+
   it("asks before it unpairs one, and says what happens to a till's orders", async () => {
     list();
     await userEvent.click(
@@ -472,6 +518,26 @@ describe("the devices", () => {
     await waitFor(() => expect(pair).toHaveFocus());
   });
 
+  it("says whom to ask when the location does not pay for a till", async () => {
+    server.use(
+      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
+        refuse(409, "EXTRA_NOT_ON"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter");
+    await userEvent.click(screen.getByLabelText("Till"));
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(
+      await screen.findByText(
+        "This location does not have that yet. Ask Coneeko to turn it on.",
+      ),
+    ).toBeVisible();
+  });
+
   it("says so when no code could be made", async () => {
     server.use(
       http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
@@ -519,6 +585,49 @@ describe("the devices", () => {
     await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
     expect(
       await screen.findByText(/Unpair one, or ask Coneeko for more/),
+    ).toBeVisible();
+  });
+
+  it("makes a code for the link to another till", async () => {
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter PC");
+    expect(screen.queryByText(/does not count/)).toBeNull();
+    await userEvent.click(screen.getByLabelText("Link to another till"));
+    expect(screen.getByText(/does not count/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
+    expect(codesFor).toEqual([{ name: "Counter PC", kind: "TILL_LINK" }]);
+  });
+
+  it("says why there is no second link to another till", async () => {
+    server.use(
+      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
+        refuse(409, "PROGRAM_ALREADY_PAIRED"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter PC");
+    await userEvent.click(screen.getByLabelText("Link to another till"));
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(
+      await screen.findByText(/already has one of these\. Unpair it first/),
+    ).toBeVisible();
+  });
+
+  it("says what unpairing the link stops", async () => {
+    devices = [{ id: "link", name: "Counter PC", kind: "TILL_LINK" }];
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Unpair Counter PC" }),
+    );
+    expect(
+      screen.getByText(/orders from the other till stop coming here/),
     ).toBeVisible();
   });
 

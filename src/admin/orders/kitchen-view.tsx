@@ -24,6 +24,7 @@ import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { adminHref, useMyLocations } from "../locations";
 import { useListParams } from "../use-list-params";
+import { LiveState } from "./live-state";
 import {
   ago,
   fulfillmentWords,
@@ -35,6 +36,7 @@ import {
   orderName,
   paymentWords,
   type Step,
+  sourceWords,
   stageNames,
   stageOf,
   stageTones,
@@ -171,9 +173,14 @@ export function KitchenView() {
         <h1 className="font-heading min-w-0 flex-1 text-[26px] leading-[1.08] font-extrabold tracking-[-0.025em]">
           Kitchen
           <span className="text-bar-mut ml-3 text-[19px] font-semibold tracking-normal">
-            {list.loading
-              ? "Loading…"
-              : `${count} open ${count === 1 ? "order" : "orders"}`}
+            {list.loading ? (
+              "Loading…"
+            ) : (
+              <>
+                {count} open {count === 1 ? "order" : "orders"}
+                <LiveState live={list.live} lost={list.lost} />
+              </>
+            )}
           </span>
         </h1>
         {locations.length > 1 ? (
@@ -323,7 +330,13 @@ export function KitchenView() {
                         {orderName(order)}
                       </p>
                       <p className="text-ink2 text-[17px]">
-                        {fulfillmentWords(order)} · {ago(order.placedAt, now)}
+                        {[
+                          fulfillmentWords(order),
+                          sourceWords(order),
+                          ago(order.placedAt, now),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                       {asked && (
                         <p className="text-[19px] leading-[1.25] font-extrabold">

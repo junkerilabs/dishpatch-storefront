@@ -60,6 +60,32 @@ test("a signed-in customer's order shows staff the name, phone and email", async
   expect(problems).toEqual([]);
 });
 
+test("an order from the restaurant's app says so, on the list and its page", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page);
+  const row = (number: string) =>
+    page
+      .locator("[data-order]")
+      .filter({ visible: true, hasText: `#${number}` });
+  await expect(row("A-106")).toContainText("From the app");
+  await expect(row("A-102")).not.toContainText("From the");
+  await checkPage(page, "admin-orders-from-the-app");
+  await open(page, "A-106");
+  await expect(
+    page.getByText(/^Delivery · From the app · placed/),
+  ).toBeVisible();
+  await expect(card(page, "History")).toContainText(
+    "Placed by the guest in the app",
+  );
+  await checkPage(page, "admin-order-from-the-app");
+
+  await page.goto("/admin/orders/kitchen");
+  await expect(row("A-106")).toContainText("Delivery · From the app");
+  expect(problems).toEqual([]);
+});
+
 test("one page answers every question about an order", async ({ page }) => {
   const problems = watch(page);
   await signIn(page);
@@ -327,12 +353,12 @@ test("a manager is told before trying that a large refund needs an owner", async
   await expect(refundCard(page)).toContainText("is on its way");
 });
 
-test("a cash order says how to give the money back, and staff have no refunds", async ({
+test("an unpaid cash order has nothing to give back, and staff have no refunds", async ({
   page,
 }) => {
   await signIn(page);
   await open(page, "A-104");
-  await expect(refundCard(page)).toContainText("Give the money back by hand");
+  await expect(refundCard(page)).toContainText("there is nothing to give back");
   await expect(
     refundCard(page).getByRole("button", { name: /Refund/ }),
   ).toHaveCount(0);
