@@ -46,7 +46,6 @@ import {
   fulfillmentWords,
   historyWords,
   holdsCardPayment,
-  holdsTillCash,
   isDeleted,
   isFinished,
   isUnpaid,
@@ -61,7 +60,8 @@ import {
   stageOf,
   stageTones,
   statusWords,
-  tillCashFirst,
+  tenderName,
+  tillMoneyFirst,
 } from "./order-rules";
 import { RefundPanel } from "./refund-panel";
 import { useNow } from "./use-open-orders";
@@ -222,7 +222,10 @@ export function OrderPage() {
       </PageMain>
     );
 
-  const summary = order as OrderSummaryResponse;
+  const summary: OrderSummaryResponse = {
+    ...(order as OrderSummaryResponse),
+    currency: order.totals?.currency,
+  };
   // Said in the order's own location's time, wherever it is read.
   const askedWords = askedFor(
     order.requestedTime,
@@ -339,8 +342,8 @@ export function OrderPage() {
               ) : null}
               {finished ? (
                 <p className="text-mut text-sm">{cannotCancelWords(order)}</p>
-              ) : holdsTillCash(order) ? (
-                <p className="text-mut text-sm">{tillCashFirst}</p>
+              ) : tillMoneyFirst(order) ? (
+                <p className="text-mut text-sm">{tillMoneyFirst(order)}</p>
               ) : holdsCardPayment(order) && !manager ? (
                 <p className="text-mut text-sm">
                   This order is paid by card, so only a manager or an owner can
@@ -581,6 +584,10 @@ export function OrderPage() {
               rows={[
                 ["Status", paymentWords(summary) || "Other"],
                 ["Total", money(totals?.total)],
+                ...(order.tenders ?? []).map((entry): [string, string] => [
+                  tenderName(entry, money),
+                  `${entry.kind === "REFUND" ? "−" : ""}${money(entry.amount)}`,
+                ]),
               ]}
             />
           </Card>

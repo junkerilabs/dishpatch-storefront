@@ -769,6 +769,9 @@ export function MenuScreen() {
               else {
                 const made = await createMenuCategory({
                   ...values,
+                  kitchenIcon: values.kitchenIcon ?? undefined,
+                  kitchenColor: values.kitchenColor ?? undefined,
+                  kitchenSlow: values.kitchenSlow ?? undefined,
                   locationId: menuOf,
                 });
                 setChosen(made.data.id);

@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. Two hours after the location closes, those from before are gone. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export const ListKitchenTicketsParams = zod.object({
@@ -70,6 +70,21 @@ export const MarkKitchenLineBody = zod.object({
 export const MarkKitchenLineResponse = zod.unknown()
 
 /**
+ * Tickets with priority stay above the others, so a ticket moves among its own. New tickets still come in at the end. 409 also when the ticket to stand behind has left the board.
+ * @summary Put a ticket right behind another one on every screen, or at the front
+ */
+export const MoveKitchenTicketParams = zod.object({
+  "locationId": zod.uuid(),
+  "orderId": zod.uuid()
+})
+
+export const MoveKitchenTicketBody = zod.object({
+  "afterOrderId": zod.uuid().optional().describe('The order it stands right behind; leave out for the front')
+})
+
+export const MoveKitchenTicketResponse = zod.unknown()
+
+/**
  * @summary Put a ticket above the others on every screen, or back in its place
  */
 export const PrioritizeKitchenTicketParams = zod.object({
@@ -84,7 +99,7 @@ export const PrioritizeKitchenTicketBody = zod.object({
 export const PrioritizeKitchenTicketResponse = zod.unknown()
 
 /**
- * The lines that were marked done stay marked. An order that is already ready stays ready, because the customer may have been told.
+ * The lines that were marked done stay marked. An order that was ready is being made again; one that was sent out or handed over stays so.
  * @summary Put a ticket back on a kitchen station's screen, or on every screen
  */
 export const RecallKitchenTicketParams = zod.object({
