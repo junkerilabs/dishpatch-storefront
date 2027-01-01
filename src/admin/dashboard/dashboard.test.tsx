@@ -47,7 +47,13 @@ beforeEach(() => {
           returningGuestOrders: 9,
           averageMinutesToReady: 21.4,
         },
-        previous: { sales: "380.00", orders: 16, averageOrder: "23.75" },
+        previous: {
+          sales: "380.00",
+          orders: 16,
+          averageOrder: "23.75",
+          returningGuestOrders: 8,
+          averageMinutesToReady: 24,
+        },
         byHour: [
           { hour: 11, orders: 0, sales: "0.00" },
           { hour: 12, orders: 7, sales: "150.25" },
@@ -70,6 +76,15 @@ beforeEach(() => {
       asked.push(new URL(request.url));
       return HttpResponse.json(report);
     }),
+    http.get("*/api/v1/locations/:id/printers", () =>
+      HttpResponse.json({ content: [] }),
+    ),
+    http.get("*/api/v1/locations/:id/menu", () =>
+      HttpResponse.json({ categories: [] }),
+    ),
+    http.get("*/api/v1/payments/flagged", () =>
+      HttpResponse.json({ content: [], page: { totalElements: 0 } }),
+    ),
     http.get("*/api/v1/orders", () =>
       HttpResponse.json({
         orders: [
@@ -95,20 +110,25 @@ it("shows the backend's numbers as they are, beside the period before", async ()
   show();
   const band = await screen.findByLabelText("Today");
   expect(within(band).getByText("$412.50")).toBeVisible();
-  expect(within(band).getByText("Before: $380.00")).toBeVisible();
+  expect(within(band).getByText("from $380.00")).toBeVisible();
+  expect(within(band).getByText("9%")).toBeVisible();
   expect(within(band).getByText("18")).toBeVisible();
-  expect(within(band).getByText("Before: 16")).toBeVisible();
-  // Minutes are rounded for reading; money never is.
-  expect(within(band).getByText("21")).toBeVisible();
+  expect(within(band).getByText("from 16")).toBeVisible();
+  // Minutes are rounded for reading; money never is. A shorter wait is good.
+  expect(within(band).getByText("21 min")).toBeVisible();
+  expect(within(band).getByText("from 24 min")).toBeVisible();
+  expect(within(band).getByText("3 min").className).toContain("text-oktx");
+  // A smaller average order is not.
+  expect(within(band).getByText("3%").className).toContain("text-badtx");
+  const guests = screen.getByRole("region", { name: "Guests" });
   expect(
-    within(band).getByText("9 orders from returning guests"),
+    within(guests).getByRole("row", { name: "Came back 9 orders 8 orders" }),
   ).toBeVisible();
   expect(
-    screen.getByText(
-      "Compared with Fri, Dec 18, the same weekday a week before, up to the same time of day.",
-    ),
+    within(guests).getByRole("row", { name: "New 5 guests" }),
   ).toBeVisible();
-  expect(screen.getByText("2 open orders right now")).toBeVisible();
+  expect(screen.getByText("Compared with last Friday")).toBeVisible();
+  expect(screen.getByText("2 open orders")).toBeVisible();
 
   // The chart can be read as a table, with the hours between the sales only.
   const hours = screen.getByRole("table", { name: "Sales by hour" });
@@ -213,8 +233,8 @@ it("leaves out a box the backend did not fill", async () => {
     "Sales by hour",
     "Best sellers",
     "Pickup and delivery",
-    "New guests",
-    "Minutes until ready",
+    "Guests",
+    "Ready in",
   ])
     expect(screen.queryByText(title)).toBeNull();
 });
@@ -234,4 +254,65 @@ it("a restaurant with no orders sees what to set up next", async () => {
     screen.getByRole("link", { name: "Set your sales tax rate" }),
   ).toHaveAttribute("href", "/admin/settings?tab=fees");
   expect(screen.queryByText("Sales")).toBeNull();
+});
+
+it("lists what waits for a person, each with one way to settle it", async () => {
+  server.use(
+    http.get("*/api/v1/orders", () =>
+      HttpResponse.json({
+        orders: [
+          {
+            id: "late",
+            orderNumber: "A-102",
+            status: "CONFIRMED",
+            payment: "PAID",
+            placedAt: new Date(Date.now() - 12.5 * 60_000).toISOString(),
+          },
+        ],
+      }),
+    ),
+    http.get("*/api/v1/locations/loc-1/printers", () =>
+      HttpResponse.json({
+        content: [{ id: "p", role: "KITCHEN", online: false }],
+      }),
+    ),
+    http.get("*/api/v1/locations/loc-1/menu", () =>
+      HttpResponse.json({
+        categories: [
+          { items: [{ id: "d", name: "Thukpa", available: false }] },
+        ],
+      }),
+    ),
+    http.get("*/api/v1/payments/flagged", () =>
+      HttpResponse.json({
+        content: [
+          { locationId: "loc-1", amount: "186.40", currency: "USD" },
+          { locationId: "not-mine", amount: "1.00", currency: "USD" },
+        ],
+      }),
+    ),
+  );
+  show();
+  const list = within(await screen.findByRole("region", { name: "Needs you" }));
+  const row = async (title: string) =>
+    within((await list.findByText(title)).closest("li") as HTMLElement);
+  const late = await row("1 order not started");
+  expect(late.getByText("#A-102, 12 min ago")).toBeVisible();
+  expect(late.getByRole("link", { name: "See order" })).toHaveAttribute(
+    "href",
+    "/admin/orders/late",
+  );
+  const printer = await row("Kitchen printer is offline");
+  expect(printer.getByRole("link")).toHaveAttribute(
+    "href",
+    "/admin/settings?location=loc-1&tab=printers",
+  );
+  expect((await row("1 dish sold out")).getByText("Thukpa")).toBeVisible();
+  expect((await row("1 payment to check")).getByText("$186.40")).toBeVisible();
+});
+
+it("shows no list when nothing waits", async () => {
+  show();
+  await screen.findByText("$412.50");
+  expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
 });

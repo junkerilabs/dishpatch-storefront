@@ -1180,7 +1180,7 @@ createServer(async (request, response) => {
       id: uuid(150 + orders.length),
       orderNumber: `A-${150 + orders.length}`,
       guestName: "Priya",
-      placedAt: new Date().toISOString(),
+      placedAt: minutesAgo((body && JSON.parse(body).minutesAgo) || 0),
       // A guest's note, when the test gives one.
       specialInstructions: body ? JSON.parse(body).note : undefined,
       // At the first location when the test says so.
