@@ -68,6 +68,7 @@ export interface UpdateLocationRequest {
   privacyPolicy?: string;
   restaurantFee: string;
   scheduledOrders?: ScheduledOrdersRequest;
+  /** Email customers about their orders: placed, accepted, ready, on its way, a new time, a reminder and cancelled. A receipt that staff send goes out either way. */
   sendOrderEmails?: boolean;
   socialLinks: SocialLinksRequest;
   taxRate: string;
