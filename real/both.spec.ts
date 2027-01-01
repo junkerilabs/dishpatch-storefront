@@ -6,6 +6,8 @@ mkdirSync("real-out/both", { recursive: true });
 test("both wallets with Stripe's real buttons", async ({ page, context }, info) => {
   const n = `real-out/both/${look} ${info.project.name}`, say = (...a: unknown[]) => console.log(`SAY ${look} ${info.project.name}`, ...a);
   page.on("console", (m) => { if (/policy|refused|violat|stripe|payment|blocked|not allowed/i.test(m.text())) say("console", m.type(), m.text().slice(0, 300)); });
+  await context.addInitScript(() => { const o = window.open; window.open = function (...a) { console.log("payment window.open", String(a[0]).slice(0, 90)); return o.apply(window, a as never); }; const P = window.PaymentRequest; if (P) { const s = P.prototype.show; P.prototype.show = function (...a) { console.log("payment request.show", location.host); return s.apply(this, a as never).catch((e) => { console.log("payment show failed", String(e)); throw e; }); }; } });
+  page.on("pageerror", (e) => say("pageerror", String(e).slice(0, 200)));
   await page.goto(`${site}/menu`);
   await page.getByRole("link", { name: "Add Pad see ew" }).click();
   const sheet = page.getByRole("dialog", { name: "Pad see ew" });
@@ -30,6 +32,7 @@ test("both wallets with Stripe's real buttons", async ({ page, context }, info) 
       say(which, "popup", p ? p.url().split("?")[0].slice(0, 120) : "none", "pages", context.pages().length);
       if (p) { await p.waitForTimeout(2500).catch(() => undefined); say(which, "popup now", p.url().split("?")[0].slice(0, 120)); await p.screenshot({ path: `${n} ${which} popup.png` }).catch((e) => say("popshot", String(e).slice(0, 100))); }
       await page.screenshot({ path: `${n} ${which} pressed.png` }).catch(() => undefined);
+      say(which, "page says", JSON.stringify(await page.locator("[role=status],[role=alert],[aria-invalid=true]").evaluateAll((a) => a.map((x) => x.textContent || x.getAttribute("name")).filter(Boolean))), "focus", await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120)));
       say(which, "frames", page.frames().map((x) => x.url().split("?")[0].split("#")[0].slice(0, 90)).filter((u) => /apple|google/.test(u)).join(" | ") || "-");
       if (p) await p.close().catch(() => undefined); await page.keyboard.press("Escape"); await page.waitForTimeout(1000); break; } }
     if (!hit) say(which, "button not found");
