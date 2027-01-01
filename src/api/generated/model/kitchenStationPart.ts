@@ -8,6 +8,8 @@
 
 export interface KitchenStationPart {
   bumpedAt?: string;
+  /** When it starts an order for later before the others, for a dish that takes longer; absent when it starts with them */
+  kitchenAt?: string;
   name?: string;
   stationId?: string;
 }

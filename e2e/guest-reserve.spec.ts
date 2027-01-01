@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { besideBoard, boardsDir } from "./boards";
+import { dayAhead, dayButton, pickDay } from "./calendar";
 import { checkPage, onPhone, watch } from "./check-page";
 
 const mock = "http://localhost:4010";
@@ -64,7 +65,33 @@ test("a guest books a table, opens the link and cancels", async ({
   );
 
   await guests(4);
-  await form.getByText("Tomorrow").click();
+  // Two days from now it is closed, and the day after is full for four.
+  const closed = dayAhead(2);
+  const full = dayAhead(3);
+  const thisMonth = (day: string) =>
+    day.slice(0, 7) === dayAhead(0).slice(0, 7);
+  // The month is looked up at the pace the backend allows.
+  const greyed = { timeout: 15_000 };
+  if (thisMonth(closed))
+    await expect(dayButton(form, closed)).toBeDisabled(greyed);
+  if (thisMonth(full)) await expect(dayButton(form, full)).toBeDisabled(greyed);
+  // The last day it takes, and nothing after it.
+  await pickDay(form, dayAhead(30));
+  await expect(form.getByText("7:00 pm")).toBeVisible();
+  const after = dayButton(form, dayAhead(31));
+  if (await after.count()) await expect(after).toBeDisabled();
+  await expect(
+    form.getByRole("button", { name: "Go to the Next Month" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  while (
+    (await form
+      .getByRole("button", { name: "Go to the Previous Month" })
+      .getAttribute("aria-disabled")) !== "true"
+  )
+    await form
+      .getByRole("button", { name: "Go to the Previous Month" })
+      .click();
+  await pickDay(form, dayAhead(1));
   await form.getByText("7:00 pm").click();
   await expect(form.locator("[data-summary]")).toHaveText(
     "4 guests · Tomorrow · 7:00 pm",

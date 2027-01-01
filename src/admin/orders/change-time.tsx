@@ -6,20 +6,15 @@ import {
   changeOrderTime,
   getOrder,
 } from "@/api/generated/endpoints/order-controller/order-controller";
-import { useListOrderTimes } from "@/api/generated/endpoints/order-times-controller/order-times-controller";
+import { listOrderTimes } from "@/api/generated/endpoints/order-times-controller/order-times-controller";
 import type { OrderResponse } from "@/api/generated/model";
 import { Button } from "@/components/admin/button";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
-import { Field, Select } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
-import { ProblemNotice } from "@/components/admin/problem-notice";
+import { PickDayTime } from "@/components/pick-day-time";
 import { askedFor } from "@/lib/asked-for";
-import { formatDate } from "@/lib/format";
-import {
-  dayLabel,
-  daysBetween,
-  todayIn,
-} from "@/storefront/reserve/reserve-rules";
+import { useOpenDays } from "@/lib/open-days";
+import { todayIn } from "@/storefront/reserve/reserve-rules";
 import {
   canChangeTime,
   changedByOther,
@@ -27,8 +22,61 @@ import {
   timeRefusal,
 } from "./order-rules";
 
-/** The furthest ahead a location can take an order: a year, for catering. */
-const mostDays = 366;
+/** The days and times the order can move to, on a calendar. */
+function NewTime({
+  order,
+  timeZone,
+  today,
+  start,
+  value,
+  onPick,
+}: {
+  order: OrderResponse;
+  timeZone: string | undefined;
+  today: string;
+  start: string;
+  value: string;
+  /** With nothing when another day is shown: its time is still to choose. */
+  onPick: (time: string) => void;
+}) {
+  const [lastDate, setLastDate] = useState<string>();
+  const open = useOpenDays({
+    first: today,
+    // The backend's first answer says how far ahead the days go.
+    last: lastDate ?? (start > today ? start : today),
+    start,
+    read: async (date) => {
+      const { data } = await listOrderTimes(order.locationId ?? "", {
+        fulfillment: order.fulfillment ?? "PICKUP",
+        date,
+        ...(order.catering ? { catering: true } : {}),
+      });
+      setLastDate(data.lastDate);
+      return data.times ?? [];
+    },
+  });
+  return (
+    <PickDayTime
+      open={{
+        ...open,
+        pickDay: (day) => {
+          open.pickDay(day);
+          onPick("");
+        },
+      }}
+      today={today}
+      timeZone={timeZone}
+      value={value || undefined}
+      // The time the order has already cannot be chosen again.
+      isNow={(time) =>
+        Date.parse(time) === Date.parse(order.requestedTime ?? "")
+      }
+      dayTitle="Day"
+      timeTitle="New time"
+      onPick={onPick}
+    />
+  );
+}
 
 /**
  * Moves an order for a set time to another one. The days and times are the
@@ -51,51 +99,24 @@ export function ChangeTime({
   onDone: (note: string) => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
-  const [day, setDay] = useState("");
   const [time, setTime] = useState("");
+  /** The day to start on, and a new one each time the times are asked anew. */
+  const [from, setFrom] = useState({ start: "", turn: 0 });
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string>();
   const [failure, setFailure] = useState<unknown>();
 
-  const today = todayIn(timeZone, new Date(now));
-  const offered = useListOrderTimes(
-    order.locationId ?? "",
-    {
-      fulfillment: order.fulfillment ?? "PICKUP",
-      date: day,
-      ...(order.catering ? { catering: true } : {}),
-    },
-    {
-      query: {
-        enabled: open && day !== "",
-        // The last day stays known while another day's times load.
-        placeholderData: (before) => before,
-      },
-    },
-  );
-  const loading = offered.isPending || offered.isPlaceholderData;
-  const times = loading ? [] : (offered.data?.data.times ?? []);
-  const days = [
-    ...new Set([
-      day,
-      ...daysBetween(today, offered.data?.data.lastDate, mostDays),
-    ]),
-  ].sort();
+  const dayOf = (instant: string | number | undefined) =>
+    todayIn(timeZone, new Date(instant ?? now));
   const emailed = Boolean(orderContact(order)?.email);
   const words = (instant: string | undefined) =>
     askedFor(instant, timeZone, now);
 
-  const clock = (instant: string) =>
-    formatDate(instant, timeZone, { hour: "numeric", minute: "2-digit" });
-  /** The time the order has already, which cannot be chosen again. */
-  const isNow = (instant: string) =>
-    Date.parse(instant) === Date.parse(order.requestedTime ?? "");
-
   function ask() {
-    // Starts on the day the order is for, or today when that has passed.
-    const its = todayIn(timeZone, new Date(order.requestedTime ?? now));
-    const passed = its < today;
-    setDay(passed ? today : its);
+    setFrom(({ turn }) => ({
+      start: dayOf(order.requestedTime),
+      turn: turn + 1,
+    }));
     setTime("");
     setRefused(undefined);
     setFailure(undefined);
@@ -142,7 +163,7 @@ export function ChangeTime({
       else if (refusal) {
         setRefused(refusal.text);
         setTime("");
-        void offered.refetch();
+        setFrom(({ turn }) => ({ start: dayOf(time), turn: turn + 1 }));
       } else setFailure(error);
     } finally {
       setBusy(false);
@@ -168,74 +189,25 @@ export function ChangeTime({
         onClose={() => setOpen(false)}
         onConfirm={() => void save()}
         fields={
-          offered.isError ? (
-            <ProblemNotice
-              title="The times could not be loaded"
-              error={offered.error}
-              onRetry={() => void offered.refetch()}
+          <div className="grid gap-3 *:min-w-0">
+            {refused && (
+              <Notice>
+                <p>{refused}</p>
+              </Notice>
+            )}
+            <NewTime
+              key={from.turn}
+              order={order}
+              timeZone={timeZone}
+              today={dayOf(now)}
+              start={from.start}
+              value={time}
+              onPick={(next) => {
+                setTime(next);
+                setRefused(undefined);
+              }}
             />
-          ) : (
-            <div className="grid grid-cols-2 items-start gap-3">
-              {refused && (
-                <Notice className="col-span-2">
-                  <p>{refused}</p>
-                </Notice>
-              )}
-              <Field label="Day">
-                {(props) => (
-                  <Select
-                    {...props}
-                    value={day}
-                    onChange={(event) => {
-                      setDay(event.target.value);
-                      setTime("");
-                      setRefused(undefined);
-                    }}
-                  >
-                    {days.map((one) => (
-                      <option key={one} value={one}>
-                        {dayLabel(one, today)}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-              <Field label="New time">
-                {(props) => (
-                  <Select
-                    {...props}
-                    value={time}
-                    disabled={times.length === 0}
-                    onChange={(event) => {
-                      setTime(event.target.value);
-                      setRefused(undefined);
-                    }}
-                  >
-                    <option value="">
-                      {loading
-                        ? "Loading times…"
-                        : times.length > 0
-                          ? "Choose a time"
-                          : "No times"}
-                    </option>
-                    {times.map((one) => (
-                      <option key={one} value={one} disabled={isNow(one)}>
-                        {`${clock(one)}${isNow(one) ? " (now)" : ""}`}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-              <p
-                role="status"
-                className="text-mut col-span-2 text-[13px] empty:hidden"
-              >
-                {!loading && times.length === 0
-                  ? "No times are open that day. Try another day."
-                  : null}
-              </p>
-            </div>
-          )
+          </div>
         }
       >
         <p>

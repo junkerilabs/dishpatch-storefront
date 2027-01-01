@@ -35,7 +35,8 @@ import type {
   OrderStatusCountsResponse,
   OrderStatusRequest,
   OrderTimeRequest,
-  Problem
+  Problem,
+  UndoOrderStatusHeaders
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -859,4 +860,122 @@ export const useChangeOrderStatus = <TError = Problem,
         TContext
       > => {
       return useMutation(getChangeOrderStatusMutationOptions(options), queryClient);
+    }
+    export type undoOrderStatusResponse200 = {
+  data: OrderResponse
+  status: 200
+}
+
+export type undoOrderStatusResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type undoOrderStatusResponse412 = {
+  data: Problem
+  status: 412
+}
+
+export type undoOrderStatusResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type undoOrderStatusResponse428 = {
+  data: Problem
+  status: 428
+}
+
+export type undoOrderStatusResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type undoOrderStatusResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 404 | 412 | 422 | 428 | 500>
+}
+
+export type undoOrderStatusResponseSuccess = (undoOrderStatusResponse200) & {
+  headers: Headers;
+};
+export type undoOrderStatusResponseError = (undoOrderStatusResponse404 | undoOrderStatusResponse412 | undoOrderStatusResponse422 | undoOrderStatusResponse428 | undoOrderStatusResponse500 | undoOrderStatusResponseDefault) & {
+  headers: Headers;
+};
+
+export const getUndoOrderStatusUrl = (orderId: string,) => {
+
+
+
+
+  return `/api/v1/orders/${orderId}/status/undo`
+}
+
+/**
+ * The order is again what it was before it was made ready, sent out or handed over, for 24 hours after that. Nobody is emailed. An order whose handover was the only record that it was paid is unpaid again, and only a manager or an owner takes that back.
+ * @summary Take back an order's last move, such as ready or served by mistake
+ */
+export const undoOrderStatus = async (orderId: string,
+    headers?: UndoOrderStatusHeaders, options?: Parameters<typeof apiFetch>[1]): Promise<undoOrderStatusResponseSuccess> => {
+
+  return apiFetch<undoOrderStatusResponseSuccess>(getUndoOrderStatusUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders(headers, options?.headers)
+
+  }
+);}
+
+
+
+
+
+export const getUndoOrderStatusMutationKey = () => ['undoOrderStatus'] as const;
+
+export const getUndoOrderStatusMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof undoOrderStatus>>, TError,UndoOrderStatusMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof undoOrderStatus>>, TError,UndoOrderStatusMutationVariables, TContext> => {
+
+const mutationKey = getUndoOrderStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof undoOrderStatus>>, UndoOrderStatusMutationVariables> = (props) => {
+          const {orderId,headers} = props ?? {};
+
+          return  undoOrderStatus(orderId,headers,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UndoOrderStatusMutationResult = NonNullable<Awaited<ReturnType<typeof undoOrderStatus>>>
+
+    export type UndoOrderStatusMutationError = Problem
+    export type UndoOrderStatusMutationVariables = {orderId: string;headers?: UndoOrderStatusHeaders}
+
+    /**
+ * The order is again what it was before it was made ready, sent out or handed over, for 24 hours after that. Nobody is emailed. An order whose handover was the only record that it was paid is unpaid again, and only a manager or an owner takes that back.
+ * @summary Take back an order's last move, such as ready or served by mistake
+ */
+export const useUndoOrderStatus = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof undoOrderStatus>>, TError,UndoOrderStatusMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof undoOrderStatus>>,
+        TError,
+        UndoOrderStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUndoOrderStatusMutationOptions(options), queryClient);
     }

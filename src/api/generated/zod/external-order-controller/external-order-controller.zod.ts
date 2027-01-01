@@ -21,11 +21,17 @@ export const KeepExternalOrderParams = zod.object({
   "externalId": zod.string().regex(keepExternalOrderPathExternalIdRegExp).describe('Its id there, which never changes')
 })
 
+export const keepExternalOrderBodyGuestAddressMin = 0;
+export const keepExternalOrderBodyGuestAddressMax = 300;
+
+
+export const keepExternalOrderBodyGuestAddressRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 export const keepExternalOrderBodyGuestNameMin = 0;
 export const keepExternalOrderBodyGuestNameMax = 100;
 
 
 export const keepExternalOrderBodyGuestNameRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const keepExternalOrderBodyGuestPhoneRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]{0,40}');
 export const keepExternalOrderBodyLabelMin = 0;
 export const keepExternalOrderBodyLabelMax = 40;
 
@@ -64,13 +70,21 @@ export const keepExternalOrderBodySpecialInstructionsMax = 500;
 
 
 export const keepExternalOrderBodySpecialInstructionsRegExp = new RegExp('[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*');
+export const keepExternalOrderBodyTillNumberMin = 1;
+export const keepExternalOrderBodyTillNumberMax = 40;
+
+
+export const keepExternalOrderBodyTillNumberRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 
 
 export const KeepExternalOrderBody = zod.object({
   "cancelled": zod.boolean().optional().describe('Whether it is cancelled there; no when left out'),
+  "delivery": zod.boolean().optional().describe('Whether a driver brings it to the guest, that place\'s or the restaurant\'s; no when left out'),
   "discount": zod.string().optional(),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']).describe('PICKUP, which is also an order that a driver of that place collects, or FOR_HERE'),
-  "guestName": zod.string().min(keepExternalOrderBodyGuestNameMin).max(keepExternalOrderBodyGuestNameMax).regex(keepExternalOrderBodyGuestNameRegExp).optional(),
+  "guestAddress": zod.string().min(keepExternalOrderBodyGuestAddressMin).max(keepExternalOrderBodyGuestAddressMax).regex(keepExternalOrderBodyGuestAddressRegExp).optional().describe('Where the guest wants it, on one line, for staff to read. Nobody here is sent there; leave out when that place hides it'),
+  "guestName": zod.string().min(keepExternalOrderBodyGuestNameMin).max(keepExternalOrderBodyGuestNameMax).regex(keepExternalOrderBodyGuestNameRegExp).optional().describe('As that place has it. Brackets, loose punctuation and a phone number in it are taken off the name; what stood in brackets goes into the order\'s note'),
+  "guestPhone": zod.string().regex(keepExternalOrderBodyGuestPhoneRegExp).optional().describe('How to reach the guest, however it is written there; leave out when that place hides it. What is no phone number is left off, and the order is kept'),
   "label": zod.string().min(keepExternalOrderBodyLabelMin).max(keepExternalOrderBodyLabelMax).regex(keepExternalOrderBodyLabelRegExp).optional().describe('What staff call the order by, such as a table number or a name'),
   "lines": zod.array(zod.object({
   "name": zod.string().min(keepExternalOrderBodyLinesItemNameMin).max(keepExternalOrderBodyLinesItemNameMax).regex(keepExternalOrderBodyLinesItemNameRegExp).describe('The dish as it is called there. It is found on the menu by its name'),
@@ -86,6 +100,7 @@ export const KeepExternalOrderBody = zod.object({
   "revision": zod.int().min(keepExternalOrderBodyRevisionMin).optional().describe('How far the program had read the order, such as the time in milliseconds. Only a higher one than the last changes anything'),
   "specialInstructions": zod.string().min(keepExternalOrderBodySpecialInstructionsMin).max(keepExternalOrderBodySpecialInstructionsMax).regex(keepExternalOrderBodySpecialInstructionsRegExp).optional(),
   "tax": zod.string().optional(),
+  "tillNumber": zod.string().min(keepExternalOrderBodyTillNumberMin).max(keepExternalOrderBodyTillNumberMax).regex(keepExternalOrderBodyTillNumberRegExp).optional().describe('Its number in the till beside which the program runs, for an order that was made elsewhere and copied there. The kitchen\'s tickets show it. Left out, it stays as it is'),
   "tip": zod.string().optional(),
   "total": zod.string().describe('What the guest pays there. What the lines, the discount, the tax and the tip leave unexplained is kept as a fee or a discount, so the total is never refused')
 })
