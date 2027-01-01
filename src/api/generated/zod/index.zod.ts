@@ -80,6 +80,7 @@ export * from './passkey-controller/passkey-controller.zod';
 export * from './payment-account-controller/payment-account-controller.zod';
 export * from './payment-controller/payment-controller.zod';
 export * from './payout-controller/payout-controller.zod';
+export * from './phone-call-controller/phone-call-controller.zod';
 export * from './plan-controller/plan-controller.zod';
 export * from './plan-status-controller/plan-status-controller.zod';
 export * from './platform-archive-controller/platform-archive-controller.zod';
