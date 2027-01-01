@@ -47,13 +47,17 @@ import {
   fulfillmentWords,
   historyWords,
   holdsCardPayment,
+  isDeleted,
   isFinished,
   isUnpaid,
+  NO_NAME,
   nextStep,
   orderContact,
   paymentWords,
+  placedWords,
   printDocumentWords,
   printOutcomeWords,
+  sourceWords,
   stageOf,
   stageTones,
   statusWords,
@@ -264,7 +268,13 @@ export function OrderPage() {
       </Link>
       <PageHeader
         title={`Order #${order.orderNumber}`}
-        sub={`${fulfillmentWords(summary)} · placed ${when(order.placedAt)}`}
+        sub={[
+          fulfillmentWords(summary),
+          sourceWords(order),
+          `placed ${when(order.placedAt)}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       >
         <Chip tone={stage ? stageTones[stage] : "plain"}>
           {statusWords(order.status)}
@@ -448,11 +458,7 @@ export function OrderPage() {
             />
             <ol className="grid gap-2.5 px-4 pb-4 text-sm">
               <li className="grid grid-cols-[1fr_auto] gap-x-3">
-                <span>
-                  {order.channel === "TILL"
-                    ? "Taken at the till"
-                    : "Placed by the guest"}
-                </span>
+                <span>{placedWords(order)}</span>
                 <span className="text-mut">{when(order.placedAt)}</span>
               </li>
               {(order.history ?? [])
@@ -496,7 +502,10 @@ export function OrderPage() {
               rows={
                 contact
                   ? [
-                      ["Name", contact.name ?? ""],
+                      ["Name", contact.name || NO_NAME],
+                      ...(order.label
+                        ? ([["Called", order.label]] as [string, string][])
+                        : []),
                       [
                         "Phone",
                         contact.phone ? (
@@ -510,7 +519,7 @@ export function OrderPage() {
                         ) : order.customerId ? (
                           "None on their account"
                         ) : (
-                          ""
+                          "None given"
                         ),
                       ],
                       [
@@ -524,7 +533,7 @@ export function OrderPage() {
                             {contact.email}
                           </a>
                         ) : (
-                          ""
+                          "None given"
                         ),
                       ],
                       ...(order.customerId
@@ -534,14 +543,20 @@ export function OrderPage() {
                           ][])
                         : []),
                     ]
-                  : [
-                      [
-                        "Account",
-                        order.channel === "TILL"
-                          ? "The till took this order without a guest's details."
-                          : "This customer has deleted their account, so their name, phone and email are gone.",
-                      ],
-                    ]
+                  : isDeleted(order)
+                    ? [
+                        [
+                          "Account",
+                          "This customer has deleted their account, so their name, phone and email are gone.",
+                        ],
+                      ]
+                    : [
+                        ["Name", NO_NAME],
+                        ...(order.label
+                          ? ([["Called", order.label]] as [string, string][])
+                          : []),
+                        ["Contact", "No name, phone or email was given."],
+                      ]
               }
             />
           </Card>
@@ -557,7 +572,9 @@ export function OrderPage() {
                       address.line1,
                       address.line2,
                       address.city,
-                      address.postalCode,
+                      [address.region, address.postalCode]
+                        .filter(Boolean)
+                        .join(" "),
                     ]
                       .filter(Boolean)
                       .join(", "),

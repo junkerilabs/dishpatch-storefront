@@ -29,9 +29,15 @@ export async function proxy(request: NextRequest) {
       "There is nothing at this address.",
     );
 
-  // The one address Stripe sends every owner back to is no restaurant's:
-  // its pass-through pages send each owner on to their own site.
-  if (isSharedReturn(request)) return unlisted(NextResponse.next());
+  // The one address Stripe and the chat apps send every owner to is no
+  // restaurant's: its pages send each owner on to their own site.
+  if (isSharedAddress(request)) return unlisted(NextResponse.next());
+  // On a restaurant's own address nobody has to say which restaurant.
+  // Next.js leaves the host out of the answer, so it is the browser's own.
+  if (request.nextUrl.pathname === "/connect")
+    return NextResponse.redirect(
+      new URL(`/admin/connect${request.nextUrl.search}`, request.url),
+    );
 
   const answer = await ask(request);
   if (answer.code === "TENANT_SUSPENDED")
@@ -59,10 +65,13 @@ export async function proxy(request: NextRequest) {
   return unlisted(NextResponse.next());
 }
 
-/** A Stripe return page on the shared address, when one is set. */
-function isSharedReturn(request: NextRequest) {
+/** A Stripe return page or the chat apps' page on the shared address, when one is set. */
+function isSharedAddress(request: NextRequest) {
   const shared = process.env.PAYMENTS_RETURN_ORIGIN;
-  if (!shared || !/^\/settings\/payments(\/|$)/.test(request.nextUrl.pathname))
+  if (
+    !shared ||
+    !/^\/(settings\/payments(\/|$)|connect$)/.test(request.nextUrl.pathname)
+  )
     return false;
   try {
     return request.headers.get("host") === new URL(shared).host;

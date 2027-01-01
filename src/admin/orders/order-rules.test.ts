@@ -2,17 +2,19 @@ import { describe, expect, it } from "vitest";
 import type { OrderSummaryResponse } from "@/api/generated/model";
 import {
   ago,
+  fulfillmentWords,
   heldRows,
   isLastStep,
   isLater,
   mentionsAllergy,
-  NO_NAME,
   nextStep,
   nowThenLater,
   orderContact,
   orderName,
   paymentWords,
+  placedWords,
   sortOpen,
+  sourceWords,
   stageOf,
   startsAt,
 } from "./order-rules";
@@ -77,6 +79,23 @@ describe("the next step", () => {
     expect(
       nextStep(order({ ...delivery, status: "OUT_FOR_DELIVERY" })),
     ).toEqual({ label: "Delivered", to: "DELIVERED" });
+  });
+
+  it("follows an order to eat in to the table", () => {
+    const forHere = { fulfillment: "FOR_HERE", channel: "TILL" } as const;
+    expect(nextStep(order({ ...forHere, status: "PREPARING" }))).toEqual({
+      label: "Mark ready",
+      to: "READY",
+    });
+    const served = { label: "Served", to: "SERVED" } as const;
+    expect(nextStep(order({ ...forHere, status: "READY" }))).toEqual(served);
+    expect(isLastStep(served)).toBe(true);
+    expect(isFinished("SERVED")).toBe(true);
+    expect(statusWords("SERVED")).toBe("Served");
+    expect(fulfillmentWords(forHere)).toBe("For here");
+    expect(paymentWords({ ...forHere, payment: "CASH_DUE" })).toBe(
+      "Pay at the till",
+    );
   });
 
   it("offers nothing for an unpaid online order, or a finished one", () => {
@@ -221,6 +240,42 @@ describe("the words on a row", () => {
   });
 });
 
+describe("an order made and paid elsewhere", () => {
+  const at = (channel: string, payment = "PAID") =>
+    order({
+      channel: channel as never,
+      payment: payment as never,
+      paymentMethod: "ELSEWHERE",
+    });
+
+  it("says who was paid", () => {
+    expect(paymentWords(at("DOORDASH"))).toBe("Paid on DoorDash");
+    expect(paymentWords(at("GRUBHUB"))).toBe("Paid on Grubhub");
+    expect(paymentWords(at("OTHER_WEBSITE"))).toBe("Paid on the other website");
+    expect(paymentWords(at("OTHER_TILL"))).toBe("Paid at the other till");
+    // A place that is not in our API file yet.
+    expect(paymentWords(at("A_PLACE_ADDED_LATER"))).toBe("Paid elsewhere");
+  });
+
+  it("asks nobody for the money here while it is not paid", () => {
+    expect(paymentWords(at("OTHER_TILL", "CASH_DUE"))).toBe(
+      "Not paid yet at the other till",
+    );
+  });
+
+  it("says that the money does not go back from here", () => {
+    expect(cancelMoneyWords(at("DOORDASH"), "$12.50")).toBe(
+      "The guest paid on DoorDash, so cancelling here gives no money back. Cancel or refund it there too.",
+    );
+    expect(cancelMoneyWords(at("OTHER_TILL", "CASH_DUE"), "$12.50")).toBe(
+      "The guest pays at the other till, so there is nothing to refund here. Cancel it there too.",
+    );
+    expect(
+      cannotCancelWords({ ...at("GRUBHUB"), status: "PICKED_UP" }),
+    ).toMatch(/It was paid on Grubhub, so money goes back there\.$/);
+  });
+});
+
 describe("an order paid in cash at the till", () => {
   // The backend sends this way of paying before it is in our API file.
   const till = "CASH_AT_TILL" as never;
@@ -350,6 +405,7 @@ import {
   cancelMoneyWords,
   cannotCancelWords,
   historyWords,
+  isDeleted,
   isFinished,
   printDocumentWords,
   printOutcomeWords,
@@ -522,6 +578,35 @@ describe("orders asked for a set time", () => {
   });
 });
 
+describe("where an order came from", () => {
+  it("is said for the app and the till, and not for the website", () => {
+    expect(sourceWords({ channel: "APP" })).toBe("From the app");
+    expect(sourceWords({ channel: "TILL" })).toBe("From the till");
+    expect(sourceWords({ channel: "WEBSITE" })).toBeUndefined();
+    // An older backend sends no channel.
+    expect(sourceWords({})).toBeUndefined();
+    expect(placedWords({ channel: "APP" })).toBe(
+      "Placed by the guest in the app",
+    );
+    expect(placedWords({ channel: "TILL" })).toBe("Taken at the till");
+    expect(placedWords({})).toBe("Placed by the guest");
+  });
+
+  it("names the place outside, and the order's number there", () => {
+    expect(sourceWords({ channel: "DOORDASH", externalNumber: "8841" })).toBe(
+      "From DoorDash, #8841",
+    );
+    expect(sourceWords({ channel: "GRUBHUB" })).toBe("From Grubhub");
+    expect(sourceWords({ channel: "OTHER_WEBSITE" })).toBe(
+      "From the other website",
+    );
+    expect(placedWords({ channel: "DOORDASH" })).toBe("Placed on DoorDash");
+    expect(placedWords({ channel: "OTHER_TILL" })).toBe(
+      "Taken at the other till",
+    );
+  });
+});
+
 describe("who ordered", () => {
   it("names a signed-in customer as it names a guest", () => {
     // A guest's order carries both names; a signed-in customer's only one.
@@ -533,9 +618,51 @@ describe("who ordered", () => {
     expect(orderName({ guestName: "Dev P." })).toBe("Dev P.");
   });
 
-  it("says the account is gone when the backend sends no name", () => {
-    expect(orderName({})).toBe(NO_NAME);
-    expect(orderName({ customerName: "  " })).toBe(NO_NAME);
+  it("calls an order without a name a guest's", () => {
+    // Staff need not ask at a till, and a place outside may send no name.
+    for (const channel of [
+      "TILL",
+      "OTHER_TILL",
+      "DOORDASH",
+      "GRUBHUB",
+      "OTHER_WEBSITE",
+    ] as const)
+      expect(orderName({ channel })).toBe("Guest");
+    expect(orderName({ channel: "TILL", customerName: "  " })).toBe("Guest");
+    // An older backend sends no channel, so nothing says an account is gone.
+    expect(orderName({})).toBe("Guest");
+  });
+
+  it("says the account is gone only where a name is always given", () => {
+    expect(orderName({ channel: "WEBSITE" })).toBe("Account deleted");
+    expect(orderName({ channel: "APP" })).toBe("Account deleted");
+  });
+
+  it("calls an order without a name by its label first", () => {
+    expect(orderName({ channel: "TILL", label: "Table 4" })).toBe("Table 4");
+    expect(orderName({ channel: "OTHER_TILL", label: "Table 9" })).toBe(
+      "Table 9",
+    );
+    expect(
+      orderName({ channel: "TILL", label: "Table 4", customerName: "Maya" }),
+    ).toBe("Maya");
+  });
+
+  it("tells a deleted account from a guest who gave nothing", () => {
+    expect(isDeleted({ guest: {} })).toBe(false);
+    expect(isDeleted({})).toBe(false);
+    expect(isDeleted({ customer: { phone: "+12175550123" } })).toBe(false);
+    // Signed in when ordering, and nobody to reach since.
+    expect(isDeleted({ customerId: "c-1" })).toBe(true);
+    // A guest's order that was theirs: words stand in for their details.
+    expect(isDeleted({ guest: { name: "Deleted customer" } })).toBe(true);
+  });
+
+  it("does not blame a deleted account for a copied order without a name", () => {
+    expect(orderName({ channel: "OTHER_TILL" })).toBe("Guest");
+    expect(orderName({ channel: "DOORDASH", guestName: "Dev P." })).toBe(
+      "Dev P.",
+    );
   });
 
   it("reaches a signed-in customer by the details the backend now sends", () => {
@@ -554,10 +681,9 @@ describe("who ordered", () => {
     });
   });
 
-  it("keeps a guest's details, from either field", () => {
+  it("keeps a guest's details", () => {
     const guest = { name: "Dev P.", phone: "+12175550123", email: "d@e.test" };
-    expect(orderContact({ guest, customer: guest })).toEqual(guest);
-    expect(orderContact({ guest })).toEqual(guest);
+    expect(orderContact({ customer: guest })).toEqual(guest);
   });
 
   it("has nothing for a customer who deleted their account", () => {

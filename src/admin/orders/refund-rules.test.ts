@@ -48,6 +48,12 @@ describe("what can be refunded", () => {
       );
   });
 
+  it("sends an order paid elsewhere back there, once it was paid", () => {
+    const paymentMethod = "ELSEWHERE";
+    expect(refundable({ payment: "PAID", paymentMethod })).toBe("elsewhere");
+    expect(refundable({ payment: "CASH_DUE", paymentMethod })).toBe("unpaid");
+  });
+
   it("offers no card refund for a way of paying it does not know", () => {
     for (const payment of ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"] as const)
       expect(refundable({ payment, paymentMethod: "A_WAY_ADDED_LATER" })).toBe(

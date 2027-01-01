@@ -8,13 +8,16 @@
  *   drawer, so it goes back at the till and nowhere else.
  * - `parts`: in several payments that tills took, such as half in cash and
  *   half by card. Each goes back at a till, the way it came.
+ * - `elsewhere`: at the delivery service, website or till that the order was
+ *   made at (KAN-435). Its money never came here, so none goes back from here.
  * - `other`: a way that was added to the backend later. It is never called a
  *   card.
  *
  * It takes any text: the backend can send a way before it is in our copy of
  * its API file.
  */
-export type HowPaid = "card" | "cash" | "till" | "parts" | "other";
+export type HowPaid =
+  "card" | "cash" | "till" | "parts" | "elsewhere" | "other";
 export function howPaid({
   paymentMethod,
 }: {
@@ -31,6 +34,8 @@ export function howPaid({
       return "till";
     case "SPLIT":
       return "parts";
+    case "ELSEWHERE":
+      return "elsewhere";
     default:
       return "other";
   }
@@ -47,3 +52,19 @@ const services: Readonly<Record<string, string>> = {
 };
 export const serviceName = (paymentMethod: string | undefined) =>
   services[paymentMethod ?? ""];
+
+/**
+ * Where an order that was made elsewhere was paid, by its channel. It reads
+ * on from "Paid".
+ */
+const places: Readonly<Record<string, string>> = {
+  DOORDASH: "on DoorDash",
+  GRUBHUB: "on Grubhub",
+  OTHER_WEBSITE: "on the other website",
+  OTHER_TILL: "at the other till",
+};
+/** Whether orders from a channel are paid there, and never here. */
+export const isPaidThere = (channel: string | undefined) =>
+  Object.hasOwn(places, channel ?? "");
+export const paidWhere = (channel: string | undefined) =>
+  places[channel ?? ""] ?? "elsewhere";
