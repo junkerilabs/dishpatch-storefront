@@ -262,7 +262,7 @@ export const getChangeKitchenSetupUrl = (locationId: string,) => {
 }
 
 /**
- * Send every station, in order: one without an id is added and one left out is removed. What a removed station made goes to the station of its category, or to expo only, unless this request gives it to another. Orders already placed keep the stations they had. Without commentWords the colors of the comments stay as they are; with it, an empty list too, it and commentColor replace them.
+ * Send every station, in order: one without an id is added and one left out is removed. What a removed station made goes to the station of its category, or to expo only, unless this request gives it to another. Orders already placed keep the stations they had. Without commentWords the colors of the comments stay as they are; with it, an empty list too, it and commentColor replace them. Without expoMarksReady that stays as it is too.
  * @summary Replace a location's kitchen stations, what each makes, and its late times
  */
 export const changeKitchenSetup = async (locationId: string,
@@ -317,7 +317,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeKitchenSetupMutationVariables = {locationId: string;data: KitchenSetupRequest;headers?: ChangeKitchenSetupHeaders}
 
     /**
- * Send every station, in order: one without an id is added and one left out is removed. What a removed station made goes to the station of its category, or to expo only, unless this request gives it to another. Orders already placed keep the stations they had. Without commentWords the colors of the comments stay as they are; with it, an empty list too, it and commentColor replace them.
+ * Send every station, in order: one without an id is added and one left out is removed. What a removed station made goes to the station of its category, or to expo only, unless this request gives it to another. Orders already placed keep the stations they had. Without commentWords the colors of the comments stay as they are; with it, an empty list too, it and commentColor replace them. Without expoMarksReady that stays as it is too.
  * @summary Replace a location's kitchen stations, what each makes, and its late times
  */
 export const useChangeKitchenSetup = <TError = Problem,

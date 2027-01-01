@@ -442,7 +442,7 @@ export const getBumpKitchenTicketUrl = (locationId: string,
 }
 
 /**
- * A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready; for an order for later it does so from 4 hours before its kitchenAt, and until then the answer is 409. Bumping twice changes nothing.
+ * A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready, unless the kitchen's setup leaves that to staff; for an order for later it does so from 4 hours before its kitchenAt, and until then the answer is 409. Bumping twice changes nothing.
  * @summary Finish a ticket at a kitchen station, or at expo
  */
 export const bumpKitchenTicket = async (locationId: string,
@@ -497,7 +497,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BumpKitchenTicketMutationVariables = {locationId: string;orderId: string;params?: BumpKitchenTicketParams}
 
     /**
- * A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready; for an order for later it does so from 4 hours before its kitchenAt, and until then the answer is 409. Bumping twice changes nothing.
+ * A station's bump takes the ticket off that station's screen. Expo's takes it off every screen and makes the order ready, unless the kitchen's setup leaves that to staff; for an order for later it does so from 4 hours before its kitchenAt, and until then the answer is 409. Bumping twice changes nothing.
  * @summary Finish a ticket at a kitchen station, or at expo
  */
 export const useBumpKitchenTicket = <TError = Problem,

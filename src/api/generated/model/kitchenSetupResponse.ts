@@ -12,6 +12,7 @@ import type { StationResponse } from './stationResponse';
 export interface KitchenSetupResponse {
   commentColor?: KitchenSetupResponseCommentColor;
   commentWords?: CommentWord[];
+  expoMarksReady?: boolean;
   lateRedMinutes?: number;
   lateYellowMinutes?: number;
   stations?: StationResponse[];
