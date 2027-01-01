@@ -50,7 +50,8 @@ export function walletButtons(
   return {
     buttonHeight: 52,
     buttonTheme: { applePay: color, googlePay: color },
-    layout: { maxColumns: 2, maxRows: 2, overflow: "never" },
+    // No limit on rows: with one, and no overflow menu, Stripe draws nothing.
+    layout: { maxColumns: 2, maxRows: 0, overflow: "never" },
     paymentMethodOrder: ["apple_pay", "google_pay"],
     paymentMethods: {
       applePay: "always",
