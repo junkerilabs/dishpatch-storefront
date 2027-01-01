@@ -14,7 +14,7 @@ import { ApiProblem, NotSent, setOperatorWindow } from "./http";
 import { showOperator } from "./session";
 
 /**
- * A Coneeko operator working inside this restaurant from the console
+ * A Heyord operator working inside this restaurant from the console
  * (DS-106), for up to an hour and under their own name.
  *
  * The console opens the admin in a new window and hands it a one-time code

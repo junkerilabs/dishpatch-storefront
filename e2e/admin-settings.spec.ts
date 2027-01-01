@@ -365,7 +365,7 @@ test("an owner reads the activity log in plain words, page by page", async ({
   await expect(first).toContainText("Demo Owner");
   await expect(
     table.getByRole("row", { name: /Changed who pays the fees/ }).first(),
-  ).toContainText("Coneeko");
+  ).toContainText("Heyord");
   await expect(
     table.getByRole("row", { name: /A new kind of event/ }).first(),
   ).toContainText("Someone no longer on the team");
