@@ -505,7 +505,7 @@ describe("the devices", () => {
     deviceLimit = 2;
     list();
     expect(await screen.findByText("2 of 2 devices")).toBeVisible();
-    expect(screen.getByText(/ask Coneeko for more/)).toBeVisible();
+    expect(screen.getByText(/ask Heyord for more/)).toBeVisible();
 
     await userEvent.click(screen.getByRole("button", { name: "Unpair Pass" }));
     await userEvent.click(
@@ -514,7 +514,7 @@ describe("the devices", () => {
       }),
     );
     expect(await screen.findByText("1 of 2 devices")).toBeVisible();
-    expect(screen.queryByText(/ask Coneeko for more/)).toBeNull();
+    expect(screen.queryByText(/ask Heyord for more/)).toBeNull();
   });
 
   it("says why no code is made when no more fit", async () => {
@@ -530,7 +530,7 @@ describe("the devices", () => {
     await userEvent.type(screen.getByLabelText("Name"), "Counter");
     await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
     expect(
-      await screen.findByText(/Unpair one, or ask Coneeko for more/),
+      await screen.findByText(/Unpair one, or ask Heyord for more/),
     ).toBeVisible();
   });
 

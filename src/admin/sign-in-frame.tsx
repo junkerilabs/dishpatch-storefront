@@ -14,7 +14,7 @@ export function SignInFrame({
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr_auto]">
       <header className="px-6 py-5">
-        <Logo size={22} />
+        <Logo />
       </header>
       <main id="main" className="grid place-items-center px-4 py-6">
         <Card className="grid w-full max-w-[400px] gap-4 p-5 sm:p-7">

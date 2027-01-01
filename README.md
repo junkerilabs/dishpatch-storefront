@@ -131,7 +131,7 @@ names the last event it got, and waits longer after each refusal.
 
 ## Operators from the console
 
-A Coneeko operator can work inside one restaurant's admin for up to an hour,
+A Heyord operator can work inside one restaurant's admin for up to an hour,
 under their own name (DS-106; the backend's side is KAN-349 to KAN-356). It
 is off until `OPERATOR_CONSOLE_ORIGIN` is set to the console's origin, such
 as `https://console.example.com`, on the running server. It must be https,
