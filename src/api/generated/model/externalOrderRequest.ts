@@ -11,15 +11,30 @@ import type { ExternalOrderRequestFulfillment } from './externalOrderRequestFulf
 export interface ExternalOrderRequest {
   /** Whether it is cancelled there; no when left out */
   cancelled?: boolean;
+  /** Whether a driver brings it to the guest, that place's or the restaurant's; no when left out */
+  delivery?: boolean;
   discount?: string;
   /** PICKUP, which is also an order that a driver of that place collects, or FOR_HERE */
   fulfillment: ExternalOrderRequestFulfillment;
   /**
+     * Where the guest wants it, on one line, for staff to read. Nobody here is sent there; leave out when that place hides it
+     * @minLength 0
+     * @maxLength 300
+     * @pattern [^\x00-\x1F\x7F-\x9F]*
+     */
+  guestAddress?: string;
+  /**
+     * As that place has it. Brackets, loose punctuation and a phone number in it are taken off the name; what stood in brackets goes into the order's note
      * @minLength 0
      * @maxLength 100
      * @pattern [^\x00-\x1F\x7F-\x9F]*
      */
   guestName?: string;
+  /**
+     * How to reach the guest, however it is written there; leave out when that place hides it. What is no phone number is left off, and the order is kept
+     * @pattern [^\x00-\x1F\x7F-\x9F]{0,40}
+     */
+  guestPhone?: string;
   /**
      * What staff call the order by, such as a table number or a name
      * @minLength 0

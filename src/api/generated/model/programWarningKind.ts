@@ -6,10 +6,13 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 
-export type OrderProgramResponseKind = typeof OrderProgramResponseKind[keyof typeof OrderProgramResponseKind];
+/**
+ * ORDER_READER reads the order emails; any other passes orders to and from the till that is not ours
+ */
+export type ProgramWarningKind = typeof ProgramWarningKind[keyof typeof ProgramWarningKind];
 
 
-export const OrderProgramResponseKind = {
+export const ProgramWarningKind = {
   TILL: 'TILL',
   KITCHEN: 'KITCHEN',
   TILL_LINK: 'TILL_LINK',

@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt, or at a station from the station's own when that is sooner. Those with priority come first.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. Two hours after the location closes, those from before are gone. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt, or at a station from the station's own when that is sooner. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export const ListKitchenTicketsParams = zod.object({
@@ -99,7 +99,7 @@ export const PrioritizeKitchenTicketBody = zod.object({
 export const PrioritizeKitchenTicketResponse = zod.unknown()
 
 /**
- * The lines that were marked done stay marked. An order that is already ready stays ready, because the customer may have been told.
+ * The lines that were marked done stay marked. An order that was ready is being made again; one that was sent out or handed over stays so.
  * @summary Put a ticket back on a kitchen station's screen, or on every screen
  */
 export const RecallKitchenTicketParams = zod.object({

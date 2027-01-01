@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CheckInRequest,
   DeviceLimitResponse,
   DeviceResponse,
   DeviceSignInRequest,
@@ -1217,47 +1218,48 @@ export function useGetThisDevice<TData = Awaited<ReturnType<typeof getThisDevice
 
 
 
-export type sayProgramStopsResponse204 = {
+export type checkInProgramResponse204 = {
   data: void
   status: 204
 }
 
-export type sayProgramStopsResponse500 = {
+export type checkInProgramResponse500 = {
   data: Problem
   status: 500
 }
 
-export type sayProgramStopsResponseDefault = {
+export type checkInProgramResponseDefault = {
   data: Problem
   status: Exclude<HTTPStatusCodes, 204 | 500>
 }
 
-export type sayProgramStopsResponseSuccess = (sayProgramStopsResponse204) & {
+export type checkInProgramResponseSuccess = (checkInProgramResponse204) & {
   headers: Headers;
 };
-export type sayProgramStopsResponseError = (sayProgramStopsResponse500 | sayProgramStopsResponseDefault) & {
+export type checkInProgramResponseError = (checkInProgramResponse500 | checkInProgramResponseDefault) & {
   headers: Headers;
 };
 
-export const getSayProgramStopsUrl = () => {
+export const getCheckInProgramUrl = () => {
 
 
 
 
-  return `/api/v1/device/heartbeat`
+  return `/api/v1/device/check-ins`
 }
 
 /**
- * @summary Say that this program was stopped on purpose, so nobody misses it
+ * For the program beside a till that is not ours and the one that reads order emails. Call it every minute, with the problem while there is one, such as a mailbox that can't be reached. When it stays quiet or in trouble for five minutes during opening hours, the location's screens show a warning and the owners get an email.
+ * @summary Say that this program runs
  */
-export const sayProgramStops = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sayProgramStopsResponseSuccess> => {
+export const checkInProgram = async (checkInRequest: CheckInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<checkInProgramResponseSuccess> => {
 
-  return apiFetch<sayProgramStopsResponseSuccess>(getSayProgramStopsUrl(),
+  return apiFetch<checkInProgramResponseSuccess>(getCheckInProgramUrl(),
   {
     ...options,
-    method: 'DELETE'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(checkInRequest)
   }
 );}
 
@@ -1265,13 +1267,13 @@ export const sayProgramStops = async ( options?: Parameters<typeof apiFetch>[1])
 
 
 
-export const getSayProgramStopsMutationKey = () => ['sayProgramStops'] as const;
+export const getCheckInProgramMutationKey = () => ['checkInProgram'] as const;
 
-export const getSayProgramStopsMutationOptions = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sayProgramStops>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof sayProgramStops>>, TError,void, TContext> => {
+export const getCheckInProgramMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkInProgram>>, TError,CheckInProgramMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkInProgram>>, TError,CheckInProgramMutationVariables, TContext> => {
 
-const mutationKey = getSayProgramStopsMutationKey();
+const mutationKey = getCheckInProgramMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1281,10 +1283,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sayProgramStops>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkInProgram>>, CheckInProgramMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-
-          return  sayProgramStops(requestOptions)
+          return  checkInProgram(data,requestOptions)
         }
 
 
@@ -1294,116 +1296,22 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type SayProgramStopsMutationResult = NonNullable<Awaited<ReturnType<typeof sayProgramStops>>>
-
-    export type SayProgramStopsMutationError = Problem
-
-
-    /** @summary Say that this program was stopped on purpose, so nobody misses it */
-export const useSayProgramStops = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sayProgramStops>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof sayProgramStops>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getSayProgramStopsMutationOptions(options), queryClient);
-    }
-    export type sayProgramRunsResponse204 = {
-  data: void
-  status: 204
-}
-
-export type sayProgramRunsResponse500 = {
-  data: Problem
-  status: 500
-}
-
-export type sayProgramRunsResponseDefault = {
-  data: Problem
-  status: Exclude<HTTPStatusCodes, 204 | 500>
-}
-
-export type sayProgramRunsResponseSuccess = (sayProgramRunsResponse204) & {
-  headers: Headers;
-};
-export type sayProgramRunsResponseError = (sayProgramRunsResponse500 | sayProgramRunsResponseDefault) & {
-  headers: Headers;
-};
-
-export const getSayProgramRunsUrl = () => {
-
-
-
-
-  return `/api/v1/device/heartbeat`
-}
-
-/**
- * For a program that brings orders from outside. Call it every minute, and only while it can read what it reads, such as the mailbox: kitchen screens warn when it falls silent.
- * @summary Say that this program is running and finds the orders it brings
- */
-export const sayProgramRuns = async ( options?: Parameters<typeof apiFetch>[1]): Promise<sayProgramRunsResponseSuccess> => {
-
-  return apiFetch<sayProgramRunsResponseSuccess>(getSayProgramRunsUrl(),
-  {
-    ...options,
-    method: 'PUT'
-
-
-  }
-);}
-
-
-
-
-
-export const getSayProgramRunsMutationKey = () => ['sayProgramRuns'] as const;
-
-export const getSayProgramRunsMutationOptions = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sayProgramRuns>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof sayProgramRuns>>, TError,void, TContext> => {
-
-const mutationKey = getSayProgramRunsMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sayProgramRuns>>, void> = () => {
-
-
-          return  sayProgramRuns(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SayProgramRunsMutationResult = NonNullable<Awaited<ReturnType<typeof sayProgramRuns>>>
-
-    export type SayProgramRunsMutationError = Problem
-
+    export type CheckInProgramMutationResult = NonNullable<Awaited<ReturnType<typeof checkInProgram>>>
+    export type CheckInProgramMutationBody = CheckInRequest
+    export type CheckInProgramMutationError = Problem
+    export type CheckInProgramMutationVariables = {data: CheckInRequest}
 
     /**
- * For a program that brings orders from outside. Call it every minute, and only while it can read what it reads, such as the mailbox: kitchen screens warn when it falls silent.
- * @summary Say that this program is running and finds the orders it brings
+ * For the program beside a till that is not ours and the one that reads order emails. Call it every minute, with the problem while there is one, such as a mailbox that can't be reached. When it stays quiet or in trouble for five minutes during opening hours, the location's screens show a warning and the owners get an email.
+ * @summary Say that this program runs
  */
-export const useSayProgramRuns = <TError = Problem,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sayProgramRuns>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+export const useCheckInProgram = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkInProgram>>, TError,CheckInProgramMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof sayProgramRuns>>,
+        Awaited<ReturnType<typeof checkInProgram>>,
         TError,
-        void,
+        CheckInProgramMutationVariables,
         TContext
       > => {
-      return useMutation(getSayProgramRunsMutationOptions(options), queryClient);
+      return useMutation(getCheckInProgramMutationOptions(options), queryClient);
     }
