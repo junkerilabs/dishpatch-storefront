@@ -157,13 +157,24 @@ describe("the stations", () => {
       await screen.findByRole("button", { name: "Add a station" }),
     );
     const dialog = within(screen.getByRole("dialog"));
-    await userEvent.type(dialog.getByRole("textbox"), "grill");
+    await userEvent.type(dialog.getByLabelText("Name"), "grill");
     await userEvent.click(dialog.getByRole("button", { name: "Add station" }));
     expect(dialog.getByText("Another station has this name.")).toBeVisible();
-    await userEvent.clear(dialog.getByRole("textbox"));
-    await userEvent.type(dialog.getByRole("textbox"), " Bar ");
+    await userEvent.clear(dialog.getByLabelText("Name"));
+    await userEvent.type(dialog.getByLabelText("Name"), " Bar ");
+    const early = dialog.getByLabelText("Starts earlier, in minutes");
+    await userEvent.type(early, "121");
+    await userEvent.click(dialog.getByRole("button", { name: "Add station" }));
+    expect(
+      dialog.getByText("Enter whole minutes, from 0 to 120."),
+    ).toBeVisible();
+    await userEvent.clear(early);
+    await userEvent.type(early, "15");
     await userEvent.click(dialog.getByRole("button", { name: "Add station" }));
     expect((await row("Bar")).getByText(/Nothing yet/)).toBeVisible();
+    expect(
+      (await row("Bar")).getByText("Starts its slow dishes 15 min earlier"),
+    ).toBeVisible();
     expect(saves).toEqual([
       {
         version: '"3"',
@@ -172,13 +183,14 @@ describe("the stations", () => {
           lateYellowMinutes: 10,
           lateRedMinutes: 20,
           stations: [
-            station("Grill", ["mains"]),
-            station("Wok"),
+            { ...station("Grill", ["mains"]), earlyMinutes: 0 },
+            { ...station("Wok"), earlyMinutes: 0 },
             {
               name: "Bar",
               color: "#1b3e8a",
               categoryIds: [],
               itemIds: [],
+              earlyMinutes: 15,
             },
           ],
         },

@@ -27,6 +27,10 @@ export interface KitchenTicketResponse {
   lines?: KitchenLine[];
   orderId?: string;
   orderNumber?: string;
+  /** Its number in another till that it was copied to; absent for none */
+  otherTillNumber?: string;
+  /** Where it stands among those with the same priority, lowest first: the time the kitchen starts it, in milliseconds since 1970, unless a cook moved it */
+  place?: number;
   placedAt?: string;
   /** Whether a cook put it above the others */
   priority?: boolean;

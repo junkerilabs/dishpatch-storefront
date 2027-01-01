@@ -70,6 +70,11 @@ export const keepExternalOrderBodySpecialInstructionsMax = 500;
 
 
 export const keepExternalOrderBodySpecialInstructionsRegExp = new RegExp('[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*');
+export const keepExternalOrderBodyTillNumberMin = 1;
+export const keepExternalOrderBodyTillNumberMax = 40;
+
+
+export const keepExternalOrderBodyTillNumberRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 
 
 export const KeepExternalOrderBody = zod.object({
@@ -95,6 +100,7 @@ export const KeepExternalOrderBody = zod.object({
   "revision": zod.int().min(keepExternalOrderBodyRevisionMin).optional().describe('How far the program had read the order, such as the time in milliseconds. Only a higher one than the last changes anything'),
   "specialInstructions": zod.string().min(keepExternalOrderBodySpecialInstructionsMin).max(keepExternalOrderBodySpecialInstructionsMax).regex(keepExternalOrderBodySpecialInstructionsRegExp).optional(),
   "tax": zod.string().optional(),
+  "tillNumber": zod.string().min(keepExternalOrderBodyTillNumberMin).max(keepExternalOrderBodyTillNumberMax).regex(keepExternalOrderBodyTillNumberRegExp).optional().describe('Its number in the till beside which the program runs, for an order that was made elsewhere and copied there. The kitchen\'s tickets show it. Left out, it stays as it is'),
   "tip": zod.string().optional(),
   "total": zod.string().describe('What the guest pays there. What the lines, the discount, the tax and the tip leave unexplained is kept as a fee or a discount, so the total is never refused')
 })

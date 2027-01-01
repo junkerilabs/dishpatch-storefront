@@ -48,6 +48,9 @@ export const changeKitchenSetupBodyStationsItemCategoryIdsMin = 0;
 export const changeKitchenSetupBodyStationsItemCategoryIdsMax = 200;
 
 export const changeKitchenSetupBodyStationsItemColorRegExp = new RegExp('#[0-9a-f]{6}');
+export const changeKitchenSetupBodyStationsItemEarlyMinutesMin = 0;
+export const changeKitchenSetupBodyStationsItemEarlyMinutesMax = 120;
+
 export const changeKitchenSetupBodyStationsItemItemIdsMin = 0;
 export const changeKitchenSetupBodyStationsItemItemIdsMax = 2000;
 
@@ -72,6 +75,7 @@ export const ChangeKitchenSetupBody = zod.object({
   "stations": zod.array(zod.object({
   "categoryIds": zod.array(zod.uuid()).min(changeKitchenSetupBodyStationsItemCategoryIdsMin).max(changeKitchenSetupBodyStationsItemCategoryIdsMax),
   "color": zod.string().regex(changeKitchenSetupBodyStationsItemColorRegExp),
+  "earlyMinutes": zod.int().min(changeKitchenSetupBodyStationsItemEarlyMinutesMin).max(changeKitchenSetupBodyStationsItemEarlyMinutesMax).optional().describe('How many minutes sooner it starts an order for later that has a dish which takes longer. Left out, it stays as it is'),
   "id": zod.uuid().optional(),
   "itemIds": zod.array(zod.uuid()).min(changeKitchenSetupBodyStationsItemItemIdsMin).max(changeKitchenSetupBodyStationsItemItemIdsMax),
   "name": zod.string().min(changeKitchenSetupBodyStationsItemNameMin).max(changeKitchenSetupBodyStationsItemNameMax).regex(changeKitchenSetupBodyStationsItemNameRegExp)

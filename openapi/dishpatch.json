@@ -13595,6 +13595,93 @@
         "tags" : [ "kitchen-ticket-controller" ]
       }
     },
+    "/api/v1/locations/{locationId}/kitchen-tickets/{orderId}/place" : {
+      "put" : {
+        "description" : "Tickets with priority stay above the others, so a ticket moves among its own. New tickets still come in at the end. 409 also when the ticket to stand behind has left the board.",
+        "operationId" : "moveKitchenTicket",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "locationId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "orderId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TicketPlaceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KitchenTicketResponse"
+                }
+              }
+            },
+            "description" : "The ticket now"
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The location has no such order, or the order no such line"
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "The location has not accepted the order yet, or the order is for much later and this would start it or make it ready"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Put a ticket right behind another one on every screen, or at the front",
+        "tags" : [ "kitchen-ticket-controller" ]
+      }
+    },
     "/api/v1/locations/{locationId}/kitchen-tickets/{orderId}/print" : {
       "post" : {
         "operationId" : "printKitchenTicket",
@@ -22770,6 +22857,55 @@
         "tags" : [ "passkey-controller" ]
       }
     },
+    "/api/v1/me/phones" : {
+      "post" : {
+        "operationId" : "registerPhone",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PhoneRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegisteredPhone"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Get messages on the phone the caller is signed in on",
+        "tags" : [ "push-phone-controller" ]
+      }
+    },
     "/api/v1/me/pin" : {
       "put" : {
         "operationId" : "choosePin",
@@ -22838,6 +22974,92 @@
         },
         "summary" : "Choose the PIN you enter on the restaurant's tills",
         "tags" : [ "staff-pin-controller" ]
+      }
+    },
+    "/api/v1/me/push-preferences" : {
+      "get" : {
+        "operationId" : "getPushPreferences",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushPreferences"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Read what the caller is told about on their phones",
+        "tags" : [ "push-preference-controller" ]
+      },
+      "put" : {
+        "operationId" : "changePushPreferences",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PushPreferences"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PushPreferences"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Choose what the caller is told about on their phones, and when not",
+        "tags" : [ "push-preference-controller" ]
       }
     },
     "/api/v1/me/time-clock" : {
@@ -26090,6 +26312,83 @@
         "tags" : [ "guest-payment-controller" ]
       }
     },
+    "/api/v1/orders/lookup/{token}/phones" : {
+      "post" : {
+        "operationId" : "followGuestOrder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GuestPhoneRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegisteredPhone"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many attempts from this address. Try again after Retry-After seconds.",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Get messages about a guest's order on their phone, by the order's link",
+        "tags" : [ "push-phone-controller" ]
+      }
+    },
     "/api/v1/orders/status-counts" : {
       "get" : {
         "operationId" : "countOrdersByStatus",
@@ -28421,6 +28720,65 @@
         },
         "summary" : "Resolve a payment's flag",
         "tags" : [ "flagged-payment-controller" ]
+      }
+    },
+    "/api/v1/phones/{phoneId}" : {
+      "delete" : {
+        "operationId" : "removePhone",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "phoneId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "429" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Too many attempts from this address. Try again after Retry-After seconds.",
+            "headers" : {
+              "Retry-After" : {
+                "schema" : {
+                  "type" : "integer"
+                },
+                "style" : "simple"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Unexpected server error. Quote the requestId when reporting it."
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any other error, as a problem document. The code member names the error."
+          }
+        },
+        "summary" : "Stop messages to a phone, by its id",
+        "tags" : [ "push-phone-controller" ]
       }
     },
     "/api/v1/platform/audit-events" : {
@@ -39099,6 +39457,10 @@
             "description" : "The icon on the kitchen's tickets; null removes it",
             "enum" : [ "FLAME", "TIMER", "STAR", "LEAF", "MEAT", "FISH", "BREAD", "POT", "BOWL", "COLD", "DRINK", "DESSERT" ]
           },
+          "kitchenSlow" : {
+            "type" : [ "boolean", "null" ],
+            "description" : "Whether it takes longer than most, so that a cook starts it first. For an item, null follows its category"
+          },
           "name" : {
             "type" : "string",
             "maxLength" : 100,
@@ -39154,6 +39516,9 @@
           "kitchenIcon" : {
             "type" : "string",
             "enum" : [ "FLAME", "TIMER", "STAR", "LEAF", "MEAT", "FISH", "BREAD", "POT", "BOWL", "COLD", "DRINK", "DESSERT" ]
+          },
+          "kitchenSlow" : {
+            "type" : "boolean"
           },
           "locationId" : {
             "type" : "string",
@@ -40031,6 +40396,9 @@
             "type" : "string",
             "enum" : [ "FLAME", "TIMER", "STAR", "LEAF", "MEAT", "FISH", "BREAD", "POT", "BOWL", "COLD", "DRINK", "DESSERT" ]
           },
+          "kitchenSlow" : {
+            "type" : "boolean"
+          },
           "locationId" : {
             "type" : "string",
             "format" : "uuid"
@@ -40103,6 +40471,9 @@
           "kitchenIcon" : {
             "type" : "string",
             "enum" : [ "FLAME", "TIMER", "STAR", "LEAF", "MEAT", "FISH", "BREAD", "POT", "BOWL", "COLD", "DRINK", "DESSERT" ]
+          },
+          "kitchenSlow" : {
+            "type" : "boolean"
           },
           "locationId" : {
             "type" : "string",
@@ -40772,7 +41143,7 @@
             "description" : "What this server can do for a till that earlier ones could not. Only when the device asks about itself; an app ignores a word it doesn't know",
             "items" : {
               "type" : "string",
-              "enum" : [ "CHANGE_ORDERS", "CUSTOM_ITEMS", "CARD_MACHINE_PAYMENTS", "CUSTOMER_SEARCH", "OFFLINE_ORDERS", "ORDER_EVENTS", "EMAIL_RECEIPTS", "DEVICE_SETTINGS", "DELIVERY_SERVICE_PAYMENTS", "CUSTOM_TENDERS", "EXTERNAL_ORDERS", "KITCHEN_RECEIPTS", "UNDO_STATUS", "OTHER_TILL_ORDERS", "TIME_CLOCK" ]
+              "enum" : [ "CHANGE_ORDERS", "CUSTOM_ITEMS", "CARD_MACHINE_PAYMENTS", "CUSTOMER_SEARCH", "OFFLINE_ORDERS", "ORDER_EVENTS", "EMAIL_RECEIPTS", "DEVICE_SETTINGS", "DELIVERY_SERVICE_PAYMENTS", "CUSTOM_TENDERS", "EXTERNAL_ORDERS", "KITCHEN_RECEIPTS", "UNDO_STATUS", "OTHER_TILL_ORDERS", "TIME_CLOCK", "TILL_NUMBERS" ]
             }
           },
           "id" : {
@@ -41257,6 +41628,13 @@
           "tax" : {
             "type" : "string"
           },
+          "tillNumber" : {
+            "type" : "string",
+            "description" : "Its number in the till beside which the program runs, for an order that was made elsewhere and copied there. The kitchen's tickets show it. Left out, it stays as it is",
+            "maxLength" : 40,
+            "minLength" : 1,
+            "pattern" : "[^\\x00-\\x1F\\x7F-\\x9F]*"
+          },
           "tip" : {
             "type" : "string"
           },
@@ -41704,6 +42082,16 @@
         },
         "required" : [ "email", "orderNumber" ]
       },
+      "GuestPhoneRequest" : {
+        "type" : "object",
+        "properties" : {
+          "pushToken" : {
+            "type" : "string",
+            "pattern" : "Expo(nent)?PushToken\\[[\\w:-]{1,200}\\]"
+          }
+        },
+        "required" : [ "pushToken" ]
+      },
       "GuestReservationResponse" : {
         "type" : "object",
         "properties" : {
@@ -42024,6 +42412,10 @@
             "description" : "The icon on the kitchen's tickets; null removes it",
             "enum" : [ "FLAME", "TIMER", "STAR", "LEAF", "MEAT", "FISH", "BREAD", "POT", "BOWL", "COLD", "DRINK", "DESSERT" ]
           },
+          "kitchenSlow" : {
+            "type" : [ "boolean", "null" ],
+            "description" : "Whether it takes longer than most, so that a cook starts it first. For an item, null follows its category"
+          },
           "name" : {
             "type" : "string",
             "maxLength" : 150,
@@ -42084,6 +42476,9 @@
           "kitchenIcon" : {
             "type" : "string",
             "enum" : [ "FLAME", "TIMER", "STAR", "LEAF", "MEAT", "FISH", "BREAD", "POT", "BOWL", "COLD", "DRINK", "DESSERT" ]
+          },
+          "kitchenSlow" : {
+            "type" : "boolean"
           },
           "locationId" : {
             "type" : "string",
@@ -42237,6 +42632,10 @@
             "format" : "int32",
             "description" : "How many there were before that; absent when that did not change"
           },
+          "slow" : {
+            "type" : "boolean",
+            "description" : "Whether the dish takes longer than most, so a cook starts it first"
+          },
           "specialInstructions" : {
             "type" : "string"
           },
@@ -42273,6 +42672,13 @@
           "orderId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "tillNumber" : {
+            "type" : "string",
+            "description" : "The order's number in the program's till, which the kitchen's tickets show. Left out, it stays as it is",
+            "maxLength" : 40,
+            "minLength" : 1,
+            "pattern" : "[^\\x00-\\x1F\\x7F-\\x9F]*"
           }
         },
         "required" : [ "orderId" ]
@@ -42365,6 +42771,11 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "kitchenAt" : {
+            "type" : "string",
+            "format" : "date-time",
+            "description" : "When it starts an order for later before the others, for a dish that takes longer; absent when it starts with them"
+          },
           "name" : {
             "type" : "string"
           },
@@ -42427,6 +42838,15 @@
           },
           "orderNumber" : {
             "type" : "string"
+          },
+          "otherTillNumber" : {
+            "type" : "string",
+            "description" : "Its number in another till that it was copied to; absent for none"
+          },
+          "place" : {
+            "type" : "number",
+            "format" : "double",
+            "description" : "Where it stands among those with the same priority, lowest first: the time the kitchen starts it, in milliseconds since 1970, unless a cook moved it"
           },
           "placedAt" : {
             "type" : "string",
@@ -46029,6 +46449,20 @@
           }
         }
       },
+      "PhoneRequest" : {
+        "type" : "object",
+        "properties" : {
+          "app" : {
+            "type" : "string",
+            "enum" : [ "CUSTOMER", "STAFF" ]
+          },
+          "pushToken" : {
+            "type" : "string",
+            "pattern" : "Expo(nent)?PushToken\\[[\\w:-]{1,200}\\]"
+          }
+        },
+        "required" : [ "app", "pushToken" ]
+      },
       "PersonHours" : {
         "type" : "object",
         "properties" : {
@@ -47234,6 +47668,60 @@
           }
         }
       },
+      "PushLocationChoices" : {
+        "type" : "object",
+        "properties" : {
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "NEW_ORDER", "CANCELLED_ORDER", "PRINT_FAILED", "PRINTER_OFFLINE", "NEW_RESERVATION", "CARD_DISPUTE" ]
+            },
+            "uniqueItems" : true
+          },
+          "locationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "events", "locationId" ]
+      },
+      "PushPreferences" : {
+        "type" : "object",
+        "properties" : {
+          "locations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PushLocationChoices"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "quietHours" : {
+            "$ref" : "#/components/schemas/PushQuietHours"
+          }
+        },
+        "required" : [ "locations" ]
+      },
+      "PushQuietHours" : {
+        "type" : "object",
+        "properties" : {
+          "endsAt" : {
+            "type" : "string",
+            "example" : "07:00:00"
+          },
+          "startsAt" : {
+            "type" : "string",
+            "example" : "22:00:00"
+          },
+          "timeZone" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "endsAt", "startsAt", "timeZone" ]
+      },
       "PunchRequest" : {
         "type" : "object",
         "properties" : {
@@ -47704,6 +48192,15 @@
           }
         },
         "required" : [ "email", "name", "password" ]
+      },
+      "RegisteredPhone" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
       },
       "RemoveTimeEntryRequest" : {
         "type" : "object",
@@ -49941,6 +50438,13 @@
             "type" : "string",
             "pattern" : "#[0-9a-f]{6}"
           },
+          "earlyMinutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "description" : "How many minutes sooner it starts an order for later that has a dish which takes longer. Left out, it stays as it is",
+            "maximum" : 120,
+            "minimum" : 0
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -49975,6 +50479,10 @@
           },
           "color" : {
             "type" : "string"
+          },
+          "earlyMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "id" : {
             "type" : "string",
@@ -50518,6 +51026,16 @@
           }
         },
         "required" : [ "currency", "name", "price" ]
+      },
+      "TicketPlaceRequest" : {
+        "type" : "object",
+        "properties" : {
+          "afterOrderId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "description" : "The order it stands right behind; leave out for the front"
+          }
+        }
       },
       "TicketPriorityRequest" : {
         "type" : "object",

@@ -21,6 +21,7 @@ export interface ItemResponse {
   imageUrl?: string;
   kitchenColor?: ItemResponseKitchenColor;
   kitchenIcon?: ItemResponseKitchenIcon;
+  kitchenSlow?: boolean;
   locationId?: string;
   name?: string;
   offeredFor?: ItemResponseOfferedFor;

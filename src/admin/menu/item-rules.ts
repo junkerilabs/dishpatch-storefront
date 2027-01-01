@@ -63,6 +63,9 @@ export function changesOf(form: ItemForm, saved: ItemForm) {
     ...(form.kitchenColor === saved.kitchenColor
       ? {}
       : { kitchenColor: form.kitchenColor }),
+    ...(form.kitchenSlow === saved.kitchenSlow
+      ? {}
+      : { kitchenSlow: form.kitchenSlow }),
   };
 }
 
@@ -73,7 +76,8 @@ export const isDirty = (form: ItemForm, saved: ItemForm) =>
   form.categoryId !== saved.categoryId ||
   !sameTags(form.tags, saved.tags) ||
   form.kitchenIcon !== saved.kitchenIcon ||
-  form.kitchenColor !== saved.kitchenColor;
+  form.kitchenColor !== saved.kitchenColor ||
+  form.kitchenSlow !== saved.kitchenSlow;
 
 /** A label added to the list: trimmed, once, and within the limits. */
 export function addTag(tags: readonly string[], typed: string): string[] {

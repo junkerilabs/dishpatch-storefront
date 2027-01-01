@@ -394,6 +394,9 @@ it("renames a category with its version, and loads the newer one after a refusal
   await userEvent.click(within(dialog).getByRole("radio", { name: "Flame" }));
   await userEvent.click(within(dialog).getByRole("radio", { name: "Orange" }));
   await userEvent.click(
+    within(dialog).getByRole("radio", { name: "Takes longer" }),
+  );
+  await userEvent.click(
     within(dialog).getByRole("button", { name: "Save category" }),
   );
   expect(
@@ -409,6 +412,7 @@ it("renames a category with its version, and loads the newer one after a refusal
   expect(calls.at(-1)?.body).toMatchObject({
     kitchenIcon: "FLAME",
     kitchenColor: "ORANGE",
+    kitchenSlow: true,
   });
   expect(
     await screen.findByRole("heading", { name: "Dumplings" }),

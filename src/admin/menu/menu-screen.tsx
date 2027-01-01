@@ -771,6 +771,7 @@ export function MenuScreen() {
                   ...values,
                   kitchenIcon: values.kitchenIcon ?? undefined,
                   kitchenColor: values.kitchenColor ?? undefined,
+                  kitchenSlow: values.kitchenSlow ?? undefined,
                   locationId: menuOf,
                 });
                 setChosen(made.data.id);

@@ -32,6 +32,7 @@ export const CreateMenuCategoryBody = zod.object({
   "description": zod.string().min(createMenuCategoryBodyDescriptionMin).max(createMenuCategoryBodyDescriptionMax).optional(),
   "kitchenColor": zod.enum(['RED', 'ORANGE', 'GREEN', 'TEAL', 'BLUE', 'PURPLE', 'PINK', 'BROWN']).optional(),
   "kitchenIcon": zod.enum(['FLAME', 'TIMER', 'STAR', 'LEAF', 'MEAT', 'FISH', 'BREAD', 'POT', 'BOWL', 'COLD', 'DRINK', 'DESSERT']).optional(),
+  "kitchenSlow": zod.boolean().optional(),
   "locationId": zod.uuid().optional(),
   "name": zod.string().min(createMenuCategoryBodyNameMin).max(createMenuCategoryBodyNameMax)
 })
@@ -78,6 +79,7 @@ export const UpdateMenuCategoryBody = zod.object({
   "description": zod.string().min(updateMenuCategoryBodyDescriptionMin).max(updateMenuCategoryBodyDescriptionMax).optional(),
   "kitchenColor": zod.union([zod.literal('RED'),zod.literal('ORANGE'),zod.literal('GREEN'),zod.literal('TEAL'),zod.literal('BLUE'),zod.literal('PURPLE'),zod.literal('PINK'),zod.literal('BROWN'),zod.literal(null)]).nullish().describe('The color on the kitchen\'s tickets; null removes it'),
   "kitchenIcon": zod.union([zod.literal('FLAME'),zod.literal('TIMER'),zod.literal('STAR'),zod.literal('LEAF'),zod.literal('MEAT'),zod.literal('FISH'),zod.literal('BREAD'),zod.literal('POT'),zod.literal('BOWL'),zod.literal('COLD'),zod.literal('DRINK'),zod.literal('DESSERT'),zod.literal(null)]).nullish().describe('The icon on the kitchen\'s tickets; null removes it'),
+  "kitchenSlow": zod.boolean().nullish().describe('Whether it takes longer than most, so that a cook starts it first. For an item, null follows its category'),
   "name": zod.string().min(updateMenuCategoryBodyNameMin).max(updateMenuCategoryBodyNameMax).regex(updateMenuCategoryBodyNameRegExp).optional()
 })
 

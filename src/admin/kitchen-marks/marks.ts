@@ -49,14 +49,19 @@ export const markColors: Record<MarkColor, { label: string; hex: string }> = {
   BROWN: { label: "Brown", hex: "#6D4C41" },
 };
 
-/** An icon and a color, each null when there is none. */
+/**
+ * An icon and a color, each null when there is none, and whether it takes
+ * longer than most. Null there means that a dish follows its category.
+ */
 export type Mark = {
   kitchenIcon: MarkIcon | null;
   kitchenColor: MarkColor | null;
+  kitchenSlow: boolean | null;
 };
 export const markOf = (from?: Partial<Mark>): Mark => ({
   kitchenIcon: from?.kitchenIcon ?? null,
   kitchenColor: from?.kitchenColor ?? null,
+  kitchenSlow: from?.kitchenSlow ?? null,
 });
 
 /** The colors of comments, without one for all when they have the usual one. */

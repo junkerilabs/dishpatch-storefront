@@ -25,4 +25,5 @@ export const DeviceResponseFeaturesItem = {
   UNDO_STATUS: 'UNDO_STATUS',
   OTHER_TILL_ORDERS: 'OTHER_TILL_ORDERS',
   TIME_CLOCK: 'TIME_CLOCK',
+  TILL_NUMBERS: 'TILL_NUMBERS',
 } as const;
