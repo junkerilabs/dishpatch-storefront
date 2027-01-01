@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { defineConfig, devices } from "@playwright/test";
 import base from "./playwright.config";
 const start = (base.webServer as object[]);

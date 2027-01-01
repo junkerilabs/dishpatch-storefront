@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { mkdirSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 const site = "https://momo-staging.ozonerestro.com.np", look = process.env.LOOK ?? "light";
