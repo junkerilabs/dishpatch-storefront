@@ -8,5 +8,6 @@
 
 export interface ClientFeatures {
   botProtection?: boolean;
+  customerApp?: boolean;
   maps?: boolean;
 }

@@ -142,7 +142,9 @@ const planStates: Record<
 };
 
 /** A plan's state as a tag, with the days left where the backend counts them. */
-export function planWords(state: BillingState | undefined) {
+export function planWords(
+  state: Pick<BillingState, "state" | "daysLeft"> | undefined,
+) {
   const known = planStates[state?.state as PlanState];
   const days = state?.daysLeft;
   const left =
@@ -157,6 +159,13 @@ export function planWords(state: BillingState | undefined) {
     left,
   };
 }
+
+/** What a restaurant pays for beside its plan (KAN-412). */
+export const extraNames: Record<string, string> = {
+  CUSTOMER_APP: "Your own app",
+  TILL: "Till",
+  KITCHEN_SCREEN: "Kitchen screen",
+};
 
 // The activity log. The backend names each action in capitals with
 // underscores. The ones a restaurant meets most are written out; any other
@@ -199,6 +208,7 @@ const actions: Record<string, string> = {
   LOCATION_SURCHARGE_GAP_ACKNOWLEDGED:
     "Accepted the credit card surcharge notice",
   LOCATION_BILLING_CHANGED: "Changed a location’s plan",
+  EXTRA_CHANGED: "Changed what the restaurant pays for beside its plan",
   ORDER_EMAIL_SETTINGS_CHANGED: "Changed which order emails are sent",
   MAIL_SETTINGS_SAVED: "Set up the restaurant’s own email account",
   MAIL_SETTINGS_REMOVED: "Removed the restaurant’s own email account",
