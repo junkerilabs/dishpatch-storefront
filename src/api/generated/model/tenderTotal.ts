@@ -12,5 +12,6 @@ export interface TenderTotal {
   refunds?: string;
   saleCount?: number;
   sales?: string;
+  tips?: string;
   type?: TenderTotalType;
 }

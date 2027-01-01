@@ -188,13 +188,14 @@ test("a manager sets up three stations and the whole menu, and an order's lines 
     expect(setup.stations[0].name).toBe("Drinks");
   }).toPass();
   await row(page, "Drinks")
-    .getByRole("button", { name: /Rename/ })
+    .getByRole("button", { name: /^Change/ })
     .click();
   await page.getByRole("textbox", { name: "Name" }).fill("wok");
   await page.getByRole("button", { name: "Save station" }).click();
   await expect(page.getByText("Another station has this name.")).toBeVisible();
   await page.getByRole("textbox", { name: "Name" }).fill("Cold and drinks");
-  await page.getByRole("textbox", { name: "Colour" }).fill("#0b6e75");
+  await page.getByRole("textbox", { name: "Color" }).fill("#0b6e75");
+  await page.getByLabel("Starts earlier, in minutes").fill("15");
   await checkPage(page, "kitchen-rename");
   await page.getByRole("button", { name: "Save station" }).click();
   await row(page, "Wok")
@@ -217,7 +218,7 @@ test("a manager sets up three stations and the whole menu, and an order's lines 
     lateYellowMinutes: 8,
     lateRedMinutes: 12,
     stations: [
-      { name: "Cold and drinks", color: "#0b6e75" },
+      { name: "Cold and drinks", color: "#0b6e75", earlyMinutes: 15 },
       { name: "Grill" },
     ],
   });
@@ -246,7 +247,7 @@ test("two people change the kitchen at once, and neither loses the other's work"
     .click();
   await page.getByRole("checkbox", { name: /All of Mains/ }).check();
   await row(other, "Grill")
-    .getByRole("button", { name: /Rename/ })
+    .getByRole("button", { name: /^Change/ })
     .click();
   await other.getByRole("textbox", { name: "Name" }).fill("Hot line");
   await other.getByRole("button", { name: "Save station" }).click();
@@ -325,7 +326,7 @@ test("a manager sees the paired devices and unpairs one", async ({
   await checkPage(page, "kitchen-pair");
   await page.getByRole("button", { name: "Make a code" }).click();
   const shown = page.getByRole("dialog", { name: "Type this on Pass" });
-  const code = await shown.getByText(/^[2-9A-Z]{4}-[2-9A-Z]{4}$/).innerText();
+  const code = await shown.getByText(/^[2-9A-Z]{5}-[2-9A-Z]{5}$/).innerText();
   await checkPage(page, "kitchen-pair-code");
   const typeIt = () =>
     request.post("/api/v1/auth/device/pairing", { data: { code } });
@@ -369,4 +370,79 @@ test("staff can't open the kitchen's setup", async ({ page }) => {
       page.getByRole("button", { name: "Add a station" }),
     ).toBeHidden();
   }
+});
+
+test("a category takes longer, one dish of it doesn't, and the kitchen's ticket says so", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  const headers = await asOwner(request);
+  const { categories } = await (
+    await request.get(`/api/v1/locations/${locationId}/menu`)
+  ).json();
+  const mains = categories.find(
+    ({ name }: { name: string }) => name === "Mains",
+  );
+  const [slow, usual] = mains.items;
+  /** As before any manager chose, also when this test stopped half way. */
+  for (const path of [`categories/${mains.id}`, `items/${usual.id}`]) {
+    const reset = await request.patch(`/api/v1/menu/${path}`, {
+      headers: {
+        ...headers,
+        "If-Match": "*",
+        "Content-Type": "application/merge-patch+json",
+      },
+      data: JSON.stringify({ kitchenSlow: null }),
+    });
+    expect(reset.status(), await reset.text()).toBe(200);
+  }
+  await open(page, accounts.manager, "stations");
+  await page.goto(`/admin/menu?location=${locationId}`);
+  await page.getByRole("button", { name: "Demo Kitchen only" }).click();
+  const pace = async (button: string, choice: string, save: string) => {
+    await page.getByRole("button", { name: button }).first().click();
+    const time = page.getByRole("group", { name: "Time to make" });
+    await time.getByText(choice, { exact: true }).click();
+    await checkPage(
+      page,
+      `kitchen-pace-${save.toLowerCase().replace(" ", "-")}`,
+    );
+    await page.getByRole("button", { name: save }).click();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  };
+  await page
+    .getByRole("button", { name: /^Mains/ })
+    .first()
+    .click();
+  await pace("Edit category", "Takes longer", "Save category");
+  await page.goto(`/admin/menu/items/${usual.id}?location=${locationId}`);
+  const time = page.getByRole("group", { name: "Time to make" });
+  await time.getByText("Like most dishes", { exact: true }).click();
+  await checkPage(page, "kitchen-pace-dish");
+  await page.getByRole("button", { name: "Save item" }).click();
+  await expect(page.getByText(/^Saved/).first()).toBeVisible();
+  const placed = await request.post(
+    `/api/v1/locations/${locationId}/staff-orders`,
+    {
+      headers: { ...headers, "Idempotency-Key": crypto.randomUUID() },
+      data: {
+        fulfillment: "PICKUP",
+        lines: [slow, usual].map(({ id }) => ({ itemId: id, quantity: 1 })),
+      },
+    },
+  );
+  const { id } = await placed.json();
+  const tickets = await (
+    await request.get(`/api/v1/locations/${locationId}/kitchen-tickets`, {
+      headers,
+    })
+  ).json();
+  const ticket = tickets.find(
+    ({ orderId }: { orderId: string }) => orderId === id,
+  );
+  await cancelOrder(request, id);
+  expect(
+    ticket.lines.map((line: { slow?: boolean }) => line.slow ?? false),
+  ).toEqual([true, false]);
 });

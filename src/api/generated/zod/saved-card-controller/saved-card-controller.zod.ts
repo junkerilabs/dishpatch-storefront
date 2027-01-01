@@ -24,6 +24,12 @@ export const OpenSavedCardSessionParams = zod.object({
   "locationId": zod.uuid()
 })
 
+export const openSavedCardSessionQueryFormDefault = `WEB`;
+
+export const OpenSavedCardSessionQueryParams = zod.object({
+  "form": zod.enum(['WEB', 'APP']).default(openSavedCardSessionQueryFormDefault)
+})
+
 export const OpenSavedCardSessionResponse = zod.unknown()
 
 /**

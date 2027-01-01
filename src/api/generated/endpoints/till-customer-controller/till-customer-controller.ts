@@ -96,7 +96,7 @@ export const getSearchCustomersAtTillUrl = (locationId: string,) => {
 }
 
 /**
- * Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location with an email. At most 8, the latest to order first, with no next page.
+ * Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location and left an email or a phone number. At most 8, the latest to order first, with no next page.
  * @summary Find a customer of the location at the till
  */
 export const searchCustomersAtTill = async (locationId: string,
@@ -150,7 +150,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SearchCustomersAtTillMutationVariables = {locationId: string;data: CustomerSearchRequest}
 
     /**
- * Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location with an email. At most 8, the latest to order first, with no next page.
+ * Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location and left an email or a phone number. At most 8, the latest to order first, with no next page.
  * @summary Find a customer of the location at the till
  */
 export const useSearchCustomersAtTill = <TError = Problem,

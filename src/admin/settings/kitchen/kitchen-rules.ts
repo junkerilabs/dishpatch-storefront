@@ -24,17 +24,21 @@ import { problemText } from "../../problems";
 export const stationsMax = 30;
 export const stationNameMax = 40;
 export const lateMax = 240;
+export const earlyMax = 120;
 
 export function setupOf(read: KitchenSetupResponse): KitchenSetupRequest {
   return {
     lateYellowMinutes: read.lateYellowMinutes ?? 0,
     lateRedMinutes: read.lateRedMinutes ?? 0,
+    commentColor: read.commentColor,
+    commentWords: read.commentWords ?? [],
     stations: (read.stations ?? []).map((station) => ({
       id: station.id,
       name: station.name ?? "",
       color: station.color ?? "",
       categoryIds: station.categoryIds ?? [],
       itemIds: station.itemIds ?? [],
+      earlyMinutes: station.earlyMinutes ?? 0,
     })),
   };
 }
@@ -289,6 +293,14 @@ export function nameProblem(
   )
     ? "Another station has this name."
     : undefined;
+}
+
+/** Minutes as typed, where nothing means none; undefined for a wrong one. */
+export function typedEarly(typed: string) {
+  const text = typed.trim();
+  if (!/^\d{0,3}$/.test(text)) return undefined;
+  const early = Number(text);
+  return early <= earlyMax ? early : undefined;
 }
 
 const minutes = z

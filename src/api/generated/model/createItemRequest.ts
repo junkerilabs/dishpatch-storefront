@@ -5,6 +5,8 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { CreateItemRequestKitchenColor } from './createItemRequestKitchenColor';
+import type { CreateItemRequestKitchenIcon } from './createItemRequestKitchenIcon';
 
 export interface CreateItemRequest {
   categoryId: string;
@@ -19,6 +21,9 @@ export interface CreateItemRequest {
      * @pattern https://\S+
      */
   imageUrl?: string;
+  kitchenColor?: CreateItemRequestKitchenColor;
+  kitchenIcon?: CreateItemRequestKitchenIcon;
+  kitchenSlow?: boolean;
   locationId?: string;
   /**
      * @minLength 0

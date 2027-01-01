@@ -1,4 +1,5 @@
 import type { ItemResponse } from "@/api/generated/model";
+import { type Mark, markOf } from "../kitchen-marks/marks";
 import { needWords, ruleWords } from "./group-rules";
 import { typedPrice } from "./menu-rules";
 
@@ -9,7 +10,7 @@ export type ItemForm = {
   price: string;
   categoryId: string;
   tags: string[];
-};
+} & Mark;
 
 export const maxTags = 20;
 export const maxTagLength = 50;
@@ -24,6 +25,7 @@ export function formOf(
     price: item?.price ?? "",
     categoryId: item?.categoryId ?? categoryId,
     tags: [...(item?.tags ?? [])],
+    ...markOf(item),
   };
 }
 
@@ -55,6 +57,15 @@ export function changesOf(form: ItemForm, saved: ItemForm) {
       : {}),
     ...(price && price !== typedPrice(saved.price) ? { price } : {}),
     ...(sameTags(form.tags, saved.tags) ? {} : { tags: form.tags }),
+    ...(form.kitchenIcon === saved.kitchenIcon
+      ? {}
+      : { kitchenIcon: form.kitchenIcon }),
+    ...(form.kitchenColor === saved.kitchenColor
+      ? {}
+      : { kitchenColor: form.kitchenColor }),
+    ...(form.kitchenSlow === saved.kitchenSlow
+      ? {}
+      : { kitchenSlow: form.kitchenSlow }),
   };
 }
 
@@ -63,7 +74,10 @@ export const isDirty = (form: ItemForm, saved: ItemForm) =>
   form.description !== saved.description ||
   form.price !== saved.price ||
   form.categoryId !== saved.categoryId ||
-  !sameTags(form.tags, saved.tags);
+  !sameTags(form.tags, saved.tags) ||
+  form.kitchenIcon !== saved.kitchenIcon ||
+  form.kitchenColor !== saved.kitchenColor ||
+  form.kitchenSlow !== saved.kitchenSlow;
 
 /** A label added to the list: trimmed, once, and within the limits. */
 export function addTag(tags: readonly string[], typed: string): string[] {

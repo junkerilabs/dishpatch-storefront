@@ -21,4 +21,6 @@ export interface SalesTotalsResponse {
   returningGuestOrders?: number;
   sales?: string;
   tax?: string;
+  /** The tips on these orders, before refunds */
+  tips?: string;
 }

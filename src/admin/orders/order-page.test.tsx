@@ -363,6 +363,36 @@ describe("an order paid in cash at the till", () => {
     },
   );
 
+  it("lists the payments of an order that was paid in parts", async () => {
+    roles = ["MANAGER"];
+    who = {
+      status: "CONFIRMED",
+      channel: "TILL",
+      paymentMethod: "SPLIT",
+      tenders: [
+        { id: "1", kind: "PAYMENT", type: "CASH", amount: "5.25" },
+        {
+          id: "2",
+          kind: "PAYMENT",
+          type: "CARD",
+          amount: "9.25",
+          tip: "4.00",
+        },
+        { id: "3", kind: "REFUND", type: "CASH", amount: "5.25" },
+      ],
+    };
+    show();
+    const payment = await screen.findByRole("region", { name: "Payment" });
+    expect(within(payment).getByText("Paid in several payments")).toBeVisible();
+    expect(within(payment).getByText("Card, $4.00 tip")).toBeVisible();
+    expect(within(payment).getByText("−$5.25")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
+    expect(
+      screen.getByText(/gives each of them back at the till/),
+    ).toBeVisible();
+  });
+
   it("can be cancelled once all the cash went back", async () => {
     who = { ...till, payment: "REFUNDED" };
     show();

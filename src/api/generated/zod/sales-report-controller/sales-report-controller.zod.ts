@@ -17,7 +17,7 @@ export const GetSalesReportQueryParams = zod.object({
   "to": zod.iso.date().optional().describe('The last day, at most 366 days after the first; today if left out'),
   "locationId": zod.uuid().optional().describe('Only this location'),
   "channel": zod.enum(['WEBSITE', 'TILL', 'APP', 'DOORDASH', 'GRUBHUB', 'OTHER_WEBSITE', 'OTHER_TILL']).optional().describe('Only orders placed on the website, at a till or in an app'),
-  "paymentMethod": zod.array(zod.enum(['ONLINE', 'CASH_ON_PICKUP', 'CASH_ON_DELIVERY', 'CASH_AT_TILL', 'CARD_AT_TILL', 'GRUBHUB', 'DOORDASH', 'UBER_EATS', 'CUSTOM_TENDER', 'ELSEWHERE'])).optional().describe('Only orders paid in one of these ways, such as the three CASH ones for all cash; every way if left out')
+  "paymentMethod": zod.array(zod.enum(['ONLINE', 'CASH_ON_PICKUP', 'CASH_ON_DELIVERY', 'CASH_AT_TILL', 'CARD_AT_TILL', 'GRUBHUB', 'DOORDASH', 'UBER_EATS', 'CUSTOM_TENDER', 'SPLIT', 'ELSEWHERE'])).optional().describe('Only orders paid in one of these ways, such as the three CASH ones for all cash; every way if left out')
 })
 
 export const GetSalesReportResponse = zod.unknown()
