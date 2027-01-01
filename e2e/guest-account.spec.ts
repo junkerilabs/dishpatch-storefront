@@ -46,7 +46,7 @@ test("the account's cards stand in two stacks on a wide screen", async ({
   await expect(page.getByRole("switch")).toBeEnabled();
   const stacks = [
     ["Personal details", "Change email", "Change password"],
-    ["Saved addresses", "Notifications"],
+    ["Saved addresses", "Payment methods", "Notifications"],
   ];
   const tops: number[] = [];
   const lefts: number[] = [];
@@ -79,7 +79,7 @@ test("a customer saves an address, changes their details and signs out", async (
   // Not offered, because the backend has none of them.
   await expect(
     page.getByText(
-      /Payment methods|text message|Download my data|Delete my account/i,
+      /text message|Download my data|Delete my account/i,
     ),
   ).toHaveCount(0);
 
@@ -231,3 +231,25 @@ for (const role of ["owner", "staff"])
     await checkPage(page, `account-${role}`);
     expect(problems).toEqual([]);
   });
+
+test("a customer sees the cards Stripe keeps for them, and removes one", async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "/account");
+  const panel = page.getByRole("region", { name: "Payment methods" });
+  await expect(panel.getByText("Visa ending 4242").first()).toBeVisible();
+  await expect(panel.getByText("Expires 08/34")).toBeVisible();
+  await expect(panel.getByText("Expired 01/24")).toBeVisible();
+  await expect(panel.getByText("Saved at Downtown").first()).toBeVisible();
+  await checkPage(page, "account-cards");
+  if (boardsDir())
+    await besideBoard(browser, page, "ThemeHimalAccount", "account-cards");
+  await panel
+    .getByRole("button", { name: "Remove American Express ending 0005" })
+    .click();
+  await expect(panel.getByText("Card removed.")).toBeVisible();
+  await expect(panel.getByRole("listitem")).toHaveCount(1);
+  expect(problems).toEqual([]);
+});

@@ -1050,6 +1050,11 @@ const newAccount = () => ({
   loyalty: "NOT_JOINED" as "NOT_JOINED" | "JOINED" | "LEFT",
   birthday: undefined as { month: number; day: number } | undefined,
   addresses: [] as MockAddress[],
+  // Downtown's Stripe account keeps two cards for this customer.
+  savedCards: [
+    { id: "pm_1", brand: "visa", last4: "4242", expMonth: 8, expYear: 2034 },
+    { id: "pm_2", brand: "amex", last4: "0005", expMonth: 1, expYear: 2024 },
+  ],
   made: 0,
 });
 /** What the signed-in customer has changed on the account page. */
@@ -2215,6 +2220,23 @@ createServer(async (request, response) => {
             nextCursor: "older",
           },
     );
+  }
+  const cardPath = /^\/locations\/([^/]+)\/saved-cards(?:\/(\w+))?$/.exec(
+    pathname.replace("/api/v1", ""),
+  );
+  if (cardPath && who.role === "CUSTOMER") {
+    const [, place, card] = cardPath;
+    if (request.method === "GET")
+      return send(200, place === uuid(9) ? account.savedCards : []);
+    if (request.method === "POST" && card === "session")
+      return send(200, {
+        customerSessionClientSecret: "cuss_secret_e2e",
+        expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+      });
+    if (!account.savedCards.some(({ id }) => id === card))
+      return refuse(404, "NOT_FOUND");
+    account.savedCards = account.savedCards.filter(({ id }) => id !== card);
+    return send(204);
   }
   if (pathname.startsWith("/api/v1/me/addresses")) {
     const id = pathname.split("/")[5];
