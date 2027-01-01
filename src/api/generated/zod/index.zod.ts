@@ -44,6 +44,7 @@ export * from './integration-controller/integration-controller.zod';
 export * from './kitchen-receipt-controller/kitchen-receipt-controller.zod';
 export * from './kitchen-setup-controller/kitchen-setup-controller.zod';
 export * from './kitchen-ticket-controller/kitchen-ticket-controller.zod';
+export * from './line-discount-controller/line-discount-controller.zod';
 export * from './location-billing-controller/location-billing-controller.zod';
 export * from './location-category-controller/location-category-controller.zod';
 export * from './location-dispute-controller/location-dispute-controller.zod';

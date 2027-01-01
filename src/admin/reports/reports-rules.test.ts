@@ -292,6 +292,18 @@ describe("the CSV", () => {
               refunded: "1.00",
             },
           ],
+          discountsByPerson: [
+            {
+              userId: "u1",
+              name: "Asha Rai",
+              orders: 3,
+              amount: "25.50",
+              wholeOrders: "4.00",
+              dishes: "12.50",
+              freeDishes: 2,
+              freeAmount: "9.00",
+            },
+          ],
         },
       ],
       [{ date: "2026-12-22", currency: "USD", orders: 3, foodSales: "60.30" }],
@@ -304,6 +316,8 @@ describe("the CSV", () => {
     // And what to compare with the card machine and the drawers.
     expect(lines).toContain("Card,2,44.10,4.00,0.00");
     expect(lines).toContain("House voucher,2,21.00,0.00,1.00");
+    // What staff took off, by who did.
+    expect(lines).toContain("Asha Rai,3,4.00,12.50,2,9.00,25.50");
     expect(csv).not.toContain("31.00");
     // So do the places that orders were made and paid at.
     expect(lines).toContain("Paid on DoorDash,3,60.00,");

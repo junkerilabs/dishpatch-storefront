@@ -351,6 +351,14 @@ export const tillTakings = ({ tillPayments = [] }: SalesCurrencyResponse) =>
   }));
 
 /**
+ * What staff took off at the tills, by who did. Nothing from an older backend.
+ */
+export const staffDiscounts = ({
+  discountsByPerson = [],
+}: SalesCurrencyResponse) =>
+  discountsByPerson.map((row) => ({ ...row, name: row.name ?? "Somebody" }));
+
+/**
  * How much of the sales tax is on orders that a delivery service was paid for.
  * Nothing when there is none, or from an older backend.
  */
@@ -537,6 +545,29 @@ export function reportCsv(
               row.amount,
               row.tips,
               row.refunded,
+            ]),
+          ]
+        : []),
+      ...(staffDiscounts(one).length > 0
+        ? [
+            [],
+            [
+              `What staff took off (${currency})`,
+              "Orders",
+              "Off whole orders",
+              "Off dishes",
+              "Free dishes",
+              "What the free dishes cost",
+              "All of it",
+            ],
+            ...staffDiscounts(one).map((row) => [
+              row.name,
+              row.orders,
+              row.wholeOrders,
+              row.dishes,
+              row.freeDishes,
+              row.freeAmount,
+              row.amount,
             ]),
           ]
         : []),

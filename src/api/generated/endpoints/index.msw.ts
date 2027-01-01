@@ -44,6 +44,7 @@ export { getIntegrationControllerMock } from './integration-controller/integrati
 export { getKitchenReceiptControllerMock } from './kitchen-receipt-controller/kitchen-receipt-controller.msw'
 export { getKitchenSetupControllerMock } from './kitchen-setup-controller/kitchen-setup-controller.msw'
 export { getKitchenTicketControllerMock } from './kitchen-ticket-controller/kitchen-ticket-controller.msw'
+export { getLineDiscountControllerMock } from './line-discount-controller/line-discount-controller.msw'
 export { getLocationBillingControllerMock } from './location-billing-controller/location-billing-controller.msw'
 export { getLocationCategoryControllerMock } from './location-category-controller/location-category-controller.msw'
 export { getLocationDisputeControllerMock } from './location-dispute-controller/location-dispute-controller.msw'
