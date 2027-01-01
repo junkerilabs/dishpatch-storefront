@@ -3,7 +3,7 @@ name: Pictures
 # Real pictures of orders from every source, before and after. Never merged.
 on:
   push:
-    branches: [pictures/order-guest-name]
+    branches: [pictures/KAN-435-all]
 
 permissions: {}
 
@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - { name: before, ref: main }
-          - { name: after, ref: pictures/order-guest-name }
+          - { name: after, ref: pictures/KAN-435-all }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

@@ -50,5 +50,74 @@ test("orders from every source", async ({ page }) => {
   await shot("doordash", `/admin/orders/${first(6)}`, 1280);
   await shot("grubhub", `/admin/orders/${first(7)}`, 1280);
   await shot("deleted", `/admin/orders/${first(10)}`, 1280);
-  await shot("till-phone", `/admin/orders/${first(1)}`, 390);
+  await shot("other-till-unpaid", `/admin/orders/${first(5)}`, 1280);
+  const picture = (name: string) =>
+    page.screenshot({
+      path: `pictures/${side}-${name}.jpg`,
+      type: "jpeg",
+      quality: 80,
+      fullPage: true,
+    });
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin/reports");
+    await expect(
+      page.getByRole("region", { name: "Ways to pay" }),
+    ).toBeVisible();
+    await page.waitForTimeout(1500);
+    console.log(
+      `== reports\n${(await page.locator("main").innerText()).replace(/\n+/g, " | ")}`,
+    );
+    await picture(`reports-${width}`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/admin/settings?tab=devices");
+  await page.getByRole("button", { name: "Unpair Old till" }).click();
+  await page.waitForTimeout(600);
+  await picture("unpair");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Unpair" })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Unpair Old till" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Pair a device" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Counter PC");
+  if (side === "after") {
+    // The radio sits under its label.
+    await page
+      .getByText("Link to another till", { exact: true })
+      .last()
+      .click();
+    await page.waitForTimeout(600);
+    await picture("pair");
+    await page.getByRole("button", { name: "Make a code" }).click();
+    const code = page.getByRole("dialog").getByText(/^\w{5}-\w{5}$/);
+    await expect(code).toBeVisible();
+    const typed = await code.innerText();
+    await picture("pair-code");
+    // The link types it, and sends an order.
+    const paired = await page.request.post(
+      "http://localhost:8080/api/v1/auth/device/pairing",
+      {
+        data: { code: typed },
+        headers: { "X-Forwarded-Host": "demo.localhost" },
+      },
+    );
+    console.log("paired", paired.status(), Object.keys(await paired.json()));
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(
+      page.getByRole("button", { name: "Unpair Counter PC" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Pair a device" }).click();
+    await page.getByLabel("Name", { exact: true }).fill("Second PC");
+    await page
+      .getByText("Link to another till", { exact: true })
+      .last()
+      .click();
+    await page.getByRole("button", { name: "Make a code" }).click();
+    await expect(page.getByText(/already has one of these/)).toBeVisible();
+    await picture("pair-second");
+  } else await picture("pair");
 });
