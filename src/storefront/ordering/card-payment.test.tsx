@@ -149,7 +149,12 @@ test("an order paid later offers a card, Apple Pay and Google Pay alone", async 
   });
   expect(asked.card).toMatchObject({ wallets: { link: "never" } });
   expect(asked.wallets).toMatchObject({
-    paymentMethods: { link: "never", klarna: "never" },
+    paymentMethods: {
+      applePay: "always",
+      googlePay: "always",
+      link: "never",
+      klarna: "never",
+    },
   });
   // The bank sends the guest back to this page, without the order's link.
   expect(stripe.createConfirmationToken).toHaveBeenCalledWith({

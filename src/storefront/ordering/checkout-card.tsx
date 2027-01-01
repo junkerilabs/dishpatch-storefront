@@ -11,10 +11,11 @@ import type {
   StripeElements,
   StripeExpressCheckoutElementClickEvent,
   StripeExpressCheckoutElementConfirmEvent,
+  StripeExpressCheckoutElementOptions,
 } from "@stripe/stripe-js";
 import { Lock } from "lucide-react";
 import { type RefObject, useEffect, useState } from "react";
-import { cardFieldsOptions, walletButtonsOptions } from "./card-only";
+import { cardFieldsOptions } from "./card-only";
 
 /** Stripe and its fields, for the code that places the order. */
 export type CardTools = {
@@ -60,22 +61,30 @@ export async function cardToken(
 }
 
 /**
- * Apple Pay and Google Pay, where the device and the domain allow them, with
+ * Apple Pay and Google Pay, where the browser and the domain allow them, with
  * the line that sets them apart from the other ways to pay. Where neither is
  * there, nothing shows.
  */
 export function Wallets({
+  options,
+  again,
   onClick,
   onConfirm,
+  onCancel,
 }: {
+  options: StripeExpressCheckoutElementOptions;
+  /** The price just became the one for paying online: press once more. */
+  again: boolean;
   onClick: (event: StripeExpressCheckoutElementClickEvent) => void;
   onConfirm: (event: StripeExpressCheckoutElementConfirmEvent) => void;
+  /** The guest closed the wallet without paying. */
+  onCancel: () => void;
 }) {
   const [any, setAny] = useState(false);
   return (
     <>
       <ExpressCheckoutElement
-        options={walletButtonsOptions}
+        options={options}
         onReady={({ availablePaymentMethods }) =>
           setAny(
             Object.values(availablePaymentMethods ?? {}).some((one) => one),
@@ -83,7 +92,12 @@ export function Wallets({
         }
         onClick={onClick}
         onConfirm={onConfirm}
+        onCancel={onCancel}
       />
+      <p role="status" className="m-0 font-semibold text-[14px] empty:hidden">
+        {again &&
+          "Your total is now for paying online. Press the button once more."}
+      </p>
       {any && (
         <p className="m-0 flex items-center gap-3 text-[14px] text-quiet">
           <span aria-hidden="true" className="h-px flex-1 bg-line" />

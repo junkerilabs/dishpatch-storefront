@@ -74,7 +74,10 @@ test("the card form is on checkout, and one press places the order and pays", as
   expect(await page.evaluate("window.__formOptions")).toMatchObject({
     payment: { wallets: { link: "never" } },
     expressCheckout: {
+      paymentMethodOrder: ["apple_pay", "google_pay"],
       paymentMethods: {
+        applePay: "always",
+        googlePay: "always",
         amazonPay: "never",
         klarna: "never",
         link: "never",
@@ -110,6 +113,51 @@ test("the card form is on checkout, and one press places the order and pays", as
     guest: { phone: "+12175550123" },
   });
   expect(after.cardTokens).toEqual(["ctoken_ok"]);
+});
+
+test("Apple Pay and Google Pay stand side by side, and one press of either pays once", async ({
+  page,
+}) => {
+  await standInForStripe(page);
+  await toCheckout(page);
+  const form = checkoutForm(page);
+  const apple = form.getByRole("button", { name: "Apple Pay" });
+  const google = form.getByRole("button", { name: "Google Pay" });
+  await expect(apple).toHaveCount(1);
+  await expect(google).toHaveCount(1);
+  const [a, g] = [await apple.boundingBox(), await google.boundingBox()];
+  expect(a?.y).toBe(g?.y);
+  expect(a?.x).toBeLessThan(g?.x ?? 0);
+  await expect(form.getByText("or pay another way")).toBeVisible();
+
+  // A detail left out: the guest is taken to it, and no wallet opens.
+  await page.getByLabel("Full name").fill("");
+  await google.click();
+  await expect(page.getByLabel("Full name")).toBeFocused();
+  const pay = page.getByRole("button", { name: "Pay with the wallet" });
+  await expect(pay).toHaveCount(0);
+  await page.getByLabel("Full name").fill("Asha Rai");
+
+  // Closed without paying: nothing is ordered, and it opens again.
+  await apple.click();
+  await page.getByRole("button", { name: "Close the wallet" }).click();
+  expect((await seen(page)).count).toBe(0);
+
+  // From paying at pickup, the first press moves the choice and says so.
+  await page.getByRole("radio", { name: /Pay at pickup/ }).check();
+  await google.click();
+  await expect(
+    page.getByRole("radio", { name: "Credit or debit card" }),
+  ).toBeChecked();
+  await expect(form.getByText(/Press the button once more/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Place pickup order/ }),
+  ).toBeEnabled();
+  await google.click();
+  await pay.click();
+  await paid(page);
+  await expect(page.getByText("Paid online")).toBeVisible();
+  expect((await seen(page)).count).toBe(1);
 });
 
 test("the card form follows the total", async ({ page }) => {

@@ -3,7 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import { Elements } from "@stripe/react-stripe-js";
-import type { Appearance, Stripe } from "@stripe/stripe-js";
+import type {
+  Appearance,
+  Stripe,
+  StripeExpressCheckoutElementOptions,
+} from "@stripe/stripe-js";
 // The "pure" entry adds Stripe's script only when loadStripe is called.
 import { loadStripe } from "@stripe/stripe-js/pure";
 import { ChevronDown, MapPin, ShoppingBag, Tag } from "lucide-react";
@@ -36,7 +40,7 @@ import { pages } from "@/storefront/site/pages";
 import { trackHref } from "@/storefront/tracking/track-rules";
 import { fieldWords, readPhone } from "../phone";
 import { appearanceFrom } from "./card-look";
-import { cardTypes, stripeTools } from "./card-only";
+import { cardTypes, stripeTools, walletButtons } from "./card-only";
 import { type CardFirst, CardPayment } from "./card-payment";
 import { checkBody, useCartCheck } from "./cart-check";
 import { cartProblem } from "./cart-problems";
@@ -436,6 +440,9 @@ export function Checkout({
   // that arrived while the order was on its way.
   const seenTotal = useRef<string | undefined>(undefined);
   const walletTotal = useRef<string | undefined>(undefined);
+  const [walletLook, setWalletLook] =
+    useState<StripeExpressCheckoutElementOptions>();
+  const [walletAgain, setWalletAgain] = useState(false);
   useEffect(() => {
     // Nothing to pay, or no price yet: no card form.
     if (!cardSetup || !cardUnits || !cardCurrency) return;
@@ -445,6 +452,7 @@ export function Checkout({
         : { amount: cardUnits, currency: cardCurrency },
     );
     setCardLook((current) => current ?? appearanceFrom(cardFrame.current));
+    setWalletLook((current) => current ?? walletButtons(cardFrame.current));
     setCardStripe(
       (current) =>
         current ??
@@ -956,38 +964,55 @@ export function Checkout({
               </Step>
 
               <Step number={3} id={`${ids}-pay`} title="Payment">
-                {cardHere && offered.some((one) => one.value === "ONLINE") && (
-                  <Wallets
-                    onClick={async (event) => {
-                      // A wallet pays online. Its sheet shows the total, so
-                      // it opens only on a price for paying online: with
-                      // another way picked, the choice moves and the guest
-                      // presses again once that price is in.
-                      if (getValues("paymentMethod") !== "ONLINE") {
-                        setValue("paymentMethod", "ONLINE");
-                        return;
-                      }
-                      const filled = await form.trigger();
-                      const phone = typedNumber(getValues("phone"));
-                      if (phone && !phone.ok)
-                        form.setError("phone", {
-                          type: "validate",
-                          message: phone.message,
+                {cardHere &&
+                  walletLook &&
+                  offered.some((one) => one.value === "ONLINE") && (
+                    <Wallets
+                      options={walletLook}
+                      again={walletAgain && paymentMethod === "ONLINE"}
+                      onCancel={() => {
+                        walletTotal.current = undefined;
+                      }}
+                      onClick={async (event) => {
+                        // A wallet pays online. Its sheet shows the total, so
+                        // it opens only on a price for paying online: with
+                        // another way picked, the choice moves and the guest
+                        // presses again once that price is in.
+                        if (getValues("paymentMethod") !== "ONLINE") {
+                          setValue("paymentMethod", "ONLINE");
+                          setWalletAgain(true);
+                          event.reject();
+                          return;
+                        }
+                        // A detail left out is above the button: go there.
+                        const filled = await form.trigger(undefined, {
+                          shouldFocus: true,
                         });
-                      if (filled && passes && (!phone || phone.ok)) {
-                        walletTotal.current = quotedTotal;
-                        event.resolve();
-                      }
-                    }}
-                    onConfirm={async (event) => {
-                      sentOk.current = false;
-                      await submit();
-                      walletTotal.current = undefined;
-                      if (!sentOk.current)
-                        event.paymentFailed({ reason: "fail" });
-                    }}
-                  />
-                )}
+                        const phone = typedNumber(getValues("phone"));
+                        if (phone && !phone.ok)
+                          form.setError("phone", {
+                            type: "validate",
+                            message: phone.message,
+                          });
+                        if (filled && passes && (!phone || phone.ok)) {
+                          setWalletAgain(false);
+                          walletTotal.current = quotedTotal;
+                          event.resolve();
+                        } else {
+                          // The price is still on its way: the same words.
+                          if (filled && !passes) setWalletAgain(true);
+                          event.reject();
+                        }
+                      }}
+                      onConfirm={async (event) => {
+                        sentOk.current = false;
+                        await submit();
+                        walletTotal.current = undefined;
+                        if (!sentOk.current)
+                          event.paymentFailed({ reason: "fail" });
+                      }}
+                    />
+                  )}
                 {offered.length > 0 ? (
                   <div
                     role="radiogroup"

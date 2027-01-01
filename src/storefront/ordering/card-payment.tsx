@@ -7,7 +7,10 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import type { Stripe } from "@stripe/stripe-js";
+import type {
+  Stripe,
+  StripeExpressCheckoutElementOptions,
+} from "@stripe/stripe-js";
 // The "pure" entry adds Stripe's script only when loadStripe is called, so
 // the script loads on checkout and on no other page.
 import { loadStripe } from "@stripe/stripe-js/pure";
@@ -34,7 +37,7 @@ import {
   cardFieldsOptions,
   cardTypes,
   stripeTools,
-  walletButtonsOptions,
+  walletButtons,
 } from "./card-only";
 import {
   type CardSetup,
@@ -378,6 +381,7 @@ export function CardPayment({
               confirm={confirm}
               setMessage={setMessage}
               returnUrl={toPay.returnUrl}
+              wallets={walletButtons(frame.current)}
             />
           </Elements>
         ) : (
@@ -415,6 +419,7 @@ function PayForm({
   confirm,
   setMessage,
   returnUrl,
+  wallets,
 }: {
   /** After a refused card: the button offers another try. */
   again: boolean;
@@ -423,6 +428,8 @@ function PayForm({
   setMessage: (message: string | undefined) => void;
   /** Where the bank sends the guest back to. */
   returnUrl: string;
+  /** How Apple Pay and Google Pay are shown. */
+  wallets: StripeExpressCheckoutElementOptions;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -466,10 +473,10 @@ function PayForm({
       aria-label="Card payment"
       className="grid gap-4"
     >
-      {/* Shows Apple Pay or Google Pay only where the device and the
-          domain allow them, and nothing otherwise. */}
+      {/* Shows Apple Pay and Google Pay where the browser and the domain
+          allow them, and nothing otherwise. */}
       <ExpressCheckoutElement
-        options={walletButtonsOptions}
+        options={wallets}
         onConfirm={async (event) => {
           if (!(await pay())) event.paymentFailed({ reason: "fail" });
         }}

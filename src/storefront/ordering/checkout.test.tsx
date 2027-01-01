@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
@@ -50,6 +50,17 @@ const loadStripe = vi.fn((..._asked: unknown[]) => Promise.resolve(stripe));
 const elementsOptions: unknown[] = [];
 /** The options of Stripe's card form and of its wallet buttons. */
 const formOptions: Record<string, unknown> = {};
+/** What the page does when a wallet's button is pressed, and after it. */
+let wallet: {
+  onClick?: (event: object) => Promise<void>;
+  onConfirm?: (event: object) => Promise<void>;
+  onCancel?: () => void;
+};
+const pressWallet = async () => {
+  const event = { resolve: vi.fn(), reject: vi.fn() };
+  await act(async () => wallet.onClick?.(event));
+  return event;
+};
 vi.mock("@stripe/stripe-js/pure", () => ({
   loadStripe: (...asked: unknown[]) => loadStripe(...asked),
 }));
@@ -68,8 +79,9 @@ vi.mock("@stripe/react-stripe-js", () => ({
     formOptions.card = options;
     return <p>Card fields</p>;
   },
-  ExpressCheckoutElement: ({ options }: { options?: unknown }) => {
-    formOptions.wallets = options;
+  ExpressCheckoutElement: (asked: Record<string, unknown>) => {
+    formOptions.wallets = asked.options;
+    wallet = asked as typeof wallet;
     return null;
   },
   useStripe: () => stripe,
@@ -1500,7 +1512,14 @@ describe("checkout with the card form on the page", () => {
       wallets: { applePay: "never", googlePay: "never", link: "never" },
     });
     expect(formOptions.wallets).toEqual({
+      buttonHeight: 52,
+      buttonTheme: { applePay: "black", googlePay: "black" },
+      layout: { maxColumns: 2, maxRows: 2, overflow: "never" },
+      paymentMethodOrder: ["apple_pay", "google_pay"],
       paymentMethods: {
+        // Both of them, also to a guest who has set up neither.
+        applePay: "always",
+        googlePay: "always",
         amazonPay: "never",
         klarna: "never",
         link: "never",
@@ -1546,6 +1565,51 @@ describe("checkout with the card form on the page", () => {
     expect(orders[0].body).toMatchObject({ paymentMethod: "ONLINE" });
     // The token goes to the payment call only, never with the order.
     expect(JSON.stringify(orders[0].body)).not.toContain("ctoken");
+  });
+
+  it("opens a wallet only once the guest's details are in, and places one order", async () => {
+    const { orders } = backend({ order: awaitingCard() });
+    goodCard();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    const early = await pressWallet();
+    expect(early.resolve).not.toHaveBeenCalled();
+    expect(early.reject).toHaveBeenCalledTimes(1);
+    // The guest is taken to what is missing, which is above the button.
+    expect(screen.getByLabelText("Full name")).toHaveFocus();
+    await fill(user);
+    const event = await pressWallet();
+    expect(event.resolve).toHaveBeenCalledTimes(1);
+    expect(orders).toEqual([]);
+    const paymentFailed = vi.fn();
+    await act(async () => wallet.onConfirm?.({ paymentFailed }));
+    expect(
+      await screen.findByText(
+        "Card form for order-1, token ctoken_1 for 1353 usd",
+      ),
+    ).toBeVisible();
+    expect(paymentFailed).not.toHaveBeenCalled();
+    expect(orders).toHaveLength(1);
+    expect(orders[0].body).toMatchObject({ paymentMethod: "ONLINE" });
+  });
+
+  it("asks for a second press when a wallet moves the choice to paying online", async () => {
+    backend();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    await fill(user);
+    await user.click(screen.getByRole("radio", { name: /Pay at pickup/ }));
+    const first = await pressWallet();
+    expect(first.reject).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("radio", { name: "Credit or debit card" }),
+    ).toBeChecked();
+    expect(screen.getByText(/Press the button once more/)).toBeVisible();
+    await screen.findByText("Card fields");
+    await waitFor(async () =>
+      expect((await pressWallet()).resolve).toHaveBeenCalled(),
+    );
+    expect(screen.queryByText(/Press the button once more/)).toBeNull();
   });
 
   it("holds the token when the order's total is not the one shown", async () => {
