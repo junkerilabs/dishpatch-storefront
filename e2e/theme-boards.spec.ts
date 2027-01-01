@@ -243,7 +243,7 @@ const pages: {
     board: "Reserve",
     open: async (page, theme) => {
       await page.goto(`${site(theme, "lotus")}/reserve`);
-      await expect(page.getByText("Tomorrow")).toBeVisible();
+      await expect(page.getByRole("button", { name: "7:00 pm" })).toBeVisible();
     },
   },
   {
