@@ -6,7 +6,7 @@ import { accounts, password, pressSignIn } from "../local/backend";
 // Pictures of picking a day and a time, before and after. Never merged.
 const side = process.env.SIDE === "before" ? "before" : "after";
 const after = side === "after";
-const themes = ["HIMAL", "TABLE", "KAITO", "MARQUEE", "SMOKE"];
+const themes = ["HIMAL", "TABLE", "KAITO"];
 const sizes = [
   { as: "computer", width: 1280, height: 900 },
   { as: "phone", width: 390, height: 844 },
@@ -144,6 +144,21 @@ for (const theme of themes)
         if (after) await page.waitForTimeout(3_500);
         await shot(page, `reserve-${low}-${as}`);
         if (after) {
+          const date = form.getByRole("textbox", { name: /^Date/ });
+          const typed = (day: string) =>
+            `${day.slice(5, 7)}/${day.slice(8)}/${day.slice(0, 4)}`;
+          await date.fill(typed(days.holiday));
+          await expect(form.getByText(/^No tables are open/)).toBeVisible();
+          await shot(page, `typed-closed-${low}-${as}`, form);
+          const open = new Date(`${days.full}T12:00:00Z`);
+          open.setUTCDate(open.getUTCDate() + 4);
+          await date.fill(typed(open.toISOString().slice(0, 10)));
+          await expect(
+            form.getByText(
+              /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, January 8$/,
+            ),
+          ).toBeVisible();
+          await shot(page, `typed-${low}-${as}`, form);
           await form
             .getByRole("button", { name: "Go to the Next Month" })
             .click();
