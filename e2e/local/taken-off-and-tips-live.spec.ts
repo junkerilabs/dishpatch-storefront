@@ -21,10 +21,11 @@ test("the owner says whether taking a sent dish off needs a manager", async ({
   const [{ id }] = (await (await request.get("/api/v1/locations")).json())
     .content;
   const needed = async () => {
-    const read = await request.get(`/api/v1/admin/locations/${id}`, {
-      headers: await asOwner(request),
-    });
-    return (await read.json()).takingOffNeedsManager;
+    const read = await request.get(
+      `/api/v1/admin/locations/${id}/take-off-approval`,
+      { headers: await asOwner(request) },
+    );
+    return (await read.json()).needed;
   };
   await signIn(page, `/admin/settings?location=${id}&tab=devices`);
   const card = page.getByRole("region", { name: "Dishes taken off" });

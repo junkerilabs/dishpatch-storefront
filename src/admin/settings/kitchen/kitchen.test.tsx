@@ -607,20 +607,11 @@ describe("the devices", () => {
   });
 
   it("lets staff take sent dishes off by themselves once the owner says so", async () => {
-    let place = {
-      id: "loc",
-      name: "Maple Avenue",
-      takingOffNeedsManager: true,
-    };
+    const setting = "*/api/v1/admin/locations/loc/take-off-approval";
     server.use(
-      http.get("*/api/v1/admin/locations/loc", () => HttpResponse.json(place)),
-      http.put(
-        "*/api/v1/admin/locations/loc/take-off-approval",
-        async ({ request }) => {
-          const { needed } = (await request.json()) as { needed: boolean };
-          place = { ...place, takingOffNeedsManager: needed };
-          return HttpResponse.json(place);
-        },
+      http.get(setting, () => HttpResponse.json({ needed: true })),
+      http.put(setting, async ({ request }) =>
+        HttpResponse.json(await request.json()),
       ),
     );
     render(<TakeOffApproval locationId="loc" />, { wrapper: Providers });

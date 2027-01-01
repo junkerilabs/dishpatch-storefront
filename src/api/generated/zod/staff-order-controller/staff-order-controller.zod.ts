@@ -307,11 +307,17 @@ export const PlaceStaffOrderBody = zod.object({
 export const PlaceStaffOrderResponse = zod.void()
 
 /**
- * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. Staff discounts stay, but when staff change the order they come to no more than staff may give or a manager agreed to; limitedFrom then says what one would have been. With alsoPaid, an order that is paid can be changed until it is handed over: balance then says what is due or goes back. Taking a dish off that the kitchen already has takes a takeOffReason, and staff need a manager's approval for it too where the location asks for one; until the kitchen has it, it just comes off.
+ * Send the whole order as it is to be: lines that stay by their lineId, new ones as when taking an order, and leave out what comes off. New lines cost what the menu says now, the others what they did. The kitchen sees what changed. Staff discounts stay, but when staff change the order they come to no more than staff may give or a manager agreed to; limitedFrom then says what one would have been. With alsoPaid, an order that is paid can be changed until it is handed over: balance then says what is due or goes back. Taking a dish off that the kitchen already has takes a takeOffReason from a till that says canAskWhy, and staff need a manager's approval for it too where the location asks for one; until the kitchen has it, it just comes off.
  * @summary Change an order that staff took
  */
 export const ChangeStaffOrderParams = zod.object({
   "orderId": zod.uuid()
+})
+
+export const changeStaffOrderQueryCanAskWhyDefault = false;
+
+export const ChangeStaffOrderQueryParams = zod.object({
+  "canAskWhy": zod.boolean().default(changeStaffOrderQueryCanAskWhyDefault).describe('true from a till that asks staff why a dish comes off that the kitchen already has: the change is then refused until takeOffReason says it. Without it, as from tills before 0.6.0, the dish comes off and the day\'s report says that no reason was given')
 })
 
 export const ChangeStaffOrderHeader = zod.object({

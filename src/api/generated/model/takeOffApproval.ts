@@ -6,6 +6,6 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 
-export interface TakeOffApprovalRequest {
+export interface TakeOffApproval {
   needed: boolean;
 }
