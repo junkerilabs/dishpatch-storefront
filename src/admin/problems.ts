@@ -32,12 +32,17 @@ export function problemText(error: unknown): string {
     return `This location does not have that yet. Ask ${platformName} to turn it on.`;
   if (error.code === "DEVICE_LIMIT_REACHED")
     return `This location can't have more devices. Unpair one, or ask ${platformName} for more.`;
+  if (error.code === "PROGRAM_ALREADY_PAIRED")
+    return "This location already has one of these. Unpair it first, then make a new code.";
   if (error.status === 403) return "Your role does not allow this.";
   if (error.status === 404)
     return "This no longer exists. It may have been removed.";
   if (error.status === 401) return "Your session has ended. Sign in again.";
   if (error.code === "VALIDATION_FAILED")
     return "Some values were not accepted. Check the marked fields.";
+  // Cash belongs in the drawer of a till, where there is one.
+  if (error.code === "ORDER_NOT_PAID")
+    return "This order is not paid yet. Take the payment at the till first, then try again.";
   if (error.status >= 500)
     return "The server had a problem. Try again, and quote the request ID if it keeps happening.";
   return error.message;

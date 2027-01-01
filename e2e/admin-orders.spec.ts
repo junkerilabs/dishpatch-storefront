@@ -156,11 +156,12 @@ test("two people press at once: the second sees the new status, not an error", a
     .getByRole("button", { name: /Start preparing/ })
     .click();
   await expect(row(page, "A-102")).toContainText("Preparing");
-  // The second person still sees "Start preparing" and presses it.
+  // The second person presses "Start preparing" too, unless their screen has
+  // shown the change by now.
   const stale = row(second, "A-102").getByRole("button", {
     name: /Start preparing/,
   });
-  if (await stale.isVisible()) await stale.click();
+  await stale.click({ timeout: 1_000 }).catch(() => undefined);
   await expect(row(second, "A-102")).toContainText("Preparing");
   await expect(second.getByRole("alert").filter({ hasText: /./ })).toHaveCount(
     0,
