@@ -136,7 +136,7 @@ export const PlaceOrderBody = zod.object({
   "quantity": zod.int().min(placeOrderBodyLinesItemQuantityMin).max(placeOrderBodyLinesItemQuantityMax).optional(),
   "specialInstructions": zod.string().min(placeOrderBodyLinesItemSpecialInstructionsMin).max(placeOrderBodyLinesItemSpecialInstructionsMax).regex(placeOrderBodyLinesItemSpecialInstructionsRegExp).optional()
 })).min(placeOrderBodyLinesMin).max(placeOrderBodyLinesMax),
-  "paymentMethod": zod.enum(['ONLINE', 'CASH_ON_PICKUP', 'CASH_ON_DELIVERY', 'CASH_AT_TILL', 'CARD_AT_TILL']),
+  "paymentMethod": zod.enum(['ONLINE', 'CASH_ON_PICKUP', 'CASH_ON_DELIVERY', 'CASH_AT_TILL', 'CARD_AT_TILL', 'GRUBHUB', 'DOORDASH', 'UBER_EATS', 'CUSTOM_TENDER', 'ELSEWHERE']),
   "redeemPoints": zod.int().min(placeOrderBodyRedeemPointsMin).max(placeOrderBodyRedeemPointsMax).optional(),
   "requestedTime": zod.iso.datetime({"offset":true}).optional(),
   "rewardId": zod.uuid().optional(),

@@ -35,6 +35,7 @@ import {
   AVERAGE_MEANS,
   beforeWords,
   type Change,
+  channelName,
   customProblem,
   dayWords,
   FOOD_MEANS,
@@ -44,7 +45,6 @@ import {
   MOST_DAYS,
   moneyChange,
   type Period,
-  paymentName,
   percentChange,
   periodNames,
   periods,
@@ -58,10 +58,12 @@ import {
   SALES_MEANS,
   SALES_WORDS,
   salesPerDay,
+  serviceTaxWords,
   share,
   TAX_MEANS,
   TAX_WORDS,
   todayIn,
+  waysToPay,
   weekdayLongName,
   weekdayName,
 } from "./reports-rules";
@@ -384,6 +386,11 @@ function CurrencyReport({
             note: (
               <>
                 <span className="block">{TAX_MEANS}</span>
+                {serviceTaxWords(totals, money) ? (
+                  <span className="block">
+                    {serviceTaxWords(totals, money)}
+                  </span>
+                ) : null}
                 <Moved
                   change={percentChange(totals.tax, previous?.tax)}
                   against={against}
@@ -445,7 +452,7 @@ function CurrencyReport({
     (report.topByQuantity?.length ?? 0) + (report.topBySales?.length ?? 0) > 0;
   const how = report.byFulfillment ?? [];
   const howOrders = how.reduce((sum, row) => sum + (row.orders ?? 0), 0);
-  const pay = report.byPaymentMethod ?? [];
+  const pay = waysToPay(report);
   const promo = share(totals?.promoCodeOrders, totals?.orders);
   const refundedShare =
     totals?.refunded !== undefined && Number(totals?.sales) > 0
@@ -818,7 +825,7 @@ function CurrencyReport({
                         <span
                           key={row.fulfillment}
                           title={`${fulfillmentName(row.fulfillment)}: ${share(row.orders, howOrders)}% of orders`}
-                          className={`flex items-center px-2 ${index === 0 ? "bg-[#1b64be] text-white" : "bg-[var(--chart-2)] text-ink"}`}
+                          className={`flex items-center px-2 ${barTones[index] ?? barTones[2]}`}
                           style={{
                             width: `${share(row.orders, howOrders)}%`,
                           }}
@@ -837,7 +844,7 @@ function CurrencyReport({
                         >
                           <i
                             aria-hidden
-                            className={`block size-3 rounded-sm ${index === 0 ? "bg-[#1b64be]" : "bg-[var(--chart-2)]"}`}
+                            className={`block size-3 rounded-sm ${barTones[index] ?? barTones[2]}`}
                           />
                           {fulfillmentName(row.fulfillment)}
                         </span>
@@ -879,43 +886,81 @@ function CurrencyReport({
             </Card>
           )}
 
-          {pay.length > 0 && (
-            <Card aria-labelledby={id("pay")} className="min-w-0">
-              <CardHead id={id("pay")} title="Ways to pay" />
-              <div className="overflow-x-auto pb-2" {...scrolls("Ways to pay")}>
-                <table className={tableClass}>
-                  <thead>
-                    <tr>
-                      <th scope="col">How</th>
-                      <th scope="col" className="text-right">
-                        Orders
-                      </th>
-                      <th scope="col" className="text-right">
-                        {SALES_WORDS}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pay.map((row) => (
-                      <tr key={row.paymentMethod}>
-                        <th scope="row" className={rowHead}>
-                          {paymentName(row.paymentMethod)}
-                        </th>
-                        <td className="text-right tabular-nums">
-                          {row.orders ?? 0}
-                        </td>
-                        <td className="text-right tabular-nums">
-                          {money(row.sales)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          )}
+          <Sums
+            id={id("channels")}
+            title="Sales by channel"
+            first="Channel"
+            rows={(report.byChannel ?? []).map((row) => ({
+              ...row,
+              name: channelName(row.channel),
+            }))}
+            money={money}
+          />
+          <Sums
+            id={id("pay")}
+            title="Ways to pay"
+            first="How"
+            rows={pay}
+            money={money}
+          />
         </div>
       </div>
     </section>
+  );
+}
+
+/** Pickup, delivery and for here, each told from the one beside it. */
+const barTones = [
+  "bg-[#1b64be] text-white",
+  "bg-[var(--chart-2)] text-ink",
+  "bg-[var(--chart-4)] text-white",
+];
+
+/** Orders and sales, one row for each channel or way to pay. */
+function Sums({
+  id,
+  title,
+  first,
+  rows,
+  money,
+}: {
+  id: string;
+  title: string;
+  /** The heading over the names. */
+  first: string;
+  rows: { name?: string; orders?: number; sales?: string }[];
+  money: (amount: string | undefined) => string;
+}) {
+  if (rows.length === 0) return null;
+  return (
+    <Card aria-labelledby={id} className="min-w-0">
+      <CardHead id={id} title={title} />
+      <div className="overflow-x-auto pb-2" {...scrolls(title)}>
+        <table className={tableClass}>
+          <thead>
+            <tr>
+              <th scope="col">{first}</th>
+              <th scope="col" className="text-right">
+                Orders
+              </th>
+              <th scope="col" className="text-right">
+                {SALES_WORDS}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.name}>
+                <th scope="row" className={rowHead}>
+                  {row.name}
+                </th>
+                <td className="text-right tabular-nums">{row.orders ?? 0}</td>
+                <td className="text-right tabular-nums">{money(row.sales)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
   );
 }

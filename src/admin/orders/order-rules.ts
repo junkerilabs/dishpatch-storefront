@@ -5,7 +5,7 @@ import type {
   OrderSummaryResponse,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
-import { howPaid } from "@/lib/how-paid";
+import { howPaid, paidWhere, serviceName } from "@/lib/how-paid";
 
 // What the kitchen's list shows and does. The backend decides which moves
 // are allowed (its OrderTransitions); this picks the one next step a row
@@ -71,15 +71,17 @@ export type Step = { label: string; to: OrderStatusRequestStatus };
 export function nextStep(order: OrderSummaryResponse): Step | undefined {
   if (isUnpaid(order)) return undefined;
   const delivery = order.fulfillment === "DELIVERY";
+  const forHere = order.fulfillment === "FOR_HERE";
   switch (stageOf(order)) {
     case "new":
       return { label: "Start preparing", to: "PREPARING" };
     case "preparing":
       return {
         label: "Mark ready",
-        to: delivery ? "READY" : "READY_FOR_PICKUP",
+        to: delivery || forHere ? "READY" : "READY_FOR_PICKUP",
       };
     case "ready":
+      if (forHere) return { label: "Served", to: "SERVED" };
       return delivery
         ? { label: "Send out", to: "OUT_FOR_DELIVERY" }
         : { label: "Picked up", to: "PICKED_UP" };
@@ -153,7 +155,7 @@ export function timeRefusal(
  * back, so the kitchen's tablet asks before these.
  */
 export const isLastStep = (step: Step) =>
-  step.to === "PICKED_UP" || step.to === "DELIVERED";
+  step.to === "PICKED_UP" || step.to === "DELIVERED" || step.to === "SERVED";
 
 /**
  * Whether a guest's note speaks of an allergy. The backend has no field for
@@ -233,24 +235,39 @@ export function ago(instant: string | undefined, now: number) {
 }
 
 /** What is read of an order's payment. See `howPaid` for why it is any text. */
-type Paid = Pick<OrderSummaryResponse, "payment"> & { paymentMethod?: string };
+type Paid = Pick<OrderSummaryResponse, "payment" | "channel"> & {
+  paymentMethod?: string;
+};
 
 const paidWords = {
   card: "Paid",
   cash: "Paid in cash",
   till: "Paid in cash at the till",
+  elsewhere: "Paid",
   other: "Paid",
 } as const;
 
 /** How the order is paid, in the words on the board. */
 export function paymentWords(order: OrderSummaryResponse) {
+  // The place that made it takes the money, so nobody is asked for it here.
+  if (howPaid(order) === "elsewhere")
+    return order.payment === "PAID"
+      ? `Paid ${paidWhere(order.channel)}`
+      : `Not paid yet ${paidWhere(order.channel)}`;
   switch (order.payment) {
-    case "PAID":
-      return paidWords[howPaid(order)];
+    case "PAID": {
+      const { paymentMethod }: Paid = order;
+      if (paymentMethod === "CARD_AT_TILL") return "Paid by card at the till";
+      if (order.customTenderName) return `Paid with ${order.customTenderName}`;
+      const service = serviceName(paymentMethod);
+      return service ? `Paid by ${service}` : paidWords[howPaid(order)];
+    }
     case "CASH_DUE":
       return order.fulfillment === "DELIVERY"
         ? "Cash on delivery"
-        : "Pay at pickup";
+        : order.fulfillment === "FOR_HERE"
+          ? "Pay at the till"
+          : "Pay at pickup";
     case "AWAITING_CARD_PAYMENT":
       return "Not paid yet";
     case "PARTIALLY_REFUNDED":
@@ -267,7 +284,58 @@ export const fulfillmentWords = (order: OrderSummaryResponse) =>
     ? "Delivery"
     : order.fulfillment === "PICKUP"
       ? "Pickup"
-      : "Other";
+      : order.fulfillment === "FOR_HERE"
+        ? "For here"
+        : "Other";
+
+/** What to call the places outside that orders are copied from (KAN-434). */
+const outside: Readonly<Record<string, string>> = {
+  DOORDASH: "DoorDash",
+  GRUBHUB: "Grubhub",
+  OTHER_WEBSITE: "the other website",
+  OTHER_TILL: "the other till",
+};
+const outsideName = ({ channel }: Pick<OrderSummaryResponse, "channel">) =>
+  outside[channel ?? ""];
+
+/**
+ * Where an order came from, when that is not the restaurant's website: its
+ * own app, its till, or a place outside with the number the order has there.
+ * The website is where orders come from as a rule, so it goes without saying.
+ */
+export function sourceWords(
+  order: Pick<OrderSummaryResponse, "channel" | "externalNumber">,
+) {
+  const place = outsideName(order);
+  if (place)
+    return order.externalNumber
+      ? `From ${place}, #${order.externalNumber}`
+      : `From ${place}`;
+  switch (order.channel) {
+    case "APP":
+      return "From the app";
+    case "TILL":
+      return "From the till";
+    default:
+      return undefined;
+  }
+}
+
+/** The first line of an order's history: who placed it, and where. */
+export function placedWords(order: Pick<OrderResponse, "channel">) {
+  switch (order.channel) {
+    case "APP":
+      return "Placed by the guest in the app";
+    case "TILL":
+      return "Taken at the till";
+    case "OTHER_TILL":
+      return "Taken at the other till";
+    default: {
+      const place = outsideName(order);
+      return place ? `Placed on ${place}` : "Placed by the guest";
+    }
+  }
+}
 
 /**
  * The rows to show while a finger or the keyboard is on the list: the same
@@ -296,6 +364,8 @@ export function statusWords(status: string | undefined) {
       return "Picked up";
     case "DELIVERED":
       return "Delivered";
+    case "SERVED":
+      return "Served";
     case "CANCELLED":
       return "Cancelled";
     default:
@@ -304,7 +374,10 @@ export function statusWords(status: string | undefined) {
 }
 
 export const isFinished = (status: string | undefined) =>
-  status === "PICKED_UP" || status === "DELIVERED" || status === "CANCELLED";
+  status === "PICKED_UP" ||
+  status === "DELIVERED" ||
+  status === "SERVED" ||
+  status === "CANCELLED";
 
 /**
  * An order whose card payment went through. Cancelling it gives money back,
@@ -334,6 +407,12 @@ export const tillCashFirst =
 export function cancelMoneyWords(order: Paid, total: string) {
   // It can be paid at the till while the question is open.
   if (holdsTillCash(order)) return tillCashFirst;
+  if (howPaid(order) === "elsewhere") {
+    const where = paidWhere(order.channel);
+    return order.payment === "PAID"
+      ? `The guest paid ${where}, so cancelling here gives no money back. Cancel or refund it there too.`
+      : `The guest pays ${where}, so there is nothing to refund here. Cancel it there too.`;
+  }
   switch (order.payment) {
     case "PAID":
     case "PARTIALLY_REFUNDED":
@@ -357,7 +436,12 @@ export function cannotCancelWords(
   order: Pick<OrderSummaryResponse, "status"> & Omit<Paid, "payment">,
 ) {
   if (order.status === "CANCELLED") return "This order is already cancelled.";
-  return `This order is finished, so it can no longer be cancelled.${giveBackWords[howPaid(order)]}`;
+  const paid = howPaid(order);
+  return `This order is finished, so it can no longer be cancelled.${
+    paid === "elsewhere"
+      ? ` It was paid ${paidWhere(order.channel)}, so money goes back there.`
+      : giveBackWords[paid]
+  }`;
 }
 const giveBackWords = {
   card: " To give money back, use a refund.",
@@ -417,28 +501,49 @@ export const historyWords = (status: string | undefined) =>
       ? "Confirmed"
       : statusWords(status);
 
-/** What a row shows when the customer has deleted their account. */
-export const NO_NAME = "Account deleted";
+/** What an order without a name shows. */
+export const NO_NAME = "Guest";
+/** What it shows when the customer has deleted their account. */
+export const DELETED = "Account deleted";
 
 /**
  * Who ordered, by name. The backend names a signed-in customer in
- * `customerName` and a guest in both; only a customer who has since deleted
- * their account has neither.
+ * `customerName` and a guest in both. Staff need no name at a till, and a
+ * place outside may send none: then it is what staff call the order by, or a
+ * guest. The website and the app always take a name, so an order of theirs
+ * without one is of a customer who has since deleted their account.
  */
 export function orderName(
-  order: Pick<OrderSummaryResponse, "customerName" | "guestName">,
+  order: Pick<
+    OrderSummaryResponse,
+    "customerName" | "guestName" | "channel" | "label"
+  >,
 ) {
-  return order.customerName?.trim() || order.guestName?.trim() || NO_NAME;
+  const online = order.channel === "WEBSITE" || order.channel === "APP";
+  return (
+    order.customerName?.trim() ||
+    order.guestName?.trim() ||
+    order.label?.trim() ||
+    (online ? DELETED : NO_NAME)
+  );
 }
 
 /**
- * How to reach whoever ordered. `customer` covers a signed-in customer and
- * a guest alike; `guest` is what an older backend sent for guests only.
+ * Whether the customer has deleted their account since. The backend then
+ * leaves out how to reach them, but not that they were signed in, or puts
+ * words in place of a guest's details. A guest who gave none has none.
  */
+export const isDeleted = (
+  order: Pick<OrderResponse, "customer" | "customerId" | "guest">,
+) =>
+  !order.customer &&
+  Boolean(order.customerId || Object.values(order.guest ?? {}).some(Boolean));
+
+/** How to reach whoever ordered, signed in or guest. */
 export function orderContact(
-  order: Pick<OrderResponse, "customer" | "guest">,
+  order: Pick<OrderResponse, "customer">,
 ): OrderContact | undefined {
-  const contact = order.customer ?? order.guest;
+  const contact = order.customer;
   if (!contact) return undefined;
   return contact.name || contact.phone || contact.email ? contact : undefined;
 }

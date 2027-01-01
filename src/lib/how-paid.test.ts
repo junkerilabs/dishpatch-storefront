@@ -8,6 +8,7 @@ it.each([
   ["CASH_AT_TILL", "till"],
   // An order from before the backend sent how it was paid.
   [undefined, "card"],
+  ["DOORDASH", "other"],
   // Never taken for a card, whatever comes next.
   ["A_WAY_ADDED_LATER", "other"],
 ])("an order paid by %s is %s", (paymentMethod, way) => {

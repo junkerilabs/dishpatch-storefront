@@ -6,6 +6,7 @@ import type {
   SalesWeekdayResponse,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
+import { isPaidThere, paidWhere, serviceName } from "@/lib/how-paid";
 import { formatMoney } from "@/lib/money";
 import { fulfillmentName, hourName } from "../dashboard/dashboard-rules";
 
@@ -276,16 +277,80 @@ export function heatOf(
 export const heatLevel = (value: number, most: number) =>
   value <= 0 || most <= 0 ? 0 : Math.max(1, Math.ceil((value / most) * 5));
 
+const paymentNames: Readonly<Record<string, string>> = {
+  ONLINE: "Card, online",
+  CASH_ON_PICKUP: "Cash at pickup",
+  CASH_ON_DELIVERY: "Cash on delivery",
+  CASH_AT_TILL: "Cash at the till",
+  CARD_AT_TILL: "Card at the till",
+  ELSEWHERE: "Paid elsewhere",
+};
 export const paymentName = (method: string | undefined) =>
-  method === "ONLINE"
-    ? "Card, online"
-    : method === "CASH_ON_PICKUP"
-      ? "Cash at pickup"
-      : method === "CASH_ON_DELIVERY"
-        ? "Cash on delivery"
-        : method === "CASH_AT_TILL"
-          ? "Cash at the till"
-          : "Other";
+  paymentNames[method ?? ""] ?? serviceName(method) ?? "Other";
+
+const channelNames: Readonly<Record<string, string>> = {
+  WEBSITE: "Website",
+  APP: "App",
+  TILL: "Till",
+  DOORDASH: "DoorDash",
+  GRUBHUB: "Grubhub",
+  OTHER_WEBSITE: "Other website",
+  OTHER_TILL: "Other till",
+};
+/** Where orders were placed (KAN-434). */
+export const channelName = (channel: string | undefined) =>
+  channelNames[channel ?? ""] ?? "Other";
+
+/**
+ * Each way to pay with its name. The restaurant's own ones, such as a house
+ * gift voucher, come one by one in place of their sum (KAN-461). So do the
+ * places that orders were made and paid at: the backend keeps one sum for
+ * them, and the sums by channel say which place took how much (KAN-435).
+ */
+export const waysToPay = ({
+  byPaymentMethod = [],
+  customTenders = [],
+  byChannel = [],
+}: SalesCurrencyResponse) => [
+  ...byPaymentMethod
+    .filter(({ paymentMethod }) => paymentMethod !== "CUSTOM_TENDER")
+    .flatMap((row) => {
+      const places =
+        row.paymentMethod === "ELSEWHERE"
+          ? byChannel.filter(({ channel }) => isPaidThere(channel))
+          : [];
+      return places.length > 0
+        ? places.map((place) => ({
+            ...place,
+            name: `Paid ${paidWhere(place.channel)}`,
+          }))
+        : [{ ...row, name: paymentName(row.paymentMethod) }];
+    }),
+  ...customTenders,
+];
+
+/**
+ * How much of the sales tax is on orders that a delivery service was paid for.
+ * Nothing when there is none, or from an older backend.
+ */
+const serviceTax = (
+  totals: (SalesTotalsResponse & { deliveryServiceTax?: string }) | undefined,
+) =>
+  Number(totals?.deliveryServiceTax ?? 0) > 0
+    ? totals?.deliveryServiceTax
+    : undefined;
+
+/** The same in words, for the sales tax's tile. */
+export function serviceTaxWords(
+  totals: SalesTotalsResponse | undefined,
+  money: (amount: string) => string,
+) {
+  const tax = serviceTax(totals);
+  return (
+    tax &&
+    `${money(tax)} is on Grubhub, DoorDash and Uber Eats orders. In most states these services pay it themselves.`
+  );
+}
 
 /** A report range the backend refused, in words. */
 export const rangeRefused = (error: unknown) =>
@@ -338,6 +403,15 @@ export function reportCsv(
       [salesColumn, totals?.sales, previous?.sales],
       [foodColumn, totals?.foodSales, previous?.foodSales],
       ["Sales tax (before refunds)", totals?.tax, previous?.tax],
+      ...(serviceTax(totals) || serviceTax(previous)
+        ? [
+            [
+              "Part of it on delivery services' orders",
+              serviceTax(totals),
+              serviceTax(previous),
+            ],
+          ]
+        : []),
       ["Orders", totals?.orders, previous?.orders],
       [averageColumn, totals?.averageOrder, previous?.averageOrder],
       [
@@ -408,9 +482,17 @@ export function reportCsv(
         row.averageOrder,
       ]),
       [],
+      [`Sales by channel (${currency})`, "Orders", salesColumn, averageColumn],
+      ...(one.byChannel ?? []).map((row) => [
+        channelName(row.channel),
+        row.orders,
+        row.sales,
+        row.averageOrder,
+      ]),
+      [],
       [`Ways to pay (${currency})`, "Orders", salesColumn, averageColumn],
-      ...(one.byPaymentMethod ?? []).map((row) => [
-        paymentName(row.paymentMethod),
+      ...waysToPay(one).map((row) => [
+        row.name,
         row.orders,
         row.sales,
         row.averageOrder,

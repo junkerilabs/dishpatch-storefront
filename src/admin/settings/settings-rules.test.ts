@@ -28,6 +28,7 @@ describe("the parts of Settings", () => {
       "Printers",
       "Stations",
       "Devices",
+      "Ways to pay",
       "Order emails",
       "Fees and tax",
       "Plan",
@@ -46,6 +47,7 @@ describe("the parts of Settings", () => {
     expect(tabs).toContain("printers");
     expect(tabs).not.toContain("stations");
     expect(tabs).not.toContain("devices");
+    expect(tabs).not.toContain("ways-to-pay");
   });
 
   it("opens the tab the address names, or the first", () => {

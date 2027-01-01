@@ -18,6 +18,7 @@ import {
   salesPerDay,
   share,
   todayIn,
+  waysToPay,
 } from "./reports-rules";
 
 describe("periods", () => {
@@ -194,6 +195,31 @@ describe("when orders come in", () => {
 });
 
 describe("the CSV", () => {
+  it("has a line for each place that orders came from", () => {
+    const csv = reportCsv(
+      { from: "2026-12-21", to: "2026-12-22" },
+      "Downtown",
+      [
+        {
+          currency: "USD",
+          byChannel: [
+            {
+              channel: "GRUBHUB",
+              orders: 2,
+              sales: "50.00",
+              averageOrder: "22.10",
+            },
+            { channel: "ONE_ADDED_LATER" as never, orders: 1, sales: "9.00" },
+          ],
+        },
+      ],
+      [],
+    );
+    const lines = csv.split("\r\n");
+    expect(lines).toContain("Grubhub,2,50.00,22.10");
+    expect(lines).toContain("Other,1,9.00,");
+  });
+
   it("has what the screen shows, with the server's amounts", () => {
     const csv = reportCsv(
       { from: "2026-12-21", to: "2026-12-22" },
@@ -206,6 +232,8 @@ describe("the CSV", () => {
             tax: "224.54",
             orders: 131,
             averageOrder: "22.07",
+            // As above.
+            ...{ deliveryServiceTax: "3.10" },
           },
           previous: { sales: "2610.20", tax: "203.10", orders: 120 },
           byHour: [
@@ -229,12 +257,39 @@ describe("the CSV", () => {
               orders: 4,
               sales: "71.20",
             },
+            {
+              paymentMethod: "UBER_EATS" as never,
+              orders: 2,
+              sales: "40.10",
+            },
+            { paymentMethod: "CUSTOM_TENDER", orders: 3, sales: "31.00" },
+            { paymentMethod: "ELSEWHERE", orders: 5, sales: "90.00" },
+          ],
+          // Who was paid, in place of the one sum for all of them.
+          byChannel: [
+            { channel: "WEBSITE", orders: 15, sales: "352.50" },
+            { channel: "DOORDASH", orders: 3, sales: "60.00" },
+            { channel: "OTHER_TILL", orders: 2, sales: "30.00" },
+          ],
+          customTenders: [
+            { name: "House voucher", orders: 2, sales: "21.00" },
+            { name: "Campus Eats", orders: 1, sales: "10.00" },
           ],
         },
       ],
       [{ date: "2026-12-22", currency: "USD", orders: 3, foodSales: "60.30" }],
     );
     const lines = csv.split("\r\n");
+    expect(lines).toContain("Uber Eats,2,40.10,");
+    // The restaurant's own ways to pay have a line each, and none together.
+    expect(lines).toContain("House voucher,2,21.00,");
+    expect(lines).toContain("Campus Eats,1,10.00,");
+    expect(csv).not.toContain("31.00");
+    // So do the places that orders were made and paid at.
+    expect(lines).toContain("Paid on DoorDash,3,60.00,");
+    expect(lines).toContain("Paid at the other till,2,30.00,");
+    expect(csv).not.toContain("90.00");
+    expect(lines).toContain("Part of it on delivery services' orders,3.10,");
     expect(lines[0]).toBe("Report,2026-12-21 to 2026-12-22,Downtown");
     // Each money column says whether tax and tips are in it. A name with
     // commas is quoted, as CSV asks.
@@ -264,5 +319,12 @@ describe("the CSV", () => {
     expect(lines).toContain('"Card, online",15,352.50,');
     expect(lines).toContain("Cash at the till,4,71.20,");
     expect(csv.endsWith("\r\n")).toBe(true);
+  });
+
+  it("keeps one sum for orders paid elsewhere when nothing says where", () => {
+    const [row] = waysToPay({
+      byPaymentMethod: [{ paymentMethod: "ELSEWHERE", orders: 5 }],
+    });
+    expect(row).toMatchObject({ name: "Paid elsewhere", orders: 5 });
   });
 });

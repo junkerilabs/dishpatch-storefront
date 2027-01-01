@@ -28,4 +28,6 @@ export interface StaffOrderLineRequest {
      * @pattern [^\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]*
      */
   specialInstructions?: string;
+  /** Only in an offline order: what one was sold for, its choices included and before tax. The menu's price when left out */
+  unitPrice?: string;
 }
