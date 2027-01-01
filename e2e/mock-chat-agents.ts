@@ -63,7 +63,11 @@ export function chatAgentRoutes(call: Call): boolean {
         connections.delete(slug);
       }
     }
-    return send(200, { available: true, allowed: allowed.has(slug) });
+    return send(200, {
+      available: true,
+      allowed: allowed.has(slug),
+      address: "https://api.example.com/mcp",
+    });
   }
 
   const all = connections.get(slug) ?? [];
