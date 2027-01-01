@@ -135,6 +135,7 @@ export * from './staff-reservation-controller/staff-reservation-controller.zod';
 export * from './staff-sign-in-settings-controller/staff-sign-in-settings-controller.zod';
 export * from './stripe-webhook-controller/stripe-webhook-controller.zod';
 export * from './table-sitting-controller/table-sitting-controller.zod';
+export * from './tax-exemption-controller/tax-exemption-controller.zod';
 export * from './tenant-extra-controller/tenant-extra-controller.zod';
 export * from './till-customer-controller/till-customer-controller.zod';
 export * from './till-payment-controller/till-payment-controller.zod';

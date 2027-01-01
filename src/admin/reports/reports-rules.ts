@@ -381,6 +381,28 @@ export function serviceTaxWords(
   );
 }
 
+/** The most orders that the backend lists one by one (KAN-491). */
+const MOST_EXEMPT = 1000;
+
+/**
+ * The orders without sales tax because their buyer is exempt, with the day
+ * they were placed where the location is. Nothing from an older backend.
+ */
+export const taxExemptOrders = (
+  { taxExempt = [] }: SalesCurrencyResponse,
+  zone: string | undefined,
+) =>
+  taxExempt.map((order) => ({
+    ...order,
+    day: order.placedAt ? todayIn(zone, new Date(order.placedAt)) : "",
+  }));
+
+/** Says so when there are more of them than the list has. */
+export const moreExempt = ({ taxExempt = [] }: SalesCurrencyResponse) =>
+  taxExempt.length >= MOST_EXEMPT
+    ? "Only the newest 1,000 are listed. Choose a shorter period for the others."
+    : undefined;
+
 /** A report range the backend refused, in words. */
 export const rangeRefused = (error: unknown) =>
   error instanceof ApiProblem && error.code === "REPORT_RANGE_INVALID"
@@ -420,6 +442,7 @@ export function reportCsv(
   where: string,
   currencies: readonly SalesCurrencyResponse[],
   days: readonly OrderDayResponse[] | undefined,
+  zone?: string,
 ) {
   const rows: (string | number | undefined)[][] = [
     ["Report", `${range.from} to ${range.to}`, where],
@@ -438,6 +461,16 @@ export function reportCsv(
               "Part of it on delivery services' orders",
               serviceTax(totals),
               serviceTax(previous),
+            ],
+          ]
+        : []),
+      ...(Number(totals?.taxExemptSales ?? 0) > 0 ||
+      Number(previous?.taxExemptSales ?? 0) > 0
+        ? [
+            [
+              "Food and drink without sales tax (tax exempt buyers)",
+              totals?.taxExemptSales,
+              previous?.taxExemptSales,
             ],
           ]
         : []),
@@ -569,6 +602,28 @@ export function reportCsv(
               row.freeAmount,
               row.amount,
             ]),
+          ]
+        : []),
+      ...(one.taxExempt?.length
+        ? [
+            [],
+            [
+              `Tax exempt orders (${currency})`,
+              "Order",
+              "Buyer",
+              "Certificate number",
+              foodColumn,
+              "Refunded",
+            ],
+            ...taxExemptOrders(one, zone).map((order) => [
+              order.day,
+              order.orderNumber,
+              order.name,
+              order.number,
+              order.foodSales,
+              order.refunded,
+            ]),
+            ...(moreExempt(one) ? [[moreExempt(one)]] : []),
           ]
         : []),
     );
