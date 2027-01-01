@@ -38,7 +38,13 @@ export default defineConfig({
     command: "npx next start --port 3200",
     url: "http://demo.localhost:3200/admin",
     // Nothing stands in front of this server here.
-    env: { API_ORIGIN: api.origin, TRUSTED_PROXY_HOPS: "0" },
+    env: {
+      API_ORIGIN: api.origin,
+      TRUSTED_PROXY_HOPS: "0",
+      // The address for all restaurants: the backend takes no name before
+      // "localhost" as its PROGRAM_APPROVAL_PAGE.
+      PAYMENTS_RETURN_ORIGIN: "http://localhost:3200",
+    },
     reuseExistingServer: false,
   },
 });

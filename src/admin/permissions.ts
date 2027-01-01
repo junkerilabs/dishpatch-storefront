@@ -248,6 +248,7 @@ const closedToOperators = [
   /^\/admin\/time-sheets(\/|$)/,
   /^\/admin\/account(\/|$)/,
   /^\/admin\/activity(\/|$)/,
+  /^\/admin\/connect(\/|$)/,
   /^\/admin\/settings\/team(\/|$)/,
   /^\/admin\/settings\/locations\/new(\/|$)/,
 ];

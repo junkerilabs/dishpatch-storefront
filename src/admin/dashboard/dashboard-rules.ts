@@ -78,4 +78,6 @@ export const fulfillmentName = (fulfillment: string | undefined) =>
     ? "Pickup"
     : fulfillment === "DELIVERY"
       ? "Delivery"
-      : "Other";
+      : fulfillment === "FOR_HERE"
+        ? "For here"
+        : "Other";

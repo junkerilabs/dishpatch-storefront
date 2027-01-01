@@ -39,6 +39,16 @@ const { resetTime, timeRoutes } = (await import(
 const { kitchenRoutes, resetKitchen } = (await import(
   new URL("./mock-kitchen.ts", import.meta.url).href
 )) as typeof import("./mock-kitchen");
+const {
+  endOrderEvents,
+  openOrderEvents,
+  orderEventsSeen,
+  orderEventsTest,
+  resetOrderEvents,
+  tellOrderChange,
+} = (await import(
+  new URL("./mock-order-events.ts", import.meta.url).href
+)) as typeof import("./mock-order-events");
 const { paymentsRoutes, resetPayments, setAccountState } = (await import(
   new URL("./mock-payments.ts", import.meta.url).href
 )) as typeof import("./mock-payments");
@@ -53,6 +63,9 @@ const {
   new URL("./mock-website.ts", import.meta.url).href
 )) as typeof import("./mock-website");
 
+const { chatAgentRoutes, resetChatAgents } = (await import(
+  new URL("./mock-chat-agents.ts", import.meta.url).href
+)) as typeof import("./mock-chat-agents");
 const { consolePage, operatorRoutes, operatorTestRoutes, resetOperators } =
   (await import(
     new URL("./mock-operators.ts", import.meta.url).href
@@ -347,6 +360,8 @@ const seedOrders = (): MockOrder[] =>
       // Zoe ordered signed in; everyone else as a guest.
       guestName: guestName === "Zoe" ? "Zoe Lama" : guestName,
       ...(guestName === "Zoe" ? { customerId: uuid(60) } : {}),
+      // Jon ordered in the restaurant's own app.
+      channel: guestName === "Jon" ? "APP" : "WEBSITE",
       status,
       fulfillment,
       payment,
@@ -1109,12 +1124,14 @@ createServer(async (request, response) => {
     pictureStorage = true;
     resetPrinters();
     resetKitchen();
+    resetOrderEvents();
     resetTenders();
     resetTime();
     memberPoints = 175;
     resetRewards();
     resetSettings();
     resetWebsite();
+    resetChatAgents();
     designs.demo = firstDemoDesign;
     resetLocations();
     resetCustomers();
@@ -1172,6 +1189,7 @@ createServer(async (request, response) => {
           }
         : {}),
     });
+    tellOrderChange(orders[orders.length - 1], "PLACED");
     return send(204);
   }
   // Not in the contract: a till takes cash for an order, and gives some or
@@ -1241,8 +1259,16 @@ createServer(async (request, response) => {
   // Not in the contract: every access token runs out at once.
   if (route === "POST /test/expire-tokens") {
     valid.clear();
+    // A stream lasts no longer than the token that opened it.
+    endOrderEvents();
     return send(204);
   }
+  // Not in the contract: the live order streams are cut off, or refused.
+  if (route === "POST /test/order-events") {
+    orderEventsTest(JSON.parse(body).how);
+    return send(204);
+  }
+  if (route === "GET /test/order-events") return send(200, orderEventsSeen());
   // Not in the contract: lets a test see what the backend was sent.
   // Not in the contract: the owner publishes announcements.
   // Not in the contract: a location with as many announcements as it holds.
@@ -1288,6 +1314,18 @@ createServer(async (request, response) => {
         "X-Request-Id": "req-e2e-500",
       },
     );
+  }
+
+  // Which restaurant an address is, for a page that is no restaurant's own.
+  if (route === "GET /restaurant-lookup") {
+    const address =
+      new URL(request.url ?? "", "http://mock").searchParams.get("address") ??
+      "";
+    if (address === "closed") return refuse(403, "TENANT_SUSPENDED");
+    const known = tenants[domains[address] ?? address];
+    return known
+      ? send(200, { name: known.name })
+      : refuse(404, "TENANT_NOT_FOUND");
   }
 
   // As the backend does: the header first, then the site's own domain.
@@ -2307,6 +2345,8 @@ createServer(async (request, response) => {
     refuse,
   };
   if (settingsRoutes(call)) return;
+  // Chat apps that read the restaurant.
+  if (chatAgentRoutes(call)) return;
   // Printers: the list, adding one, its code, test pages and print settings.
   if (printerRoutes(call)) return;
   // The kitchen's stations and late times, and the devices paired to it.
@@ -2723,6 +2763,18 @@ createServer(async (request, response) => {
     )
   )
     return;
+  const followed = /^GET \/locations\/([^/]+)\/order-events$/.exec(route)?.[1];
+  if (followed) {
+    // Staff work at the first location only.
+    if (
+      who.role === "CUSTOMER" ||
+      (who.role === "STAFF" && followed !== uuid(9))
+    )
+      return refuse(404, "NOT_FOUND");
+    if (!openOrderEvents(followed, header("last-event-id"), response))
+      return refuse(503, "LIVE_UPDATES_UNAVAILABLE");
+    return;
+  }
   if (route === "GET /orders") {
     const asked = new URL(request.url ?? "", "http://mock").searchParams;
     const statuses = asked.getAll("statuses");
@@ -2809,6 +2861,11 @@ createServer(async (request, response) => {
           sales: "152.00",
           averageOrder: "25.33",
         },
+      ],
+      byChannel: [
+        { channel: "WEBSITE", orders: 11, sales: "262.50" },
+        { channel: "TILL", orders: 4, sales: "71.20" },
+        { channel: "DOORDASH", orders: 3, sales: "78.80" },
       ],
       byPaymentMethod: [
         { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },
@@ -3142,5 +3199,6 @@ createServer(async (request, response) => {
   ]);
   order.status = change.status;
   order.version += 1;
+  tellOrderChange(order, "STATUS");
   return send(200, detail, { ETag: `"${order.version}"` });
 }).listen(4010);

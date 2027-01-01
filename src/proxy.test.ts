@@ -191,3 +191,39 @@ describe("an address that is not a working restaurant", () => {
     }
   });
 });
+
+describe("where a chat app sends people to approve it", () => {
+  const query = "?client_id=abc&state=a%2Fb&x=1&x=2";
+  const at = (host: string, path = "/connect") =>
+    new NextRequest(`http://${host}${path}${query}`, { headers: { host } });
+
+  it("answers on the address all restaurants share, without a restaurant", async () => {
+    vi.stubEnv("PAYMENTS_RETURN_ORIGIN", "https://pay.example");
+    const backend = vi.spyOn(globalThis, "fetch");
+    const response = await proxy(at("pay.example"));
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(backend).not.toHaveBeenCalled();
+  });
+
+  it("goes to the admin on a restaurant's own address, the request untouched", async () => {
+    vi.stubEnv("PAYMENTS_RETURN_ORIGIN", "https://pay.example");
+    const response = await proxy(at("demo.localhost:3000"));
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      `http://demo.localhost:3000/admin/connect${query}`,
+    );
+  });
+
+  it("opens nothing else on the shared address", async () => {
+    vi.stubEnv("PAYMENTS_RETURN_ORIGIN", "https://pay.example");
+    const backend = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        Response.json({ code: "TENANT_NOT_FOUND" }, { status: 404 }),
+      );
+    const response = await proxy(at("pay.example", "/connect/more"));
+    expect(backend).toHaveBeenCalled();
+    expect(response.headers.get("x-middleware-next")).toBeNull();
+  });
+});

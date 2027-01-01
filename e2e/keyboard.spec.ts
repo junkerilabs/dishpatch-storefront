@@ -142,7 +142,13 @@ for (const [name, path] of [
     await expect(
       page.getByRole("heading", { level: 1 }).first(),
     ).not.toHaveText(/Sign in/);
-    await page.waitForLoadState("networkidle");
+    // The order screens keep a stream open, so their network is never idle.
+    if (path.startsWith("/admin/orders")) {
+      await expect(page.getByText("Live", { exact: true })).toBeVisible();
+      await expect(
+        page.locator("[data-order]").filter({ visible: true }).first(),
+      ).toBeVisible();
+    } else await page.waitForLoadState("networkidle");
     const { stops, wrong } = await walk(page);
     expect.soft(wrong).toEqual([]);
     expect(stops).toBeGreaterThan(3);

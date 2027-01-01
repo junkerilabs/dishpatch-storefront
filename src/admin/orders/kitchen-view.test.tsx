@@ -17,6 +17,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
 }));
 
+// The stream itself is tested beside its code.
+vi.mock("@/api/follow-orders", () => ({ followOrders: vi.fn() }));
+
 const staff = {
   status: "signedIn",
   profile: { id: "s", roles: ["STAFF"], managedLocationIds: ["loc-maple"] },
@@ -269,6 +272,14 @@ describe("who ordered, on the kitchen's tablet", () => {
     expect(text.some((row) => row.includes(String(list[1].guestName)))).toBe(
       true,
     );
+  });
+
+  it("calls a till order without a name a guest's", async () => {
+    list = [{ ...list[0], guestName: undefined, channel: "TILL" }];
+    show();
+    const [row] = await rows();
+    expect(row).toHaveTextContent("Guest");
+    expect(screen.queryByText("Account deleted")).toBeNull();
   });
 });
 
