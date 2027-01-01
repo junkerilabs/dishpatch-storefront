@@ -9,14 +9,15 @@ import * as zod from 'zod';
 
 
 /**
- * Send the approval's id with the action within five minutes. It works once, for the person who asked, the action and the order it names.
+ * Send the approval's id with the action within five minutes. It works once, for the person who asked, the action, the order and the amount it names.
  * @summary Get a manager's approval for one action, with their PIN
  */
 export const approveActionBodyPinRegExp = new RegExp('[0-9]{4,6}');
 
 
 export const ApproveActionBody = zod.object({
-  "action": zod.enum(['CANCEL_ORDER', 'DISCOUNT', 'CASH_DRAWER']),
+  "action": zod.enum(['CANCEL_ORDER', 'DISCOUNT', 'CASH_DRAWER', 'CLOSE_DRAWER']),
+  "amount": zod.string().optional().describe('The money it is about, which the action must then match: what a discount takes off, the cash paid out of the drawer, or the cash counted when it is closed. A percent off is rounded down to the cent. Leave it out for CANCEL_ORDER and to open the drawer for no sale'),
   "orderId": zod.uuid().optional(),
   "pin": zod.string().regex(approveActionBodyPinRegExp)
 })

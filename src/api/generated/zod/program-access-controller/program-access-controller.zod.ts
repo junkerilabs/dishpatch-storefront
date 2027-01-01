@@ -24,6 +24,29 @@ export const ChangeProgramAccessSettingsBody = zod.object({
 export const ChangeProgramAccessSettingsResponse = zod.unknown()
 
 /**
+ * An owner sees everyone's, a manager their own. Kept for 90 days, also after a program was disconnected. Says what was asked and never what was answered.
+ * @summary Page what connected outside programs asked for, newest first
+ */
+export const listProgramCallsQueryPageDefault = 0;
+export const listProgramCallsQueryPageMin = 0;
+
+export const listProgramCallsQuerySizeDefault = 50;
+export const listProgramCallsQuerySizeMin = 1;
+
+
+
+export const ListProgramCallsQueryParams = zod.object({
+  "connectionId": zod.uuid().optional().describe('Only this connection\'s'),
+  "from": zod.iso.datetime({"offset":true}).optional().describe('Only calls at or after this time'),
+  "to": zod.iso.datetime({"offset":true}).optional().describe('Only calls before this time'),
+  "page": zod.int().min(listProgramCallsQueryPageMin).default(listProgramCallsQueryPageDefault).describe('Zero-based page index (0..N)'),
+  "size": zod.int().min(listProgramCallsQuerySizeMin).default(listProgramCallsQuerySizeDefault).describe('The size of the page to be returned'),
+  "sort": zod.array(zod.string()).optional().describe('Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.')
+})
+
+export const ListProgramCallsResponse = zod.unknown()
+
+/**
  * An owner sees everyone's, a manager their own.
  * @summary Page the connected outside programs, last approved first
  */

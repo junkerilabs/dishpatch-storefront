@@ -284,6 +284,25 @@ describe("the periods", () => {
 });
 
 describe("the numbers", () => {
+  it("says how much of the sales tax the delivery services pay", async () => {
+    server.use(
+      http.get("*/api/v1/orders/analytics/summary", () =>
+        HttpResponse.json({
+          currencies: [
+            {
+              ...usd,
+              totals: { ...usd.totals, deliveryServiceTax: "120.40" },
+            },
+          ],
+        }),
+      ),
+    );
+    show();
+    expect(await totals()).toHaveTextContent(
+      "$120.40 is on Grubhub, DoorDash and Uber Eats orders.",
+    );
+  });
+
   it("says of each money figure whether tax and tips are in it", async () => {
     const user = userEvent.setup();
     show();

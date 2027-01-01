@@ -7,7 +7,7 @@
  */
 
 export interface CloseDrawerRequest {
-  /** A manager's CASH_DRAWER approval, which staff need */
+  /** A manager's CLOSE_DRAWER approval, which staff need */
   approvalId?: string;
   /** The cash counted in the drawer */
   counted: string;

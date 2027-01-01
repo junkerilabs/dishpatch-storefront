@@ -31,7 +31,8 @@ import type {
   ListBumpedKitchenTicketsParams,
   ListKitchenTicketsParams,
   Problem,
-  RecallKitchenTicketParams
+  RecallKitchenTicketParams,
+  TicketPriorityRequest
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -122,7 +123,7 @@ export const getListKitchenTicketsUrl = (locationId: string,
 }
 
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export const listKitchenTickets = async (locationId: string,
@@ -174,7 +175,7 @@ export type ListKitchenTicketsQueryError = Problem
 
 
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitchenTickets>>, TError = Problem>(
@@ -189,7 +190,7 @@ export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitc
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKitchenTickets>>, TError> }
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitchenTickets>>, TError = Problem>(
@@ -204,7 +205,7 @@ export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitc
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKitchenTickets>>, TError> }
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitchenTickets>>, TError = Problem>(
@@ -213,7 +214,7 @@ export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitc
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listKitchenTickets>>, TError> }
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export function useListKitchenTickets<TData = Awaited<ReturnType<typeof listKitchenTickets>>, TError = Problem>(
@@ -615,6 +616,112 @@ export const useMarkKitchenLine = <TError = Problem,
         TContext
       > => {
       return useMutation(getMarkKitchenLineMutationOptions(options), queryClient);
+    }
+    export type prioritizeKitchenTicketResponse200 = {
+  data: KitchenTicketResponse
+  status: 200
+}
+
+export type prioritizeKitchenTicketResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type prioritizeKitchenTicketResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type prioritizeKitchenTicketResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type prioritizeKitchenTicketResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 404 | 409 | 500>
+}
+
+export type prioritizeKitchenTicketResponseSuccess = (prioritizeKitchenTicketResponse200) & {
+  headers: Headers;
+};
+export type prioritizeKitchenTicketResponseError = (prioritizeKitchenTicketResponse404 | prioritizeKitchenTicketResponse409 | prioritizeKitchenTicketResponse500 | prioritizeKitchenTicketResponseDefault) & {
+  headers: Headers;
+};
+
+export const getPrioritizeKitchenTicketUrl = (locationId: string,
+    orderId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/kitchen-tickets/${orderId}/priority`
+}
+
+/**
+ * @summary Put a ticket above the others on every screen, or back in its place
+ */
+export const prioritizeKitchenTicket = async (locationId: string,
+    orderId: string,
+    ticketPriorityRequest: TicketPriorityRequest, options?: Parameters<typeof apiFetch>[1]): Promise<prioritizeKitchenTicketResponseSuccess> => {
+
+  return apiFetch<prioritizeKitchenTicketResponseSuccess>(getPrioritizeKitchenTicketUrl(locationId,orderId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(ticketPriorityRequest)
+  }
+);}
+
+
+
+
+
+export const getPrioritizeKitchenTicketMutationKey = () => ['prioritizeKitchenTicket'] as const;
+
+export const getPrioritizeKitchenTicketMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof prioritizeKitchenTicket>>, TError,PrioritizeKitchenTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof prioritizeKitchenTicket>>, TError,PrioritizeKitchenTicketMutationVariables, TContext> => {
+
+const mutationKey = getPrioritizeKitchenTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof prioritizeKitchenTicket>>, PrioritizeKitchenTicketMutationVariables> = (props) => {
+          const {locationId,orderId,data} = props ?? {};
+
+          return  prioritizeKitchenTicket(locationId,orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PrioritizeKitchenTicketMutationResult = NonNullable<Awaited<ReturnType<typeof prioritizeKitchenTicket>>>
+    export type PrioritizeKitchenTicketMutationBody = TicketPriorityRequest
+    export type PrioritizeKitchenTicketMutationError = Problem
+    export type PrioritizeKitchenTicketMutationVariables = {locationId: string;orderId: string;data: TicketPriorityRequest}
+
+    /** @summary Put a ticket above the others on every screen, or back in its place */
+export const usePrioritizeKitchenTicket = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof prioritizeKitchenTicket>>, TError,PrioritizeKitchenTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof prioritizeKitchenTicket>>,
+        TError,
+        PrioritizeKitchenTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPrioritizeKitchenTicketMutationOptions(options), queryClient);
     }
     export type recallKitchenTicketResponse200 = {
   data: KitchenTicketResponse

@@ -27,6 +27,7 @@ import type {
 import type {
   ListOrderPrintJobsParams,
   PagedModelPrintJobResponse,
+  PrintKitchenTicketParams,
   Problem,
   ReprintRequest
 } from '../../model';
@@ -189,6 +190,125 @@ export const usePrintDrawerSession = <TError = Problem,
         TContext
       > => {
       return useMutation(getPrintDrawerSessionMutationOptions(options), queryClient);
+    }
+    export type printKitchenTicketResponse202 = {
+  data: void
+  status: 202
+}
+
+export type printKitchenTicketResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type printKitchenTicketResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type printKitchenTicketResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type printKitchenTicketResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type printKitchenTicketResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 202 | 404 | 409 | 422 | 500>
+}
+
+export type printKitchenTicketResponseSuccess = (printKitchenTicketResponse202) & {
+  headers: Headers;
+};
+export type printKitchenTicketResponseError = (printKitchenTicketResponse404 | printKitchenTicketResponse409 | printKitchenTicketResponse422 | printKitchenTicketResponse500 | printKitchenTicketResponseDefault) & {
+  headers: Headers;
+};
+
+export const getPrintKitchenTicketUrl = (locationId: string,
+    orderId: string,
+    params?: PrintKitchenTicketParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/locations/${locationId}/kitchen-tickets/${orderId}/print?${stringifiedParams}` : `/api/v1/locations/${locationId}/kitchen-tickets/${orderId}/print`
+}
+
+/**
+ * @summary Print a kitchen ticket from a kitchen screen, once for each request
+ */
+export const printKitchenTicket = async (locationId: string,
+    orderId: string,
+    params?: PrintKitchenTicketParams, options?: Parameters<typeof apiFetch>[1]): Promise<printKitchenTicketResponseSuccess> => {
+
+  return apiFetch<printKitchenTicketResponseSuccess>(getPrintKitchenTicketUrl(locationId,orderId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPrintKitchenTicketMutationKey = () => ['printKitchenTicket'] as const;
+
+export const getPrintKitchenTicketMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof printKitchenTicket>>, TError,PrintKitchenTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof printKitchenTicket>>, TError,PrintKitchenTicketMutationVariables, TContext> => {
+
+const mutationKey = getPrintKitchenTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof printKitchenTicket>>, PrintKitchenTicketMutationVariables> = (props) => {
+          const {locationId,orderId,params} = props ?? {};
+
+          return  printKitchenTicket(locationId,orderId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PrintKitchenTicketMutationResult = NonNullable<Awaited<ReturnType<typeof printKitchenTicket>>>
+
+    export type PrintKitchenTicketMutationError = Problem
+    export type PrintKitchenTicketMutationVariables = {locationId: string;orderId: string;params?: PrintKitchenTicketParams}
+
+    /** @summary Print a kitchen ticket from a kitchen screen, once for each request */
+export const usePrintKitchenTicket = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof printKitchenTicket>>, TError,PrintKitchenTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof printKitchenTicket>>,
+        TError,
+        PrintKitchenTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPrintKitchenTicketMutationOptions(options), queryClient);
     }
     export type listOrderPrintJobsResponse200 = {
   data: PagedModelPrintJobResponse

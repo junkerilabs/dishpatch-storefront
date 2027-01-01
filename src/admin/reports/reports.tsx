@@ -44,7 +44,6 @@ import {
   MOST_DAYS,
   moneyChange,
   type Period,
-  paymentName,
   percentChange,
   periodNames,
   periods,
@@ -58,10 +57,12 @@ import {
   SALES_MEANS,
   SALES_WORDS,
   salesPerDay,
+  serviceTaxWords,
   share,
   TAX_MEANS,
   TAX_WORDS,
   todayIn,
+  waysToPay,
   weekdayLongName,
   weekdayName,
 } from "./reports-rules";
@@ -384,6 +385,11 @@ function CurrencyReport({
             note: (
               <>
                 <span className="block">{TAX_MEANS}</span>
+                {serviceTaxWords(totals, money) ? (
+                  <span className="block">
+                    {serviceTaxWords(totals, money)}
+                  </span>
+                ) : null}
                 <Moved
                   change={percentChange(totals.tax, previous?.tax)}
                   against={against}
@@ -445,7 +451,7 @@ function CurrencyReport({
     (report.topByQuantity?.length ?? 0) + (report.topBySales?.length ?? 0) > 0;
   const how = report.byFulfillment ?? [];
   const howOrders = how.reduce((sum, row) => sum + (row.orders ?? 0), 0);
-  const pay = report.byPaymentMethod ?? [];
+  const pay = waysToPay(report);
   const promo = share(totals?.promoCodeOrders, totals?.orders);
   const refundedShare =
     totals?.refunded !== undefined && Number(totals?.sales) > 0
@@ -897,9 +903,9 @@ function CurrencyReport({
                   </thead>
                   <tbody>
                     {pay.map((row) => (
-                      <tr key={row.paymentMethod}>
+                      <tr key={row.name}>
                         <th scope="row" className={rowHead}>
-                          {paymentName(row.paymentMethod)}
+                          {row.name}
                         </th>
                         <td className="text-right tabular-nums">
                           {row.orders ?? 0}

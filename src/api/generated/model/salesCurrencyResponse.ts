@@ -7,6 +7,7 @@
  */
 import type { BestSellerResponse } from './bestSellerResponse';
 import type { SalesChannelResponse } from './salesChannelResponse';
+import type { SalesCustomTenderResponse } from './salesCustomTenderResponse';
 import type { SalesFulfillmentResponse } from './salesFulfillmentResponse';
 import type { SalesHourResponse } from './salesHourResponse';
 import type { SalesPaymentMethodResponse } from './salesPaymentMethodResponse';
@@ -23,6 +24,7 @@ export interface SalesCurrencyResponse {
   byWeekday?: SalesWeekdayResponse[];
   byWeekdayAndHour?: SalesWeekdayHourResponse[];
   currency?: string;
+  customTenders?: SalesCustomTenderResponse[];
   previous?: SalesTotalsResponse;
   staffDiscounts?: SalesStaffDiscountResponse[];
   topByQuantity?: BestSellerResponse[];

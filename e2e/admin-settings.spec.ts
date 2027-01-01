@@ -53,6 +53,33 @@ test("an owner turns an order email off, and it stays off", async ({
   expect(problems).toEqual([]);
 });
 
+test("an owner turns every email to guests off, and on again", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(
+    page,
+    "owner",
+    `/admin/settings?location=${downtown}&tab=emails`,
+  );
+  const all = page.getByRole("switch", { name: "Send emails to guests" });
+  const accepted = page.getByRole("switch", { name: "Order accepted" });
+  await expect(all).toHaveAttribute("aria-checked", "true");
+  await all.click();
+  await expect(page.getByText(/^Emails to guests are off\./)).toBeVisible();
+  await expect(accepted).toHaveAttribute("aria-checked", "false");
+  await expect(accepted).toBeDisabled();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-settings-emails-off");
+
+  await page.reload();
+  await expect(all).toHaveAttribute("aria-checked", "false");
+  await all.click();
+  await expect(page.getByText(/^Emails to guests are on/)).toBeVisible();
+  await expect(accepted).toHaveAttribute("aria-checked", "true");
+  expect(problems).toEqual([]);
+});
+
 test("an owner sets up the restaurant's own email account, tests it and removes it", async ({
   page,
 }) => {
