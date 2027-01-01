@@ -5,6 +5,7 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { OfflineOrderRequest } from './offlineOrderRequest';
 import type { StaffOrderLineRequest } from './staffOrderLineRequest';
 import type { StaffOrderRequestFulfillment } from './staffOrderRequestFulfillment';
 import type { WalkInDetailsRequest } from './walkInDetailsRequest';
@@ -26,6 +27,8 @@ export interface StaffOrderRequest {
      * @maxItems 50
      */
   lines: StaffOrderLineRequest[];
+  /** Only for an order that a paired till took while it had no connection. The order is placed once, at that time and at those prices. A quote ignores it */
+  offline?: OfflineOrderRequest;
   requestedTime?: string;
   /**
      * @minLength 0

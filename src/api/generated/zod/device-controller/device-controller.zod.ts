@@ -33,7 +33,7 @@ export const makeDevicePairingCodeBodyNameRegExp = new RegExp('[^\\x00-\\x1F\\x7
 
 
 export const MakeDevicePairingCodeBody = zod.object({
-  "kind": zod.enum(['TILL', 'KITCHEN']),
+  "kind": zod.enum(['TILL', 'KITCHEN', 'TILL_LINK', 'ORDER_READER']),
   "name": zod.string().min(makeDevicePairingCodeBodyNameMin).max(makeDevicePairingCodeBodyNameMax).regex(makeDevicePairingCodeBodyNameRegExp)
 })
 
@@ -78,7 +78,7 @@ export const pairDeviceBodyNameRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*')
 
 
 export const PairDeviceBody = zod.object({
-  "kind": zod.enum(['TILL', 'KITCHEN']),
+  "kind": zod.enum(['TILL', 'KITCHEN', 'TILL_LINK', 'ORDER_READER']),
   "name": zod.string().min(pairDeviceBodyNameMin).max(pairDeviceBodyNameMax).regex(pairDeviceBodyNameRegExp)
 })
 
@@ -133,6 +133,11 @@ export const PairWithCodeBody = zod.object({
 })
 
 export const PairWithCodeResponse = zod.void()
+
+/**
+ * @summary Unpair the till that a manager entered their PIN on
+ */
+export const UnpairThisDeviceResponse = zod.void()
 
 /**
  * @summary Read what this device is paired as

@@ -9,6 +9,8 @@ import type { ApprovalRequestAction } from './approvalRequestAction';
 
 export interface ApprovalRequest {
   action: ApprovalRequestAction;
+  /** The money it is about, which the action must then match: what a discount takes off, the cash paid out of the drawer, or the cash counted when it is closed. A percent off is rounded down to the cent. Leave it out for CANCEL_ORDER and to open the drawer for no sale */
+  amount?: string;
   orderId?: string;
   /** @pattern [0-9]{4,6} */
   pin: string;

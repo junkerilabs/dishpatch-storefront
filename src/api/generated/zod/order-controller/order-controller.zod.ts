@@ -32,7 +32,7 @@ export const ListOrdersQueryParams = zod.object({
   "status": zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'SERVED', 'CANCELLED']).optional().describe('Only this status'),
   "statuses": zod.array(zod.enum(['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'READY', 'OUT_FOR_DELIVERY', 'PICKED_UP', 'DELIVERED', 'SERVED', 'CANCELLED'])).optional().describe('Any of these statuses, such as every open one; repeat it for each. Adds to status when both are given'),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']).optional().describe('Only pickup, delivery or for-here orders'),
-  "channel": zod.enum(['WEBSITE', 'TILL', 'APP']).optional().describe('Only orders placed on the website, at a till or in an app'),
+  "channel": zod.enum(['WEBSITE', 'TILL', 'APP', 'DOORDASH', 'GRUBHUB', 'OTHER_WEBSITE', 'OTHER_TILL']).optional().describe('Only orders placed on the website, at a till or in an app'),
   "from": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed at or after this time'),
   "to": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed before this time'),
   "orderNumber": zod.string().min(listOrdersQueryOrderNumberMin).max(listOrdersQueryOrderNumberMax).optional().describe('Only the order with this number'),
@@ -59,7 +59,7 @@ export const countOrdersByStatusQuerySearchMax = 100;
 export const CountOrdersByStatusQueryParams = zod.object({
   "locationId": zod.uuid().optional().describe('Only this location'),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']).optional().describe('Only pickup, delivery or for-here orders'),
-  "channel": zod.enum(['WEBSITE', 'TILL', 'APP']).optional().describe('Only orders placed on the website, at a till or in an app'),
+  "channel": zod.enum(['WEBSITE', 'TILL', 'APP', 'DOORDASH', 'GRUBHUB', 'OTHER_WEBSITE', 'OTHER_TILL']).optional().describe('Only orders placed on the website, at a till or in an app'),
   "from": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed at or after this time'),
   "to": zod.iso.datetime({"offset":true}).optional().describe('Only orders placed before this time'),
   "orderNumber": zod.string().min(countOrdersByStatusQueryOrderNumberMin).max(countOrdersByStatusQueryOrderNumberMax).optional().describe('Only the order with this number'),

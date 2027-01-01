@@ -12,4 +12,6 @@ export type PairDeviceRequestKind = typeof PairDeviceRequestKind[keyof typeof Pa
 export const PairDeviceRequestKind = {
   TILL: 'TILL',
   KITCHEN: 'KITCHEN',
+  TILL_LINK: 'TILL_LINK',
+  ORDER_READER: 'ORDER_READER',
 } as const;

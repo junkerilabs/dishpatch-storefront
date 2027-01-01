@@ -25,7 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ListProgramCallsParams,
   ListProgramConnectionsParams,
+  PagedModelProgramCallResponse,
   PagedModelProgramConnectionResponse,
   Problem,
   ProgramAccessChange,
@@ -309,7 +311,158 @@ export const useChangeProgramAccessSettings = <TError = Problem,
       > => {
       return useMutation(getChangeProgramAccessSettingsMutationOptions(options), queryClient);
     }
-    export type listProgramConnectionsResponse200 = {
+    export type listProgramCallsResponse200 = {
+  data: PagedModelProgramCallResponse
+  status: 200
+}
+
+export type listProgramCallsResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type listProgramCallsResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 500>
+}
+
+export type listProgramCallsResponseSuccess = (listProgramCallsResponse200) & {
+  headers: Headers;
+};
+export type listProgramCallsResponseError = (listProgramCallsResponse500 | listProgramCallsResponseDefault) & {
+  headers: Headers;
+};
+
+export const getListProgramCallsUrl = (params?: ListProgramCallsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["sort"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/admin/program-calls?${stringifiedParams}` : `/api/v1/admin/program-calls`
+}
+
+/**
+ * An owner sees everyone's, a manager their own. Kept for 90 days, also after a program was disconnected. Says what was asked and never what was answered.
+ * @summary Page what connected outside programs asked for, newest first
+ */
+export const listProgramCalls = async (params?: ListProgramCallsParams, options?: Parameters<typeof apiFetch>[1]): Promise<listProgramCallsResponseSuccess> => {
+
+  return apiFetch<listProgramCallsResponseSuccess>(getListProgramCallsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProgramCallsQueryKey = (params?: ListProgramCallsParams,) => {
+    const queryKey = [
+    `/api/v1/admin/program-calls`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listProgramCalls>>, Problem>;
+    }
+
+
+export const getListProgramCallsQueryOptions = <TData = Awaited<ReturnType<typeof listProgramCalls>>, TError = Problem>(params?: ListProgramCallsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProgramCalls>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProgramCallsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProgramCalls>>> = ({ signal }) => listProgramCalls(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProgramCalls>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProgramCalls>>, TError> }
+}
+
+export type ListProgramCallsQueryResult = NonNullable<Awaited<ReturnType<typeof listProgramCalls>>>
+export type ListProgramCallsQueryError = Problem
+
+
+/**
+ * An owner sees everyone's, a manager their own. Kept for 90 days, also after a program was disconnected. Says what was asked and never what was answered.
+ * @summary Page what connected outside programs asked for, newest first
+ */
+export function useListProgramCalls<TData = Awaited<ReturnType<typeof listProgramCalls>>, TError = Problem>(
+ params: undefined |  ListProgramCallsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProgramCalls>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProgramCalls>>,
+          TError,
+          Awaited<ReturnType<typeof listProgramCalls>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProgramCalls>>, TError> }
+/**
+ * An owner sees everyone's, a manager their own. Kept for 90 days, also after a program was disconnected. Says what was asked and never what was answered.
+ * @summary Page what connected outside programs asked for, newest first
+ */
+export function useListProgramCalls<TData = Awaited<ReturnType<typeof listProgramCalls>>, TError = Problem>(
+ params?: ListProgramCallsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProgramCalls>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProgramCalls>>,
+          TError,
+          Awaited<ReturnType<typeof listProgramCalls>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProgramCalls>>, TError> }
+/**
+ * An owner sees everyone's, a manager their own. Kept for 90 days, also after a program was disconnected. Says what was asked and never what was answered.
+ * @summary Page what connected outside programs asked for, newest first
+ */
+export function useListProgramCalls<TData = Awaited<ReturnType<typeof listProgramCalls>>, TError = Problem>(
+ params?: ListProgramCallsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProgramCalls>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProgramCalls>>, TError> }
+/**
+ * An owner sees everyone's, a manager their own. Kept for 90 days, also after a program was disconnected. Says what was asked and never what was answered.
+ * @summary Page what connected outside programs asked for, newest first
+ */
+export function useListProgramCalls<TData = Awaited<ReturnType<typeof listProgramCalls>>, TError = Problem>(
+ params?: ListProgramCallsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProgramCalls>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProgramCalls>>, TError> } {
+
+  const queryOptions = getListProgramCallsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProgramCalls>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type listProgramConnectionsResponse200 = {
   data: PagedModelProgramConnectionResponse
   status: 200
 }

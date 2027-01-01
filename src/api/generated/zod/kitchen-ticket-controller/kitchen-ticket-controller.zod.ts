@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt.
+ * The accepted orders of the last 24 hours that this screen has not bumped, at most 200. An order that is cancelled after the kitchen may have started it stays, with its status, until it is bumped. An order for later shows from its kitchenAt. Those with priority come first.
  * @summary List the open tickets of a kitchen station, or of expo
  */
 export const ListKitchenTicketsParams = zod.object({
@@ -68,6 +68,20 @@ export const MarkKitchenLineBody = zod.object({
 })
 
 export const MarkKitchenLineResponse = zod.unknown()
+
+/**
+ * @summary Put a ticket above the others on every screen, or back in its place
+ */
+export const PrioritizeKitchenTicketParams = zod.object({
+  "locationId": zod.uuid(),
+  "orderId": zod.uuid()
+})
+
+export const PrioritizeKitchenTicketBody = zod.object({
+  "priority": zod.boolean()
+})
+
+export const PrioritizeKitchenTicketResponse = zod.unknown()
 
 /**
  * The lines that were marked done stay marked. An order that is already ready stays ready, because the customer may have been told.

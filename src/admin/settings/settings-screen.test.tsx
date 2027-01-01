@@ -330,6 +330,74 @@ describe("order emails", () => {
     expect(sent[1].body.orderConfirmed).toBe(false);
   });
 
+  it("one switch stops every email to guests, and keeps the choices for later", async () => {
+    // What the backend answers with, the location's settings in one part.
+    const answer = (on: boolean) => ({
+      ...place,
+      settings: { sendOrderEmails: on },
+    });
+    server.use(
+      http.put("*/api/v1/admin/locations/:id", async ({ request }) => {
+        const body = (await request.json()) as { sendOrderEmails: boolean };
+        changes.push({ body, version: request.headers.get("If-Match") });
+        placeVersion += 1;
+        return HttpResponse.json(answer(body.sendOrderEmails), {
+          headers: { ETag: `"${placeVersion}"` },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    open("emails");
+    const all = await screen.findByRole("switch", {
+      name: "Send emails to guests",
+    });
+    expect(all).toBeChecked();
+    // Said before it is switched off, not after.
+    expect(
+      screen.getByText(/won’t hear about a cancellation or a refund by email/),
+    ).toBeVisible();
+
+    await user.click(all);
+    expect(
+      await screen.findByText(/^Emails to guests are off\./),
+    ).toBeVisible();
+    expect(all).not.toBeChecked();
+    expect(changes).toHaveLength(1);
+    expect(changes[0].version).toBe('"7"');
+    expect(changes[0].body).toMatchObject({
+      sendOrderEmails: false,
+      name: "Maple Avenue",
+      termsOfService: "Our terms",
+    });
+    const accepted = screen.getByRole("switch", { name: "Order accepted" });
+    expect(accepted).not.toBeChecked();
+    expect(accepted).toBeDisabled();
+    expect(screen.queryByText("Always on")).toBeNull();
+    // The choices behind it are not touched.
+    expect(sent).toEqual([]);
+
+    await user.click(all);
+    expect(await screen.findByText(/^Emails to guests are on/)).toBeVisible();
+    expect(changes[1]).toMatchObject({
+      version: '"8"',
+      body: { sendOrderEmails: true },
+    });
+    expect(accepted).toBeChecked();
+    expect(accepted).toBeEnabled();
+  });
+
+  it("does not switch the emails when someone else changed the location", async () => {
+    const user = userEvent.setup();
+    open("emails");
+    const all = await screen.findByRole("switch", {
+      name: "Send emails to guests",
+    });
+    placeVersion = 8;
+    await user.click(all);
+    expect(await screen.findByText("Someone else changed this")).toBeVisible();
+    expect(all).toBeChecked();
+  });
+
   it("says that the accepted email arrives beside the confirmation when orders accept themselves", async () => {
     autoAccept = true;
     open("emails");

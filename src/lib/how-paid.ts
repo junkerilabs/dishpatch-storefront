@@ -31,3 +31,15 @@ export function howPaid({
       return "other";
   }
 }
+
+/**
+ * What the delivery services are called that a guest may have paid (KAN-460).
+ * A till writes it down on the order. The service holds the money.
+ */
+const services: Readonly<Record<string, string>> = {
+  GRUBHUB: "Grubhub",
+  DOORDASH: "DoorDash",
+  UBER_EATS: "Uber Eats",
+};
+export const serviceName = (paymentMethod: string | undefined) =>
+  services[paymentMethod ?? ""];
