@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CheckInRequest,
   DeviceLimitResponse,
   DeviceResponse,
   DeviceSignInRequest,
@@ -1217,3 +1218,100 @@ export function useGetThisDevice<TData = Awaited<ReturnType<typeof getThisDevice
 
 
 
+export type checkInProgramResponse204 = {
+  data: void
+  status: 204
+}
+
+export type checkInProgramResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type checkInProgramResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 500>
+}
+
+export type checkInProgramResponseSuccess = (checkInProgramResponse204) & {
+  headers: Headers;
+};
+export type checkInProgramResponseError = (checkInProgramResponse500 | checkInProgramResponseDefault) & {
+  headers: Headers;
+};
+
+export const getCheckInProgramUrl = () => {
+
+
+
+
+  return `/api/v1/device/check-ins`
+}
+
+/**
+ * For the program beside a till that is not ours and the one that reads order emails. Call it every minute, with the problem while there is one, such as a mailbox that can't be reached. When it stays quiet or in trouble for five minutes during opening hours, the location's screens show a warning and the owners get an email.
+ * @summary Say that this program runs
+ */
+export const checkInProgram = async (checkInRequest: CheckInRequest, options?: Parameters<typeof apiFetch>[1]): Promise<checkInProgramResponseSuccess> => {
+
+  return apiFetch<checkInProgramResponseSuccess>(getCheckInProgramUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(checkInRequest)
+  }
+);}
+
+
+
+
+
+export const getCheckInProgramMutationKey = () => ['checkInProgram'] as const;
+
+export const getCheckInProgramMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkInProgram>>, TError,CheckInProgramMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkInProgram>>, TError,CheckInProgramMutationVariables, TContext> => {
+
+const mutationKey = getCheckInProgramMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkInProgram>>, CheckInProgramMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  checkInProgram(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckInProgramMutationResult = NonNullable<Awaited<ReturnType<typeof checkInProgram>>>
+    export type CheckInProgramMutationBody = CheckInRequest
+    export type CheckInProgramMutationError = Problem
+    export type CheckInProgramMutationVariables = {data: CheckInRequest}
+
+    /**
+ * For the program beside a till that is not ours and the one that reads order emails. Call it every minute, with the problem while there is one, such as a mailbox that can't be reached. When it stays quiet or in trouble for five minutes during opening hours, the location's screens show a warning and the owners get an email.
+ * @summary Say that this program runs
+ */
+export const useCheckInProgram = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkInProgram>>, TError,CheckInProgramMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkInProgram>>,
+        TError,
+        CheckInProgramMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCheckInProgramMutationOptions(options), queryClient);
+    }

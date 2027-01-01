@@ -80,6 +80,43 @@ test("an owner turns every email to guests off, and on again", async ({
   expect(problems).toEqual([]);
 });
 
+test("a manager chooses which places' emails bring orders", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(
+    page,
+    "manager",
+    `/admin/settings?location=${downtown}&tab=emails`,
+  );
+  const choice = (place: string, mode: string) =>
+    page
+      .getByRole("group", { name: place })
+      .getByRole("button", { name: mode, exact: true });
+  await expect(choice("DoorDash", "Off")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await choice("Your other website", "List only").focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText("Its emails are read and compared, and no order is made."),
+  ).toBeVisible();
+  await choice("DoorDash", "Live").click();
+  await expect(page.getByText(/Live since/)).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-settings-email-sources");
+
+  await page.reload();
+  for (const [place, mode] of [
+    ["Your other website", "List only"],
+    ["DoorDash", "Live"],
+    ["Grubhub", "Off"],
+  ] as const)
+    await expect(choice(place, mode)).toHaveAttribute("aria-pressed", "true");
+  expect(problems).toEqual([]);
+});
+
 test("an owner sets up the restaurant's own email account, tests it and removes it", async ({
   page,
 }) => {
