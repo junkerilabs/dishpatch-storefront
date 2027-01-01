@@ -139,6 +139,15 @@ export function IdeaOrders() {
   return (
     <PageMain>
       <PageHeader title="Orders">
+        <Segmented
+          label="Which orders"
+          value="past"
+          onChange={() => {}}
+          options={[
+            { value: "open", label: "Open 5" },
+            { value: "past", label: "Past" },
+          ]}
+        />
         <Link
           href="/admin/orders/kitchen"
           className={buttonClass("outline", false, "max-md:hidden")}
@@ -147,16 +156,6 @@ export function IdeaOrders() {
           Kitchen view
         </Link>
       </PageHeader>
-      <Segmented
-        label="Which orders"
-        className="justify-self-start"
-        value="past"
-        onChange={() => {}}
-        options={[
-          { value: "open", label: "Open 5" },
-          { value: "past", label: "Past" },
-        ]}
-      />
       <Card aria-label="Past orders">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3">
           <SearchBox
@@ -172,7 +171,11 @@ export function IdeaOrders() {
             <FilterSelect aria-label="Status" defaultValue="Any status">
               <option>Any status</option>
             </FilterSelect>
-            <FilterSelect aria-label="Kind" defaultValue="Any kind">
+            <FilterSelect
+              aria-label="Kind"
+              defaultValue="Any kind"
+              className="max-md:hidden"
+            >
               <option>Any kind</option>
             </FilterSelect>
           </span>
@@ -236,9 +239,11 @@ export function IdeaOrders() {
             </li>
           ))}
         </ul>
-        <div className="border-line flex items-center justify-center border-t px-4 py-2">
-          <Button variant="ghost">Show more</Button>
-        </div>
+        {search ? null : (
+          <div className="border-line flex items-center justify-center border-t px-4 py-2">
+            <Button variant="ghost">Show more</Button>
+          </div>
+        )}
       </Card>
     </PageMain>
   );

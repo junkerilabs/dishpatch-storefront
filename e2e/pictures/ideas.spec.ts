@@ -20,8 +20,8 @@ const shots: [string, string][] = [
 ];
 async function shoot(page: Page, name: string, width: number, height: number) {
   await page.setViewportSize({ width, height });
-  await page.waitForLoadState("networkidle").catch(() => {});
-  await page.waitForTimeout(700);
+  // The live list keeps its connection open, so the network is never idle.
+  await page.waitForTimeout(1800);
   const full = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.setViewportSize({
     width,

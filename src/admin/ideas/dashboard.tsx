@@ -49,9 +49,9 @@ const needs: {
   {
     icon: CreditCardIcon,
     tone: "bg-warnbg text-warntx",
-    title: "Card payments are not set up",
-    line: "Riverside",
-    act: "Finish",
+    title: "1 payment to check",
+    line: "Order #A-092",
+    act: "Look",
   },
 ];
 
@@ -110,6 +110,14 @@ const best = [
   ["Dal bhat thali", "6", "$114.00"],
   ["Thukpa", "4", "$56.00"],
   ["Masala chiya", "9", "$31.50"],
+];
+const ways = [
+  ["Pickup", "12", "$260.50"],
+  ["Delivery", "6", "$152.00"],
+];
+const guests = [
+  ["Came back", "13", "$301.00"],
+  ["New", "5", "$111.50"],
 ];
 const chart = {
   sales: { label: "Sales", color: "var(--chart-1)" },
@@ -233,6 +241,60 @@ export function IdeaDashboard() {
                     <b>{name}</b>
                   </td>
                   <td className="num">{sold}</td>
+                  <td className="num">{sales}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+        <Card className="min-w-0">
+          <CardHead title="Pickup and delivery" />
+          <table className="dp-table">
+            <thead>
+              <tr>
+                <th scope="col">How</th>
+                <th scope="col" className="num">
+                  Orders
+                </th>
+                <th scope="col" className="num">
+                  Sales
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {ways.map(([name, orders, sales]) => (
+                <tr key={name}>
+                  <td>
+                    <b>{name}</b>
+                  </td>
+                  <td className="num">{orders}</td>
+                  <td className="num">{sales}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+        <Card className="min-w-0">
+          <CardHead title="Guests" />
+          <table className="dp-table">
+            <thead>
+              <tr>
+                <th scope="col">Who</th>
+                <th scope="col" className="num">
+                  Orders
+                </th>
+                <th scope="col" className="num">
+                  Sales
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {guests.map(([name, orders, sales]) => (
+                <tr key={name}>
+                  <td>
+                    <b>{name}</b>
+                  </td>
+                  <td className="num">{orders}</td>
                   <td className="num">{sales}</td>
                 </tr>
               ))}
