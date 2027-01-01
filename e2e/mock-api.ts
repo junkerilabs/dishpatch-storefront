@@ -36,6 +36,16 @@ const { resetTenders, tenderRoutes } = (await import(
 const { kitchenRoutes, resetKitchen } = (await import(
   new URL("./mock-kitchen.ts", import.meta.url).href
 )) as typeof import("./mock-kitchen");
+const {
+  endOrderEvents,
+  openOrderEvents,
+  orderEventsSeen,
+  orderEventsTest,
+  resetOrderEvents,
+  tellOrderChange,
+} = (await import(
+  new URL("./mock-order-events.ts", import.meta.url).href
+)) as typeof import("./mock-order-events");
 const { paymentsRoutes, resetPayments, setAccountState } = (await import(
   new URL("./mock-payments.ts", import.meta.url).href
 )) as typeof import("./mock-payments");
@@ -1108,6 +1118,7 @@ createServer(async (request, response) => {
     pictureStorage = true;
     resetPrinters();
     resetKitchen();
+    resetOrderEvents();
     resetTenders();
     memberPoints = 175;
     resetRewards();
@@ -1170,6 +1181,7 @@ createServer(async (request, response) => {
           }
         : {}),
     });
+    tellOrderChange(orders[orders.length - 1], "PLACED");
     return send(204);
   }
   // Not in the contract: a till takes cash for an order, and gives some or
@@ -1239,8 +1251,16 @@ createServer(async (request, response) => {
   // Not in the contract: every access token runs out at once.
   if (route === "POST /test/expire-tokens") {
     valid.clear();
+    // A stream lasts no longer than the token that opened it.
+    endOrderEvents();
     return send(204);
   }
+  // Not in the contract: the live order streams are cut off, or refused.
+  if (route === "POST /test/order-events") {
+    orderEventsTest(JSON.parse(body).how);
+    return send(204);
+  }
+  if (route === "GET /test/order-events") return send(200, orderEventsSeen());
   // Not in the contract: lets a test see what the backend was sent.
   // Not in the contract: the owner publishes announcements.
   // Not in the contract: a location with as many announcements as it holds.
@@ -2720,6 +2740,18 @@ createServer(async (request, response) => {
     )
   )
     return;
+  const followed = /^GET \/locations\/([^/]+)\/order-events$/.exec(route)?.[1];
+  if (followed) {
+    // Staff work at the first location only.
+    if (
+      who.role === "CUSTOMER" ||
+      (who.role === "STAFF" && followed !== uuid(9))
+    )
+      return refuse(404, "NOT_FOUND");
+    if (!openOrderEvents(followed, header("last-event-id"), response))
+      return refuse(503, "LIVE_UPDATES_UNAVAILABLE");
+    return;
+  }
   if (route === "GET /orders") {
     const asked = new URL(request.url ?? "", "http://mock").searchParams;
     const statuses = asked.getAll("statuses");
@@ -3144,5 +3176,6 @@ createServer(async (request, response) => {
   ]);
   order.status = change.status;
   order.version += 1;
+  tellOrderChange(order, "STATUS");
   return send(200, detail, { ETag: `"${order.version}"` });
 }).listen(4010);

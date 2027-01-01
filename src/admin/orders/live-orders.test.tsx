@@ -1,11 +1,21 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { followOrders } from "@/api/follow-orders";
 import type { OrderSummaryResponse } from "@/api/generated/model";
 import { server } from "@/api/mock-server";
 import { Providers } from "@/lib/providers";
 import { LiveOrders } from "./live-orders";
+import { mostFollowed } from "./use-live-orders";
+import { settleMs } from "./use-open-orders";
 
 const address = { search: "" };
 const push = vi.fn((href: string) => {
@@ -23,6 +33,10 @@ vi.mock("@/api/session", async (original) => ({
   ...(await original<typeof import("@/api/session")>()),
   useSession: () => owner,
 }));
+
+// The stream itself is tested beside its code. Here a test says what it tells.
+vi.mock("@/api/follow-orders", () => ({ followOrders: vi.fn() }));
+const follow = vi.mocked(followOrders);
 
 const minutesAgo = (minutes: number) =>
   new Date(Date.now() - minutes * 60_000).toISOString();
@@ -52,6 +66,7 @@ let asked: URL[] = [];
 beforeEach(() => {
   address.search = "";
   push.mockClear();
+  follow.mockReset();
   asked = [];
   list = [
     order({
@@ -374,6 +389,103 @@ describe("moving an order along", () => {
     expect(reads).toBe(2);
   });
 
+  it("ignores a press meant for the button that was there a moment ago", async () => {
+    follow.mockClear();
+    const steps: unknown[] = [];
+    server.use(
+      http.get("*/api/v1/orders/new", () =>
+        HttpResponse.json(list[1], { headers: { ETag: '"4"' } }),
+      ),
+      http.patch("*/api/v1/orders/new/status", async ({ request }) => {
+        steps.push(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    show();
+    await rowOf("1046");
+    await waitFor(() => expect(follow).toHaveBeenCalled());
+    // Someone else starts it, and the button changes under the finger.
+    list[1] = { ...list[1], status: "PREPARING" };
+    follow.mock.calls[0][1].onNews();
+    const ready = await within(await rowOf("1046")).findByRole("button", {
+      name: /Mark ready/,
+    });
+    fireEvent.click(ready);
+    expect(
+      await screen.findByText(/already moved on by someone else/),
+    ).toBeVisible();
+    // Once it has been there for a while, the press is meant.
+    await new Promise((done) => setTimeout(done, settleMs));
+    expect(steps).toEqual([]);
+    fireEvent.click(ready);
+    await waitFor(() =>
+      expect(steps).toEqual([{ status: "READY_FOR_PICKUP" }]),
+    );
+  });
+
+  it("takes this person's own next step at once", async () => {
+    const steps: { status: string }[] = [];
+    server.use(
+      http.get("*/api/v1/orders/new", () =>
+        HttpResponse.json(list[1], { headers: { ETag: '"4"' } }),
+      ),
+      http.patch("*/api/v1/orders/new/status", async ({ request }) => {
+        const step = (await request.json()) as { status: "PREPARING" };
+        steps.push(step);
+        list[1] = { ...list[1], ...step };
+        return HttpResponse.json(list[1]);
+      }),
+    );
+    show();
+    const row = within(await rowOf("1046"));
+    fireEvent.click(row.getByRole("button", { name: /Start preparing/ }));
+    const ready = await within(await rowOf("1046")).findByRole("button", {
+      name: /Mark ready/,
+    });
+    await waitFor(() => expect(ready).toBeEnabled());
+    fireEvent.click(ready);
+    await waitFor(() =>
+      expect(steps).toEqual([
+        { status: "PREPARING" },
+        { status: "READY_FOR_PICKUP" },
+      ]),
+    );
+  });
+
+  it("does not show a finished order as new again while its row is held", async () => {
+    server.use(
+      http.get("*/api/v1/orders/new", () =>
+        HttpResponse.json(
+          list.find(({ id }) => id === "new"),
+          { headers: { ETag: '"5"' } },
+        ),
+      ),
+      http.patch("*/api/v1/orders/new/status", async ({ request }) => {
+        const { status } = (await request.json()) as Pick<
+          OrderSummaryResponse,
+          "status"
+        >;
+        list = list.flatMap((one) =>
+          one.id !== "new"
+            ? one
+            : status === "PICKED_UP"
+              ? []
+              : { ...one, status },
+        );
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    show();
+    for (const name of [/Start preparing/, /Mark ready/, /Picked up/])
+      await user.click(
+        await within(await rowOf("1046")).findByRole("button", { name }),
+      );
+    const row = await rowOf("1046");
+    expect(await within(row).findByText("No longer open")).toBeVisible();
+    expect(within(row).queryByRole("button")).toBeNull();
+  });
+
   it("says so when the change fails for another reason", async () => {
     server.use(
       http.get("*/api/v1/orders/new", () =>
@@ -475,5 +587,64 @@ describe("orders asked for a set time", () => {
     await table();
     expect(screen.queryByText("For later · not to start yet")).toBeNull();
     expect(screen.queryByText(/^For (today|tomorrow)/)).toBeNull();
+  });
+});
+
+describe("following the orders as they change", () => {
+  const told = (locationId: string) =>
+    follow.mock.calls.find(([id]) => id === locationId)?.[1];
+
+  it("follows each location in view, and is live once all of them are", async () => {
+    show();
+    await table();
+    expect(follow.mock.calls.map(([id]) => id)).toEqual([
+      "loc-east",
+      "loc-maple",
+    ]);
+    expect(screen.getByText(/Updates every 5 seconds/)).toBeVisible();
+    act(() => told("loc-east")?.onLive(true));
+    expect(screen.queryByText("Live")).not.toBeInTheDocument();
+    act(() => told("loc-maple")?.onLive(true));
+    expect(screen.getByText("Live")).toBeVisible();
+    act(() => told("loc-east")?.onLive(false));
+    expect(screen.getByText(/Updates every 5 seconds/)).toBeVisible();
+  });
+
+  it("reads the list once for a burst of news", async () => {
+    show();
+    await table();
+    const before = asked.length;
+    list = [...list, order({ id: "late", orderNumber: "1099" })];
+    for (let i = 0; i < 50; i++) told("loc-maple")?.onNews();
+    expect(await screen.findAllByText("#1099")).not.toHaveLength(0);
+    expect(asked).toHaveLength(before + 1);
+  });
+
+  it("follows only the chosen location, and lets go of it when the screen closes", async () => {
+    address.search = "location=loc-maple";
+    const { unmount } = show();
+    await table();
+    expect(follow.mock.calls.map(([id]) => id)).toEqual(["loc-maple"]);
+    const leaving = follow.mock.calls[0]?.[2];
+    expect(leaving?.aborted).toBe(false);
+    unmount();
+    expect(leaving?.aborted).toBe(true);
+  });
+
+  it("keeps asking where there are more locations than it may follow", async () => {
+    server.use(
+      http.get("*/api/v1/locations", () =>
+        HttpResponse.json({
+          content: Array.from({ length: mostFollowed + 1 }, (_, index) => ({
+            id: `loc-${index}`,
+            name: `Location ${index}`,
+          })),
+        }),
+      ),
+    );
+    show();
+    await table();
+    expect(follow).not.toHaveBeenCalled();
+    expect(screen.getByText(/Updates every 5 seconds/)).toBeVisible();
   });
 });
