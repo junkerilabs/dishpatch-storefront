@@ -3,21 +3,7 @@ import { type Page, test } from "@playwright/test";
 // Pictures only, never merged: three drawn ideas, and the pages as they are.
 const downtown = "00000000-0000-4000-8000-000000000009";
 const sizes = { computer: [1280, 900], phone: [390, 844] } as const;
-const shots: [string, string][] = [
-  ["home-idea", "/admin?idea=1&"],
-  ["home-now", "/admin?"],
-  ["orders-idea", "/admin/orders?idea=1&"],
-  ["orders-search-idea", "/admin/orders?idea=1&q=asha&"],
-  ["orders-now", "/admin/orders?"],
-  ["menu-idea", "/admin/menu?idea=1&"],
-  ["menu-now", "/admin/menu?"],
-  ["customers-now", "/admin/customers?"],
-  ["reviews-now", "/admin/reviews?"],
-  ["reports-now", "/admin/reports?"],
-  ["payments-now", "/admin/payments?"],
-  ["settings-now", "/admin/settings?"],
-  ["promos-now", "/admin/promos?"],
-];
+const shots: [string, string][] = [["menu-idea", "/admin/menu?idea=1&"]];
 async function shoot(page: Page, name: string, width: number, height: number) {
   await page.setViewportSize({ width, height });
   // The live list keeps its connection open, so the network is never idle.

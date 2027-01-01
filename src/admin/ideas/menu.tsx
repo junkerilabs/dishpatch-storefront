@@ -7,7 +7,7 @@ import {
   PlusIcon,
   XIcon,
 } from "lucide-react";
-import { Button, IconButton } from "@/components/admin/button";
+import { Button, IconButton, LinkButton } from "@/components/admin/button";
 import { Card } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { SearchBox } from "@/components/admin/filters";
@@ -135,14 +135,24 @@ export function IdeaMenu() {
               </li>
             );
           })}
+          <li className="max-lg:hidden">
+            <Button variant="ghost" small className="w-full justify-start">
+              <PlusIcon aria-hidden="true" className="size-[18px]" />
+              Add category
+            </Button>
+          </li>
         </ul>
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
           <Card aria-label="Momo">
-            <label className="flex min-h-12 cursor-pointer items-center gap-3 px-4">
-              <input type="checkbox" className="accent-ink size-5" />
-              <b className="text-[17px]">Momo</b>
-            </label>
+            <div className="flex items-center gap-4 pr-4">
+              <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-3 px-4">
+                <input type="checkbox" className="accent-ink size-5" />
+                <b className="text-[17px]">Momo</b>
+              </label>
+              <LinkButton className="max-md:hidden">Change order</LinkButton>
+              <LinkButton>Edit category</LinkButton>
+            </div>
             <ul className="m-0 list-none p-0">
               {dishes.map((dish) => (
                 <li
@@ -155,7 +165,9 @@ export function IdeaMenu() {
                     defaultChecked={dish.picked}
                     className="accent-ink size-5 flex-none"
                   />
-                  <span className="bg-soft text-mut flex size-[52px] flex-none items-center justify-center rounded-md max-md:hidden">
+                  <span
+                    className={`text-mut flex size-[52px] flex-none items-center justify-center rounded-md max-md:hidden ${dish.picked ? "bg-card" : "bg-soft"}`}
+                  >
                     <ImageIcon aria-hidden="true" className="size-5" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -187,7 +199,7 @@ export function IdeaMenu() {
           {/* One press for every chosen dish. */}
           <section
             aria-label="Chosen dishes"
-            className="bg-ink text-paper sticky bottom-4 flex flex-wrap items-center gap-2 rounded-lg p-2.5 pl-4 max-md:bottom-[74px]"
+            className="bg-ink text-paper sticky bottom-4 flex items-center gap-2 rounded-lg p-2.5 pl-4 max-md:bottom-[74px]"
           >
             <b className="flex-1 whitespace-nowrap">3 chosen</b>
             <Button variant="primary" small>
@@ -198,7 +210,7 @@ export function IdeaMenu() {
             </Button>
             <IconButton
               label="Clear"
-              className="text-paper border-0 bg-transparent hover:bg-white/[0.14]"
+              className="text-paper border-0 bg-transparent hover:bg-white/[0.14] max-md:hidden"
             >
               <XIcon aria-hidden="true" />
             </IconButton>
