@@ -140,6 +140,7 @@ export { getStaffSignInSettingsControllerMock } from './staff-sign-in-settings-c
 export { getStripeWebhookControllerMock } from './stripe-webhook-controller/stripe-webhook-controller.msw'
 export { getTableSittingControllerMock } from './table-sitting-controller/table-sitting-controller.msw'
 export { getTaxExemptionControllerMock } from './tax-exemption-controller/tax-exemption-controller.msw'
+export { getTenantAppControllerMock } from './tenant-app-controller/tenant-app-controller.msw'
 export { getTenantExtraControllerMock } from './tenant-extra-controller/tenant-extra-controller.msw'
 export { getTillCustomerControllerMock } from './till-customer-controller/till-customer-controller.msw'
 export { getTillPaymentControllerMock } from './till-payment-controller/till-payment-controller.msw'

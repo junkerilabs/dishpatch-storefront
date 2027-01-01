@@ -146,6 +146,7 @@ export * from './staff-sign-in-settings-controller/staff-sign-in-settings-contro
 export * from './stripe-webhook-controller/stripe-webhook-controller';
 export * from './table-sitting-controller/table-sitting-controller';
 export * from './tax-exemption-controller/tax-exemption-controller';
+export * from './tenant-app-controller/tenant-app-controller';
 export * from './tenant-extra-controller/tenant-extra-controller';
 export * from './till-customer-controller/till-customer-controller';
 export * from './till-payment-controller/till-payment-controller';
