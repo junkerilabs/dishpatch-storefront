@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Request, test } from "@playwright/test";
 import { watch } from "../check-page";
 import { accounts, password, pressSignIn } from "./backend";
 
@@ -13,6 +13,7 @@ const manager = [
   ["Rewards and promos", "/admin/promos"],
   ["Reviews", "/admin/reviews"],
   ["Reports", "/admin/reports"],
+  ["Time sheets", "/admin/time-sheets"],
   ["Payments", "/admin/payments"],
   ["Website", "/admin/website"],
   ["Settings", "/admin/settings"],
@@ -46,6 +47,34 @@ function refusals(page: Page) {
   return refused;
 }
 
+/**
+ * Waits until a page has every answer it asked for. Playwright's own wait for
+ * a quiet network never ends on a screen that listens for live orders.
+ */
+function quiet(page: Page) {
+  const open = new Set<Request>();
+  let since = Date.now();
+  page.on("request", (request) => {
+    if (request.headers().accept === "text/event-stream") return;
+    open.add(request);
+    since = Date.now();
+  });
+  for (const over of ["requestfinished", "requestfailed"] as const)
+    page.on(over as "requestfinished", (request) => {
+      if (open.delete(request)) since = Date.now();
+    });
+  // A page that is left takes its unanswered requests with it.
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) open.clear();
+  });
+  return () =>
+    expect
+      .poll(() => open.size === 0 && Date.now() - since > 500, {
+        timeout: 15_000,
+      })
+      .toBe(true);
+}
+
 async function signIn(page: Page, email: string) {
   await page.goto("/admin/orders");
   await page.getByLabel("Email").fill(email);
@@ -66,6 +95,7 @@ for (const [role, email, mine] of [
     await signIn(page, email);
     // From here on: a page asks "who is this" before anyone signs in.
     const refused = refusals(page);
+    const settled = quiet(page);
     const paths = new Set<string>(mine.map(([, path]) => path));
 
     for (const [name, path] of owner) {
@@ -79,7 +109,7 @@ for (const [role, email, mine] of [
       else if (path === "/admin")
         await expect(page).toHaveURL(/\/admin\/orders$/);
       else await expect(main.getByText(notYours)).toBeVisible();
-      await page.waitForLoadState("networkidle");
+      await settled();
       expect(refused, `${name} for ${role}`).toEqual([]);
     }
     for (const tab of settingsTabs) {
@@ -89,7 +119,7 @@ for (const [role, email, mine] of [
           page.getByRole("heading", { level: 1, name: "Settings" }),
         ).toBeVisible();
       else await expect(page.getByText(notYours)).toBeVisible();
-      await page.waitForLoadState("networkidle");
+      await settled();
       expect(refused, `Settings, ${tab}, for ${role}`).toEqual([]);
     }
     // The kitchen's tablet is for everyone who works there.
@@ -97,7 +127,7 @@ for (const [role, email, mine] of [
     await expect(
       page.getByRole("switch", { name: "Sound for new orders" }),
     ).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await settled();
     expect(refused, `the kitchen view for ${role}`).toEqual([]);
     expect(problems).toEqual([]);
   });

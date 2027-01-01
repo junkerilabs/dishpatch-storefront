@@ -65,6 +65,15 @@ async function addPrinter(request: APIRequestContext, locationId: string) {
     data: { code: code() },
   });
   expect(claimed.status(), await claimed.text()).toBeLessThan(300);
+  // It counts as online from its next heartbeat on.
+  await expect
+    .poll(
+      async () =>
+        (await (await request.get(`${printers}/${id}`, { headers })).json())
+          .online,
+      { timeout: 30_000 },
+    )
+    .toBe(true);
   return printer;
 }
 

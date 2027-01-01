@@ -115,11 +115,14 @@ test("an order to eat here, taken at the till, is served from the orders page on
     await request.get(`/api/v1/locations/${locationId}/menu`)
   ).json();
   const atTheTill = await pairTill(request, locationId);
-  const order = await atTheTill(`/api/v1/locations/${locationId}/staff-orders`, {
-    fulfillment: "FOR_HERE",
-    label: "Table 4",
-    lines: [{ itemId: menu.categories[0].items[0].id, quantity: 1 }],
-  });
+  const order = await atTheTill(
+    `/api/v1/locations/${locationId}/staff-orders`,
+    {
+      fulfillment: "FOR_HERE",
+      label: "Table 4",
+      lines: [{ itemId: menu.categories[0].items[0].id, quantity: 1 }],
+    },
+  );
   let served = false;
   undo.push(async () => {
     if (!served) await cancelOrder(request, order.id);

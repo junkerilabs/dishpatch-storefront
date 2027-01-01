@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkPage, watch } from "../check-page";
-import { asOwner } from "./backend";
+import { asOwner, setCashOnPickup } from "./backend";
 import {
   demoContent,
   previewLink,
@@ -8,8 +8,13 @@ import {
   saveDraft,
 } from "./site-design";
 
+/** What the demo had, for a test that lets guests pay at pickup. */
+let cashWas: { id: string; on: boolean } | undefined;
+
 // Whatever a test leaves as the draft, guests keep the demo design.
 test.afterEach(async ({ request }) => {
+  if (cashWas) await setCashOnPickup(request, cashWas.id, cashWas.on);
+  cashWas = undefined;
   await publishDesign(request, demoContent);
 });
 
@@ -46,6 +51,11 @@ test("the home page shows dishes from the backend's live menu", async ({
     (category: { items?: { id: string; name: string; price: string }[] }) =>
       category.items ?? [],
   );
+  // An offer can only be ordered where there is a way to pay.
+  cashWas = {
+    id: location.id,
+    on: await setCashOnPickup(request, location.id, true),
+  };
   await publishDesign(request, {
     ...demoContent,
     sections: [
@@ -77,9 +87,13 @@ test("the home page shows dishes from the backend's live menu", async ({
     currency: location.currency,
   }).format(first.price);
   await expect(dishes.nth(1)).toContainText(price);
-  await expect(
-    page.getByRole("link", { name: "Add to my order" }),
-  ).toHaveAttribute("href", "/menu?coupon=TESTCODE");
+  // The storefront and the backend each keep a location for a short while.
+  await expect(async () => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("link", { name: "Add to my order" }),
+    ).toHaveAttribute("href", "/menu?coupon=TESTCODE", { timeout: 3_000 });
+  }).toPass({ timeout: 90_000 });
   await checkPage(page, "home-dishes");
   expect(problems).toEqual([]);
 });
