@@ -72,6 +72,7 @@ export * from './order-controller/order-controller.zod';
 export * from './order-email-settings-controller/order-email-settings-controller.zod';
 export * from './order-quote-controller/order-quote-controller.zod';
 export * from './order-receipt-controller/order-receipt-controller.zod';
+export * from './order-rewards-controller/order-rewards-controller.zod';
 export * from './order-stream-controller/order-stream-controller.zod';
 export * from './order-times-controller/order-times-controller.zod';
 export * from './passkey-controller/passkey-controller.zod';

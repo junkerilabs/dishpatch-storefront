@@ -431,6 +431,16 @@ export function OrderPage() {
                     </div>
                   ),
               )}
+              {totals?.rewards?.map(({ kind, name, points, amount }) => (
+                <div key={kind} className="contents">
+                  <dt className="text-mut">
+                    {kind === "COUPON"
+                      ? `Coupon ${name}`
+                      : [name, `${points} points`].filter(Boolean).join(", ")}
+                  </dt>
+                  <dd>{money(amount)} of the discount</dd>
+                </div>
+              ))}
               {totals?.taxExemption && (
                 <div className="contents">
                   <dt className="text-mut">Exempt buyer</dt>
