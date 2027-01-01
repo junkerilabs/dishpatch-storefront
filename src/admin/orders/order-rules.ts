@@ -288,36 +288,36 @@ export const fulfillmentWords = (order: OrderSummaryResponse) =>
         ? "For here"
         : "Other";
 
-/** The places outside Coneeko whose orders are copied here. */
-const outside: Record<string, { from: string; placed: string }> = {
-  DOORDASH: { from: "From DoorDash", placed: "Placed on DoorDash" },
-  GRUBHUB: { from: "From Grubhub", placed: "Placed on Grubhub" },
-  OTHER_WEBSITE: {
-    from: "From another website",
-    placed: "Placed on another website",
-  },
-  OTHER_TILL: { from: "From another till", placed: "Taken at another till" },
+/** What to call the places outside that orders are copied from (KAN-434). */
+const outside: Readonly<Record<string, string>> = {
+  DOORDASH: "DoorDash",
+  GRUBHUB: "Grubhub",
+  OTHER_WEBSITE: "the other website",
+  OTHER_TILL: "the other till",
 };
+const outsideName = ({ channel }: Pick<OrderSummaryResponse, "channel">) =>
+  outside[channel ?? ""];
 
 /**
  * Where an order came from, when that is not the restaurant's website: its
- * own app, a till or a place outside, with the number it has there. The
- * website is where orders come from as a rule, so it goes without saying.
+ * own app, its till, or a place outside with the number the order has there.
+ * The website is where orders come from as a rule, so it goes without saying.
  */
 export function sourceWords(
   order: Pick<OrderSummaryResponse, "channel" | "externalNumber">,
 ) {
+  const place = outsideName(order);
+  if (place)
+    return order.externalNumber
+      ? `From ${place}, #${order.externalNumber}`
+      : `From ${place}`;
   switch (order.channel) {
     case "APP":
       return "From the app";
     case "TILL":
       return "From the till";
-    default: {
-      const from = outside[order.channel ?? ""]?.from;
-      return from && order.externalNumber
-        ? `${from} #${order.externalNumber}`
-        : from;
-    }
+    default:
+      return undefined;
   }
 }
 
@@ -328,8 +328,12 @@ export function placedWords(order: Pick<OrderResponse, "channel">) {
       return "Placed by the guest in the app";
     case "TILL":
       return "Taken at the till";
-    default:
-      return outside[order.channel ?? ""]?.placed ?? "Placed by the guest";
+    case "OTHER_TILL":
+      return "Taken at the other till";
+    default: {
+      const place = outsideName(order);
+      return place ? `Placed on ${place}` : "Placed by the guest";
+    }
   }
 }
 

@@ -173,7 +173,7 @@ describe("who ordered", () => {
     const card = await guestCard();
     expect(card.getByText("No name, phone or email was given.")).toBeVisible();
     expect(card.queryByText(/deleted/)).toBeNull();
-    expect(screen.getByText("Taken at another till")).toBeVisible();
+    expect(screen.getByText("Taken at the other till")).toBeVisible();
   });
 
   it("shows no stand-in details of a guest who deleted their account", async () => {
@@ -231,6 +231,24 @@ describe("where the order came from", () => {
     expect(screen.getByText("Taken at the till")).toBeVisible();
     const card = within(screen.getByRole("region", { name: "Guest" }));
     expect(card.getByText("Table 4")).toBeVisible();
+    expect(card.getByText("No name, phone or email was given.")).toBeVisible();
+    expect(card.queryByText(/deleted their account/)).toBeNull();
+  });
+
+  it("names the place outside that an order was copied from", async () => {
+    who = {
+      channel: "OTHER_TILL",
+      externalNumber: "8841",
+      fulfillment: "PICKUP",
+    };
+    show();
+    expect(
+      await screen.findByText(
+        /^Pickup · From the other till, #8841 · placed Jul 1/,
+      ),
+    ).toBeVisible();
+    expect(screen.getByText("Taken at the other till")).toBeVisible();
+    const card = within(screen.getByRole("region", { name: "Guest" }));
     expect(card.getByText("No name, phone or email was given.")).toBeVisible();
     expect(card.queryByText(/deleted their account/)).toBeNull();
   });

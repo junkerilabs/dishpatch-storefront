@@ -287,7 +287,7 @@ describe("the CSV", () => {
     expect(csv).not.toContain("31.00");
     // So do the places that orders were made and paid at.
     expect(lines).toContain("Paid on DoorDash,3,60.00,");
-    expect(lines).toContain("Paid at another till,2,30.00,");
+    expect(lines).toContain("Paid at the other till,2,30.00,");
     expect(csv).not.toContain("90.00");
     expect(lines).toContain("Part of it on delivery services' orders,3.10,");
     expect(lines[0]).toBe("Report,2026-12-21 to 2026-12-22,Downtown");

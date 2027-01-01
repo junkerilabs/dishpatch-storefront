@@ -251,15 +251,15 @@ describe("an order made and paid elsewhere", () => {
   it("says who was paid", () => {
     expect(paymentWords(at("DOORDASH"))).toBe("Paid on DoorDash");
     expect(paymentWords(at("GRUBHUB"))).toBe("Paid on Grubhub");
-    expect(paymentWords(at("OTHER_WEBSITE"))).toBe("Paid on another website");
-    expect(paymentWords(at("OTHER_TILL"))).toBe("Paid at another till");
+    expect(paymentWords(at("OTHER_WEBSITE"))).toBe("Paid on the other website");
+    expect(paymentWords(at("OTHER_TILL"))).toBe("Paid at the other till");
     // A place that is not in our API file yet.
     expect(paymentWords(at("A_PLACE_ADDED_LATER"))).toBe("Paid elsewhere");
   });
 
   it("asks nobody for the money here while it is not paid", () => {
     expect(paymentWords(at("OTHER_TILL", "CASH_DUE"))).toBe(
-      "Not paid yet at another till",
+      "Not paid yet at the other till",
     );
   });
 
@@ -268,7 +268,7 @@ describe("an order made and paid elsewhere", () => {
       "The guest paid on DoorDash, so cancelling here gives no money back. Cancel or refund it there too.",
     );
     expect(cancelMoneyWords(at("OTHER_TILL", "CASH_DUE"), "$12.50")).toBe(
-      "The guest pays at another till, so there is nothing to refund here. Cancel it there too.",
+      "The guest pays at the other till, so there is nothing to refund here. Cancel it there too.",
     );
     expect(
       cannotCancelWords({ ...at("GRUBHUB"), status: "PICKED_UP" }),
@@ -520,18 +520,10 @@ describe("orders asked for a set time", () => {
 });
 
 describe("where an order came from", () => {
-  it("is said for every place but the website", () => {
+  it("is said for the app and the till, and not for the website", () => {
     expect(sourceWords({ channel: "APP" })).toBe("From the app");
     expect(sourceWords({ channel: "TILL" })).toBe("From the till");
     expect(sourceWords({ channel: "WEBSITE" })).toBeUndefined();
-    expect(sourceWords({ channel: "DOORDASH", externalNumber: "77A1" })).toBe(
-      "From DoorDash #77A1",
-    );
-    expect(sourceWords({ channel: "OTHER_TILL" })).toBe("From another till");
-    expect(placedWords({ channel: "OTHER_TILL" })).toBe(
-      "Taken at another till",
-    );
-    expect(placedWords({ channel: "GRUBHUB" })).toBe("Placed on Grubhub");
     // An older backend sends no channel.
     expect(sourceWords({})).toBeUndefined();
     expect(placedWords({ channel: "APP" })).toBe(
@@ -539,6 +531,20 @@ describe("where an order came from", () => {
     );
     expect(placedWords({ channel: "TILL" })).toBe("Taken at the till");
     expect(placedWords({})).toBe("Placed by the guest");
+  });
+
+  it("names the place outside, and the order's number there", () => {
+    expect(sourceWords({ channel: "DOORDASH", externalNumber: "8841" })).toBe(
+      "From DoorDash, #8841",
+    );
+    expect(sourceWords({ channel: "GRUBHUB" })).toBe("From Grubhub");
+    expect(sourceWords({ channel: "OTHER_WEBSITE" })).toBe(
+      "From the other website",
+    );
+    expect(placedWords({ channel: "DOORDASH" })).toBe("Placed on DoorDash");
+    expect(placedWords({ channel: "OTHER_TILL" })).toBe(
+      "Taken at the other till",
+    );
   });
 });
 
@@ -591,6 +597,13 @@ describe("who ordered", () => {
     expect(isDeleted({ customerId: "c-1" })).toBe(true);
     // A guest's order that was theirs: words stand in for their details.
     expect(isDeleted({ guest: { name: "Deleted customer" } })).toBe(true);
+  });
+
+  it("does not blame a deleted account for a copied order without a name", () => {
+    expect(orderName({ channel: "OTHER_TILL" })).toBe("Guest");
+    expect(orderName({ channel: "DOORDASH", guestName: "Dev P." })).toBe(
+      "Dev P.",
+    );
   });
 
   it("reaches a signed-in customer by the details the backend now sends", () => {
