@@ -22,11 +22,18 @@ test("orders from every source", async ({ page }) => {
   await page.getByLabel("Email").fill(accounts.owner);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await pressSignIn(page);
-  await expect(page.getByRole("heading", { name: "Orders" }).first()).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Orders" }).first(),
+  ).toBeVisible();
   const shot = async (name: string, path: string, width: number) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(path);
-    await expect(page.getByText(/DEMO-\d+/).filter({ visible: true }).first()).toBeVisible();
+    await expect(
+      page
+        .getByText(/DEMO-\d+/)
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
     await page.waitForTimeout(1500);
     console.log(
       `== ${name}\n${(await page.locator("main").innerText()).replace(/\n+/g, " | ")}`,
@@ -155,21 +162,19 @@ test("orders from every source", async ({ page }) => {
     const row = page.getByRole("row").filter({ hasText: `#${number}` });
     await expect(row).toBeVisible();
     for (let i = 0; i < 5; i++) {
-      const step = row.getByRole("button").first();
-      if ((await row.count()) === 0 || (await step.count()) === 0) break;
-      const words = (await step.innerText()).replace(/\s+/g, " ");
-      pressed.push(words);
-      await step.click();
-      await page.waitForTimeout(2000);
-      const wrong = await page.getByRole("alert").allInnerTexts();
-      if (wrong.some(Boolean)) pressed.push(`!! ${wrong.join(" ")}`);
-      if (
-        (await row.count()) &&
-        (await step.count()) &&
-        (await step.innerText()).replace(/\s+/g, " ") === words
-      )
-        break;
+      // The row's button as it is now: nothing once the order is finished.
+      const button = row.getByRole("button").first();
+      const words = await button
+        .innerText({ timeout: 1000 })
+        .catch(() => undefined);
+      if (!words) break;
+      pressed.push(words.replace(/\s+/g, " "));
+      await button.click();
+      await page.waitForTimeout(1500);
     }
+    const said = await page.getByText(/already moved on/).allInnerTexts();
+    if (said.length > 0) pressed.push(`!! ${said.join(" ")}`);
+    await page.waitForTimeout(3500);
     const left = (await row.count()) ? "still open" : "finished";
     console.log(`== steps ${number} ${ch}: ${pressed.join(" > ")} = ${left}`);
   }
