@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -32,10 +32,10 @@ import {
 } from "../dashboard/dashboard-rules";
 import { adminHref, useScreenLocation } from "../locations";
 import { useListParams } from "../use-list-params";
+import { Moved } from "./moved";
 import {
   AVERAGE_MEANS,
   beforeWords,
-  type Change,
   channelName,
   customProblem,
   dayWords,
@@ -92,35 +92,6 @@ const scrolls = (label: string) => ({
   "aria-label": `${label}: may scroll`,
   tabIndex: 0,
 });
-
-/** How a total moved against the period before: an arrow, by how much, and against what. */
-function Moved({ change, against }: { change?: Change; against?: string }) {
-  if (!change || !against) return null;
-  return (
-    <span className="flex flex-wrap items-center gap-1.5">
-      <span
-        className={`inline-flex items-center gap-0.5 font-bold ${
-          change.direction === "up"
-            ? "text-oktx"
-            : change.direction === "down"
-              ? "text-badtx"
-              : ""
-        }`}
-      >
-        {change.direction === "up" ? (
-          <ArrowUp aria-hidden className="size-3.5" />
-        ) : change.direction === "down" ? (
-          <ArrowDown aria-hidden className="size-3.5" />
-        ) : null}
-        {change.direction === "same" ? "No change" : change.text}
-        {change.direction === "same" ? null : (
-          <span className="sr-only"> {change.direction}</span>
-        )}
-      </span>
-      <span className="text-mut">{against}</span>
-    </span>
-  );
-}
 
 /** A card's switch between its picture and the same numbers as a table. */
 function AsTable({

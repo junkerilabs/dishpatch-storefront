@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { LiveOrders } from "@/admin/orders/live-orders";
+import { OrdersScreen } from "@/admin/orders/orders-screen";
 
 export const metadata: Metadata = { title: "Orders" };
 
 export default function OrdersPage() {
-  return <LiveOrders />;
+  return <OrdersScreen />;
 }

@@ -145,7 +145,12 @@ export const printsEachTicket = (
   settings: Pick<PrinterSettingsDocument, "autoPrint" | "kitchenCopies">,
 ) => settings.autoPrint !== "OFF" && settings.kitchenCopies > 0;
 
-export type PrinterLine = { text: string; trouble: boolean };
+export type PrinterLine = {
+  text: string;
+  trouble: boolean;
+  /** The printer in trouble. */
+  printer?: PrinterResponse;
+};
 
 /**
  * One line on the kitchen's printers: the first trouble with its cause, or
@@ -170,6 +175,7 @@ export function printerLine(
     return {
       text: `${named(offline)} is offline: check its power and network`,
       trouble: true,
+      printer: offline,
     };
   const faulty = watched.find((printer) => (printer.problems ?? []).length > 0);
   if (faulty)
@@ -180,6 +186,7 @@ export function printerLine(
         )
         .join(" and ")}`,
       trouble: true,
+      printer: faulty,
     };
   // The backend sends a ticket to the kitchen's printers that are set up, or
   // to a location's only printer, whatever that one is for.

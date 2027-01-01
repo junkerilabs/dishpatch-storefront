@@ -158,7 +158,7 @@ test("cancelling says what happens to the money, and needs a reason", async ({
     // Only what is on screen: the page left behind is kept, hidden.
     page.locator("[data-order]").filter({ visible: true, hasText: "#A-102" }),
   ).toHaveCount(0, { timeout: 12_000 });
-  await expect(page.getByText("4 open orders")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open 4" })).toBeVisible();
 });
 
 test("an unpaid order says the payment is closed, a cash order that nothing is refunded", async ({

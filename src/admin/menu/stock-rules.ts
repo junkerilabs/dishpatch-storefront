@@ -1,3 +1,4 @@
+import type { PublicItem } from "@/api/generated/model";
 import { formatDate } from "@/lib/format";
 
 export type Availability = "AVAILABLE" | "SOLD_OUT" | "HIDDEN";
@@ -172,6 +173,33 @@ export function atLocation(
     price: own?.price ?? item.price,
     ownPrice: Boolean(own?.price),
     ownStock,
+  };
+}
+
+/**
+ * The same, read from the menu guests see at the location: one answer for the
+ * whole menu. It leaves out what is hidden and what is only for catering.
+ */
+export function fromGuestMenu(
+  item: Settings & { id?: string; offeredFor?: string },
+  /** The guests' menu by item, once it is known. */
+  guests: ReadonlyMap<string | undefined, PublicItem> | undefined,
+): ReturnType<typeof atLocation> {
+  if (!guests || item.offeredFor === "CATERING")
+    return atLocation(item, undefined);
+  const seen = guests.get(item.id);
+  const availability = !seen
+    ? "HIDDEN"
+    : seen.available === false
+      ? "SOLD_OUT"
+      : "AVAILABLE";
+  return {
+    availability,
+    soldOutUntil: seen?.soldOutUntil,
+    price: seen?.price ?? item.price,
+    ownPrice:
+      Boolean(seen?.price) && Number(seen?.price) !== Number(item.price),
+    ownStock: availability !== (item.availability ?? "AVAILABLE"),
   };
 }
 
