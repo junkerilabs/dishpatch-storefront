@@ -204,3 +204,24 @@ test("a total that changed is shown, and paid only on another press", async ({
   await paid(page);
   expect((await seen(page)).cardTokens).toEqual(["ctoken_ok"]);
 });
+
+test("a signed-in customer's form can show and save their cards, a guest's cannot", async ({
+  page,
+}) => {
+  await standInForStripe(page);
+  await toCheckout(page);
+  const secrets = () =>
+    page.evaluate<(string | undefined)[]>(
+      "window.__elementsOptions.map((made) => made.customerSessionClientSecret)",
+    );
+  expect(await secrets()).toEqual([undefined]);
+  await page.goto(`${site}/sign-in?next=%2Fcheckout`);
+  const form = page.getByRole("form", { name: "Sign in" });
+  await form.getByLabel("Email").fill("customer@demo.example");
+  await form.getByLabel("Password", { exact: true }).fill("right");
+  await form.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByLabel("Card number")).toBeVisible();
+  // Made once, with the secret: never first without it.
+  expect(await secrets()).toEqual(["cuss_secret_e2e"]);
+});
