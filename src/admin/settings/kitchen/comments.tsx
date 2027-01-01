@@ -120,7 +120,7 @@ export function Comments({
                 className="border-line flex items-center gap-3 border-t py-1.5"
               >
                 <b
-                  className="w-[150px] min-w-0 truncate capitalize"
+                  className="w-[150px] min-w-0 truncate capitalize max-sm:w-0 max-sm:flex-1"
                   style={{ color: markColors[one.color].hex }}
                 >
                   {one.word}

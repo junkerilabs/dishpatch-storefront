@@ -90,6 +90,8 @@ test("a manager colors the comments on kitchen tickets", async ({ page }) => {
   await expect(card.getByLabel("All comments")).toHaveValue("PURPLE");
   await expect(card.getByLabel("Color of crispy")).toHaveValue("TEAL");
   expect(await fits(page)).toBe(true);
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await fits(page)).toBe(true);
   expect(problems).toEqual([]);
 });
 
