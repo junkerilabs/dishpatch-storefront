@@ -1050,6 +1050,25 @@ const newAccount = () => ({
   loyalty: "NOT_JOINED" as "NOT_JOINED" | "JOINED" | "LEFT",
   birthday: undefined as { month: number; day: number } | undefined,
   addresses: [] as MockAddress[],
+  // Downtown's Stripe account keeps two cards for this customer.
+  savedCards: [
+    {
+      id: "pm_1",
+      brand: "visa",
+      last4: "4242",
+      expMonth: 8,
+      expYear: 2034,
+      isDefault: true,
+    },
+    {
+      id: "pm_2",
+      brand: "amex",
+      last4: "0005",
+      expMonth: 1,
+      expYear: 2024,
+      isDefault: false,
+    },
+  ],
   made: 0,
 });
 /** What the signed-in customer has changed on the account page. */
@@ -2217,6 +2236,48 @@ createServer(async (request, response) => {
             nextCursor: "older",
           },
     );
+  }
+  const cardPath =
+    /^\/locations\/([^/]+)\/saved-cards(?:\/(\w+))?(\/default)?$/.exec(
+      pathname.replace("/api/v1", ""),
+    );
+  if (cardPath && who.role === "CUSTOMER") {
+    const [, place, card, choose] = cardPath;
+    if (request.method === "GET")
+      return send(200, place === uuid(9) ? account.savedCards : []);
+    if (request.method === "POST" && card === "session")
+      return send(200, {
+        customerSessionClientSecret: "cuss_secret_e2e",
+        expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+      });
+    if (request.method === "POST" && card === "setup") {
+      // The card itself goes from the browser to Stripe, and is there when
+      // the list is read again.
+      account.savedCards = [
+        {
+          id: `pm_e2e_${++account.made}`,
+          brand: "mastercard",
+          last4: "4444",
+          expMonth: 4,
+          expYear: 2035,
+          isDefault: false,
+        },
+        ...account.savedCards,
+      ];
+      return send(200, {
+        clientSecret: "seti_e2e_secret",
+        publishableKey: "pk_test_e2e",
+        stripeAccount: "acct_e2e",
+      });
+    }
+    if (!account.savedCards.some(({ id }) => id === card))
+      return refuse(404, "NOT_FOUND");
+    if (choose) {
+      for (const one of account.savedCards) one.isDefault = one.id === card;
+      return send(204);
+    }
+    account.savedCards = account.savedCards.filter(({ id }) => id !== card);
+    return send(204);
   }
   if (pathname.startsWith("/api/v1/me/addresses")) {
     const id = pathname.split("/")[5];

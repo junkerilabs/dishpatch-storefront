@@ -93,6 +93,7 @@ import {
   ordersOff,
   paymentChoices,
 } from "./payment-rules";
+import { cardFormEnded, useSavedCards } from "./saved-card-session";
 import { tipFor, tipPercentages } from "./tip-rules";
 
 const schema = z.object({
@@ -142,11 +143,13 @@ const title = "sf-h m-0 text-[clamp(30px,3.8cqi,48px)]";
 /** After the order exists: pay for it, or see that it was received. */
 function Placed({
   placed,
+  locationId,
   helpPhone,
   onAnother,
   card,
 }: {
   placed: PlacedOrder;
+  locationId: string | undefined;
   helpPhone: string | undefined;
   onAnother: () => void;
   /** The card was entered on checkout, before this order existed. */
@@ -207,6 +210,7 @@ function Placed({
         <CardPayment
           orderId={placed.id}
           guestToken={placed.guestToken}
+          locationId={locationId}
           helpPhone={helpPhone}
           onPaid={markPaid}
           card={cardFirst}
@@ -429,6 +433,14 @@ export function Checkout({
     amount: number;
     currency: string;
   }>();
+  // Stripe's form is made once it is known who is here, and made again only
+  // when that changes or a customer's saved cards were open for too long.
+  const savedCards = useSavedCards({
+    locationId,
+    customer: profile?.id,
+    wait: session.status === "loading" || !cardSetup,
+  });
+  const cardForm = savedCards.form;
   const [cardProblem, setCardProblem] = useState<string>();
   const [cardBusy, setCardBusy] = useState(false);
   const [paidWith, setPaidWith] = useState<{ token: string }>();
@@ -445,7 +457,7 @@ export function Checkout({
   const [walletAgain, setWalletAgain] = useState(false);
   useEffect(() => {
     // Nothing to pay, or no price yet: no card form.
-    if (!cardSetup || !cardUnits || !cardCurrency) return;
+    if (!cardSetup || !cardUnits || !cardCurrency || !cardForm) return;
     setCardAmount((current) =>
       current?.amount === cardUnits && current.currency === cardCurrency
         ? current
@@ -461,7 +473,7 @@ export function Checkout({
           developerTools: stripeTools,
         }),
     );
-  }, [cardSetup, cardUnits, cardCurrency]);
+  }, [cardSetup, cardUnits, cardCurrency, cardForm]);
   const cardOptions = useMemo(
     () =>
       cardAmount
@@ -469,10 +481,13 @@ export function Checkout({
             mode: "payment" as const,
             ...cardAmount,
             allowedPaymentMethodTypes: cardTypes,
+            ...(cardForm?.secret
+              ? { customerSessionClientSecret: cardForm.secret }
+              : {}),
             appearance: cardLook,
           }
         : undefined,
-    [cardAmount, cardLook],
+    [cardAmount, cardLook, cardForm],
   );
   /** The card form shows: there is something to pay, and Stripe is here. */
   const cardHere = Boolean(cardSetup && cardUnits && cardStripe && cardOptions);
@@ -530,6 +545,14 @@ export function Checkout({
       : readPhone(typed, country);
   const submit = form.handleSubmit(async (values) => {
     if (!locationId || !order) return;
+    // A wallet's card is its own: only the form below has saved cards in it.
+    if (
+      cardHere &&
+      values.paymentMethod === "ONLINE" &&
+      walletTotal.current === undefined &&
+      savedCards.renewIfEnded()
+    )
+      return setCardProblem(cardFormEnded);
     seenTotal.current = walletTotal.current ?? quotedTotal;
     walletTotal.current = undefined;
     // A number typed the usual way is sent in its full form, + and country.
@@ -628,6 +651,7 @@ export function Checkout({
         <h1 className={title}>Checkout</h1>
         <Placed
           placed={placed}
+          locationId={locationId}
           helpPhone={location?.phone}
           onAnother={() => {
             forgetPlacedOrder();
@@ -786,7 +810,11 @@ export function Checkout({
         <p className="mt-2.5 mb-[clamp(20px,3cqi,36px)] text-quiet">
           {delivery ? "Delivery" : "Pickup"} from {from} · {who}
         </p>
-        <Elements stripe={cardStripe ?? null} options={cardOptions}>
+        <Elements
+          key={cardForm?.number ?? 1}
+          stripe={cardStripe ?? null}
+          options={cardOptions}
+        >
           <CardBridge into={cardTools} />
           <form
             onSubmit={submit}

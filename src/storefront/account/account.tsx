@@ -26,6 +26,7 @@ import {
 import { accountProblem } from "./account-problems";
 import { Addresses } from "./addresses";
 import { saveProfile } from "./save-profile";
+import { SavedCards } from "./saved-cards";
 
 const heading = accountHeading;
 const note = "m-0 text-[14px] text-quiet";
@@ -373,7 +374,14 @@ function OrderEmails() {
  * emails belong to customers: the backend keeps none for someone who works
  * here, so they are not shown them.
  */
-export function Account({ countryCode }: { countryCode: string }) {
+export function Account({
+  countryCode,
+  locations,
+}: {
+  countryCode: string;
+  /** Each location keeps its own saved cards. */
+  locations: { id?: string; name?: string }[];
+}) {
   const customer = useCustomer() !== undefined;
   return (
     <>
@@ -388,6 +396,7 @@ export function Account({ countryCode }: { countryCode: string }) {
         {customer ? (
           <>
             <Addresses countryCode={countryCode} />
+            <SavedCards locations={locations} />
             <OrderEmails />
           </>
         ) : (

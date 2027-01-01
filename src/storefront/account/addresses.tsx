@@ -240,7 +240,7 @@ export function Addresses({ countryCode }: { countryCode: string }) {
   }
 
   return (
-    <section aria-labelledby={`${id}-h`} className={accountCard}>
+    <section aria-labelledby={`${id}-h`} className={`${accountCard} gap-2!`}>
       <h2 id={`${id}-h`} className={accountHeading}>
         Saved addresses
       </h2>
@@ -283,7 +283,7 @@ export function Addresses({ countryCode }: { countryCode: string }) {
                   <span className="flex flex-wrap items-center gap-2 font-bold">
                     {address.label ?? address.line1}
                     {address.isDefault && (
-                      <span className="rounded-full bg-band px-2.5 py-0.5 font-bold text-[11px] uppercase tracking-wider">
+                      <span className="rounded-full bg-band px-2.5 py-0.5 font-bold text-[12px] uppercase tracking-[0.04em]">
                         Default
                       </span>
                     )}
@@ -343,7 +343,7 @@ export function Addresses({ countryCode }: { countryCode: string }) {
       ) : unread === "unconfirmed" ? null : (
         <button
           type="button"
-          className={`${accountLink} justify-self-start`}
+          className={`${accountLink} justify-self-start [font-size:inherit]!`}
           onClick={() => {
             setSaid(undefined);
             setEditing({});
