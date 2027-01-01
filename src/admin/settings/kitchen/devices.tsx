@@ -19,6 +19,7 @@ import { enumLabel } from "@/lib/format";
 import { platformName } from "@/lib/platform";
 import { useNow } from "../../orders/use-open-orders";
 import { problemText } from "../../problems";
+import { CallerId } from "./caller-id";
 import { deviceDay, deviceKinds, lastSeen } from "./kitchen-rules";
 import { PairDevice } from "./pair-device";
 
@@ -232,6 +233,7 @@ export function Devices({
         paired again. Five wrong PINs lock a till until a manager or an owner
         unlocks it here.
       </p>
+      <CallerId locationId={locationId} />
       {pairing ? (
         <PairDevice
           locationId={locationId}

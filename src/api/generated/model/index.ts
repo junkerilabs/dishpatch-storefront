@@ -102,6 +102,7 @@ export * from './breakTimes';
 export * from './bumpKitchenTicketParams';
 export * from './buyGiftCardHeaders';
 export * from './buyGiftCardRequest';
+export * from './callerIdSetting';
 export * from './campaignRequest';
 export * from './campaignRequestDaysOfWeekItem';
 export * from './campaignRequestType';
