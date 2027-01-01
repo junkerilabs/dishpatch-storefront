@@ -12,4 +12,5 @@ export type GiftCardMoveWay = typeof GiftCardMoveWay[keyof typeof GiftCardMoveWa
 export const GiftCardMoveWay = {
   CASH: 'CASH',
   CARD: 'CARD',
+  ONLINE: 'ONLINE',
 } as const;

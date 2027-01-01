@@ -24,7 +24,7 @@ export const placeOrderHeaderXTurnstileTokenMax = 2048;
 
 export const PlaceOrderHeader = zod.object({
   "Idempotency-Key": zod.string().optional(),
-  "X-Turnstile-Token": zod.string().max(placeOrderHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry or contact-message')
+  "X-Turnstile-Token": zod.string().max(placeOrderHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry, contact-message, gift-card or gift-card-balance')
 })
 
 export const placeOrderBodyCouponCodeMin = 0;

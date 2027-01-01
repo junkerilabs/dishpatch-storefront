@@ -1,5 +1,6 @@
 import type {
   GiftCardMove,
+  GiftCardPurchaseResponse,
   GiftCardReportResponse,
   GiftCardResponse,
   GiftCardSum,
@@ -37,14 +38,23 @@ const moves: Readonly<Record<string, string>> = {
   MOVED_OUT: "Moved to the card that replaced it",
 };
 
+const ways: Readonly<Record<string, string>> = {
+  CASH: "in cash",
+  CARD: "by card",
+  ONLINE: "on the website",
+};
+
 /** What happened to a card, such as "Sold, in cash". */
 export const moveWords = ({ kind, way }: GiftCardMove) =>
-  [
-    moves[kind ?? ""] ?? "Changed",
-    way === "CASH" ? "in cash" : way === "CARD" ? "by card" : "",
-  ]
+  [moves[kind ?? ""] ?? "Changed", ways[way ?? ""] ?? ""]
     .filter(Boolean)
     .join(", ");
+
+/** What can go back to the card that paid: what is left, at most its price. */
+export const goesBack = (
+  { balance }: GiftCardResponse,
+  { refundable }: GiftCardPurchaseResponse,
+) => (Number(balance) < Number(refundable) ? balance : refundable);
 
 const sumWords = ({ count = 0 }: GiftCardSum, one: string, many: string) =>
   `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
@@ -96,7 +106,9 @@ export function giftCardProblem(error: unknown): string {
     if (error.code === "GIFT_CARD_BLOCKED")
       return "Another card took this one's place already.";
     if (error.code === "GIFT_CARD_EMPTY")
-      return "Nothing is left on this card, so there is nothing to move.";
+      return "Nothing is left on this card, so there is nothing to move or to give back.";
+    if (error.code === "REFUND_NEEDS_OWNER")
+      return "Only an owner can give back this much.";
   }
   return problemText(error);
 }

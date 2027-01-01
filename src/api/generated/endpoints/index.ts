@@ -41,6 +41,7 @@ export * from './fee-split-controller/fee-split-controller';
 export * from './flagged-payment-controller/flagged-payment-controller';
 export * from './gift-card-controller/gift-card-controller';
 export * from './gift-card-office-controller/gift-card-office-controller';
+export * from './gift-card-shop-controller/gift-card-shop-controller';
 export * from './guest-order-controller/guest-order-controller';
 export * from './guest-payment-controller/guest-payment-controller';
 export * from './guest-reservation-controller/guest-reservation-controller';

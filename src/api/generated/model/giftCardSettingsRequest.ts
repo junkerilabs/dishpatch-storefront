@@ -7,5 +7,8 @@
  */
 
 export interface GiftCardSettingsRequest {
-  soldAtTills: boolean;
+  /** Left as it is when left out */
+  soldAtTills?: boolean;
+  /** Left as it is when left out */
+  soldOnline?: boolean;
 }

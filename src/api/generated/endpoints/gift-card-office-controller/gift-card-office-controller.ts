@@ -28,6 +28,7 @@ import type {
   BlockGiftCardRequest,
   GetGiftCardReportParams,
   GiftCardDetailResponse,
+  GiftCardRefundResponse,
   GiftCardReportResponse,
   GiftCardSettingsRequest,
   GiftCardSettingsResponse,
@@ -405,7 +406,7 @@ export const getChangeGiftCardSettingsUrl = () => {
 
 /**
  * Cards that were sold keep paying, because their guests paid for them.
- * @summary Switch selling gift cards at tills on or off
+ * @summary Switch selling gift cards at tills or on the website on or off
  */
 export const changeGiftCardSettings = async (giftCardSettingsRequest: GiftCardSettingsRequest, options?: Parameters<typeof apiFetch>[1]): Promise<changeGiftCardSettingsResponseSuccess> => {
 
@@ -458,7 +459,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     /**
  * Cards that were sold keep paying, because their guests paid for them.
- * @summary Switch selling gift cards at tills on or off
+ * @summary Switch selling gift cards at tills or on the website on or off
  */
 export const useChangeGiftCardSettings = <TError = Problem,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeGiftCardSettings>>, TError,ChangeGiftCardSettingsMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
@@ -954,3 +955,207 @@ export function useGetGiftCardReport<TData = Awaited<ReturnType<typeof getGiftCa
 
 
 
+export type emailGiftCardAgainResponse204 = {
+  data: void
+  status: 204
+}
+
+export type emailGiftCardAgainResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type emailGiftCardAgainResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type emailGiftCardAgainResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 422 | 500>
+}
+
+export type emailGiftCardAgainResponseSuccess = (emailGiftCardAgainResponse204) & {
+  headers: Headers;
+};
+export type emailGiftCardAgainResponseError = (emailGiftCardAgainResponse422 | emailGiftCardAgainResponse500 | emailGiftCardAgainResponseDefault) & {
+  headers: Headers;
+};
+
+export const getEmailGiftCardAgainUrl = (cardId: string,) => {
+
+
+
+
+  return `/api/v1/gift-cards/${cardId}/emails`
+}
+
+/**
+ * To the address that the buyer gave.
+ * @summary Email the code of a gift card that was bought online again
+ */
+export const emailGiftCardAgain = async (cardId: string, options?: Parameters<typeof apiFetch>[1]): Promise<emailGiftCardAgainResponseSuccess> => {
+
+  return apiFetch<emailGiftCardAgainResponseSuccess>(getEmailGiftCardAgainUrl(cardId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getEmailGiftCardAgainMutationKey = () => ['emailGiftCardAgain'] as const;
+
+export const getEmailGiftCardAgainMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof emailGiftCardAgain>>, TError,EmailGiftCardAgainMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof emailGiftCardAgain>>, TError,EmailGiftCardAgainMutationVariables, TContext> => {
+
+const mutationKey = getEmailGiftCardAgainMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof emailGiftCardAgain>>, EmailGiftCardAgainMutationVariables> = (props) => {
+          const {cardId} = props ?? {};
+
+          return  emailGiftCardAgain(cardId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EmailGiftCardAgainMutationResult = NonNullable<Awaited<ReturnType<typeof emailGiftCardAgain>>>
+
+    export type EmailGiftCardAgainMutationError = Problem
+    export type EmailGiftCardAgainMutationVariables = {cardId: string}
+
+    /**
+ * To the address that the buyer gave.
+ * @summary Email the code of a gift card that was bought online again
+ */
+export const useEmailGiftCardAgain = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof emailGiftCardAgain>>, TError,EmailGiftCardAgainMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof emailGiftCardAgain>>,
+        TError,
+        EmailGiftCardAgainMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEmailGiftCardAgainMutationOptions(options), queryClient);
+    }
+    export type refundGiftCardPurchaseResponse201 = {
+  data: GiftCardRefundResponse
+  status: 201
+}
+
+export type refundGiftCardPurchaseResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type refundGiftCardPurchaseResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type refundGiftCardPurchaseResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 201 | 422 | 500>
+}
+
+export type refundGiftCardPurchaseResponseSuccess = (refundGiftCardPurchaseResponse201) & {
+  headers: Headers;
+};
+export type refundGiftCardPurchaseResponseError = (refundGiftCardPurchaseResponse422 | refundGiftCardPurchaseResponse500 | refundGiftCardPurchaseResponseDefault) & {
+  headers: Headers;
+};
+
+export const getRefundGiftCardPurchaseUrl = (cardId: string,) => {
+
+
+
+
+  return `/api/v1/gift-cards/${cardId}/online-refund`
+}
+
+/**
+ * At most what was paid, and for managers up to the same limit as any refund. It comes off the card at once. Asked again, nothing more goes back.
+ * @summary Give what is left on a gift card back to the card that bought it online
+ */
+export const refundGiftCardPurchase = async (cardId: string, options?: Parameters<typeof apiFetch>[1]): Promise<refundGiftCardPurchaseResponseSuccess> => {
+
+  return apiFetch<refundGiftCardPurchaseResponseSuccess>(getRefundGiftCardPurchaseUrl(cardId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRefundGiftCardPurchaseMutationKey = () => ['refundGiftCardPurchase'] as const;
+
+export const getRefundGiftCardPurchaseMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundGiftCardPurchase>>, TError,RefundGiftCardPurchaseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof refundGiftCardPurchase>>, TError,RefundGiftCardPurchaseMutationVariables, TContext> => {
+
+const mutationKey = getRefundGiftCardPurchaseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refundGiftCardPurchase>>, RefundGiftCardPurchaseMutationVariables> = (props) => {
+          const {cardId} = props ?? {};
+
+          return  refundGiftCardPurchase(cardId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefundGiftCardPurchaseMutationResult = NonNullable<Awaited<ReturnType<typeof refundGiftCardPurchase>>>
+
+    export type RefundGiftCardPurchaseMutationError = Problem
+    export type RefundGiftCardPurchaseMutationVariables = {cardId: string}
+
+    /**
+ * At most what was paid, and for managers up to the same limit as any refund. It comes off the card at once. Asked again, nothing more goes back.
+ * @summary Give what is left on a gift card back to the card that bought it online
+ */
+export const useRefundGiftCardPurchase = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refundGiftCardPurchase>>, TError,RefundGiftCardPurchaseMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refundGiftCardPurchase>>,
+        TError,
+        RefundGiftCardPurchaseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRefundGiftCardPurchaseMutationOptions(options), queryClient);
+    }

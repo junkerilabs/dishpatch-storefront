@@ -35,6 +35,7 @@ export * from './fee-split-controller/fee-split-controller.zod';
 export * from './flagged-payment-controller/flagged-payment-controller.zod';
 export * from './gift-card-controller/gift-card-controller.zod';
 export * from './gift-card-office-controller/gift-card-office-controller.zod';
+export * from './gift-card-shop-controller/gift-card-shop-controller.zod';
 export * from './guest-order-controller/guest-order-controller.zod';
 export * from './guest-payment-controller/guest-payment-controller.zod';
 export * from './guest-reservation-controller/guest-reservation-controller.zod';

@@ -8,6 +8,8 @@
 
 export interface GiftCardSettingsResponse {
   soldAtTills?: boolean;
+  /** Whether the website sells them, at each location that takes cards online */
+  soldOnline?: boolean;
   /** Whether guests may pay with them: also while none are sold, as long as something is left on one */
   takenAtTills?: boolean;
 }

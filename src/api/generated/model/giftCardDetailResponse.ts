@@ -6,9 +6,12 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { GiftCardMove } from './giftCardMove';
+import type { GiftCardPurchaseResponse } from './giftCardPurchaseResponse';
 import type { GiftCardResponse } from './giftCardResponse';
 
 export interface GiftCardDetailResponse {
   card?: GiftCardResponse;
   entries?: GiftCardMove[];
+  /** How a guest bought it on the website; absent for one a till sold */
+  purchase?: GiftCardPurchaseResponse;
 }

@@ -41,10 +41,11 @@ export const GetGiftCardSettingsResponse = zod.unknown()
 
 /**
  * Cards that were sold keep paying, because their guests paid for them.
- * @summary Switch selling gift cards at tills on or off
+ * @summary Switch selling gift cards at tills or on the website on or off
  */
 export const ChangeGiftCardSettingsBody = zod.object({
-  "soldAtTills": zod.boolean()
+  "soldAtTills": zod.boolean().optional().describe('Left as it is when left out'),
+  "soldOnline": zod.boolean().optional().describe('Left as it is when left out')
 })
 
 export const ChangeGiftCardSettingsResponse = zod.unknown()
@@ -96,4 +97,24 @@ export const GetGiftCardReportQueryParams = zod.object({
 })
 
 export const GetGiftCardReportResponse = zod.unknown()
+
+/**
+ * To the address that the buyer gave.
+ * @summary Email the code of a gift card that was bought online again
+ */
+export const EmailGiftCardAgainParams = zod.object({
+  "cardId": zod.uuid()
+})
+
+export const EmailGiftCardAgainResponse = zod.void()
+
+/**
+ * At most what was paid, and for managers up to the same limit as any refund. It comes off the card at once. Asked again, nothing more goes back.
+ * @summary Give what is left on a gift card back to the card that bought it online
+ */
+export const RefundGiftCardPurchaseParams = zod.object({
+  "cardId": zod.uuid()
+})
+
+export const RefundGiftCardPurchaseResponse = zod.void()
 

@@ -257,3 +257,90 @@ it("says so when there is no such card", async () => {
   open("nonsense");
   expect(await screen.findByText("There is no such gift card")).toBeVisible();
 });
+
+it("sells them on the website once an owner switches it on", async () => {
+  const user = userEvent.setup();
+  let sent: unknown;
+  server.use(
+    http.put("*/api/v1/gift-cards/settings", async ({ request }) => {
+      sent = await request.json();
+      return HttpResponse.json({
+        soldAtTills: false,
+        soldOnline: true,
+        takenAtTills: true,
+      });
+    }),
+  );
+  show();
+  const sell = await screen.findByRole("switch", {
+    name: "Sell gift cards on your website",
+  });
+  await waitFor(() => expect(sell).toBeEnabled());
+  await user.click(sell);
+  await waitFor(() => expect(sell).toBeChecked());
+  expect(sent).toEqual({ soldOnline: true });
+  expect(screen.getByText(/the code goes out by email/)).toBeVisible();
+});
+
+it("refunds what is left of a card from the website, and emails its code again", async () => {
+  const user = userEvent.setup();
+  server.use(
+    http.get(`*/api/v1/gift-cards/${ANNA}`, () =>
+      HttpResponse.json({
+        card,
+        entries: [
+          {
+            kind: "SOLD",
+            way: "ONLINE",
+            amount: "25.00",
+            balance: "25.00",
+            locationId: "loc",
+            at: "2026-12-30T18:00:00Z",
+          },
+        ],
+        purchase: {
+          buyerName: "Sam",
+          buyerEmail: "sam@example.test",
+          recipientEmail: "anna@example.test",
+          refundable: "25.00",
+        },
+      }),
+    ),
+    http.post(`*/api/v1/gift-cards/${ANNA}/emails`, () => {
+      calls.push("emailed");
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post(`*/api/v1/gift-cards/${ANNA}/online-refund`, () => {
+      calls.push("refunded");
+      card = { ...card, balance: "0.00" };
+      return HttpResponse.json(
+        { amount: "4.00", currency: "USD" },
+        { status: 201 },
+      );
+    }),
+  );
+  open();
+  expect(await screen.findByText("Sold, on the website")).toBeVisible();
+  await user.click(
+    screen.getByRole("button", { name: "Email the code again" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Send it" }));
+  expect(
+    await screen.findByText("The code is on its way to anna@example.test"),
+  ).toBeVisible();
+
+  // $4.00 of the $25.00 are left, so no more can go back.
+  await user.click(screen.getByRole("button", { name: "Refund $4.00" }));
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Refund $4.00",
+    }),
+  );
+  expect(
+    await screen.findByText("$4.00 is on its way back to Sam"),
+  ).toBeVisible();
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Refund/ })).toBeNull(),
+  );
+  expect(calls).toEqual(["emailed", "refunded"]);
+});

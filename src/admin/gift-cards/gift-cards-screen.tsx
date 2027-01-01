@@ -10,7 +10,10 @@ import {
   useGetGiftCardSettings,
   useListGiftCards,
 } from "@/api/generated/endpoints/gift-card-office-controller/gift-card-office-controller";
-import type { GiftCardResponse } from "@/api/generated/model";
+import type {
+  GiftCardResponse,
+  GiftCardSettingsResponse,
+} from "@/api/generated/model";
 import { useSession } from "@/api/session";
 import { Card, CardHead, Mono } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
@@ -66,11 +69,8 @@ export function GiftCardsScreen() {
 
 /** The owner's switch. */
 function Selling({ owner }: { owner: boolean }) {
-  const queries = useQueryClient();
   const settings = useGetGiftCardSettings();
   const saved = settings.data?.data;
-  const { busy, problem, save } = useSave(() => {}, giftCardProblem);
-  const sells = saved?.soldAtTills ?? false;
   if (settings.error)
     return (
       <ProblemNotice
@@ -80,35 +80,78 @@ function Selling({ owner }: { owner: boolean }) {
       />
     );
   return (
-    <Card
-      aria-labelledby="selling"
+    <Card className="divide-line grid divide-y">
+      <Sells
+        id="at-tills"
+        title="Sell gift cards at the till"
+        owner={owner}
+        setting="soldAtTills"
+        saved={saved}
+      >
+        {saved?.soldAtTills
+          ? "Staff sell them for cash or by card, and print a slip with the code. They never expire and have no fees."
+          : saved?.takenAtTills
+            ? "No new ones are sold. Guests can still spend what is on theirs."
+            : "Tills don’t sell them yet. Switch it on and the button is on every till within a minute."}
+      </Sells>
+      <Sells
+        id="online"
+        title="Sell gift cards on your website"
+        owner={owner}
+        setting="soldOnline"
+        saved={saved}
+      >
+        {saved?.soldOnline
+          ? "Guests pay by card, and the code goes out by email. Your website has a Gift cards page, at each location that takes cards online."
+          : "Your website doesn’t sell them yet. Switch it on and it gets a Gift cards page, at each location that takes cards online."}
+      </Sells>
+      {owner ? null : (
+        <p className="text-mut p-4 text-sm sm:px-5">
+          Only an owner can change this.
+        </p>
+      )}
+    </Card>
+  );
+}
+
+/** One place that sells them, with its switch. */
+function Sells({
+  id,
+  title,
+  owner,
+  setting,
+  saved,
+  children,
+}: {
+  id: string;
+  title: string;
+  owner: boolean;
+  setting: "soldAtTills" | "soldOnline";
+  saved: GiftCardSettingsResponse | undefined;
+  children: string;
+}) {
+  const queries = useQueryClient();
+  const { busy, problem, save } = useSave(() => {}, giftCardProblem);
+  const on = saved?.[setting] ?? false;
+  return (
+    <section
+      aria-labelledby={id}
       className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5"
     >
       <div className="min-w-0 flex-[1_1_320px]">
-        <h2 id="selling" className="text-base font-bold">
-          Sell gift cards at the till
+        <h2 id={id} className="text-base font-bold">
+          {title}
         </h2>
-        <p className="text-mut text-sm">
-          {sells
-            ? "Staff sell them for cash or by card, and print a slip with the code. They never expire and have no fees."
-            : saved?.takenAtTills
-              ? "No new ones are sold. Guests can still spend what is on theirs."
-              : "Tills don’t sell them yet. Switch it on and the button is on every till within a minute."}
-        </p>
-        {owner ? null : (
-          <p className="text-mut text-sm">Only an owner can change this.</p>
-        )}
+        <p className="text-mut text-sm">{children}</p>
         {refused(problem)}
       </div>
       <Switch
-        label="Sell gift cards at the till"
-        checked={sells}
+        label={title}
+        checked={on}
         disabled={!owner || busy || !saved}
         onClick={() =>
           void save(async () => {
-            const answer = await changeGiftCardSettings({
-              soldAtTills: !sells,
-            });
+            const answer = await changeGiftCardSettings({ [setting]: !on });
             await queries.cancelQueries({
               queryKey: getGetGiftCardSettingsQueryKey(),
             });
@@ -116,7 +159,7 @@ function Selling({ owner }: { owner: boolean }) {
           })
         }
       />
-    </Card>
+    </section>
   );
 }
 

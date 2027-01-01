@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   blockGiftCard,
+  emailGiftCardAgain,
   getGetGiftCardQueryKey,
+  refundGiftCardPurchase,
   replaceGiftCard,
   useGetGiftCard,
 } from "@/api/generated/endpoints/gift-card-office-controller/gift-card-office-controller";
@@ -32,6 +34,7 @@ import { adminHref, useMyLocations, useScreenLocation } from "../locations";
 import { refused, useSave } from "../menu/menu-dialogs";
 import {
   giftCardProblem,
+  goesBack,
   isCardId,
   moveWords,
   standing,
@@ -49,11 +52,15 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
   const known = isCardId(cardId);
   const detail = useGetGiftCard(cardId, { query: { enabled: known } });
   const card = detail.data?.data.card;
-  const [asking, setAsking] = useState<"block" | "replace">();
+  const [asking, setAsking] = useState<
+    "block" | "replace" | "email" | "refund"
+  >();
   const [replaced, setReplaced] = useState<ReplacedGiftCardResponse>();
   const close = () => setAsking(undefined);
   const block = useSave(close, giftCardProblem);
   const replace = useSave(close, giftCardProblem);
+  const online = useSave(close, giftCardProblem);
+  const [told, setTold] = useState<string>();
   const heading = useRef<HTMLDivElement>(null);
   const refresh = () =>
     Promise.all([
@@ -102,6 +109,9 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
       </PageMain>
     );
 
+  const purchase = detail.data?.data.purchase;
+  const sentTo = purchase?.recipientEmail ?? purchase?.buyerEmail;
+  const returned = purchase ? goesBack(card, purchase) : "0.00";
   const { words, tone } = standing(card);
   const some = Number(card.balance) > 0;
   const columns: Column<GiftCardMove>[] = [
@@ -212,6 +222,35 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
         </div>
       </Card>
 
+      {told ? <Notice tone="ok" title={told} /> : null}
+      {purchase ? (
+        <Card
+          aria-labelledby="bought"
+          className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5"
+        >
+          <div className="min-w-0 flex-[1_1_320px]">
+            <h2 id="bought" className="text-base font-bold">
+              Bought on your website
+            </h2>
+            <p className="text-mut text-sm [overflow-wrap:anywhere]">
+              {`${purchase.buyerName} (${purchase.buyerEmail}) paid for it. The code went to ${purchase.recipientEmail ?? "the same address"}.`}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {card.blocked ? null : (
+              <Button onClick={() => setAsking("email")}>
+                Email the code again
+              </Button>
+            )}
+            {card.blocked || Number(returned) === 0 ? null : (
+              <Button onClick={() => setAsking("refund")}>
+                {`Refund ${money(returned)}`}
+              </Button>
+            )}
+          </div>
+        </Card>
+      ) : null}
+
       <Card aria-labelledby="history" className="min-w-0">
         <CardHead id="history" title="What happened to it" />
         <DataTable
@@ -244,6 +283,51 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
             {card.blocked
               ? `Whoever has its code can spend the ${money(card.balance)} on it again.`
               : `No till takes it while it is blocked. Its ${money(card.balance)} stay on it, and you can unblock it.`}
+          </p>
+        </ConfirmDialog>
+      ) : null}
+      {asking === "email" ? (
+        <ConfirmDialog
+          open
+          title="Email the code again?"
+          action="Send it"
+          busyAction="Sending…"
+          variant="dark"
+          busy={online.busy}
+          fields={refused(online.problem)}
+          onClose={close}
+          onConfirm={() =>
+            void online.save(async () => {
+              await emailGiftCardAgain(cardId);
+              setTold(`The code is on its way to ${sentTo}`);
+            })
+          }
+        >
+          <p className="[overflow-wrap:anywhere]">{`It goes to ${sentTo}.`}</p>
+        </ConfirmDialog>
+      ) : null}
+      {asking === "refund" ? (
+        <ConfirmDialog
+          open
+          title={`Refund ${money(returned)}?`}
+          action={`Refund ${money(returned)}`}
+          busyAction="Refunding…"
+          variant="danger"
+          busy={online.busy}
+          fields={refused(online.problem)}
+          onClose={close}
+          onConfirm={() =>
+            void online.save(async () => {
+              const { data } = await refundGiftCardPurchase(cardId);
+              setTold(
+                `${formatMoney(data)} is on its way back to ${purchase?.buyerName}`,
+              );
+              await refresh();
+            })
+          }
+        >
+          <p>
+            {`It goes back to the card that ${purchase?.buyerName} paid with, and comes off this gift card at once.`}
           </p>
         </ConfirmDialog>
       ) : null}
