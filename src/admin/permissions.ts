@@ -237,6 +237,7 @@ const printersAddress = /^\/admin\/settings\/?$/;
 const closedToOperators = [
   /^\/admin\/account(\/|$)/,
   /^\/admin\/activity(\/|$)/,
+  /^\/admin\/connect(\/|$)/,
   /^\/admin\/settings\/team(\/|$)/,
   /^\/admin\/settings\/locations\/new(\/|$)/,
 ];

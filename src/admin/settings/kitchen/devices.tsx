@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import {
+  unlockDevicePins,
   unpairDevice,
   useGetDeviceLimit,
   useListDevices,
@@ -13,9 +14,11 @@ import { Card } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { DataTable } from "@/components/admin/data-table";
+import { Notice } from "@/components/admin/notice";
 import { enumLabel } from "@/lib/format";
 import { platformName } from "@/lib/platform";
 import { useNow } from "../../orders/use-open-orders";
+import { problemText } from "../../problems";
 import { deviceDay, deviceKinds, lastSeen } from "./kitchen-rules";
 import { PairDevice } from "./pair-device";
 
@@ -53,6 +56,9 @@ export function Devices({
   /** Takes the keyboard once a device, and its button, is gone. */
   const heading = useRef<HTMLHeadingElement>(null);
   const gone = useRef(false);
+  /** The device being unlocked, and how the last try ended. */
+  const [unlocking, setUnlocking] = useState<string>();
+  const [unlocked, setUnlocked] = useState<{ words: string; bad?: boolean }>();
   const name = (device: DeviceResponse | undefined) =>
     device?.name ?? "This device";
 
@@ -74,6 +80,22 @@ export function Devices({
       if (gone.current) close();
       await Promise.all([list.refetch(), allowance.refetch()]);
       setBusy(false);
+    }
+  }
+
+  async function unlock(device: DeviceResponse) {
+    setUnlocking(device.id);
+    setUnlocked(undefined);
+    try {
+      await unlockDevicePins(locationId, device.id ?? "");
+      setUnlocked({ words: `People can enter PINs on ${name(device)} again.` });
+      // Its button goes with the lock.
+      heading.current?.focus();
+    } catch (error) {
+      setUnlocked({ words: problemText(error), bad: true });
+    } finally {
+      await list.refetch();
+      setUnlocking(undefined);
     }
   }
 
@@ -110,6 +132,14 @@ export function Devices({
           Pair a device
         </Button>
       </div>
+      {unlocked ? (
+        <Notice
+          tone={unlocked.bad ? "bad" : "ok"}
+          title={unlocked.bad ? "Not unlocked" : undefined}
+        >
+          <p>{unlocked.words}</p>
+        </Notice>
+      ) : null}
       <Card aria-label="Paired devices">
         <DataTable
           label="Paired devices"
@@ -123,7 +153,17 @@ export function Devices({
             {
               id: "name",
               header: "Name",
-              cell: (device) => <b>{name(device)}</b>,
+              cell: (device) => (
+                <span className="flex flex-wrap items-center gap-2">
+                  <b>{name(device)}</b>
+                  {device.pinLockedAt ? (
+                    <Chip tone="bad">
+                      Locked after wrong PINs,{" "}
+                      {deviceDay(device.pinLockedAt, now, timeZone, true)}
+                    </Chip>
+                  ) : null}
+                </span>
+              ),
             },
             {
               id: "kind",
@@ -158,16 +198,29 @@ export function Devices({
               hiddenHeader: true,
               numeric: true,
               cell: (device) => (
-                <Button
-                  variant="danger"
-                  aria-label={`Unpair ${name(device)}`}
-                  onClick={() => {
-                    gone.current = false;
-                    setUnpairing(device);
-                  }}
-                >
-                  Unpair
-                </Button>
+                <span className="inline-flex flex-wrap justify-end gap-2">
+                  {device.pinLockedAt ? (
+                    <Button
+                      variant="dark"
+                      aria-label={`Unlock ${name(device)}`}
+                      busy={unlocking === device.id}
+                      disabled={unlocking !== undefined}
+                      onClick={() => void unlock(device)}
+                    >
+                      Unlock
+                    </Button>
+                  ) : null}
+                  <Button
+                    variant="danger"
+                    aria-label={`Unpair ${name(device)}`}
+                    onClick={() => {
+                      gone.current = false;
+                      setUnpairing(device);
+                    }}
+                  >
+                    Unpair
+                  </Button>
+                </span>
               ),
             },
           ]}
@@ -176,7 +229,8 @@ export function Devices({
       <p className="text-mut max-w-[70ch] text-sm">
         Pairing gives you a code to type on the device. Unpairing signs it out
         at once; orders a till has not sent yet stay on that till until it is
-        paired again.
+        paired again. Five wrong PINs lock a till until a manager or an owner
+        unlocks it here.
       </p>
       {pairing ? (
         <PairDevice

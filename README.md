@@ -112,6 +112,23 @@ a restaurant's site. Without the setting each restaurant's own site does
 this for itself, which only works when the backend's return address is that
 site. The code is `src/admin/payments/stripe-return.ts`.
 
+## Live orders
+
+The admin's order list and kitchen view follow the backend's stream of a
+location's order changes (`GET /locations/{id}/order-events`, server-sent
+events) and read the list again at each one. `src/api/follow-orders.ts` holds
+the connection: the generated client connects again when the stream ends,
+names the last event it got, and waits longer after each refusal.
+
+- While the stream cannot be had, the list asks every 5 seconds as before, and
+  the screen says so beside the count of orders. It also does with more than
+  three locations in view, since each is a connection of its own.
+- A web server in front must pass the stream on as it comes. The backend sends
+  something every 20 seconds and asks nginx not to hold it back; Caddy does not.
+- A site served over plain HTTP/1.1 gives a browser six connections in all, so
+  several tabs with live orders can use them up. Over HTTPS (HTTP/2) that limit
+  does not apply.
+
 ## Operators from the console
 
 A Coneeko operator can work inside one restaurant's admin for up to an hour,
@@ -162,6 +179,24 @@ start. Without it the admin takes no code from anyone.
   loads the admin again, so the window asks the console for a new code: the
   console has to be open still. If Stripe's pages cut the window's link to the
   console, the window says to open the admin from the console again.
+
+## Chat apps that read a restaurant
+
+An owner can let a chat app read the restaurant, never change it (KAN-400;
+the backend's side is KAN-372 and `docs/security/program-access.md` there).
+The switch and the list of connected chat agents are on the admin's Settings,
+Security. The whole card stays away until the backend's `PROGRAM_APPROVAL_PAGE`
+names the page where people approve a chat app. That page is `/connect`, and
+there is one for all restaurants:
+
+- Set it to `/connect` on the address of `PAYMENTS_RETURN_ORIGIN`, such as
+  `https://app.example.com/connect`. It asks for the restaurant's website and
+  goes on to `/admin/connect` there, where the person signs in as always.
+- For a single restaurant it can be that restaurant's own `/connect`, which
+  asks nothing.
+
+The chat app's request is the address's query. It is passed on as it came, and
+only the backend reads it.
 
 ## Check it
 

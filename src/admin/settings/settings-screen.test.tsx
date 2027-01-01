@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/api/mock-server";
 import { Providers } from "@/lib/providers";
 import { ActivityLog } from "./activity-log";
+import { Security } from "./security";
 import { SettingsScreen } from "./settings-screen";
 
 const address = { pathname: "/admin/settings", search: "" };
@@ -48,7 +49,10 @@ let acknowledgedAt: string | undefined;
 let place: Record<string, unknown>;
 let placeVersion: number;
 let changes: { body: Record<string, unknown>; version: string | null }[];
+let askedForExtras = false;
+
 beforeEach(() => {
+  askedForExtras = false;
   address.pathname = "/admin/settings";
   address.search = "";
   push.mockClear();
@@ -77,6 +81,9 @@ beforeEach(() => {
     termsOfService: "Our terms",
   };
   server.use(
+    http.get("*/api/v1/admin/program-access-settings", () =>
+      HttpResponse.json({ available: true, allowed: false }),
+    ),
     http.get("*/api/v1/locations", () =>
       HttpResponse.json({
         content: [{ id: "loc-maple", name: "Maple Avenue" }],
@@ -184,6 +191,34 @@ beforeEach(() => {
         page: { size: 50, number: 0, totalElements: 1, totalPages: 1 },
       }),
     ),
+    http.get("*/api/v1/admin/extras", () => {
+      askedForExtras = true;
+      return HttpResponse.json({
+        content: [
+          {
+            extra: "CUSTOMER_APP",
+            on: true,
+            state: "CANCELED",
+            daysLeft: 12,
+            paidThrough: "2027-01-31T17:00:00Z",
+            monthlyPrice: "149.00",
+            setupFee: "199.00",
+            currency: "USD",
+          },
+          {
+            extra: "TILL",
+            locationId: "loc-maple",
+            on: true,
+            state: "PAST_DUE",
+            warning: "The payment for the till is late.",
+            monthlyPrice: "29.00",
+            setupFee: "0.00",
+            currency: "USD",
+          },
+        ],
+        page: { size: 100, number: 0, totalElements: 2, totalPages: 1 },
+      });
+    }),
   );
 });
 
@@ -596,6 +631,36 @@ describe("the plan", () => {
     ).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("shows an owner the extras, what they cost and how long a cancelled one works", async () => {
+    open("plan");
+    const table = await screen.findByRole("table", { name: "Extras" });
+    const app = await within(table).findByRole("row", { name: /Your own app/ });
+    for (const text of [
+      "Every location",
+      "Cancelled",
+      "works until Jan 31, 2027",
+      "$149.00",
+      "$199.00",
+    ])
+      expect(app).toHaveTextContent(text);
+    const till = within(table).getByRole("row", { name: /Till/ });
+    expect(till).toHaveTextContent("Maple Avenue");
+    expect(till).toHaveTextContent("Payment overdue");
+    expect(screen.getByText("The payment for the till is late.")).toBeVisible();
+  });
+
+  it("asks for no extras for a manager", async () => {
+    signedIn.profile = {
+      id: "m",
+      roles: ["MANAGER"],
+      managedLocationIds: ["loc-maple"],
+    };
+    open("plan");
+    await screen.findByRole("row", { name: /Maple Avenue/ });
+    expect(screen.queryByRole("table", { name: "Extras" })).toBeNull();
+    expect(askedForExtras).toBe(false);
+  });
 });
 
 describe("security", () => {
@@ -626,6 +691,43 @@ describe("security", () => {
       newPassword: "a-new-password",
     });
     expect(screen.getByLabelText("Current password")).toHaveValue("");
+  });
+
+  it.each(["OWNER", "MANAGER"])(
+    "shows the %s the chat agents",
+    async (role) => {
+      signedIn.profile = {
+        id: "p",
+        roles: [role],
+        managedLocationIds: ["loc-maple"],
+      };
+      open("security");
+      expect(
+        await screen.findByRole("heading", { name: "Chat agents" }),
+      ).toBeVisible();
+      expect(
+        screen.queryAllByRole("switch", { name: "Chat agents" }),
+      ).toHaveLength(role === "OWNER" ? 1 : 0);
+    },
+  );
+
+  it("asks and shows staff nothing about chat agents", async () => {
+    let asked = false;
+    server.use(
+      http.get("*/api/v1/admin/program-access-settings", () => {
+        asked = true;
+        return refuse(403, "FORBIDDEN");
+      }),
+    );
+    render(
+      <Providers>
+        <Security owner={false} manager={false} locationId="loc-maple" />
+      </Providers>,
+    );
+    await screen.findByRole("form", { name: "Your till PIN" });
+    await new Promise((done) => setTimeout(done, 50));
+    expect(asked).toBe(false);
+    expect(screen.queryByText("Chat agents")).toBeNull();
   });
 
   it("checks the new password before sending it", async () => {

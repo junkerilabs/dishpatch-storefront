@@ -25,6 +25,7 @@ let saves: { body: KitchenSetupRequest; version: string | null }[];
 let devices: DeviceResponse[];
 let deviceLimit: number;
 let unpaired: string[];
+let unlocked: string[];
 let codesFor: unknown[];
 
 const station = (id: string, categoryIds: string[] = []) => ({
@@ -44,6 +45,7 @@ beforeEach(() => {
   latency = 0;
   saves = [];
   unpaired = [];
+  unlocked = [];
   codesFor = [];
   deviceLimit = 3;
   devices = [
@@ -107,6 +109,14 @@ beforeEach(() => {
         );
       },
     ),
+    http.delete(
+      "*/api/v1/admin/locations/loc/devices/:id/pin-lock",
+      ({ params }) => {
+        unlocked.push(String(params.id));
+        devices = devices.map(({ pinLockedAt, ...one }) => one);
+        return new HttpResponse(null, { status: 204 });
+      },
+    ),
     http.delete("*/api/v1/admin/locations/loc/devices/:id", ({ params }) => {
       const id = String(params.id);
       unpaired.push(id);
@@ -158,6 +168,7 @@ describe("the stations", () => {
       {
         version: '"3"',
         body: {
+          commentWords: [],
           lateYellowMinutes: 10,
           lateRedMinutes: 20,
           stations: [
@@ -304,7 +315,7 @@ describe("the stations", () => {
   it("saves the late times beside the stations as they are now", async () => {
     open();
     const yellow = await screen.findByLabelText("Turns yellow after");
-    const save = screen.getByRole("button", { name: /^Save/ });
+    const save = screen.getByRole("button", { name: /^Save.*late/ });
     await userEvent.clear(yellow);
     await userEvent.click(save);
     expect(
@@ -330,6 +341,47 @@ describe("the stations", () => {
       lateYellowMinutes: 8,
       lateRedMinutes: 20,
       stations: [{ id: "Bar" }],
+    });
+  });
+
+  it("colors comments by word and all together, beside the stations as they are", async () => {
+    open();
+    const card = within(
+      await screen.findByRole("region", { name: "Colors of comments" }),
+    );
+    const save = card.getByRole("button", { name: /^Save/ });
+    expect(save).toBeDisabled();
+    await userEvent.selectOptions(
+      card.getByLabelText("All comments"),
+      "Purple",
+    );
+    await userEvent.click(card.getByRole("button", { name: /^Add Mild/ }));
+    await userEvent.click(card.getByRole("button", { name: "Remove hot" }));
+    await userEvent.selectOptions(
+      card.getByLabelText("Color of spicy"),
+      "Pink",
+    );
+    // A word counts once, however it is typed.
+    const another = card.getByLabelText("Another word");
+    const add = card.getByRole("button", { name: "Add word" });
+    await userEvent.type(another, " MILD ");
+    expect(add).toBeDisabled();
+    await userEvent.clear(another);
+    await userEvent.type(another, "Extra  Crispy");
+    await userEvent.selectOptions(card.getByLabelText("Its color"), "Teal");
+    await userEvent.click(add);
+    await userEvent.click(save);
+
+    expect(await card.findByText(/^Saved\./)).toBeVisible();
+    expect(setup).toMatchObject({
+      commentColor: "PURPLE",
+      commentWords: [
+        { word: "mild", color: "BLUE" },
+        { word: "medium", color: "ORANGE" },
+        { word: "spicy", color: "PINK" },
+        { word: "extra crispy", color: "TEAL" },
+      ],
+      stations: [{ id: "Grill" }, { id: "Wok" }],
     });
   });
 
@@ -361,6 +413,42 @@ describe("the devices", () => {
       />,
       { wrapper: Providers },
     );
+
+  it("unlocks a till that wrong PINs locked", async () => {
+    devices[0].pinLockedAt = "2026-12-29T23:00:00Z";
+    list();
+    expect(await screen.findByText(/^Locked after wrong PINs/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Unlock Pass" })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Unlock Front counter" }),
+    );
+    expect(
+      await screen.findByText("People can enter PINs on Front counter again."),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByText(/^Locked after wrong PINs/)).toBeNull(),
+    );
+    expect(unlocked).toEqual(["till"]);
+    expect(unpaired).toEqual([]);
+    expect(screen.getByRole("heading", { name: "Devices" })).toHaveFocus();
+  });
+
+  it("says so when a till could not be unlocked", async () => {
+    devices[0].pinLockedAt = "2026-12-29T23:00:00Z";
+    server.use(
+      http.delete("*/api/v1/admin/locations/loc/devices/:id/pin-lock", () =>
+        refuse(403, "FORBIDDEN"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Unlock Front counter" }),
+    );
+    expect(await screen.findByText("Not unlocked")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Unlock Front counter" }),
+    ).toBeEnabled();
+  });
 
   it("asks before it unpairs one, and says what happens to a till's orders", async () => {
     list();
@@ -416,6 +504,26 @@ describe("the devices", () => {
     await userEvent.click(shown.getByRole("button", { name: "Done" }));
     expect(screen.queryByText("K7QPM-4MXDT")).toBeNull();
     await waitFor(() => expect(pair).toHaveFocus());
+  });
+
+  it("says whom to ask when the location does not pay for a till", async () => {
+    server.use(
+      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
+        refuse(409, "EXTRA_NOT_ON"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter");
+    await userEvent.click(screen.getByLabelText("Till"));
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(
+      await screen.findByText(
+        "This location does not have that yet. Ask Coneeko to turn it on.",
+      ),
+    ).toBeVisible();
   });
 
   it("says so when no code could be made", async () => {
