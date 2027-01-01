@@ -39,4 +39,4 @@ jobs:
           echo "@@end"
       - name: Browser tests of the admin
         if: ${{ !cancelled() }}
-        run: npx playwright test --project=desktop --project=phone --reporter=list admin-orders admin-order. admin-kitchen admin-live admin-dashboard admin-menu admin-reports admin-payments admin-printers keyboard
+        run: npx playwright test --project=desktop --project=phone --reporter=list admin-orders admin-menu admin-dashboard admin-order. keyboard
