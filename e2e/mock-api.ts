@@ -1199,7 +1199,7 @@ createServer(async (request, response) => {
       id: uuid(150 + orders.length),
       orderNumber: `A-${150 + orders.length}`,
       guestName: "Priya",
-      placedAt: new Date().toISOString(),
+      placedAt: minutesAgo((body && JSON.parse(body).minutesAgo) || 0),
       // A guest's note, when the test gives one.
       specialInstructions: body ? JSON.parse(body).note : undefined,
       // At the first location when the test says so.
@@ -1213,6 +1213,29 @@ createServer(async (request, response) => {
         : {}),
     });
     tellOrderChange(orders[orders.length - 1], "PLACED");
+    return send(204);
+  }
+  // Not in the contract: orders of earlier days that are done, newest first.
+  if (route === "POST /test/past-orders") {
+    const { count = 30 } = body ? JSON.parse(body) : {};
+    const names = ["Asha Karki", "Jon Reyes", "Mei Tan", "Noor Haddad"];
+    for (let index = 0; index < count; index++) {
+      const delivery = index % 3 === 1;
+      orders.push({
+        ...seedOrders()[index % 2 ? 2 : 0],
+        id: uuid(700 + index),
+        orderNumber: `A-0${99 - index}`,
+        guestName: names[index % names.length],
+        customerId: undefined,
+        fulfillment: delivery ? "DELIVERY" : "PICKUP",
+        status:
+          index % 7 === 2 ? "CANCELLED" : delivery ? "DELIVERED" : "PICKED_UP",
+        payment: index % 7 === 4 ? "PARTIALLY_REFUNDED" : "PAID",
+        // Four a day.
+        placedAt: minutesAgo(24 * 60 + index * 6 * 60),
+        locationId: uuid(9),
+      });
+    }
     return send(204);
   }
   // Not in the contract: a till takes cash for an order, and gives some or
@@ -1426,7 +1449,18 @@ createServer(async (request, response) => {
     return send(200, {
       name: long ? longName : tenant.name,
       branding: themed ? {} : { brandColor: "#c2380f" },
-      features: { botProtection: guarded },
+      features: { botProtection: guarded, customerApp: asked === "demo" },
+      ...(asked === "demo"
+        ? {
+            app: {
+              iosAppId: "AB12CD34EF.com.namchekitchen.app",
+              androidPackage: "com.namchekitchen.app",
+              androidCertificates: [Array(32).fill("AB").join(":")],
+              playStoreUrl:
+                "https://play.google.com/store/apps/details?id=com.namchekitchen.app",
+            },
+          }
+        : {}),
       ...(withMaps ? { publicKeys: { mapsBrowserKey: "test-maps-key" } } : {}),
       ...(guarded
         ? { publicKeys: { turnstileSiteKey: "1x00000000000000000000AA" } }
@@ -2857,13 +2891,29 @@ createServer(async (request, response) => {
     const asked = new URL(request.url ?? "", "http://mock").searchParams;
     const statuses = asked.getAll("statuses");
     const locationId = asked.get("locationId");
+    const from = Date.parse(asked.get("from") ?? "") || 0;
+    const fulfillment = asked.get("fulfillment");
+    const search = (asked.get("search") ?? "").toLowerCase();
+    const size = Number(asked.get("size") ?? 20);
+    const start = Number(asked.get("cursor") ?? 0);
+    const found = orders
+      .filter(
+        (order) =>
+          (statuses.length === 0 || statuses.includes(order.status)) &&
+          (!locationId || order.locationId === locationId) &&
+          Date.parse(order.placedAt) >= from &&
+          (!fulfillment || order.fulfillment === fulfillment) &&
+          `${order.orderNumber} ${order.guestName}`
+            .toLowerCase()
+            .includes(search),
+      )
+      .sort((a, b) => Date.parse(b.placedAt) - Date.parse(a.placedAt));
     return send(200, {
-      orders: orders
-        .filter(
-          (order) =>
-            (statuses.length === 0 || statuses.includes(order.status)) &&
-            (!locationId || order.locationId === locationId),
-        )
+      ...(found.length > start + size
+        ? { nextCursor: String(start + size) }
+        : {}),
+      orders: found
+        .slice(start, start + size)
         // As the backend does for staff (KAN-341): customerName for whoever
         // ordered, and guestName only on a guest's order.
         .map(({ guestName, ...order }) => ({
@@ -2871,6 +2921,24 @@ createServer(async (request, response) => {
           customerName: guestName,
           ...(order.customerId ? {} : { guestName }),
         })),
+    });
+  }
+  if (route === "GET /orders/status-counts") {
+    const locationId = new URL(
+      request.url ?? "",
+      "http://mock",
+    ).searchParams.get("locationId");
+    const mine = orders.filter(
+      (order) => !locationId || order.locationId === locationId,
+    );
+    return send(200, {
+      total: mine.length,
+      statuses: [...new Set(mine.map(({ status }) => status))].map(
+        (status) => ({
+          status,
+          orders: mine.filter((order) => order.status === status).length,
+        }),
+      ),
     });
   }
   if (route === "GET /orders/analytics/summary") {

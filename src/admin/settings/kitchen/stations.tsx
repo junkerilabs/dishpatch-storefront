@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { Field, Input, inputClass } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
+import { Switch } from "@/components/admin/switch";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -145,6 +146,16 @@ export function Stations({
           />
           <LeftOver setup={setup} menu={menu} busy={direct.busy} save={save} />
         </>
+      )}
+      {/* A backend that doesn't say so always marks them ready. */}
+      {setup.expoMarksReady === undefined ? null : (
+        <MarksReady
+          on={setup.expoMarksReady}
+          busy={direct.busy}
+          onChange={(expoMarksReady) =>
+            save((now) => ({ ...now, expoMarksReady }))
+          }
+        />
       )}
       <LateTimes setup={setup} change={change} />
       <Comments setup={setup} change={change} />
@@ -449,6 +460,41 @@ function LeftOver({
           })}
         </ul>
       ) : null}
+    </Card>
+  );
+}
+
+/** Whether the kitchen makes an order ready, or staff do. */
+function MarksReady({
+  on,
+  busy,
+  onChange,
+}: {
+  on: boolean;
+  busy: boolean;
+  onChange: (on: boolean) => Promise<void>;
+}) {
+  return (
+    <Card
+      aria-labelledby="ready-title"
+      className="flex items-start justify-between gap-4 p-4 sm:p-5"
+    >
+      <div>
+        <h3 id="ready-title" className="text-[17px] font-bold">
+          Mark orders ready for pickup from the kitchen
+        </h3>
+        <p className="text-mut text-sm">
+          {on
+            ? "Finishing an order on the Expo screen marks it ready, and the guest sees it."
+            : "The kitchen only clears the order from its screens. Staff mark it ready at the till or on the Orders page."}
+        </p>
+      </div>
+      <Switch
+        label="Mark orders ready for pickup from the kitchen"
+        checked={on}
+        disabled={busy}
+        onClick={() => void onChange(!on)}
+      />
     </Card>
   );
 }

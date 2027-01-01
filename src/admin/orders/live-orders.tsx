@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  MonitorIcon,
   ShoppingBagIcon,
   SmartphoneIcon,
   StoreIcon,
@@ -10,7 +9,7 @@ import {
 import Link from "next/link";
 import { Fragment } from "react";
 import type { OrderSummaryResponse } from "@/api/generated/model";
-import { Button, buttonClass } from "@/components/admin/button";
+import { Button } from "@/components/admin/button";
 import { Card, Mono } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { Notice } from "@/components/admin/notice";
@@ -36,6 +35,7 @@ import {
   stageTones,
 } from "./order-rules";
 import { OrdersBar } from "./orders-bar";
+import { OrdersViews } from "./orders-views";
 import {
   type Filter,
   filterNames,
@@ -75,7 +75,7 @@ function Items({ order }: { order: OrderSummaryResponse }) {
   );
 }
 
-function Kind({ order }: { order: OrderSummaryResponse }) {
+export function Kind({ order }: { order: OrderSummaryResponse }) {
   const Icon = order.fulfillment === "DELIVERY" ? TruckIcon : ShoppingBagIcon;
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -93,7 +93,7 @@ function StageChip({ order }: { order: OrderSummaryResponse }) {
 }
 
 /** "From the app": only on an order that did not come from the website. */
-function Source({ order }: { order: OrderSummaryResponse }) {
+export function Source({ order }: { order: OrderSummaryResponse }) {
   const words = sourceWords(order);
   if (!words) return null;
   return (
@@ -179,23 +179,10 @@ export function LiveOrders() {
       <PageHeader
         title="Orders"
         sub={
-          loading ? (
-            "Loading…"
-          ) : (
-            <>
-              {count} open {count === 1 ? "order" : "orders"}
-              <LiveState live={list.live} lost={list.lost} />
-            </>
-          )
+          loading ? "Loading…" : <LiveState live={list.live} lost={list.lost} />
         }
       >
-        <Link
-          href={adminHref("/orders/kitchen", keptLocation)}
-          className={buttonClass("outline", false, "max-md:hidden")}
-        >
-          <MonitorIcon aria-hidden="true" className="size-[18px]" />
-          Kitchen view
-        </Link>
+        <OrdersViews view="open" open={loading ? undefined : count} />
       </PageHeader>
       {list.lost ? (
         <Notice tone="warn" title="Connection lost">

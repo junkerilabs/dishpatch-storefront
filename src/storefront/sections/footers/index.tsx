@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, Fragment, type ReactNode } from "react";
 import { poweredBy } from "@/lib/platform";
+import { appStores } from "@/storefront/site/app-links";
 import {
   addressLine,
   hoursLines,
@@ -57,6 +58,25 @@ function Social({ site }: { site: Site }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Where to get the restaurant's own app, once a store has it. */
+function GetTheApp({ site }: { site: Site }) {
+  const stores = appStores(site.restaurant);
+  if (stores.length === 0) return null;
+  return (
+    <p className="m-0 text-[14px] opacity-75">
+      Get the app:{" "}
+      {stores.map(({ label, href }, index) => (
+        <Fragment key={label}>
+          {index > 0 && " · "}
+          <a href={href} rel="noopener noreferrer" className="underline">
+            {label}
+          </a>
+        </Fragment>
+      ))}
+    </p>
   );
 }
 
@@ -143,6 +163,7 @@ function Bottom({ site, className = "" }: { site: Site; className?: string }) {
       className={`flex flex-wrap items-center justify-between gap-x-6 gap-y-3 ${className}`}
     >
       <Legal site={site} />
+      <GetTheApp site={site} />
       <Social site={site} />
     </div>
   );

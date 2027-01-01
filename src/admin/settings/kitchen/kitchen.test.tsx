@@ -11,6 +11,7 @@ import { Providers } from "@/lib/providers";
 import { keyPause } from "../../menu/use-reorder";
 import { Devices } from "./devices";
 import { Stations } from "./stations";
+import { TakeOffApproval } from "./take-off-approval";
 
 const refuse = (status: number, code: string) =>
   HttpResponse.json(
@@ -367,6 +368,28 @@ describe("the stations", () => {
     });
   });
 
+  it("leaves marking an order ready to staff, where the backend can", async () => {
+    const name = "Mark orders ready for pickup from the kitchen";
+    setup = { ...setup, expoMarksReady: true };
+    open();
+    const ready = await screen.findByRole("switch", { name });
+    expect(ready).toBeChecked();
+    await userEvent.click(ready);
+    await waitFor(() => expect(ready).not.toBeChecked());
+    expect(screen.getByText(/Staff mark it ready at the till/)).toBeVisible();
+    expect(saves).toHaveLength(1);
+    expect(setup).toMatchObject({
+      expoMarksReady: false,
+      stations: [{ id: "Grill" }, { id: "Wok" }],
+    });
+  });
+
+  it("has no such switch with a backend that always marks them ready", async () => {
+    open();
+    await screen.findByLabelText("Turns yellow after");
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
   it("colors comments by word and all together, beside the stations as they are", async () => {
     open();
     const card = within(
@@ -603,6 +626,35 @@ describe("the devices", () => {
     expect(
       await screen.findByText(/Unpair one, or ask Heyord for more/),
     ).toBeVisible();
+  });
+
+  it("lets staff take sent dishes off by themselves once the owner says so", async () => {
+    let place = {
+      id: "loc",
+      name: "Maple Avenue",
+      takingOffNeedsManager: true,
+    };
+    server.use(
+      http.get("*/api/v1/admin/locations/loc", () => HttpResponse.json(place)),
+      http.put(
+        "*/api/v1/admin/locations/loc/take-off-approval",
+        async ({ request }) => {
+          const { needed } = (await request.json()) as { needed: boolean };
+          place = { ...place, takingOffNeedsManager: needed };
+          return HttpResponse.json(place);
+        },
+      ),
+    );
+    render(<TakeOffApproval locationId="loc" />, { wrapper: Providers });
+    const needed = await screen.findByRole("switch", {
+      name: "A manager’s PIN to take off a dish that was sent",
+    });
+    expect(needed).toBeChecked();
+    await userEvent.click(needed);
+    expect(
+      await screen.findByText(/^Staff take sent dishes off by themselves now/),
+    ).toBeVisible();
+    expect(needed).not.toBeChecked();
   });
 
   it("shows callers on the tills once somebody switches it on", async () => {

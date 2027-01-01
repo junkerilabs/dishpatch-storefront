@@ -51,7 +51,7 @@ test("the kitchen sees every open order in one list, new ones first", async ({
   await expect(unpaid.getByRole("button")).toHaveCount(0);
   await expect(unpaid).toContainText("Waiting for the card payment");
 
-  await expect(page.getByText("5 open orders")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open 5" })).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -105,6 +105,46 @@ test("the filters narrow the list and stay in the address", async ({
   await expect(rows(page)).toHaveCount(5);
 });
 
+test("past orders are found by name, and the way back returns to them", async ({
+  page,
+  request,
+}) => {
+  const problems = watch(page);
+  await request.post("http://localhost:4010/test/past-orders");
+  await signIn(page);
+  await page.getByRole("button", { name: "Past" }).click();
+  await expect(page).toHaveURL(/view=past/);
+  // Open orders are not among them.
+  await expect(row(page, "A-107")).toContainText("Picked up");
+  await expect(row(page, "A-101")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open 2" })).toBeVisible();
+  await checkPage(page, "admin-past-orders");
+  await page.getByLabel("Days").selectOption("30");
+  await expect(rows(page)).toHaveCount(25);
+  await page.getByRole("button", { name: "Show more" }).click();
+  await expect(rows(page)).toHaveCount(31);
+  await expect(page.getByRole("button", { name: "Show more" })).toHaveCount(0);
+
+  await page.getByLabel("Search past orders").fill("mei");
+  await expect(rows(page)).toHaveCount(7);
+  await expect(rows(page).first()).toContainText("Mei Tan");
+  await page.getByLabel("Status").selectOption("CANCELLED");
+  await expect(rows(page)).toHaveCount(1);
+  await expect(page).toHaveURL(/q=mei/);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+
+  // Its page leads back to the same search.
+  await rows(page).getByRole("link").click();
+  await page.getByRole("link", { name: "← All orders" }).click();
+  await expect(page).toHaveURL(/q=mei/);
+  await expect(rows(page)).toHaveCount(1);
+  expect(problems).toEqual([]);
+});
+
 test("a new order arrives by itself", async ({ page, request }) => {
   await signIn(page, "owner");
   await expect(rows(page)).toHaveCount(5);
@@ -113,7 +153,7 @@ test("a new order arrives by itself", async ({ page, request }) => {
   await request.post("http://localhost:4010/test/new-order");
   await expect(rows(page)).toHaveCount(6, { timeout: 12_000 });
   await expect(rows(page).filter({ hasText: "Priya" })).toContainText("New");
-  await expect(page.getByText("6 open orders")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open 6" })).toBeVisible();
 });
 
 test("the list does not move under a finger", async ({ page, request }) => {
