@@ -6,17 +6,24 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { KitchenLineChange } from './kitchenLineChange';
+import type { LineCourse } from './lineCourse';
 
 export interface KitchenLine {
   /** What the order's last change did to the line; absent for nothing */
   change?: KitchenLineChange;
   choices?: string[];
+  /** The course it is served with; absent for none */
+  course?: LineCourse;
   done?: boolean;
   itemName?: string;
   lineId?: string;
   quantity?: number;
   /** How many there were before that; absent when that did not change */
   quantityBefore?: number;
+  /** The guest's place at the table; absent for a dish that the table shares */
+  seat?: number;
+  /** When staff sent its course; absent for a dish to be made since the order came */
+  sentAt?: string;
   specialInstructions?: string;
   stationId?: string;
 }

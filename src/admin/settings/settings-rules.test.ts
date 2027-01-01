@@ -28,6 +28,7 @@ describe("the parts of Settings", () => {
       "Printers",
       "Stations",
       "Devices",
+      "Tables",
       "Ways to pay",
       "Order emails",
       "Fees and tax",
@@ -47,6 +48,7 @@ describe("the parts of Settings", () => {
     expect(tabs).toContain("printers");
     expect(tabs).not.toContain("stations");
     expect(tabs).not.toContain("devices");
+    expect(tabs).not.toContain("tables");
     expect(tabs).not.toContain("ways-to-pay");
   });
 

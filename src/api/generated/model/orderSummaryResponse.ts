@@ -5,6 +5,7 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { OrderBalance } from './orderBalance';
 import type { OrderItem } from './orderItem';
 import type { OrderOffline } from './orderOffline';
 import type { OrderSummaryResponseChannel } from './orderSummaryResponseChannel';
@@ -12,8 +13,12 @@ import type { OrderSummaryResponseFulfillment } from './orderSummaryResponseFulf
 import type { OrderSummaryResponsePayment } from './orderSummaryResponsePayment';
 import type { OrderSummaryResponsePaymentMethod } from './orderSummaryResponsePaymentMethod';
 import type { OrderSummaryResponseStatus } from './orderSummaryResponseStatus';
+import type { OrderTable } from './orderTable';
+import type { OrderVisit } from './orderVisit';
 
 export interface OrderSummaryResponse {
+  /** While tills hold something else than the total: a part was paid, or staff changed the order after it was paid. Only in staff's answers; absent otherwise */
+  balance?: OrderBalance;
   catering?: boolean;
   /** When staff last changed an order they took; absent when they did not. Only in staff's answers */
   changedAt?: string;
@@ -27,6 +32,8 @@ export interface OrderSummaryResponse {
   externalNumber?: string;
   fulfillment?: OrderSummaryResponseFulfillment;
   guestName?: string;
+  /** How many guests there are. Only in staff's answers; absent when nobody said */
+  guests?: number;
   id?: string;
   kitchenAt?: string;
   /** When the program that brings orders to the kitchen confirmed that this one is there; absent until then, and again after staff changed the order. Only in staff's answers */
@@ -44,5 +51,11 @@ export interface OrderSummaryResponse {
   requestedTime?: string;
   specialInstructions?: string;
   status?: OrderSummaryResponseStatus;
+  /** Where the guests sit. Only in staff's answers; absent without a table */
+  table?: OrderTable;
+  /** The staff member who took it. Only in staff's answers; absent when the customer placed it themselves */
+  takenBy?: string;
   total?: string;
+  /** How its guests are served. Only in staff's answers; absent without a table */
+  visit?: OrderVisit;
 }

@@ -240,6 +240,11 @@ export function OrderPage() {
     ["Discount", totals?.discount, charged(totals?.discount)],
     ["Delivery fee", totals?.deliveryFee, charged(totals?.deliveryFee)],
     ["Restaurant fee", totals?.restaurantFee, charged(totals?.restaurantFee)],
+    [
+      `Service charge${order.serviceCharge?.percent ? ` ${Number(order.serviceCharge.percent)}%` : ""}`,
+      totals?.serviceCharge,
+      charged(totals?.serviceCharge),
+    ],
     ["Service fee", totals?.serviceFee, charged(totals?.serviceFee)],
     ["Tax", totals?.tax, true],
     ["Tip", totals?.tip, charged(totals?.tip)],
@@ -266,6 +271,8 @@ export function OrderPage() {
         title={`Order #${order.orderNumber}`}
         sub={[
           fulfillmentWords(summary),
+          order.guests &&
+            `${order.guests} ${order.guests === 1 ? "guest" : "guests"}`,
           sourceWords(order),
           `placed ${when(order.placedAt)}`,
         ]

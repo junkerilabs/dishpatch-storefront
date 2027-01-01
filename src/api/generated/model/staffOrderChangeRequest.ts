@@ -10,11 +10,19 @@ import type { StaffOrderChangeRequestFulfillment } from './staffOrderChangeReque
 import type { WalkInDetailsRequest } from './walkInDetailsRequest';
 
 export interface StaffOrderChangeRequest {
+  /** true to change an order that a till took money for too. What it comes to now then leaves something to pay or to give back, which balance says. Left out, such an order is refused */
+  alsoPaid?: boolean;
   /** A customer found with a search at the till, whose name, phone and email fill in what guest leaves out */
   customerId?: string;
   fulfillment: StaffOrderChangeRequestFulfillment;
   /** Who it is for, if that changes */
   guest?: WalkInDetailsRequest;
+  /**
+     * How many guests there are. Left out, as many as before
+     * @minimum 1
+     * @maximum 999
+     */
+  guests?: number;
   /**
      * What staff call the order by. Left out, it has none
      * @minLength 0
@@ -37,4 +45,6 @@ export interface StaffOrderChangeRequest {
      * @pattern [^\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]*
      */
   specialInstructions?: string;
+  /** The table the guests sit at now. Left out, they stay where they are; an order to take away has none */
+  tableId?: string;
 }

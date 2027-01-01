@@ -21,11 +21,17 @@ export const KeepExternalOrderParams = zod.object({
   "externalId": zod.string().regex(keepExternalOrderPathExternalIdRegExp).describe('Its id there, which never changes')
 })
 
+export const keepExternalOrderBodyGuestAddressMin = 0;
+export const keepExternalOrderBodyGuestAddressMax = 300;
+
+
+export const keepExternalOrderBodyGuestAddressRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 export const keepExternalOrderBodyGuestNameMin = 0;
 export const keepExternalOrderBodyGuestNameMax = 100;
 
 
 export const keepExternalOrderBodyGuestNameRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const keepExternalOrderBodyGuestPhoneRegExp = new RegExp('\\+[1-9][0-9]{6,14}');
 export const keepExternalOrderBodyLabelMin = 0;
 export const keepExternalOrderBodyLabelMax = 40;
 
@@ -70,7 +76,9 @@ export const KeepExternalOrderBody = zod.object({
   "cancelled": zod.boolean().optional().describe('Whether it is cancelled there; no when left out'),
   "discount": zod.string().optional(),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']).describe('PICKUP, which is also an order that a driver of that place collects, or FOR_HERE'),
+  "guestAddress": zod.string().min(keepExternalOrderBodyGuestAddressMin).max(keepExternalOrderBodyGuestAddressMax).regex(keepExternalOrderBodyGuestAddressRegExp).optional().describe('Where the guest wants it, on one line, for staff to read. Nobody here is sent there; leave out when that place hides it'),
   "guestName": zod.string().min(keepExternalOrderBodyGuestNameMin).max(keepExternalOrderBodyGuestNameMax).regex(keepExternalOrderBodyGuestNameRegExp).optional(),
+  "guestPhone": zod.string().regex(keepExternalOrderBodyGuestPhoneRegExp).optional().describe('How to reach the guest; leave out when that place hides it'),
   "label": zod.string().min(keepExternalOrderBodyLabelMin).max(keepExternalOrderBodyLabelMax).regex(keepExternalOrderBodyLabelRegExp).optional().describe('What staff call the order by, such as a table number or a name'),
   "lines": zod.array(zod.object({
   "name": zod.string().min(keepExternalOrderBodyLinesItemNameMin).max(keepExternalOrderBodyLinesItemNameMax).regex(keepExternalOrderBodyLinesItemNameRegExp).describe('The dish as it is called there. It is found on the menu by its name'),

@@ -21,6 +21,7 @@ export type SettingsTabId =
   | "printers"
   | "stations"
   | "devices"
+  | "tables"
   | "ways-to-pay"
   | "emails"
   | "fees"
@@ -42,6 +43,7 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: "printers", label: "Printers", needs: "MANAGER" },
   { id: "stations", label: "Stations", needs: "MANAGER" },
   { id: "devices", label: "Devices", needs: "MANAGER" },
+  { id: "tables", label: "Tables", needs: "MANAGER" },
   { id: "ways-to-pay", label: "Ways to pay", needs: "MANAGER" },
   { id: "emails", label: "Order emails", needs: "MANAGER" },
   { id: "fees", label: "Fees and tax", needs: "MANAGER" },
@@ -57,6 +59,7 @@ export const settingsTabs: readonly SettingsTab[] = [
 const notForOperators: readonly SettingsTabId[] = [
   "stations",
   "devices",
+  "tables",
   "ways-to-pay",
   "team",
   "security",

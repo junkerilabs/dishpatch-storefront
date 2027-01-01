@@ -285,8 +285,14 @@ export const fulfillmentWords = (order: OrderSummaryResponse) =>
     : order.fulfillment === "PICKUP"
       ? "Pickup"
       : order.fulfillment === "FOR_HERE"
-        ? "For here"
+        ? order.table?.name
+          ? tableLabel(order.table.name)
+          : "For here"
         : "Other";
+
+/** "Table 7" for a table called 7, and "Booth 2" as it is. */
+export const tableLabel = (name: string) =>
+  /^\d/.test(name) ? `Table ${name}` : name;
 
 /** What to call the places outside that orders are copied from (KAN-434). */
 const outside: Readonly<Record<string, string>> = {

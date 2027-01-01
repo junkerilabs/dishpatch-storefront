@@ -21,6 +21,7 @@ import { Plan } from "./plan";
 import { Printers } from "./printers/printers";
 import { Security } from "./security";
 import { chosenTab, settingsTabsFor } from "./settings-rules";
+import { Tables } from "./tables/tables";
 import { WaysToPay } from "./tenders/ways-to-pay";
 
 /**
@@ -113,6 +114,17 @@ export function SettingsScreen({
                 locationId={locationId}
                 locationName={location?.name ?? "this location"}
                 timeZone={location?.timeZone}
+              />
+            ) : (
+              <NoLocation ready={ready} />
+            )}
+          </TabPanel>
+          <TabPanel value="tables">
+            {locationId ? (
+              <Tables
+                key={locationId}
+                locationId={locationId}
+                locationName={location?.name ?? "this location"}
               />
             ) : (
               <NoLocation ready={ready} />

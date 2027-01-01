@@ -93,6 +93,12 @@ describe("the next step", () => {
     expect(isFinished("SERVED")).toBe(true);
     expect(statusWords("SERVED")).toBe("Served");
     expect(fulfillmentWords(forHere)).toBe("For here");
+    expect(fulfillmentWords({ ...forHere, table: { name: "7" } })).toBe(
+      "Table 7",
+    );
+    expect(fulfillmentWords({ ...forHere, table: { name: "Booth 2" } })).toBe(
+      "Booth 2",
+    );
     expect(paymentWords({ ...forHere, payment: "CASH_DUE" })).toBe(
       "Pay at the till",
     );

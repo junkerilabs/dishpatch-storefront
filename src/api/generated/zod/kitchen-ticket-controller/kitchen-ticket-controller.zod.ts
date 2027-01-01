@@ -84,7 +84,7 @@ export const PrioritizeKitchenTicketBody = zod.object({
 export const PrioritizeKitchenTicketResponse = zod.unknown()
 
 /**
- * The lines that were marked done stay marked. An order that is already ready stays ready, because the customer may have been told.
+ * The lines that were marked done stay marked. An order that was ready is being made again; one that was sent out or handed over stays so.
  * @summary Put a ticket back on a kitchen station's screen, or on every screen
  */
 export const RecallKitchenTicketParams = zod.object({
