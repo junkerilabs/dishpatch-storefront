@@ -156,7 +156,7 @@ export function SettingsScreen({
             )}
           </TabPanel>
           <TabPanel value="plan">
-            <Plan locationId={locationId} />
+            <Plan locationId={locationId} owner={owner} />
           </TabPanel>
           <TabPanel value="team">
             <Team me={profile} locationId={params.filters.location} />
