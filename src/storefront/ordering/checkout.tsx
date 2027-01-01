@@ -300,9 +300,14 @@ export function Checkout({
 
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
-  const [placed, setPlaced] = useState<PlacedOrder>();
+  const [kept, setKept] = useState<PlacedOrder>();
   // An order placed before a reload is still waiting here.
-  useEffect(() => setPlaced(placedOrder()), []);
+  useEffect(() => setKept(placedOrder()), []);
+  const lines = cart.cart.lines;
+  // A paid order has its own page. With dishes in the cart again, this is the
+  // next order, not that one.
+  const placed =
+    kept?.payment === "PAID" && lines.length > 0 ? undefined : kept;
 
   // The address checked in the order details pop-up is where checkout starts.
   const keptPlace = useDeliveryPlace(locationId);
@@ -337,7 +342,6 @@ export function Checkout({
     () => new Map(dishes.map((dish) => [dish.id, dish])),
     [dishes],
   );
-  const lines = cart.cart.lines;
   const address = delivery ? place?.address : undefined;
   const order = useMemo((): Omit<PlaceOrderRequest, "guest"> | undefined => {
     if (lines.length === 0) return undefined;
@@ -484,7 +488,7 @@ export function Checkout({
         const quotedTotal = seenTotal.current;
         if (order.payment === "AWAITING_CARD_PAYMENT") {
           sentOk.current = true;
-          setPlaced(keepPlacedOrder(order, quotedTotal, surchargeNote));
+          setKept(keepPlacedOrder(order, quotedTotal, surchargeNote));
           return;
         }
         if (
@@ -494,7 +498,7 @@ export function Checkout({
         ) {
           // The price moved: say so here before the guest goes on. The
           // order's link stays in memory only.
-          setPlaced({
+          setKept({
             ...keepPlacedOrder(order, quotedTotal),
             guestToken: order.guestToken,
           });
@@ -622,7 +626,7 @@ export function Checkout({
           helpPhone={location?.phone}
           onAnother={() => {
             forgetPlacedOrder();
-            setPlaced(undefined);
+            setKept(undefined);
           }}
           card={
             cardSetup && cardStripe && paidWith

@@ -67,7 +67,8 @@ export const CreateModifierGroupBody = zod.object({
   "locationId": zod.uuid().optional(),
   "maxChoices": zod.int().min(createModifierGroupBodyMaxChoicesMin).max(createModifierGroupBodyMaxChoicesMax).optional(),
   "minChoices": zod.int().min(createModifierGroupBodyMinChoicesMin).max(createModifierGroupBodyMinChoicesMax),
-  "name": zod.string().min(createModifierGroupBodyNameMin).max(createModifierGroupBodyNameMax)
+  "name": zod.string().min(createModifierGroupBodyNameMin).max(createModifierGroupBodyNameMax),
+  "repeatable": zod.boolean().optional().describe('Whether a choice may be picked more than once, such as extra cheese twice. Each time counts toward the limits and adds its price')
 })
 
 export const CreateModifierGroupResponse = zod.void()
@@ -99,7 +100,8 @@ export const updateModifierGroupBodyNameRegExp = new RegExp('(?s).*\\S.*');
 export const UpdateModifierGroupBody = zod.object({
   "maxChoices": zod.int().min(updateModifierGroupBodyMaxChoicesMin).max(updateModifierGroupBodyMaxChoicesMax).optional(),
   "minChoices": zod.int().min(updateModifierGroupBodyMinChoicesMin).max(updateModifierGroupBodyMinChoicesMax).optional(),
-  "name": zod.string().min(updateModifierGroupBodyNameMin).max(updateModifierGroupBodyNameMax).regex(updateModifierGroupBodyNameRegExp).optional()
+  "name": zod.string().min(updateModifierGroupBodyNameMin).max(updateModifierGroupBodyNameMax).regex(updateModifierGroupBodyNameRegExp).optional(),
+  "repeatable": zod.boolean().optional().describe('Whether a choice may be picked more than once, such as extra cheese twice. Each time counts toward the limits and adds its price')
 })
 
 export const UpdateModifierGroupResponse = zod.unknown()

@@ -38,6 +38,7 @@ export type SectionId =
   | "menu"
   | "customers"
   | "promos"
+  | "gift-cards"
   | "reviews"
   | "reports"
   | "timeSheets"
@@ -110,6 +111,15 @@ export const sections: readonly Section[] = [
     label: "Rewards and promos",
     path: "/promos",
     group: "Guests",
+    needs: "MANAGER",
+    allLocations: true,
+  },
+  {
+    id: "gift-cards",
+    label: "Gift cards",
+    path: "/gift-cards",
+    group: "Guests",
+    // A manager finds, blocks and replaces them; selling is the owner's.
     needs: "MANAGER",
     allLocations: true,
   },
@@ -249,6 +259,8 @@ const closedToOperators = [
   /^\/admin\/account(\/|$)/,
   /^\/admin\/activity(\/|$)/,
   /^\/admin\/connect(\/|$)/,
+  // Cards are money that guests paid, so the backend keeps operators out.
+  /^\/admin\/gift-cards(\/|$)/,
   /^\/admin\/settings\/team(\/|$)/,
   /^\/admin\/settings\/locations\/new(\/|$)/,
 ];

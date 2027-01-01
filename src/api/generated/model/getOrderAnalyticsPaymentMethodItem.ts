@@ -20,5 +20,6 @@ export const GetOrderAnalyticsPaymentMethodItem = {
   UBER_EATS: 'UBER_EATS',
   CUSTOM_TENDER: 'CUSTOM_TENDER',
   SPLIT: 'SPLIT',
+  GIFT_CARD: 'GIFT_CARD',
   ELSEWHERE: 'ELSEWHERE',
 } as const;

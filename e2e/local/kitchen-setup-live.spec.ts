@@ -350,6 +350,8 @@ test("a manager sees the paired devices and unpairs one", async ({
     .getByRole("dialog", { name: "Unpair Pass?" })
     .getByRole("button", { name: "Unpair" })
     .click();
+  // The rows are hidden behind the dialog until the answer is here.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(line("Pass")).toHaveCount(0);
   expect((await signIn(pass.credential)).status()).toBe(401);
   await request.delete(

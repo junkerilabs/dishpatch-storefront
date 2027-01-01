@@ -13,6 +13,11 @@ export interface TillPaymentRequest {
   amount?: string;
   /** What the till shows as left to pay. Refused when it is something else by now */
   due: string;
+  /**
+     * With GIFT_CARD, the card's code, with or without its hyphens
+     * @pattern [A-Za-z0-9 -]{4,40}
+     */
+  giftCardCode?: string;
   /** The cash that the guest handed over; just enough if left out */
   given?: string;
   /**

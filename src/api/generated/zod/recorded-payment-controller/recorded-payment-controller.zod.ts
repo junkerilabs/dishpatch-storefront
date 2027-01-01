@@ -178,3 +178,38 @@ export const RecordDeliveryServiceRefundBody = zod.object({
 
 export const RecordDeliveryServiceRefundResponse = zod.void()
 
+/**
+ * For managers and owners at the till, up to the same limit as any refund. The card has the money again at once; when it was lost since, the card that took its place gets it.
+ * @summary Put money back on the gift card that paid for an order
+ */
+export const RefundToGiftCardParams = zod.object({
+  "orderId": zod.uuid()
+})
+
+export const RefundToGiftCardHeader = zod.object({
+  "Idempotency-Key": zod.string().optional()
+})
+
+export const refundToGiftCardBodyItemsItemUnitsExclusiveMin = 0;
+
+export const refundToGiftCardBodyItemsMin = 0;
+export const refundToGiftCardBodyItemsMax = 200;
+
+export const refundToGiftCardBodyReasonMin = 0;
+export const refundToGiftCardBodyReasonMax = 500;
+
+
+
+export const RefundToGiftCardBody = zod.object({
+  "amount": zod.string().optional().describe('For an amount refund: a positive amount in whole cents'),
+  "items": zod.array(zod.object({
+  "lineId": zod.uuid(),
+  "units": zod.int().gt(refundToGiftCardBodyItemsItemUnitsExclusiveMin).optional()
+})).min(refundToGiftCardBodyItemsMin).max(refundToGiftCardBodyItemsMax).optional().describe('For an item refund: the units per order line'),
+  "kind": zod.enum(['FULL', 'AMOUNT', 'ITEMS', 'DIFFERENCE']),
+  "paymentId": zod.uuid().optional().describe('For an order paid in several ways at a till: the payment that it goes back on, which tenders names. A FULL refund then gives back what is left of that payment. Left out, it goes back on one that was made the same way and has enough left'),
+  "reason": zod.string().min(refundToGiftCardBodyReasonMin).max(refundToGiftCardBodyReasonMax).optional().describe('Why the money goes back; needed to ask for a refund')
+})
+
+export const RefundToGiftCardResponse = zod.void()
+

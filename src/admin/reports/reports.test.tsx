@@ -50,6 +50,7 @@ const usd = {
     returningGuestOrders: 996,
     promoCodeOrders: 361,
     refunded: "412.60",
+    serviceCharges: "86.40",
   },
   previous: {
     sales: "45183.49",
@@ -514,6 +515,92 @@ describe("the numbers", () => {
     expect(card).toHaveTextContent("20%");
   });
 
+  it("shows what staff took off, by who did", async () => {
+    server.use(
+      http.get("*/api/v1/orders/analytics/summary", () =>
+        HttpResponse.json({
+          currencies: [
+            {
+              ...usd,
+              discountsByPerson: [
+                {
+                  userId: "asha",
+                  name: "Asha Rai",
+                  orders: 3,
+                  amount: "25.50",
+                  wholeOrders: "4.00",
+                  dishes: "12.50",
+                  freeDishes: 2,
+                  freeAmount: "9.00",
+                },
+                {
+                  userId: "gone",
+                  orders: 1,
+                  amount: "1.00",
+                  wholeOrders: "1.00",
+                  dishes: "0.00",
+                  freeDishes: 0,
+                  freeAmount: "0.00",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    show();
+    await totals();
+    const card = screen.getByRole("region", { name: "What staff took off" });
+    expect(
+      within(card).getByRole("row", { name: /^Asha Rai/ }),
+    ).toHaveTextContent("Asha Rai3$4.00$12.502 for $9.00$25.50");
+    // Whoever left has no name any more.
+    expect(
+      within(card).getByRole("row", { name: /^Somebody/ }),
+    ).toHaveTextContent("Somebody1$1.00$0.000$1.00");
+  });
+
+  it("lists the orders without sales tax", async () => {
+    server.use(
+      http.get("*/api/v1/orders/analytics/summary", () =>
+        HttpResponse.json({
+          currencies: [
+            {
+              ...usd,
+              totals: { ...usd.totals, taxExemptSales: "28.00" },
+              taxExempt: [
+                {
+                  orderId: "o7",
+                  orderNumber: "MAIN-7",
+                  placedAt: "2026-12-21T17:30:00Z",
+                  name: "Lincoln School",
+                  number: "E-123456",
+                  foodSales: "28.00",
+                  refunded: "3.50",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    show();
+    await totals();
+    const card = screen.getByRole("region", { name: "Tax exempt orders" });
+    expect(within(card).getByRole("row", { name: /MAIN-7/ })).toHaveTextContent(
+      "MAIN-7Dec 21Lincoln SchoolE-123456$28.00$3.50",
+    );
+    expect(within(card).getByRole("link", { name: "MAIN-7" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/orders/o7"),
+    );
+    expect(
+      screen.getByText(
+        "None on $28.00 of food and drink for tax exempt buyers.",
+      ),
+    ).toBeVisible();
+  });
+
   it("shows how guests order and pay", async () => {
     const user = userEvent.setup();
     show();
@@ -531,6 +618,7 @@ describe("the numbers", () => {
       "Average delivery order, food and drink$35.80",
     );
     expect(card).toHaveTextContent("Orders with a promo code21%");
+    expect(card).toHaveTextContent("Service charges$86.40");
     expect(card).toHaveTextContent("Refunded$412.60 · 0.8% of sales");
     await user.click(
       within(card).getByRole("button", { name: "View as table" }),

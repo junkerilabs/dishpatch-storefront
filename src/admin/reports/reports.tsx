@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Download } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { useGetOrderAnalytics } from "@/api/generated/endpoints/order-analytics-controller/order-analytics-controller";
@@ -29,7 +30,7 @@ import {
   hourName,
   withOrders,
 } from "../dashboard/dashboard-rules";
-import { useScreenLocation } from "../locations";
+import { adminHref, useScreenLocation } from "../locations";
 import { useListParams } from "../use-list-params";
 import {
   AVERAGE_MEANS,
@@ -44,6 +45,7 @@ import {
   heatOf,
   MOST_DAYS,
   moneyChange,
+  moreExempt,
   type Period,
   percentChange,
   periodNames,
@@ -60,8 +62,10 @@ import {
   salesPerDay,
   serviceTaxWords,
   share,
+  staffDiscounts,
   TAX_MEANS,
   TAX_WORDS,
+  taxExemptOrders,
   tillTakings,
   todayIn,
   waysToPay,
@@ -225,7 +229,7 @@ export function Reports() {
             range &&
             download(
               `report-${range.from}-to-${range.to}.csv`,
-              reportCsv(range, where, currencies, days),
+              reportCsv(range, where, currencies, days, timeZone),
             )
           }
         >
@@ -317,6 +321,8 @@ export function Reports() {
             range={range}
             against={beforeWords(period, data.previousFrom, data.previousTo)}
             named={currencies.length > 1}
+            timeZone={timeZone}
+            locationId={locationId}
           />
         ))
       )}
@@ -331,6 +337,8 @@ function CurrencyReport({
   range,
   against,
   named,
+  timeZone,
+  locationId,
 }: {
   report: SalesCurrencyResponse;
   days: OrderDayResponse[] | undefined;
@@ -339,6 +347,8 @@ function CurrencyReport({
   against: string | undefined;
   /** Two currencies are shown apart, each under its own name. */
   named: boolean;
+  timeZone: string | undefined;
+  locationId: string | undefined;
 }) {
   const { currency, totals, previous } = report;
   const [daysAsTable, setDaysAsTable] = useState(false);
@@ -390,6 +400,11 @@ function CurrencyReport({
                 {serviceTaxWords(totals, money) ? (
                   <span className="block">
                     {serviceTaxWords(totals, money)}
+                  </span>
+                ) : null}
+                {Number(totals.taxExemptSales ?? 0) > 0 ? (
+                  <span className="block">
+                    {`None on ${money(totals.taxExemptSales)} of food and drink for tax exempt buyers.`}
                   </span>
                 ) : null}
                 <Moved
@@ -455,6 +470,8 @@ function CurrencyReport({
   const howOrders = how.reduce((sum, row) => sum + (row.orders ?? 0), 0);
   const pay = waysToPay(report);
   const taken = tillTakings(report);
+  const given = staffDiscounts(report);
+  const exempt = taxExemptOrders(report, timeZone);
   const promo = share(totals?.promoCodeOrders, totals?.orders);
   const refundedShare =
     totals?.refunded !== undefined && Number(totals?.sales) > 0
@@ -711,7 +728,7 @@ function CurrencyReport({
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {(hasSellers || taken.length > 0) && (
+        {(hasSellers || taken.length > 0 || given.length > 0) && (
           <div className="grid min-w-0 gap-4">
             {hasSellers && (
               <Card aria-labelledby={id("best")} className="min-w-0">
@@ -836,6 +853,66 @@ function CurrencyReport({
                 </div>
               </Card>
             )}
+            {given.length > 0 && (
+              <Card aria-labelledby={id("staff-off")} className="min-w-0">
+                <CardHead
+                  id={id("staff-off")}
+                  title="What staff took off"
+                  sub="Discounts on whole orders and on single dishes, by who gave them."
+                />
+                <div
+                  className="overflow-x-auto pb-2"
+                  {...scrolls("What staff took off")}
+                >
+                  <table className={tableClass}>
+                    <thead>
+                      <tr>
+                        <th scope="col">Who</th>
+                        {[
+                          "Orders",
+                          "Whole orders",
+                          "Dishes",
+                          "Free dishes",
+                          "All of it",
+                        ].map((head) => (
+                          <th key={head} scope="col" className="text-right">
+                            {head}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {given.map((row) => (
+                        <tr key={row.userId ?? row.name}>
+                          <th scope="row" className={rowHead}>
+                            {row.name}
+                          </th>
+                          {[
+                            ["orders", row.orders ?? 0],
+                            ["whole", money(row.wholeOrders)],
+                            ["dishes", money(row.dishes)],
+                            [
+                              "free",
+                              row.freeDishes
+                                ? `${row.freeDishes} for ${money(row.freeAmount)}`
+                                : 0,
+                            ],
+                            ["all", money(row.amount)],
+                          ].map(([column, value]) => (
+                            <td
+                              key={column}
+                              className="text-right tabular-nums"
+                            >
+                              {value}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
           </div>
         )}
 
@@ -939,6 +1016,14 @@ function CurrencyReport({
                       </dd>
                     </div>
                   )}
+                  {Number(totals?.serviceCharges) > 0 && (
+                    <div className="contents">
+                      <dt className="text-mut">Service charges</dt>
+                      <dd className="m-0 text-right tabular-nums">
+                        {money(totals?.serviceCharges)}
+                      </dd>
+                    </div>
+                  )}
                   {totals?.refunded !== undefined && (
                     <div className="contents">
                       <dt className="text-mut">Refunded</dt>
@@ -974,6 +1059,63 @@ function CurrencyReport({
           />
         </div>
       </div>
+
+      {exempt.length > 0 && (
+        <Card aria-labelledby={id("exempt")} className="min-w-0">
+          <CardHead
+            id={id("exempt")}
+            title="Tax exempt orders"
+            sub={
+              moreExempt(report) ??
+              "For your accountant: who bought without sales tax, and the number of their certificate."
+            }
+          />
+          <div
+            className="overflow-x-auto pb-2"
+            {...scrolls("Tax exempt orders")}
+          >
+            <table className={tableClass}>
+              <thead>
+                <tr>
+                  <th scope="col">Order</th>
+                  <th scope="col">Day</th>
+                  <th scope="col">Buyer</th>
+                  <th scope="col">Certificate</th>
+                  <th scope="col" className="text-right">
+                    {FOOD_WORDS}
+                  </th>
+                  <th scope="col" className="text-right">
+                    Refunded
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {exempt.map((order) => (
+                  <tr key={order.orderId}>
+                    <th scope="row" className={rowHead}>
+                      <Link
+                        href={adminHref(`/orders/${order.orderId}`, locationId)}
+                        className={linkClass}
+                      >
+                        {order.orderNumber}
+                      </Link>
+                    </th>
+                    <td>{dayWords(order.day)}</td>
+                    <td>{order.name}</td>
+                    <td>{order.number}</td>
+                    <td className="text-right tabular-nums">
+                      {money(order.foodSales)}
+                    </td>
+                    <td className="text-right tabular-nums">
+                      {money(order.refunded)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
     </section>
   );
 }

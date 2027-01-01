@@ -442,3 +442,25 @@ it("lets a manager mark a shared choice sold out at their location, and nothing 
     screen.getByRole("button", { name: /^Sold out at Downtown\s*for Mild$/ }),
   ).toBeVisible();
 });
+
+it("lets staff pick the same choice more than once", async () => {
+  await show();
+  await press(/^Edit rules\s*of Spice$/);
+  const dialog = await screen.findByRole("dialog");
+  await userEvent.clear(within(dialog).getByLabelText("Most to choose"));
+  await userEvent.type(within(dialog).getByLabelText("Most to choose"), "4");
+  await press("Save group", dialog);
+  expect(calls).toEqual([]);
+  await userEvent.click(
+    within(dialog).getByRole("switch", {
+      name: "The same choice more than once",
+    }),
+  );
+  await press("Save group", dialog);
+  await waitFor(() =>
+    expect(calls[0]).toMatchObject({
+      what: "patch g1",
+      body: { maxChoices: 4, repeatable: true },
+    }),
+  );
+});

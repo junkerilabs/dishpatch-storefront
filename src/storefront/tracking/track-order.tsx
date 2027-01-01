@@ -11,6 +11,7 @@ import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { askedFor } from "@/lib/asked-for";
 import { howPaid } from "@/lib/how-paid";
+import { lineOff } from "@/lib/line-off";
 import { formatMoney } from "@/lib/money";
 import { CardPayment } from "@/storefront/ordering/card-payment";
 import { Fact } from "@/storefront/ordering/checkout-frame";
@@ -195,7 +196,7 @@ export function TrackOrder({
     ["Delivery fee", totals?.deliveryFee, charged(totals?.deliveryFee)],
     ["Restaurant fee", totals?.restaurantFee, charged(totals?.restaurantFee)],
     ["Service fee", totals?.serviceFee, charged(totals?.serviceFee)],
-    ["Tax", totals?.tax, true],
+    [totals?.taxExemption ? "Tax exempt" : "Tax", totals?.tax, true],
     ["Tip", totals?.tip, charged(totals?.tip)],
     [
       "Credit card surcharge",
@@ -488,24 +489,33 @@ export function TrackOrder({
               Order #{order.orderNumber}
             </h2>
             <ul className="m-0 list-none border-line border-t p-0">
-              {(order.lines ?? []).map((line) => (
-                <li key={line.lineId} className="border-line border-b py-3">
-                  <div className="flex justify-between gap-3">
-                    <b>
-                      {line.quantity} × {line.itemName}
-                    </b>
-                    <span className="font-bold">{money(line.lineTotal)}</span>
-                  </div>
-                  {(line.modifiers?.length ?? 0) > 0 && (
-                    <p className="mt-0.5 mb-0 text-[14px] text-quiet">
-                      {line.modifiers
-                        ?.map((choice) => choice.choiceName)
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  )}
-                </li>
-              ))}
+              {(order.lines ?? []).map((line) => {
+                const off = lineOff(line, totals?.currency);
+                return (
+                  <li key={line.lineId} className="border-line border-b py-3">
+                    <div className="flex justify-between gap-3">
+                      <b>
+                        {line.quantity} × {line.itemName}
+                      </b>
+                      <span className="font-bold">{money(line.lineTotal)}</span>
+                    </div>
+                    {off && (
+                      <p className="mt-0.5 mb-0 flex justify-between gap-3 text-[14px]">
+                        <span className="font-bold">{off.text}</span>
+                        <span>{off.amount}</span>
+                      </p>
+                    )}
+                    {(line.modifiers?.length ?? 0) > 0 && (
+                      <p className="mt-0.5 mb-0 text-[14px] text-quiet">
+                        {line.modifiers
+                          ?.map((choice) => choice.choiceName)
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
               {rows.map(

@@ -25,7 +25,8 @@ const clock = (iso: string, timeZone: string | undefined, now: Date) => {
  * "Open now · until 10 pm", in the location's own time zone. Undefined when
  * the backend did not say whether the location is open. Open with no closing
  * time is the backend's way of saying the location does not close: "Open 24
- * hours".
+ * hours". Staff can pause online orders while the doors are open, so that is
+ * not called closed.
  */
 export function openLine(
   location: LocationSummary | undefined,
@@ -38,6 +39,13 @@ export function openLine(
       text: location.nextClosing
         ? `Open now · until ${clock(location.nextClosing, location.timeZone, now)}`
         : "Open 24 hours",
+    };
+  if (location.paused)
+    return {
+      open: false,
+      text: location.nextOpening
+        ? `Online orders paused · back ${clock(location.nextOpening, location.timeZone, now)}`
+        : "Online orders paused",
     };
   return {
     open: false,
