@@ -2233,6 +2233,25 @@ createServer(async (request, response) => {
         customerSessionClientSecret: "cuss_secret_e2e",
         expiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
       });
+    if (request.method === "POST" && card === "setup") {
+      // The card itself goes from the browser to Stripe, and is there when
+      // the list is read again.
+      account.savedCards = [
+        {
+          id: `pm_e2e_${++account.made}`,
+          brand: "mastercard",
+          last4: "4444",
+          expMonth: 4,
+          expYear: 2035,
+        },
+        ...account.savedCards,
+      ];
+      return send(200, {
+        clientSecret: "seti_e2e_secret",
+        publishableKey: "pk_test_e2e",
+        stripeAccount: "acct_e2e",
+      });
+    }
     if (!account.savedCards.some(({ id }) => id === card))
       return refuse(404, "NOT_FOUND");
     account.savedCards = account.savedCards.filter(({ id }) => id !== card);

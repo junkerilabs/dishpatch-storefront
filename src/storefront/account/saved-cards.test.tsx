@@ -1,10 +1,25 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { describe, expect, it } from "vitest";
+import type { ReactNode } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SavedCardResponse } from "@/api/generated/model";
 import { server } from "@/api/mock-server";
 import { cardExpiry, cardName, cardsOf, SavedCards } from "./saved-cards";
+
+// Stripe's own script cannot run here. These stand in for its form.
+const confirmSetup = vi.fn();
+const loadStripe = vi.fn((..._asked: unknown[]) => Promise.resolve({}));
+vi.mock("@stripe/stripe-js/pure", () => ({
+  loadStripe: (...asked: unknown[]) => loadStripe(...asked),
+}));
+vi.mock("@stripe/react-stripe-js", () => ({
+  Elements: ({ children }: { children: ReactNode }) => children,
+  PaymentElement: () => <p>Card fields</p>,
+  useStripe: () => ({ confirmSetup }),
+  useElements: () => ({}),
+}));
+afterEach(() => vi.clearAllMocks());
 
 const visa: SavedCardResponse = {
   id: "pm_1",
@@ -74,6 +89,9 @@ describe("saved cards on the account page", () => {
     // With one location its name says nothing.
     expect(within(panel).queryByText(/Saved at/)).toBeNull();
     await userEvent.click(
+      screen.getByRole("button", { name: /Edit ?Visa ending 4242/ }),
+    );
+    await userEvent.click(
       screen.getByRole("button", { name: /Remove ?Visa ending 4242/ }),
     );
     expect(await screen.findByText("Card removed.")).toBeVisible();
@@ -112,10 +130,109 @@ describe("saved cards on the account page", () => {
   it("keeps the card and says so when it could not be removed", async () => {
     backend({ "loc-1": [visa] }, () => refusal(502, "PAYMENT_PROVIDER_FAILED"));
     render(<SavedCards locations={one} />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: /Remove/ }),
-    );
+    await userEvent.click(await screen.findByRole("button", { name: /Edit/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Remove/ }));
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(screen.getByText("Expires 08/99")).toBeVisible();
+  });
+
+  describe("adding one", () => {
+    /** Opens a card setup at each location, on that location's account. */
+    function setups(answer?: () => Response) {
+      const asked: string[] = [];
+      server.use(
+        http.post("*/api/v1/locations/:id/saved-cards/setup", ({ params }) => {
+          asked.push(String(params.id));
+          return (
+            answer?.() ??
+            HttpResponse.json({
+              clientSecret: `seti_${params.id}`,
+              publishableKey: "pk_test",
+              stripeAccount: `acct_${params.id}`,
+            })
+          );
+        }),
+      );
+      return asked;
+    }
+    const add = async () =>
+      userEvent.click(
+        await screen.findByRole("button", { name: /Add a card/ }),
+      );
+
+    it("saves it in Stripe's form, so that checkout offers it", async () => {
+      const kept: Record<string, SavedCardResponse[]> = { "loc-1": [] };
+      backend(kept);
+      setups();
+      confirmSetup.mockImplementation(async () => {
+        kept["loc-1"] = [visa];
+        return {};
+      });
+      render(<SavedCards locations={one} />);
+      await add();
+      expect(await screen.findByText("Card fields")).toBeVisible();
+      expect(loadStripe).toHaveBeenCalledWith("pk_test", {
+        stripeAccount: "acct_loc-1",
+      });
+      // With one location there is nothing to choose.
+      expect(screen.queryByRole("combobox")).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Save card" }));
+      expect(await screen.findByText("Card added.")).toBeVisible();
+      expect(await screen.findByText("Expires 08/99")).toBeVisible();
+      expect(confirmSetup).toHaveBeenCalledWith(
+        expect.objectContaining({
+          redirect: "if_required",
+          confirmParams: expect.objectContaining({
+            payment_method_data: { allow_redisplay: "always" },
+          }),
+        }),
+      );
+    });
+
+    it("keeps the form open and says what Stripe refused", async () => {
+      backend({ "loc-1": [] });
+      setups();
+      confirmSetup.mockResolvedValue({
+        error: { message: "Your card was declined." },
+      });
+      render(<SavedCards locations={one} />);
+      await add();
+      await screen.findByText("Card fields");
+      await userEvent.click(screen.getByRole("button", { name: "Save card" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Your card was declined.",
+      );
+      expect(screen.getByText("Card fields")).toBeVisible();
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByText("Card fields")).toBeNull();
+    });
+
+    it("asks which location it is for when several take cards", async () => {
+      backend({ "loc-1": [], "loc-2": [] });
+      const asked = setups();
+      render(<SavedCards locations={two} />);
+      await add();
+      await screen.findByText("Card fields");
+      await userEvent.selectOptions(
+        screen.getByRole("combobox", { name: "For orders from" }),
+        "Harbor",
+      );
+      await waitFor(() => expect(asked).toEqual(["loc-1", "loc-2"]));
+      await waitFor(() =>
+        expect(loadStripe).toHaveBeenLastCalledWith("pk_test", {
+          stripeAccount: "acct_loc-2",
+        }),
+      );
+    });
+
+    it("says so when the form cannot be opened", async () => {
+      backend({ "loc-1": [] });
+      setups(() => refusal(502, "PAYMENT_PROVIDER_FAILED"));
+      render(<SavedCards locations={one} />);
+      await add();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Something went wrong on our side",
+      );
+    });
   });
 });

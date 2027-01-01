@@ -1,6 +1,7 @@
 "use client";
 
 import { CreditCard } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useState } from "react";
 import {
   listSavedCards,
@@ -11,10 +12,14 @@ import { ApiProblem } from "@/api/http";
 import {
   accountCard,
   accountHeading,
+  accountLink,
   accountQuiet,
   Said,
 } from "./account-frame";
 import { accountProblem } from "./account-problems";
+
+// Stripe's form is fetched when someone adds a card, not with the page.
+const AddCard = dynamic(() => import("./add-card").then((m) => m.AddCard));
 
 type Place = { id?: string; name?: string };
 /** A card, and where it can be used: a location that takes cards has its own. */
@@ -67,8 +72,11 @@ export function cardsOf(
  */
 export function SavedCards({ locations }: { locations: Place[] }) {
   const [cards, setCards] = useState<Card[]>();
-  /** How many locations take cards: with one, its name says nothing. */
-  const [taking, setTaking] = useState(0);
+  /** The locations that take cards: with one, its name says nothing. */
+  const [taking, setTaking] = useState<Place[]>([]);
+  const [adding, setAdding] = useState(false);
+  /** The card whose "Edit" is open. */
+  const [openId, setOpenId] = useState<string>();
   const [unread, setUnread] = useState<"failed" | "unconfirmed">();
   const [said, setSaid] = useState<{ ok: boolean; text: string }>();
   const [busyId, setBusyId] = useState<string>();
@@ -93,7 +101,7 @@ export function SavedCards({ locations }: { locations: Place[] }) {
         }),
       );
       const known = lists.filter((list) => list !== undefined);
-      setTaking(known.length);
+      setTaking(known.map(({ place }) => place));
       setCards(cardsOf(known));
       setUnread(undefined);
     } catch (error) {
@@ -128,7 +136,7 @@ export function SavedCards({ locations }: { locations: Place[] }) {
   }
 
   // Nothing to say while it is being read, or where no card is ever taken.
-  if (!unread && (cards === undefined || taking === 0)) return null;
+  if (!unread && (cards === undefined || taking.length === 0)) return null;
   return (
     <section aria-labelledby={`${id}-h`} className={accountCard}>
       <h2 id={`${id}-h`} className={accountHeading}>
@@ -145,8 +153,8 @@ export function SavedCards({ locations }: { locations: Place[] }) {
       )}
       {cards?.length === 0 && !unread && (
         <p className="m-0 text-quiet">
-          No saved cards yet. When you pay by card at checkout, you can choose
-          to save it for next time.
+          No saved cards yet. Add one here, or save it when you pay, to check
+          out faster.
         </p>
       )}
       {cards && cards.length > 0 && (
@@ -167,7 +175,7 @@ export function SavedCards({ locations }: { locations: Place[] }) {
                 <span className="text-[15px] text-quiet">
                   {cardExpiry(card)}
                 </span>
-                {taking > 1 && (
+                {taking.length > 1 && (
                   <span className="text-[14px] text-quiet">
                     Saved at {card.places.map(({ name }) => name).join(", ")}
                   </span>
@@ -176,16 +184,55 @@ export function SavedCards({ locations }: { locations: Place[] }) {
               <button
                 type="button"
                 className={`${accountQuiet} min-h-[44px]`}
-                disabled={busyId === card.id}
-                onClick={() => void remove(card)}
+                aria-expanded={openId === card.id}
+                onClick={() =>
+                  setOpenId(openId === card.id ? undefined : card.id)
+                }
               >
-                Remove<span className="sr-only"> {cardName(card)}</span>
+                {openId === card.id ? "Close" : "Edit"}
+                <span className="sr-only"> {cardName(card)}</span>
               </button>
+              {openId === card.id && (
+                <div className="flex basis-full flex-wrap gap-x-5 pl-[52px]">
+                  <button
+                    type="button"
+                    className={`${accountQuiet} min-h-[44px]`}
+                    disabled={busyId === card.id}
+                    onClick={() => void remove(card)}
+                  >
+                    Remove<span className="sr-only"> {cardName(card)}</span>
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
       <Said ok={said?.ok} text={said?.text} />
+      {adding ? (
+        <AddCard
+          places={taking}
+          onCancel={() => setAdding(false)}
+          onDone={() => {
+            setAdding(false);
+            setSaid({ ok: true, text: "Card added." });
+            void read();
+          }}
+        />
+      ) : (
+        !unread && (
+          <button
+            type="button"
+            className={`${accountLink} justify-self-start`}
+            onClick={() => {
+              setSaid(undefined);
+              setAdding(true);
+            }}
+          >
+            <span aria-hidden>+ </span>Add a card
+          </button>
+        )
+      )}
       <p className="m-0 text-[14px] text-quiet">
         Cards are held by our payment provider, never on this site.
       </p>

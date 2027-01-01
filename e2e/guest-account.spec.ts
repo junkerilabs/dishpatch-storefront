@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { besideBoard, boardsDir } from "./boards";
 import { checkPage, watch } from "./check-page";
+import { standInForStripe } from "./stripe-stand-in";
 
 const mock = "http://localhost:4010";
 test.beforeEach(async ({ request }) => {
@@ -78,9 +79,7 @@ test("a customer saves an address, changes their details and signs out", async (
   ).toBeVisible();
   // Not offered, because the backend has none of them.
   await expect(
-    page.getByText(
-      /text message|Download my data|Delete my account/i,
-    ),
+    page.getByText(/text message|Download my data|Delete my account/i),
   ).toHaveCount(0);
 
   // An address: add, see it, make another the default, remove.
@@ -247,9 +246,35 @@ test("a customer sees the cards Stripe keeps for them, and removes one", async (
   if (boardsDir())
     await besideBoard(browser, page, "ThemeHimalAccount", "account-cards");
   await panel
+    .getByRole("button", { name: "Edit American Express ending 0005" })
+    .click();
+  await panel
     .getByRole("button", { name: "Remove American Express ending 0005" })
     .click();
   await expect(panel.getByText("Card removed.")).toBeVisible();
   await expect(panel.getByRole("listitem")).toHaveCount(1);
+  expect(problems).toEqual([]);
+});
+
+test("a customer adds a card in Stripe's own form, without an order", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  const asked = await standInForStripe(page);
+  await signIn(page, "/account");
+  const panel = page.getByRole("region", { name: "Payment methods" });
+  await expect(panel.getByRole("listitem")).toHaveCount(2);
+  // Stripe's script is not on the account page until it is needed.
+  expect(asked).toEqual([]);
+  await panel.getByRole("button", { name: "Add a card" }).click();
+  await panel.getByRole("button", { name: "Save card" }).click();
+  await expect(
+    panel.getByText("Your card number is incomplete."),
+  ).toBeVisible();
+  await checkPage(page, "account-add-card");
+  await panel.getByLabel("Card number").fill("ok");
+  await panel.getByRole("button", { name: "Save card" }).click();
+  await expect(panel.getByText("Card added.")).toBeVisible();
+  await expect(panel.getByText("Mastercard ending 4444").first()).toBeVisible();
   expect(problems).toEqual([]);
 });
