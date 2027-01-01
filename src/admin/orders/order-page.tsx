@@ -35,7 +35,8 @@ import { askedFor } from "@/lib/asked-for";
 import { formatDate } from "@/lib/format";
 import { lineOff } from "@/lib/line-off";
 import { formatMoney } from "@/lib/money";
-import { adminHref, useScreenLocation } from "../locations";
+import { listHref } from "../list-params";
+import { useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
 import { useListParams } from "../use-list-params";
 import { ChangeTime } from "./change-time";
@@ -64,6 +65,7 @@ import {
   tenderName,
   tillMoneyFirst,
 } from "./order-rules";
+import { pastFilters } from "./past-rules";
 import { RefundPanel } from "./refund-panel";
 import { useNow } from "./use-open-orders";
 
@@ -79,8 +81,8 @@ export function OrderPage() {
   const asked = useParams<{ id: string }>().id;
   // Only a real order id reaches the API's path.
   const id = idShape.test(asked) ? asked : "";
-  const { params } = useListParams({ filters: [] });
-  const back = adminHref("/orders", params.filters.location);
+  const { params } = useListParams({ filters: pastFilters });
+  const back = listHref("/admin/orders", params);
   const session = useSession();
   const me = session.status === "signedIn" ? session.profile.id : undefined;
   // Refunds are a manager's or an owner's to make, and so is cancelling an

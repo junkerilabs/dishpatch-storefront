@@ -178,6 +178,7 @@ export function KitchenView() {
             ) : (
               <>
                 {count} open {count === 1 ? "order" : "orders"}
+                {list.lost ? null : <span>{" · "}</span>}
                 <LiveState live={list.live} lost={list.lost} />
               </>
             )}
