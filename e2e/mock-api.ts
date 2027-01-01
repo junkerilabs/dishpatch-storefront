@@ -2807,6 +2807,11 @@ createServer(async (request, response) => {
           averageOrder: "25.33",
         },
       ],
+      byChannel: [
+        { channel: "WEBSITE", orders: 11, sales: "262.50" },
+        { channel: "TILL", orders: 4, sales: "71.20" },
+        { channel: "DOORDASH", orders: 3, sales: "78.80" },
+      ],
       byPaymentMethod: [
         { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },
         { paymentMethod: "CASH_ON_PICKUP", orders: 3, sales: "60.00" },
