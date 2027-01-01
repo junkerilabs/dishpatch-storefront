@@ -16,6 +16,8 @@ export interface KitchenSetupRequest {
      * @maxItems 20
      */
   commentWords?: CommentWord[];
+  /** Whether an order is ready once expo finished it. Without this, staff mark it ready at the till. Left out, it stays as it is */
+  expoMarksReady?: boolean;
   /**
      * @minimum 1
      * @maximum 240

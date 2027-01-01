@@ -367,6 +367,28 @@ describe("the stations", () => {
     });
   });
 
+  it("leaves marking an order ready to staff, where the backend can", async () => {
+    const name = "Mark orders ready for pickup from the kitchen";
+    setup = { ...setup, expoMarksReady: true };
+    open();
+    const ready = await screen.findByRole("switch", { name });
+    expect(ready).toBeChecked();
+    await userEvent.click(ready);
+    await waitFor(() => expect(ready).not.toBeChecked());
+    expect(screen.getByText(/Staff mark it ready at the till/)).toBeVisible();
+    expect(saves).toHaveLength(1);
+    expect(setup).toMatchObject({
+      expoMarksReady: false,
+      stations: [{ id: "Grill" }, { id: "Wok" }],
+    });
+  });
+
+  it("has no such switch with a backend that always marks them ready", async () => {
+    open();
+    await screen.findByLabelText("Turns yellow after");
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
   it("colors comments by word and all together, beside the stations as they are", async () => {
     open();
     const card = within(
