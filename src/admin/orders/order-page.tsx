@@ -585,6 +585,14 @@ export function OrderPage() {
             </Card>
           )}
 
+          {/* As the delivery service wrote it, on one line. */}
+          {!address && order.guestAddress && (
+            <Card aria-labelledby="order-address">
+              <CardHead id="order-address" title="Delivery address" />
+              <DetailList rows={[["Address", order.guestAddress]]} />
+            </Card>
+          )}
+
           <Card aria-labelledby="order-payment">
             <CardHead id="order-payment" title="Payment" />
             <DetailList
