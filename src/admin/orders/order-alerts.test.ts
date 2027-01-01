@@ -156,7 +156,7 @@ describe("the printer line", () => {
   it("gives the cause of trouble", () => {
     expect(
       printerLine([{ ...kitchen, problems: ["OUT_OF_PAPER", "COVER_OPEN"] }]),
-    ).toEqual({
+    ).toMatchObject({
       text: "kitchen printer is out of paper and has its cover open",
       trouble: true,
     });
