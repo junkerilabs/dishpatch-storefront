@@ -29,16 +29,16 @@ jobs:
           openssl req -newkey rsa:2048 -nodes -keyout k.pem -out c.csr -subj "/CN=momo-staging.ozonerestro.com.np" 2>/dev/null
           printf "subjectAltName=DNS:momo-staging.ozonerestro.com.np\nextendedKeyUsage=serverAuth\n" > ext
           openssl x509 -req -in c.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile ext -out c.pem 2>/dev/null
-          sudo apt-get install -y -q libnss3-tools >/dev/null 2>&1
+          sudo apt-get install -y -q libnss3-tools scrot >/dev/null 2>&1
           for d in $HOME/.pki/nssdb $HOME/.local/share/pki/nssdb; do mkdir -p $d; certutil -d sql:$d -N --empty-password; certutil -d sql:$d -A -t "C,," -n trial -i ca.pem; done
       - run: echo "127.0.0.1 cards.localhost demo.localhost pay.localhost" | sudo tee -a /etc/hosts
       - name: Dark theme
         continue-on-error: true
-        run: LOOK=dark xvfb-run -a npx playwright test --config real.both.ts --project=computer --project=phone
+        run: LOOK=dark xvfb-run -a -s "-screen 0 1400x1100x24" npx playwright test --config real.both.ts --project=computer --project=phone
       - name: Light theme
         run: |
           sed -i '/^  lotus: {$/,/^  },$/s/theme: "TABLE"/theme: "HIMAL"/' e2e/mock-api.ts
-          LOOK=light xvfb-run -a npx playwright test --config real.both.ts
+          LOOK=light xvfb-run -a -s "-screen 0 1400x1100x24" npx playwright test --config real.both.ts
       - if: ${{ always() }}
         run: |
           true

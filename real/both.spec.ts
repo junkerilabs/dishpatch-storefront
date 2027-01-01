@@ -1,9 +1,10 @@
 // @ts-nocheck
 import { mkdirSync } from "node:fs";
+import { execSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 const site = "https://momo-staging.ozonerestro.com.np", look = process.env.LOOK ?? "light";
 mkdirSync("real-out/both", { recursive: true });
-test("both wallets with Stripe's real buttons", async ({ page, context }, info) => {
+for (const only of ["google", "apple"]) test(`press ${only}`, async ({ page, context }, info) => {
   const n = `real-out/both/${look} ${info.project.name}`, say = (...a: unknown[]) => console.log(`SAY ${look} ${info.project.name}`, ...a);
   page.on("console", (m) => { if (/policy|refused|violat|stripe|payment|blocked|not allowed/i.test(m.text())) say("console", m.type(), m.text().slice(0, 300)); });
   await context.addInitScript(() => { const o = window.open; window.open = function (...a) { console.log("payment window.open", String(a[0]).slice(0, 90)); return o.apply(window, a as never); }; const P = window.PaymentRequest; if (P) { const s = P.prototype.show; P.prototype.show = function (...a) { console.log("payment request.show", location.host); return s.apply(this, a as never).catch((e) => { console.log("payment show failed", String(e)); throw e; }); }; } });
@@ -23,7 +24,7 @@ test("both wallets with Stripe's real buttons", async ({ page, context }, info) 
   say("ece frames", ece.length, "link/klarna words", await page.getByText(/klarna|cash app/i).count());
   say("toolbar", page.frames().filter((f) => /easel|developer/.test(f.url())).length);
   say("iframe allow", JSON.stringify(await page.locator("iframe").evaluateAll((a) => a.map((i) => [i.title, i.getAttribute("allow")]))));
-  for (const which of ["google", "apple"]) {
+  for (const which of [only]) {
     let hit: { f: typeof page.frames extends () => (infer T)[] ? T : never } | undefined;
     for (const f of page.frames().filter((x) => /stripe|google/.test(x.url()))) { const b = f.getByRole("button", { name: which === "google" ? /google|gpay/i : /apple/i }).first(); if (await b.isVisible().catch(() => false)) { hit = { f } as never; 
       const pop = context.waitForEvent("page", { timeout: 9000 }).catch(() => undefined);
@@ -31,7 +32,7 @@ test("both wallets with Stripe's real buttons", async ({ page, context }, info) 
       const p = await pop; await page.waitForTimeout(3500);
       say(which, "popup", p ? p.url().split("?")[0].slice(0, 120) : "none", "pages", context.pages().length);
       if (p) { await p.waitForTimeout(2500).catch(() => undefined); say(which, "popup now", p.url().split("?")[0].slice(0, 120)); await p.screenshot({ path: `${n} ${which} popup.png` }).catch((e) => say("popshot", String(e).slice(0, 100))); }
-      await page.screenshot({ path: `${n} ${which} pressed.png` }).catch(() => undefined);
+      try { execSync(`scrot -o "${n} ${which} screen.png"`); } catch (e) { say("scrot", String(e).slice(0, 200)); }
       say(which, "page says", JSON.stringify(await page.locator("[role=status],[role=alert],[aria-invalid=true]").evaluateAll((a) => a.map((x) => x.textContent || x.getAttribute("name")).filter(Boolean))), "focus", await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120)));
       say(which, "frames", page.frames().map((x) => x.url().split("?")[0].split("#")[0].slice(0, 90)).filter((u) => /apple|google/.test(u)).join(" | ") || "-");
       if (p) await p.close().catch(() => undefined); await page.keyboard.press("Escape"); await page.waitForTimeout(1000); break; } }
