@@ -12,6 +12,24 @@ const signIn = async (page: Page, role = "owner") => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Menu" })).toBeVisible();
 };
+/** Handles to move rows with stand in the lists from here on. */
+const changeOrder = async (page: Page) => {
+  const link = page.getByRole("button", { name: "Change order" });
+  // A phone has it behind the category's small menu.
+  if (await link.isVisible()) return link.click();
+  await more(page, "Mains", "Change order");
+};
+const more = async (page: Page, name: string, action: string) => {
+  await page.getByRole("button", { name: `More for ${name}` }).click();
+  await page.getByRole("menuitem", { name: action }).click();
+};
+/** Archives a dish: from its row, or from its editor on a phone. */
+const archive = async (page: Page, name: string) => {
+  const button = page.getByRole("button", { name: `More for ${name}` });
+  if (await button.isVisible()) return more(page, name, "Archive");
+  await page.getByRole("link", { name }).click();
+  await page.getByRole("button", { name: "Archive this item" }).click();
+};
 const moved = (page: Page, region: string) =>
   page
     .getByRole("region", { name: region })
@@ -58,15 +76,16 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   const problems = watch(page);
   await signIn(page);
   await expect(
-    page.getByText("3 items in 2 categories · changes go live straight away"),
+    page.getByRole("button", { name: "All dishes, 3 items" }),
   ).toBeVisible();
-  await expect(
-    page.getByText("A change here reaches all of them."),
-  ).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-menu");
+  await changeOrder(page);
   await expect(moved(page, "Categories")).toHaveCount(2);
   await expect(moved(page, "Items in Mains")).toHaveCount(2);
   expect(await fits(page)).toBe(true);
-  await checkPage(page, "admin-menu");
+  await checkPage(page, "admin-menu-order");
+  await page.getByRole("button", { name: "Done" }).click();
 
   const guest = await (await browser.newContext()).newPage();
   await guest.goto("/menu");
@@ -76,6 +95,7 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   // Add.
   await addItem(page, "Aloo chop", "6.5", "every location");
   const dialog = page.getByRole("dialog");
+  await changeOrder(page);
   await expect(moved(page, "Items in Mains")).toHaveCount(3);
   await expect(page.getByText("$6.50", { exact: true })).toBeVisible();
   const added = await onTheMenu(guest);
@@ -93,6 +113,7 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   );
   await expect.poll(async () => (await onTheMenu(guest))[0]).toBe("Aloo chop");
   await page.reload();
+  await changeOrder(page);
   await expect(moved(page, "Items in Mains").first()).toHaveAccessibleName(
     "Move Aloo chop",
   );
@@ -124,13 +145,14 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   ).toBeVisible();
 
   // Archive.
-  await page.getByRole("button", { name: "Archive Aloo chop" }).click();
-  await expect(dialog).toContainText(
-    "Guests stop seeing Aloo chop straight away, for every location.",
-  );
+  await page.getByRole("button", { name: "Done" }).click();
+  await archive(page, "Aloo chop");
+  await expect(dialog).toContainText(/Guests stop seeing/);
   await dialog.getByRole("button", { name: "Archive item" }).click();
   await expect(dialog).toBeHidden();
-  await expect(moved(page, "Items in Mains")).toHaveCount(2);
+  const mainsList = page.getByRole("region", { name: "Items in Mains" });
+  await expect(mainsList).toBeVisible();
+  await expect(mainsList).not.toContainText("Aloo chop");
   expect(await onTheMenu(guest)).not.toContain("Aloo chop");
 
   // Bring it back from the archive.
@@ -142,6 +164,7 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   await gone.getByRole("button", { name: "Bring back Aloo chop" }).click();
   await expect(gone).not.toContainText("Aloo chop");
   await page.getByRole("button", { name: "Items", exact: true }).click();
+  await changeOrder(page);
   await expect(moved(page, "Items in Mains").last()).toHaveAccessibleName(
     "Move Aloo chop",
   );
@@ -155,14 +178,11 @@ test("a manager reads the shared menu and changes only their location's own", as
 }) => {
   const problems = watch(page);
   await signIn(page, "manager");
-  await expect(page.getByText(/Only an owner changes it/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Move / })).toHaveCount(0);
+  await expect(page.getByText(/Only an owner changes the menu/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^More for / })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Add item" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Downtown only" }).click();
-  await expect(
-    page.getByText("A change here reaches no other location."),
-  ).toBeVisible();
   await expect(page.getByText("No categories on this menu yet.")).toBeVisible();
   await page.getByRole("button", { name: "Add category" }).click();
   const dialog = page.getByRole("dialog");
@@ -206,7 +226,7 @@ test("an owner gives a category and one of its dishes a look on kitchen tickets"
   await dialog.getByRole("button", { name: "Save category" }).click();
   await expect(dialog).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Edit Chicken momo" }).click();
+  await page.getByRole("link", { name: "Chicken momo" }).click();
   const card = page.getByRole("region", { name: "On kitchen tickets" });
   const follows = card.getByRole("radio", { name: "Same as Mains" });
   await expect(follows.first()).toBeChecked();
@@ -508,6 +528,40 @@ test("the kitchen marks a dish sold out from the list, and a location gets its o
   await expect(
     page.getByRole("region", { name: "Items in Mains" }),
   ).toContainText("Hidden at Downtown");
+  expect(problems).toEqual([]);
+});
+
+test("several dishes are sold out in one press, and come back together", async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "manager");
+  await page.getByRole("button", { name: /^All dishes/ }).click();
+  await page.getByRole("checkbox", { name: "Choose Chicken momo" }).check();
+  await page.getByRole("checkbox", { name: "Choose Thali plate" }).check();
+  const bar = page.getByRole("region", { name: "Chosen dishes" });
+  await expect(bar).toContainText("2 chosen");
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-menu-chosen");
+  await bar.getByRole("button", { name: "Sold out today" }).click();
+  await expect(bar).toHaveCount(0);
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto("/menu");
+  await expect(
+    guest.getByRole("link", { name: "Add Chicken momo" }),
+  ).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Sold out, 3 items" }).click();
+  const list = page.getByRole("region", { name: "Sold out", exact: true });
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("checkbox", { name: "Choose all: Sold out" }).check();
+  await bar.getByRole("button", { name: "In stock" }).click();
+  await expect(page.getByText("Nothing is sold out.")).toBeVisible();
+  await guest.reload();
+  await expect(
+    guest.getByRole("link", { name: "Add Chicken momo" }),
+  ).toBeVisible();
   expect(problems).toEqual([]);
 });
 
