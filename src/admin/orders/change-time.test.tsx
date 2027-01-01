@@ -133,9 +133,8 @@ async function open() {
     confirm: dialog.getByRole("button", { name: "Change time" }),
   };
 }
-/** "March 5th, 2026", as the calendar calls a day. */
-const dayName = (ahead: number) =>
-  format(parseISO(day(ahead)), "MMMM do, yyyy");
+/** "March 5, 2026", as the calendar calls a day. */
+const dayName = (ahead: number) => format(parseISO(day(ahead)), "MMMM d, yyyy");
 const listed = (dialog: ReturnType<typeof within>) =>
   within(dialog.getByRole("group", { name: "Time" }))
     .getAllByRole("button")

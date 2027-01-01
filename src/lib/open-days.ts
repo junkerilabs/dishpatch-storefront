@@ -44,6 +44,10 @@ export type OpenDays = {
   /** The day whose times are shown: the one tapped, or the first with any. */
   day: string;
   pickDay: (day: string) => void;
+  /** Nobody has chosen `day`: it is the first one with times. */
+  onItsOwn: boolean;
+  /** Whether a day has times, asking the backend if that is not known yet. */
+  hasTimes: (day: string) => Promise<boolean>;
   /** The month on the calendar, as "2026-03". */
   month: string;
   showMonth: (month: string) => void;
@@ -108,8 +112,9 @@ export function useOpenDays({
       (one) => one.party > party && one.times.length > 0,
     );
 
+  const chosen = picked && days.includes(picked) ? picked : undefined;
   const day =
-    (picked && days.includes(picked) ? picked : undefined) ??
+    chosen ??
     days.slice(0, mostDaysToSkip).find((one) => !isClosed(one)) ??
     days[0] ??
     first;
@@ -119,20 +124,22 @@ export function useOpenDays({
   const now = useRef({ read, isSettled });
   now.current = { read, isSettled };
   /** Every call made, so that no day is asked for twice for one party. */
-  const calls = useRef(new Map<string, Promise<void>>());
+  const calls = useRef(new Map<string, Promise<string[]>>());
   const ask = useCallback((one: string, size: number) => {
     const key = `${one} ${size}`;
     const already = calls.current.get(key);
     if (already) return already;
     const call = now.current.read(one, size).then(
-      (found) =>
+      (found) => {
         setAnswers((all) => ({
           ...all,
           [one]: [
             ...(all[one] ?? []).filter((before) => before.party !== size),
             { party: size, times: found },
           ],
-        })),
+        }));
+        return found;
+      },
       (error) => {
         calls.current.delete(key);
         throw error;
@@ -200,7 +207,17 @@ export function useOpenDays({
   return {
     days,
     day,
-    pickDay: setPicked,
+    // The calendar turns to the month of the day.
+    pickDay: (next) => {
+      setPicked(next);
+      setShown(undefined);
+    },
+    onItsOwn: chosen === undefined,
+    hasTimes: async (one) => {
+      if (isSettled(one)) return !isClosed(one);
+      if (limited) takeRoom(Date.now());
+      return (await ask(one, party)).length > 0;
+    },
     month,
     showMonth: setShown,
     times: times

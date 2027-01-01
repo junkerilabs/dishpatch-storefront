@@ -70,16 +70,16 @@ test("only the location's party sizes and days are offered, and no occasion", as
   const days = screen.getByRole("group", { name: "Which day?" });
   const day = (name: RegExp) => within(days).getByRole("button", { name });
   expect(within(days).getByRole("grid", { name: "March 2026" })).toBeVisible();
-  expect(day(/March 13th, 2026/)).toBeDisabled();
-  expect(day(/^Today, Saturday, March 14th, 2026, selected$/)).toBeEnabled();
-  expect(day(/March 31st, 2026/)).toBeEnabled();
+  expect(day(/March 13, 2026/)).toBeDisabled();
+  expect(day(/^Today, Saturday, March 14, 2026, selected$/)).toBeEnabled();
+  expect(day(/March 31, 2026/)).toBeEnabled();
   expect(day(/Previous Month/)).toHaveAttribute("aria-disabled", "true");
   await userEvent.click(day(/Next Month/));
   expect(
     await within(days).findByRole("grid", { name: "April 2026" }),
   ).toBeVisible();
-  expect(day(/April 13th, 2026/)).toBeEnabled();
-  expect(day(/April 14th, 2026/)).toBeDisabled();
+  expect(day(/April 13, 2026/)).toBeEnabled();
+  expect(day(/April 14, 2026/)).toBeDisabled();
   expect(day(/Next Month/)).toHaveAttribute("aria-disabled", "true");
   expect(screen.queryByText(/occasion|text you|15 minutes/i)).toBeNull();
   expect(await screen.findByRole("button", { name: "7:00 pm" })).toBeVisible();
@@ -260,10 +260,10 @@ test("the day and time of another day are booked, and a day without a table cann
   show();
   const day = (name: string) =>
     screen.getByRole("button", { name: new RegExp(`${name}, 2026`) });
-  await waitFor(() => expect(day("March 16th")).toBeDisabled());
-  await waitFor(() => expect(day("March 23rd")).toBeDisabled());
-  expect(day("March 17th")).toBeEnabled();
-  await userEvent.click(day("March 17th"));
+  await waitFor(() => expect(day("March 16")).toBeDisabled());
+  await waitFor(() => expect(day("March 23")).toBeDisabled());
+  expect(day("March 17")).toBeEnabled();
+  await userEvent.click(day("March 17"));
   await userEvent.click(await screen.findByRole("button", { name: "6:00 pm" }));
   expect(screen.getByText("2 guests · Tuesday · 6:00 pm")).toBeVisible();
 
@@ -278,8 +278,8 @@ test("the day and time of another day are booked, and a day without a table cann
     screen.getByRole("button", { name: /^Confirm reservation/ }),
   ).toBeDisabled();
   // A day with no table for two has none for four, known without asking.
-  expect(day("March 16th")).toBeDisabled();
-  await userEvent.click(day("March 18th"));
-  expect(day("March 17th")).toBeDisabled();
+  expect(day("March 16")).toBeDisabled();
+  await userEvent.click(day("March 18"));
+  expect(day("March 17")).toBeDisabled();
   clock.mockRestore();
 });
