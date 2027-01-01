@@ -55,8 +55,8 @@ export const serviceName = (paymentMethod: string | undefined) =>
 const places: Readonly<Record<string, string>> = {
   DOORDASH: "on DoorDash",
   GRUBHUB: "on Grubhub",
-  OTHER_WEBSITE: "on another website",
-  OTHER_TILL: "at another till",
+  OTHER_WEBSITE: "on the other website",
+  OTHER_TILL: "at the other till",
 };
 /** Whether orders from a channel are paid there, and never here. */
 export const isPaidThere = (channel: string | undefined) =>
