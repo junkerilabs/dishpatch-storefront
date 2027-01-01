@@ -5,7 +5,11 @@ import { menuProblem } from "./menu-rules";
 /** The most choices a group may offer or ask for, as in the backend. */
 export const maxChoicesInGroup = 50;
 
-type Limits = { minChoices?: number; maxChoices?: number | null };
+type Limits = {
+  minChoices?: number;
+  maxChoices?: number | null;
+  repeatable?: boolean;
+};
 
 /** "Required" when a guest must pick something. */
 export const needWords = (group: Limits) =>
@@ -13,6 +17,11 @@ export const needWords = (group: Limits) =>
 
 /** A group's rule in plain words: "Choose 1", "Up to 3", "Choose any". */
 export function ruleWords(group: Limits) {
+  const words = limitWords(group);
+  return group.repeatable ? `${words}, the same one again too` : words;
+}
+
+function limitWords(group: Limits) {
   const min = group.minChoices ?? 0;
   const max = group.maxChoices ?? undefined;
   if (min > 0 && max === min) return `Choose ${min}`;
@@ -30,12 +39,14 @@ export function typedCount(text: string): number | undefined {
 
 /**
  * Why a guest could never meet these rules with this many choices, or
- * nothing when they can. The backend checks the same.
+ * nothing when they can. The backend checks the same. Only staff repeat a
+ * choice, so the fewest has to be met on the website without that.
  */
 export function rulesProblem(
   min: number,
   max: number | undefined,
   offered: number,
+  repeatable = false,
 ): string | undefined {
   const choices = `${offered} choice${offered === 1 ? "" : "s"}`;
   if (min > offered)
@@ -44,8 +55,8 @@ export function rulesProblem(
     return `The most a guest may choose (${max}) is less than the fewest (${min}).`;
   if (max !== undefined && max < 1)
     return "The most a guest may choose must be at least 1. Leave it empty for no limit.";
-  if (max !== undefined && max > offered)
-    return `Guests could choose up to ${max}, but the group has ${choices}. Add choices or lower the number.`;
+  if (max !== undefined && max > offered && !repeatable)
+    return `Guests could choose up to ${max}, but the group has ${choices}. Add choices, lower the number, or let staff pick the same one again.`;
   return undefined;
 }
 

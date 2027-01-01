@@ -57,7 +57,7 @@ export function cartProblem(
     case "LOCATION_CLOSED":
       return {
         message:
-          "We are closed right now, so this order cannot be placed yet. Your order is saved for when we open.",
+          "We are not taking orders right now, so this one cannot be placed yet. It is saved for when we do.",
       };
     case "BELOW_MINIMUM_ORDER": {
       const amount = text(problem.extra.minOrderAmount);

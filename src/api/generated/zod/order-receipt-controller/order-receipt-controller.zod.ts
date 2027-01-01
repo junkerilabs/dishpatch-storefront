@@ -16,5 +16,16 @@ export const ResendOrderReceiptParams = zod.object({
   "orderId": zod.uuid()
 })
 
+export const resendOrderReceiptBodyEmailMin = 0;
+export const resendOrderReceiptBodyEmailMax = 254;
+
+
+export const resendOrderReceiptBodyEmailRegExp = new RegExp('.+@.+\\.[^.]{2,}');
+
+
+export const ResendOrderReceiptBody = zod.object({
+  "email": zod.email().min(resendOrderReceiptBodyEmailMin).max(resendOrderReceiptBodyEmailMax).regex(resendOrderReceiptBodyEmailRegExp).optional().describe('An address for this receipt only. Left out, it goes to the one the order was placed with')
+})
+
 export const ResendOrderReceiptResponse = zod.void()
 

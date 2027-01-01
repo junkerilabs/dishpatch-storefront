@@ -27,6 +27,7 @@ import type {
 import type {
   ListOrderPrintJobsParams,
   PagedModelPrintJobResponse,
+  PrintDaySalesParams,
   PrintKitchenTicketParams,
   Problem,
   ReprintRequest
@@ -81,7 +82,123 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export type printDrawerSessionResponse202 = {
+export type printDaySalesResponse202 = {
+  data: void
+  status: 202
+}
+
+export type printDaySalesResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type printDaySalesResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type printDaySalesResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type printDaySalesResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 202 | 403 | 409 | 500>
+}
+
+export type printDaySalesResponseSuccess = (printDaySalesResponse202) & {
+  headers: Headers;
+};
+export type printDaySalesResponseError = (printDaySalesResponse403 | printDaySalesResponse409 | printDaySalesResponse500 | printDaySalesResponseDefault) & {
+  headers: Headers;
+};
+
+export const getPrintDaySalesUrl = (locationId: string,
+    params?: PrintDaySalesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/locations/${locationId}/day-sales/print-jobs?${stringifiedParams}` : `/api/v1/locations/${locationId}/day-sales/print-jobs`
+}
+
+/**
+ * Managers and owners print everyone's sales, and staff only the orders they took themselves, as getDaySales shows them.
+ * @summary Print what a location sold on one day
+ */
+export const printDaySales = async (locationId: string,
+    params?: PrintDaySalesParams, options?: Parameters<typeof apiFetch>[1]): Promise<printDaySalesResponseSuccess> => {
+
+  return apiFetch<printDaySalesResponseSuccess>(getPrintDaySalesUrl(locationId,params),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPrintDaySalesMutationKey = () => ['printDaySales'] as const;
+
+export const getPrintDaySalesMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof printDaySales>>, TError,PrintDaySalesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof printDaySales>>, TError,PrintDaySalesMutationVariables, TContext> => {
+
+const mutationKey = getPrintDaySalesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof printDaySales>>, PrintDaySalesMutationVariables> = (props) => {
+          const {locationId,params} = props ?? {};
+
+          return  printDaySales(locationId,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PrintDaySalesMutationResult = NonNullable<Awaited<ReturnType<typeof printDaySales>>>
+
+    export type PrintDaySalesMutationError = Problem
+    export type PrintDaySalesMutationVariables = {locationId: string;params?: PrintDaySalesParams}
+
+    /**
+ * Managers and owners print everyone's sales, and staff only the orders they took themselves, as getDaySales shows them.
+ * @summary Print what a location sold on one day
+ */
+export const usePrintDaySales = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof printDaySales>>, TError,PrintDaySalesMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof printDaySales>>,
+        TError,
+        PrintDaySalesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPrintDaySalesMutationOptions(options), queryClient);
+    }
+    export type printDrawerSessionResponse202 = {
   data: void
   status: 202
 }

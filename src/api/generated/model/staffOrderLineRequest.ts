@@ -40,4 +40,11 @@ export interface StaffOrderLineRequest {
   specialInstructions?: string;
   /** Only in an offline order: what one was sold for, its choices included and before tax. The menu's price when left out */
   unitPrice?: string;
+  /**
+     * What to leave out of the dish, such as Onion. The kitchen reads NO Onion, and the price stays as it is
+     * @minItems 0
+     * @maxItems 10
+     * @items.pattern (?=.{1,60}$)(?=.*\S)[^\x00-\x1F\x7F-\x9F]*
+     */
+  without?: string[];
 }

@@ -27,3 +27,14 @@ export const SearchCustomersAtTillBody = zod.object({
 
 export const SearchCustomersAtTillResponse = zod.unknown()
 
+/**
+ * For a customer that a search at the till found. At most their five latest orders at this location, without cancelled ones, and no contact details.
+ * @summary Show what a found customer ordered before at the location
+ */
+export const GetCustomerOrdersAtTillParams = zod.object({
+  "locationId": zod.uuid(),
+  "customerId": zod.uuid()
+})
+
+export const GetCustomerOrdersAtTillResponse = zod.unknown()
+
