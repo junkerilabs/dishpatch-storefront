@@ -45,7 +45,12 @@ beforeEach(() => {
         payment: "PAID",
         placedAt: "2026-07-01T16:00:00Z",
         ...who,
-        totals: { currency: "USD", total: "13.50", subtotal: "13.50" },
+        totals: {
+          currency: "USD",
+          total: "13.50",
+          subtotal: "13.50",
+          ...(who.totals as object | undefined),
+        },
         lines: [
           { lineId: "momo", quantity: 1, itemName: "Chicken momo" },
           {
