@@ -318,10 +318,10 @@ describe("the home page's sections", () => {
       "Catering",
     ]);
     const row = hide.closest("li") as HTMLElement;
-    expect(within(row).getByText("Added by Coneeko")).toBeInTheDocument();
+    expect(within(row).getByText("Added by Heyord")).toBeInTheDocument();
     expect(
       within(row).getByText(
-        /You can move it or hide it\. To change what it says, ask Coneeko\./,
+        /You can move it or hide it\. To change what it says, ask Heyord\./,
       ),
     ).toBeInTheDocument();
     // Its HTML is never put on this screen, and nothing opens it.
@@ -379,7 +379,7 @@ describe("the home page's sections", () => {
     });
     expect(hide).toBeDisabled();
     const row = hide.closest("li") as HTMLElement;
-    expect(within(row).getByText("Added by Coneeko")).toBeInTheDocument();
+    expect(within(row).getByText("Added by Heyord")).toBeInTheDocument();
     expect(within(row).queryByText(/You can move it/)).toBeNull();
     expect(within(row).queryByRole("button", { name: /Move/ })).toBeNull();
   });

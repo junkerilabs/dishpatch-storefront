@@ -23,8 +23,6 @@ import type { OrderTenderEntry } from './orderTenderEntry';
 import type { OrderTotals } from './orderTotals';
 
 export interface OrderResponse {
-  /** While tills hold something else than the total: a part was paid, or staff changed the order after it was paid. Only in staff's answers; absent otherwise */
-  balance?: OrderBalance;
   catering?: boolean;
   /** When staff last changed an order they took. Only in staff's answers; absent when it is as it was placed */
   changedAt?: string;
@@ -42,6 +40,8 @@ export interface OrderResponse {
   externalNumber?: string;
   fulfillment?: OrderResponseFulfillment;
   guest?: OrderGuest;
+  /** Where the guest of an order from outside wants it, as that place writes it. Only in staff's answers; absent when that place didn't say */
+  guestAddress?: string;
   /** Only on a guest's newly placed order: the token of the order's link, to start its card payment and open it later */
   guestToken?: string;
   history?: OrderHistoryEntry[];
@@ -68,4 +68,6 @@ export interface OrderResponse {
   /** What tills took for it and gave back, oldest first. Only in staff's answers; absent when no till took anything */
   tenders?: OrderTenderEntry[];
   totals?: OrderTotals;
+  /** While tills hold something else than the total: a part was paid, or staff changed the order after it was paid. Only in staff's answers; absent otherwise */
+  balance?: OrderBalance;
 }

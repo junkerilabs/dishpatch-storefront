@@ -25,12 +25,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddEmployeeRequest,
   AdminUserResponse,
   ChangeUserRoleRequest,
   ChangeUserStatusRequest,
+  GiveUserEmailRequest,
   InviteUserRequest,
   ListUsersParams,
   PagedModelAdminUserResponse,
+  PinRequest,
   Problem
 } from '../../model';
 
@@ -221,7 +224,114 @@ export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TErr
 
 
 
-export type inviteUserResponse201 = {
+export type addEmployeeResponse201 = {
+  data: AdminUserResponse
+  status: 201
+}
+
+export type addEmployeeResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type addEmployeeResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type addEmployeeResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type addEmployeeResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 201 | 422 | 429 | 500>
+}
+
+export type addEmployeeResponseSuccess = (addEmployeeResponse201) & {
+  headers: Headers;
+};
+export type addEmployeeResponseError = (addEmployeeResponse422 | addEmployeeResponse429 | addEmployeeResponse500 | addEmployeeResponseDefault) & {
+  headers: Headers;
+};
+
+export const getAddEmployeeUrl = () => {
+
+
+
+
+  return `/api/v1/admin/users`
+}
+
+/**
+ * They work as staff on the location's paired tills with the PIN, and can't sign in anywhere else until they are given an email. A manager adds people to their own locations only.
+ * @summary Add an employee who has no email
+ */
+export const addEmployee = async (addEmployeeRequest: AddEmployeeRequest, options?: Parameters<typeof apiFetch>[1]): Promise<addEmployeeResponseSuccess> => {
+
+  return apiFetch<addEmployeeResponseSuccess>(getAddEmployeeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(addEmployeeRequest)
+  }
+);}
+
+
+
+
+
+export const getAddEmployeeMutationKey = () => ['addEmployee'] as const;
+
+export const getAddEmployeeMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addEmployee>>, TError,AddEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addEmployee>>, TError,AddEmployeeMutationVariables, TContext> => {
+
+const mutationKey = getAddEmployeeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addEmployee>>, AddEmployeeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  addEmployee(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddEmployeeMutationResult = NonNullable<Awaited<ReturnType<typeof addEmployee>>>
+    export type AddEmployeeMutationBody = AddEmployeeRequest
+    export type AddEmployeeMutationError = Problem
+    export type AddEmployeeMutationVariables = {data: AddEmployeeRequest}
+
+    /**
+ * They work as staff on the location's paired tills with the PIN, and can't sign in anywhere else until they are given an email. A manager adds people to their own locations only.
+ * @summary Add an employee who has no email
+ */
+export const useAddEmployee = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addEmployee>>, TError,AddEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addEmployee>>,
+        TError,
+        AddEmployeeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddEmployeeMutationOptions(options), queryClient);
+    }
+    export type inviteUserResponse201 = {
   data: AdminUserResponse
   status: 201
 }
@@ -753,4 +863,220 @@ export const useChangeUserStatus = <TError = Problem,
         TContext
       > => {
       return useMutation(getChangeUserStatusMutationOptions(options), queryClient);
+    }
+    export type giveUserEmailResponse200 = {
+  data: AdminUserResponse
+  status: 200
+}
+
+export type giveUserEmailResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type giveUserEmailResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type giveUserEmailResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type giveUserEmailResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 409 | 429 | 500>
+}
+
+export type giveUserEmailResponseSuccess = (giveUserEmailResponse200) & {
+  headers: Headers;
+};
+export type giveUserEmailResponseError = (giveUserEmailResponse409 | giveUserEmailResponse429 | giveUserEmailResponse500 | giveUserEmailResponseDefault) & {
+  headers: Headers;
+};
+
+export const getGiveUserEmailUrl = (userId: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${userId}/email`
+}
+
+/**
+ * They get an invitation to choose a password. Their PIN goes on working.
+ * @summary Give an employee without an email one
+ */
+export const giveUserEmail = async (userId: string,
+    giveUserEmailRequest: GiveUserEmailRequest, options?: Parameters<typeof apiFetch>[1]): Promise<giveUserEmailResponseSuccess> => {
+
+  return apiFetch<giveUserEmailResponseSuccess>(getGiveUserEmailUrl(userId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(giveUserEmailRequest)
+  }
+);}
+
+
+
+
+
+export const getGiveUserEmailMutationKey = () => ['giveUserEmail'] as const;
+
+export const getGiveUserEmailMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giveUserEmail>>, TError,GiveUserEmailMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof giveUserEmail>>, TError,GiveUserEmailMutationVariables, TContext> => {
+
+const mutationKey = getGiveUserEmailMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof giveUserEmail>>, GiveUserEmailMutationVariables> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  giveUserEmail(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GiveUserEmailMutationResult = NonNullable<Awaited<ReturnType<typeof giveUserEmail>>>
+    export type GiveUserEmailMutationBody = GiveUserEmailRequest
+    export type GiveUserEmailMutationError = Problem
+    export type GiveUserEmailMutationVariables = {userId: string;data: GiveUserEmailRequest}
+
+    /**
+ * They get an invitation to choose a password. Their PIN goes on working.
+ * @summary Give an employee without an email one
+ */
+export const useGiveUserEmail = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giveUserEmail>>, TError,GiveUserEmailMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof giveUserEmail>>,
+        TError,
+        GiveUserEmailMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGiveUserEmailMutationOptions(options), queryClient);
+    }
+    export type changeUserPinResponse204 = {
+  data: void
+  status: 204
+}
+
+export type changeUserPinResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type changeUserPinResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type changeUserPinResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type changeUserPinResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 422 | 429 | 500>
+}
+
+export type changeUserPinResponseSuccess = (changeUserPinResponse204) & {
+  headers: Headers;
+};
+export type changeUserPinResponseError = (changeUserPinResponse422 | changeUserPinResponse429 | changeUserPinResponse500 | changeUserPinResponseDefault) & {
+  headers: Headers;
+};
+
+export const getChangeUserPinUrl = (userId: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${userId}/pin`
+}
+
+/**
+ * An owner changes a manager's or a staff member's; a manager, that of staff who work only at the manager's locations. Nobody changes an owner's or their own here.
+ * @summary Change a person's PIN for the tills
+ */
+export const changeUserPin = async (userId: string,
+    pinRequest: PinRequest, options?: Parameters<typeof apiFetch>[1]): Promise<changeUserPinResponseSuccess> => {
+
+  return apiFetch<changeUserPinResponseSuccess>(getChangeUserPinUrl(userId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(pinRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeUserPinMutationKey = () => ['changeUserPin'] as const;
+
+export const getChangeUserPinMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeUserPin>>, TError,ChangeUserPinMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeUserPin>>, TError,ChangeUserPinMutationVariables, TContext> => {
+
+const mutationKey = getChangeUserPinMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeUserPin>>, ChangeUserPinMutationVariables> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  changeUserPin(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeUserPinMutationResult = NonNullable<Awaited<ReturnType<typeof changeUserPin>>>
+    export type ChangeUserPinMutationBody = PinRequest
+    export type ChangeUserPinMutationError = Problem
+    export type ChangeUserPinMutationVariables = {userId: string;data: PinRequest}
+
+    /**
+ * An owner changes a manager's or a staff member's; a manager, that of staff who work only at the manager's locations. Nobody changes an owner's or their own here.
+ * @summary Change a person's PIN for the tills
+ */
+export const useChangeUserPin = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeUserPin>>, TError,ChangeUserPinMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeUserPin>>,
+        TError,
+        ChangeUserPinMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeUserPinMutationOptions(options), queryClient);
     }

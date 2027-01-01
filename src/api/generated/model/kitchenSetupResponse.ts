@@ -5,9 +5,13 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { CommentWord } from './commentWord';
+import type { KitchenSetupResponseCommentColor } from './kitchenSetupResponseCommentColor';
 import type { StationResponse } from './stationResponse';
 
 export interface KitchenSetupResponse {
+  commentColor?: KitchenSetupResponseCommentColor;
+  commentWords?: CommentWord[];
   lateRedMinutes?: number;
   lateYellowMinutes?: number;
   stations?: StationResponse[];

@@ -191,7 +191,7 @@ describe("the list of printers", () => {
     ["COVER_OPEN", "Cover open", /Close the cover until it clicks\./],
     ["OVERHEATED", "Too hot", /prints again by itself when it has cooled/],
     ["CUTTER_ERROR", "Cutter stuck", /clear any jammed paper/],
-    ["OTHER_ERROR", "Printer fault", /contact Coneeko support/],
+    ["OTHER_ERROR", "Printer fault", /contact Heyord support/],
   ] as const)(
     "says what to do when the printer reports %s",
     async (problem, label, advice) => {
@@ -296,9 +296,9 @@ describe("adding a printer", () => {
 
     // The first login comes from support, never from this screen.
     expect(await screen.findByText("Step 3 of 5: Connect it")).toBeVisible();
-    expect(screen.getByText("Contact Coneeko support")).toBeVisible();
+    expect(screen.getByText("Contact Heyord support")).toBeVisible();
     expect(
-      screen.getByText(/gets its first login from Coneeko support/),
+      screen.getByText(/gets its first login from Heyord support/),
     ).toBeVisible();
     expect(
       within(screen.getByText(/^CPU ID:/)).getByText("60A44C3B0F99"),

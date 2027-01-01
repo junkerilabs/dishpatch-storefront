@@ -35,7 +35,8 @@ const refuse = (status: number, code: string) =>
 type Person = {
   id: string;
   name: string;
-  email: string;
+  /** None for an employee who only has a PIN. */
+  email?: string;
   roles: string[];
   status: string;
   invitedAt?: string;
@@ -89,6 +90,29 @@ beforeEach(() => {
       people.push(invited);
       waiting.push("new");
       return HttpResponse.json(invited, { status: 201 });
+    }),
+    http.post("*/api/v1/admin/users", async ({ request }) => {
+      const body = (await request.json()) as Record<string, string>;
+      calls.push(`add ${body.name} ${body.pin} at ${body.locationId}`);
+      if (refusal) return refuse(422, refusal);
+      const { email: _none, ...added } = person("new", body.name, "STAFF");
+      people.push(added);
+      return HttpResponse.json(added, { status: 201 });
+    }),
+    http.put("*/api/v1/admin/users/:id/pin", async ({ request, params }) => {
+      const { pin } = (await request.json()) as { pin: string };
+      calls.push(`pin ${params.id} ${pin}`);
+      if (refusal) return refuse(422, refusal);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.put("*/api/v1/admin/users/:id/email", async ({ request, params }) => {
+      const { email } = (await request.json()) as { email: string };
+      calls.push(`email ${params.id} ${email}`);
+      if (refusal) return refuse(409, refusal);
+      const found = people.find((one) => one.id === params.id) as Person;
+      Object.assign(found, { email, invitedAt: "2026-12-20T18:00:00Z" });
+      waiting.push(found.id);
+      return HttpResponse.json(found);
     }),
     http.put("*/api/v1/admin/users/:id/role", async ({ request, params }) => {
       const { role } = (await request.json()) as { role: string };
@@ -470,5 +494,193 @@ describe("a person's page", () => {
       "href",
       "/admin/settings?tab=team",
     );
+  });
+});
+
+describe("an employee without an email", () => {
+  const ana = () => {
+    const { email: _none, ...added } = person("ana", "Ana Lopez", "STAFF");
+    people.push(added);
+  };
+
+  it("is added by a manager with a name and a PIN, at a location of theirs", async () => {
+    signedIn.profile = {
+      id: "mia",
+      roles: ["MANAGER"],
+      managedLocationIds: ["loc-maple", "loc-river"],
+    };
+    const user = userEvent.setup();
+    showTeam();
+    await user.click(
+      await screen.findByRole("button", { name: "Add an employee" }),
+    );
+    const dialog = screen.getByRole("dialog", { name: "Add an employee" });
+    const add = within(dialog).getByRole("button", { name: "Add employee" });
+    // The page's own location is offered first.
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("Works at")).toHaveValue(
+        "loc-maple",
+      ),
+    );
+    await user.type(within(dialog).getByLabelText("PIN"), "40a");
+    await user.click(add);
+    expect(within(dialog).getByText("Enter the person’s name.")).toBeVisible();
+    expect(within(dialog).getByText("Use 4 to 6 digits.")).toBeVisible();
+    expect(calls).toEqual([]);
+
+    await user.type(within(dialog).getByLabelText("Name"), "Ana Lopez");
+    await user.clear(within(dialog).getByLabelText("PIN"));
+    await user.type(within(dialog).getByLabelText("PIN"), "4071");
+    await user.selectOptions(
+      within(dialog).getByLabelText("Works at"),
+      "Riverside",
+    );
+    await user.click(add);
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith(
+        "/admin/settings/team/new?location=loc-maple&added=1",
+      ),
+    );
+    expect(calls).toEqual(["add Ana Lopez 4071 at loc-river"]);
+  });
+
+  it("is not added with a PIN that can't be used", async () => {
+    refusal = "PIN_NOT_ACCEPTED";
+    const user = userEvent.setup();
+    showTeam();
+    await user.click(
+      await screen.findByRole("button", { name: "Add an employee" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Name"), "Ana Lopez");
+    await user.type(within(dialog).getByLabelText("PIN"), "1234");
+    const add = within(dialog).getByRole("button", { name: "Add employee" });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    expect(
+      await within(dialog).findByText(/Choose a different one/),
+    ).toBeVisible();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("is listed without an address", async () => {
+    ana();
+    showTeam();
+    expect(
+      await screen.findByRole("row", { name: /Ana Lopez.*tills only.*Active/ }),
+    ).toBeVisible();
+  });
+
+  it("has no role to change and no code app, and is removed and brought back", async () => {
+    ana();
+    asManager();
+    address.search = "added=1";
+    const user = userEvent.setup();
+    showPerson("ana");
+    expect(await screen.findByText("Employee added")).toBeVisible();
+    await user.click(
+      await screen.findByRole("button", { name: "Remove employee" }),
+    );
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Sign-in code app" }),
+    ).toBeNull();
+    const dialog = screen.getByRole("dialog", { name: "Remove Ana Lopez?" });
+    expect(
+      within(dialog).getByText(/hours stay on the time sheets/),
+    ).toBeVisible();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Remove employee" }),
+    );
+    expect(
+      await screen.findByRole("button", { name: "Bring back" }),
+    ).toBeVisible();
+    expect(screen.getByText("Removed")).toBeVisible();
+    // Neither says anything about somebody whose PIN no longer works.
+    expect(screen.queryByText("Employee added")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change PIN" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Bring back" }));
+    await user.click(
+      within(
+        screen.getByRole("dialog", { name: "Bring Ana Lopez back?" }),
+      ).getByRole("button", { name: "Bring back" }),
+    );
+    expect(await screen.findByText("Active")).toBeVisible();
+    expect(calls).toEqual(["status ana DISABLED", "status ana ACTIVE"]);
+  });
+
+  it("gets another PIN", async () => {
+    ana();
+    const user = userEvent.setup();
+    showPerson("ana");
+    await user.click(await screen.findByRole("button", { name: "Change PIN" }));
+    const dialog = screen.getByRole("dialog", {
+      name: "Change Ana Lopez’s PIN",
+    });
+    const save = within(dialog).getByRole("button", { name: "Save PIN" });
+    await user.type(within(dialog).getByLabelText("New PIN"), "12");
+    await user.click(save);
+    expect(within(dialog).getByText("Use 4 to 6 digits.")).toBeVisible();
+    await user.type(within(dialog).getByLabelText("New PIN"), "34");
+    refusal = "PIN_NOT_ACCEPTED";
+    await user.click(save);
+    expect(
+      await within(dialog).findByText(/Choose a different one/),
+    ).toBeVisible();
+    refusal = undefined;
+    await user.clear(within(dialog).getByLabelText("New PIN"));
+    await user.type(within(dialog).getByLabelText("New PIN"), "925813");
+    await user.click(save);
+    expect(await screen.findByText(/PIN changed. Tell Ana/)).toBeVisible();
+    expect(calls).toEqual(["pin ana 1234", "pin ana 925813"]);
+  });
+
+  it("gets an email later, and with it an invitation", async () => {
+    ana();
+    const user = userEvent.setup();
+    showPerson("ana");
+    await user.click(
+      await screen.findByRole("button", { name: "Add an email" }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Add Ana Lopez’s email",
+    });
+    const send = within(dialog).getByRole("button", {
+      name: "Send invitation",
+    });
+    await user.click(send);
+    expect(
+      within(dialog).getByText("Enter the person’s email address."),
+    ).toBeVisible();
+    await user.type(
+      within(dialog).getByLabelText("Email address"),
+      "ana@example.test",
+    );
+    refusal = "USER_ALREADY_EXISTS";
+    await user.click(send);
+    expect(
+      await within(dialog).findByText(/already has an account/),
+    ).toBeVisible();
+    refusal = undefined;
+    await user.click(send);
+    expect(
+      await screen.findByText(/ana@example.test gets an email with a link/),
+    ).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add an email" })).toBeNull();
+  });
+
+  it("keeps PINs of owners and other managers from a manager", async () => {
+    asManager();
+    people.push(person("max", "Max Manager", "MANAGER"));
+    for (const [id, why] of [
+      ["olga", "An owner sets their own PIN."],
+      ["max", "Only an owner changes a manager’s PIN."],
+      ["mia", "Your own PIN is under Settings, Security."],
+    ]) {
+      const view = showPerson(id);
+      expect(await screen.findByText(why)).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Change PIN" })).toBeNull();
+      view.unmount();
+    }
   });
 });

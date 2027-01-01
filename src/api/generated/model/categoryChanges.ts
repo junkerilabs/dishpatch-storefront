@@ -5,6 +5,8 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { CategoryChangesKitchenColor } from './categoryChangesKitchenColor';
+import type { CategoryChangesKitchenIcon } from './categoryChangesKitchenIcon';
 
 export interface CategoryChanges {
   /**
@@ -12,6 +14,21 @@ export interface CategoryChanges {
      * @maxLength 500
      */
   description?: string;
+  /**
+     * The color on the kitchen's tickets; null removes it
+     * @nullable
+     */
+  kitchenColor?: CategoryChangesKitchenColor;
+  /**
+     * The icon on the kitchen's tickets; null removes it
+     * @nullable
+     */
+  kitchenIcon?: CategoryChangesKitchenIcon;
+  /**
+     * Whether it takes longer than most, so that a cook starts it first. For an item, null follows its category
+     * @nullable
+     */
+  kitchenSlow?: boolean | null;
   /**
      * @minLength 0
      * @maxLength 100
