@@ -1495,7 +1495,6 @@ describe("checkout with the card form on the page", () => {
     });
     // Link shows inside a form for cards alone too, unless it is named.
     expect(formOptions.card).toEqual({
-      layout: { type: "tabs", defaultCollapsed: false },
       wallets: { applePay: "never", googlePay: "never", link: "never" },
     });
     expect(formOptions.wallets).toEqual({

@@ -14,12 +14,9 @@ export const cardTypes = ["card"];
 /**
  * The card's own fields. Stripe offers Link inside a form for cards alone
  * too, so it is switched off by name. Apple Pay and Google Pay have their
- * buttons above the form, and are not repeated in it. Stripe's own layout
- * may draw "Card" as a closed row to press first; as a tab, the one way to
- * pay is open from the start.
+ * buttons above the form, and are not repeated in it.
  */
 export const cardFieldsOptions: StripePaymentElementOptions = {
-  layout: { type: "tabs", defaultCollapsed: false },
   wallets: { applePay: "never", googlePay: "never", link: "never" },
 };
 
