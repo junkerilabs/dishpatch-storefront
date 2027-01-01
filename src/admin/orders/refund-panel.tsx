@@ -310,9 +310,9 @@ export function RefundPanel({
       <div className="grid gap-3 px-4 pb-4 text-sm">
         {can === "cash" ? (
           <p>
-            This order is paid in cash, so there is no card to refund. Give the
-            money back by hand, at the counter or the door, and note it in your
-            till.
+            {order.payment === "CASH_DUE"
+              ? "No cash is recorded for this order yet, so there is nothing to give back."
+              : "This order is paid in cash, so there is no card to refund. Give the money back by hand, at the counter or the door, and note it in your till."}
           </p>
         ) : (
           <>

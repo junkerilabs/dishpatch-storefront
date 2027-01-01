@@ -536,7 +536,9 @@ export function OrderPage() {
                       address.line1,
                       address.line2,
                       address.city,
-                      address.postalCode,
+                      [address.region, address.postalCode]
+                        .filter(Boolean)
+                        .join(" "),
                     ]
                       .filter(Boolean)
                       .join(", "),

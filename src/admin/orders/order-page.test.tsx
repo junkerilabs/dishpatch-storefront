@@ -97,6 +97,26 @@ const show = () =>
     </Providers>,
   );
 
+describe("where a delivery goes", () => {
+  it("writes the whole address, with its state, on one line", async () => {
+    who = {
+      deliveryAddress: {
+        line1: "12 Oak Street",
+        line2: "Apt 3",
+        city: "Springfield",
+        region: "IL",
+        postalCode: "62701",
+        instructions: "Ring twice",
+      },
+    };
+    show();
+    expect(
+      await screen.findByText("12 Oak Street, Apt 3, Springfield, IL 62701"),
+    ).toBeVisible();
+    expect(screen.getByText("Ring twice")).toBeVisible();
+  });
+});
+
 describe("an order's times", () => {
   it("are all on the restaurant's clock, whatever the device uses", async () => {
     show();

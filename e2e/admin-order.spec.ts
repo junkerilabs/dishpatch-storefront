@@ -327,12 +327,12 @@ test("a manager is told before trying that a large refund needs an owner", async
   await expect(refundCard(page)).toContainText("is on its way");
 });
 
-test("a cash order says how to give the money back, and staff have no refunds", async ({
+test("an unpaid cash order has nothing to give back, and staff have no refunds", async ({
   page,
 }) => {
   await signIn(page);
   await open(page, "A-104");
-  await expect(refundCard(page)).toContainText("Give the money back by hand");
+  await expect(refundCard(page)).toContainText("there is nothing to give back");
   await expect(
     refundCard(page).getByRole("button", { name: /Refund/ }),
   ).toHaveCount(0);
