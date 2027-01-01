@@ -978,16 +978,21 @@ describe("checkout", () => {
     expect(screen.getByText("As soon as possible")).toBeVisible();
     expect(screen.getByText("Ready in about 20 minutes")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Change the time" }));
-    expect(
-      await screen.findByRole("option", { name: "6:30 pm" }),
-    ).toBeInTheDocument();
+    const half = await screen.findByRole("button", { name: "6:30 pm" });
     expect(asked[0]).toBe("?fulfillment=PICKUP&date=2026-03-14");
+    // Today and the two days after it, and no other.
+    const day = (name: string) =>
+      screen.getByRole("button", { name: new RegExp(`${name}, 2026`) });
+    expect(day("March 13")).toBeDisabled();
+    for (const one of ["March 14", "March 15", "March 16"])
+      expect(day(one)).toBeEnabled();
+    expect(day("March 17")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "7:00 pm" })).toBeVisible();
+    await user.click(half);
+    // The keyboard is back where it was.
     expect(
-      screen.getAllByRole("option").map((option) => option.textContent),
-    ).toEqual(
-      expect.arrayContaining(["Today", "Tomorrow", "Monday", "7:00 pm"]),
-    );
-    await user.selectOptions(screen.getByLabelText("Time"), "6:30 pm");
+      screen.getByRole("button", { name: "Change the time" }),
+    ).toHaveFocus();
     expect(screen.getByText("Today, 6:30 pm")).toBeVisible();
     await waitFor(() =>
       expect(quotes.at(-1)).toMatchObject({
@@ -1028,11 +1033,13 @@ describe("checkout", () => {
     const change = screen.getByRole("button", { name: "Change the time" });
     expect(screen.getByText("Tomorrow, 6:00 pm")).toBeVisible();
     await user.click(change);
-    expect(screen.getByLabelText("Day")).toHaveDisplayValue("Tomorrow");
-    await waitFor(() =>
-      expect(screen.getByLabelText("Time")).toHaveDisplayValue("6:00 pm"),
-    );
-    await user.selectOptions(screen.getByLabelText("Time"), "6:30 pm");
+    expect(
+      screen.getByRole("button", { name: /March 15, 2026, selected/ }),
+    ).toBeVisible();
+    expect(
+      await screen.findByRole("button", { name: "6:00 pm", pressed: true }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "6:30 pm" }));
     expect(screen.getByText("Tomorrow, 6:30 pm")).toBeVisible();
     await waitFor(() =>
       expect(quotes.at(-1)).toMatchObject({

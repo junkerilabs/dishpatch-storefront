@@ -389,3 +389,58 @@ describe("address suggestions", () => {
     expect(addressFrom(parts.slice(2))).toBeUndefined();
   });
 });
+
+describe("when the order is wanted", () => {
+  const later: Location = {
+    ...location,
+    scheduledOrders: { enabled: true, daysAhead: 7 },
+  };
+  const kept = () => JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "{}");
+
+  it("is as soon as possible, or a time picked on the calendar", async () => {
+    query = "order=pickup";
+    server.use(
+      http.get("*/api/v1/locations/loc/order-times", ({ request }) =>
+        HttpResponse.json({
+          times: [`${new URL(request.url).searchParams.get("date")}T23:30:00Z`],
+        }),
+      ),
+    );
+    const user = show({ location: later });
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Order details" }),
+    );
+    const when = within(
+      dialog.getByRole("group", { name: "When would you like it?" }),
+    );
+    expect(
+      when.getByRole("radio", { name: /^Pickup ASAP Ready in about 15/ }),
+    ).toBeChecked();
+    expect(when.queryByRole("grid")).toBeNull();
+    await user.click(
+      when.getByRole("radio", {
+        name: "Schedule pickup Any time in the next 7 days",
+      }),
+    );
+    expect(when.getByRole("grid")).toBeVisible();
+
+    // Without a time there is nothing to start with.
+    const start = dialog.getByRole("button", { name: /^Start order/ });
+    expect(start).toHaveTextContent("Pick a time");
+    await user.click(start);
+    expect(dialog.getByRole("alert")).toHaveTextContent(
+      "Pick a time first, or order for as soon as possible.",
+    );
+    await user.click(await when.findByRole("button", { name: /^[56]:30 pm$/ }));
+    expect(kept().requestedTime).toMatch(/T23:30:00Z$/);
+    expect(dialog.getByRole("alert")).toBeEmptyDOMElement();
+    expect(start).toHaveTextContent(/Today, [56]:30 pm$/);
+
+    // And back.
+    await user.click(when.getByRole("radio", { name: /^Pickup ASAP/ }));
+    expect(kept()).toEqual({ fulfillment: "PICKUP" });
+    expect(when.queryByRole("grid")).toBeNull();
+    await user.click(start);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});

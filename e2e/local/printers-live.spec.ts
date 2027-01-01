@@ -66,7 +66,7 @@ test("a new printer goes from its box to a kitchen ticket", async ({
   await page.getByLabel("CPU ID").fill(cpuId);
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Add the printer" }).click();
-  await expect(page.getByText("Contact Coneeko support")).toBeVisible();
+  await expect(page.getByText("Contact Heyord support")).toBeVisible();
   const row = inList(page, name);
   await expect(row.getByText("Not set up", { exact: true })).toBeVisible();
 
