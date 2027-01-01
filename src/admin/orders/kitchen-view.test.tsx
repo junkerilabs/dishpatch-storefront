@@ -17,6 +17,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn() }),
 }));
 
+// The stream itself is tested beside its code.
+vi.mock("@/api/follow-orders", () => ({ followOrders: vi.fn() }));
+
 const staff = {
   status: "signedIn",
   profile: { id: "s", roles: ["STAFF"], managedLocationIds: ["loc-maple"] },

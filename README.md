@@ -112,6 +112,23 @@ a restaurant's site. Without the setting each restaurant's own site does
 this for itself, which only works when the backend's return address is that
 site. The code is `src/admin/payments/stripe-return.ts`.
 
+## Live orders
+
+The admin's order list and kitchen view follow the backend's stream of a
+location's order changes (`GET /locations/{id}/order-events`, server-sent
+events) and read the list again at each one. `src/api/follow-orders.ts` holds
+the connection: the generated client connects again when the stream ends,
+names the last event it got, and waits longer after each refusal.
+
+- While the stream cannot be had, the list asks every 5 seconds as before, and
+  the screen says so beside the count of orders. It also does with more than
+  three locations in view, since each is a connection of its own.
+- A web server in front must pass the stream on as it comes. The backend sends
+  something every 20 seconds and asks nginx not to hold it back; Caddy does not.
+- A site served over plain HTTP/1.1 gives a browser six connections in all, so
+  several tabs with live orders can use them up. Over HTTPS (HTTP/2) that limit
+  does not apply.
+
 ## Operators from the console
 
 A Coneeko operator can work inside one restaurant's admin for up to an hour,
