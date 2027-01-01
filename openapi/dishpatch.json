@@ -42357,6 +42357,11 @@
           "guest" : {
             "$ref" : "#/components/schemas/OrderGuest"
           },
+          "guestAddress" : {
+            "type" : "string",
+            "description" : "Where the guest of an order from outside wants it, as that place writes it. Only in staff's answers; absent when that place didn't say",
+            "example" : "12 Main St, Apt 3, Austin, TX 78701"
+          },
           "guestToken" : {
             "type" : "string",
             "description" : "Only on a guest's newly placed order: the token of the order's link, to start its card payment and open it later"

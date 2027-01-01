@@ -39,6 +39,8 @@ export interface OrderResponse {
   externalNumber?: string;
   fulfillment?: OrderResponseFulfillment;
   guest?: OrderGuest;
+  /** Where the guest of an order from outside wants it, as that place writes it. Only in staff's answers; absent when that place didn't say */
+  guestAddress?: string;
   /** Only on a guest's newly placed order: the token of the order's link, to start its card payment and open it later */
   guestToken?: string;
   history?: OrderHistoryEntry[];
