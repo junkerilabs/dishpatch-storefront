@@ -25,10 +25,12 @@ vi.mock("@/api/session", async (original) => ({
 let zone: string | undefined;
 /** Who ordered, as the backend sends it to staff. */
 let who: Record<string, unknown>;
+let charge: string | undefined;
 beforeEach(() => {
   roles = ["OWNER"];
   zone = "Asia/Kathmandu";
   who = {};
+  charge = undefined;
   server.use(
     http.get("*/api/v1/locations", () =>
       HttpResponse.json({
@@ -45,7 +47,12 @@ beforeEach(() => {
         payment: "PAID",
         placedAt: "2026-07-01T16:00:00Z",
         ...who,
-        totals: { currency: "USD", total: "13.50", subtotal: "13.50" },
+        totals: {
+          currency: "USD",
+          total: "13.50",
+          subtotal: "13.50",
+          serviceCharge: charge,
+        },
         lines: [{ lineId: "momo", quantity: 1, itemName: "Chicken momo" }],
         history: [
           {
@@ -253,6 +260,23 @@ describe("where the order came from", () => {
     expect(card.getByText("Table 4")).toBeVisible();
     expect(card.getByText("No name, phone or email was given.")).toBeVisible();
     expect(card.queryByText(/deleted their account/)).toBeNull();
+  });
+
+  it("shows the table, its guests and the service charge", async () => {
+    who = {
+      channel: "TILL",
+      fulfillment: "FOR_HERE",
+      table: { id: "t7", name: "7" },
+      guests: 6,
+      serviceCharge: { percent: "18.00", origin: "GUESTS" },
+    };
+    charge = "2.43";
+    show();
+    expect(
+      await screen.findByText(/^Table 7 · 6 guests · From the till · placed/),
+    ).toBeVisible();
+    expect(screen.getByText("Service charge 18%")).toBeVisible();
+    expect(screen.getByText("$2.43")).toBeVisible();
   });
 
   it("names the place outside that an order was copied from", async () => {

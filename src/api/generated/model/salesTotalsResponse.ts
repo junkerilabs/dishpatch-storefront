@@ -20,6 +20,8 @@ export interface SalesTotalsResponse {
   refunded?: string;
   returningGuestOrders?: number;
   sales?: string;
+  /** The service charges for tables on these orders, before tax and refunds */
+  serviceCharges?: string;
   tax?: string;
   /** The tips on these orders, before refunds */
   tips?: string;

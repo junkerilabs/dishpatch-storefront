@@ -13,8 +13,12 @@ export interface StaffOrderLineRequest {
      * @maxItems 100
      */
   choiceIds?: string[];
+  /** The course it is served with */
+  courseId?: string;
   /** Something not on the menu, sold at a paired till. Give this or itemId */
   customItem?: CustomItemRequest;
+  /** Whether the kitchen waits with it until staff send its course. Needs a courseId */
+  held?: boolean;
   /** The menu item. Give this or customItem */
   itemId?: string;
   /**
@@ -22,6 +26,12 @@ export interface StaffOrderLineRequest {
      * @maximum 50
      */
   quantity?: number;
+  /**
+     * The guest's place at the table, from 1; 0 for the whole table and when left out
+     * @minimum 0
+     * @maximum 99
+     */
+  seat?: number;
   /**
      * @minLength 0
      * @maxLength 500

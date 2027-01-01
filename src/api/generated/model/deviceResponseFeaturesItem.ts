@@ -27,4 +27,5 @@ export const DeviceResponseFeaturesItem = {
   TIME_CLOCK: 'TIME_CLOCK',
   TILL_NUMBERS: 'TILL_NUMBERS',
   PART_PAYMENTS: 'PART_PAYMENTS',
+  TABLE_SERVICE: 'TABLE_SERVICE',
 } as const;
