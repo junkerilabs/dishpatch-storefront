@@ -264,7 +264,7 @@ describe("the live orders list", () => {
     );
     const other = within(table).getByRole("row", { name: /1053/ });
     expect(other).toHaveTextContent("Guest");
-    expect(other).toHaveTextContent("From another till #1182");
+    expect(other).toHaveTextContent("From the other till, #1182");
     expect(screen.queryByText("Account deleted")).toBeNull();
   });
 
