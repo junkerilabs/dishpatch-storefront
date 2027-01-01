@@ -70,8 +70,11 @@ test("a guest books a table, opens the link and cancels", async ({
   const full = dayAhead(3);
   const thisMonth = (day: string) =>
     day.slice(0, 7) === dayAhead(0).slice(0, 7);
-  if (thisMonth(closed)) await expect(dayButton(form, closed)).toBeDisabled();
-  if (thisMonth(full)) await expect(dayButton(form, full)).toBeDisabled();
+  // The month is looked up at the pace the backend allows.
+  const greyed = { timeout: 15_000 };
+  if (thisMonth(closed))
+    await expect(dayButton(form, closed)).toBeDisabled(greyed);
+  if (thisMonth(full)) await expect(dayButton(form, full)).toBeDisabled(greyed);
   // The last day it takes, and nothing after it.
   await pickDay(form, dayAhead(30));
   await expect(form.getByText("7:00 pm")).toBeVisible();

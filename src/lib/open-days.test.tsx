@@ -141,3 +141,28 @@ it("waits and asks once more when the backend is busy, and says when a day canno
   act(() => result.current.askAgain());
   await waitFor(() => expect(result.current.times.state).toBe("read"));
 });
+
+it("does not look a month up for a party size that is passed by", async () => {
+  const asked: string[] = [];
+  const { result, rerender } = show(
+    async (day, party) => {
+      asked.push(`${party} ${day}`);
+      return [evening(day)];
+    },
+    { limited: true },
+  );
+  await waitFor(() => expect(asked).toHaveLength(18));
+  for (const party of [3, 4, 5]) {
+    rerender({ party });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+  }
+  // Only the day in hand, once for each size.
+  expect(asked.slice(18)).toEqual([
+    "3 2026-03-14",
+    "4 2026-03-14",
+    "5 2026-03-14",
+  ]);
+  await act(() => vi.advanceTimersByTimeAsync(1_000));
+  expect(asked.filter((one) => one.startsWith("5 ")).length).toBe(18);
+  expect(result.current.isClosed("2026-03-20")).toBe(false);
+});
