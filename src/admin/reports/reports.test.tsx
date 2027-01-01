@@ -50,6 +50,7 @@ const usd = {
     returningGuestOrders: 996,
     promoCodeOrders: 361,
     refunded: "412.60",
+    serviceCharges: "86.40",
   },
   previous: {
     sales: "45183.49",
@@ -531,6 +532,7 @@ describe("the numbers", () => {
       "Average delivery order, food and drink$35.80",
     );
     expect(card).toHaveTextContent("Orders with a promo code21%");
+    expect(card).toHaveTextContent("Service charges$86.40");
     expect(card).toHaveTextContent("Refunded$412.60 · 0.8% of sales");
     await user.click(
       within(card).getByRole("button", { name: "View as table" }),

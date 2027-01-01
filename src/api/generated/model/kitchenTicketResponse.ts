@@ -10,6 +10,7 @@ import type { KitchenStationPart } from './kitchenStationPart';
 import type { KitchenTicketResponseChannel } from './kitchenTicketResponseChannel';
 import type { KitchenTicketResponseFulfillment } from './kitchenTicketResponseFulfillment';
 import type { KitchenTicketResponseStatus } from './kitchenTicketResponseStatus';
+import type { OrderTable } from './orderTable';
 
 export interface KitchenTicketResponse {
   allStationsDone?: boolean;
@@ -22,6 +23,8 @@ export interface KitchenTicketResponse {
   /** Its number where it was made; absent for an order made here */
   externalNumber?: string;
   fulfillment?: KitchenTicketResponseFulfillment;
+  /** How many guests there are; absent when nobody said */
+  guests?: number;
   kitchenAt?: string;
   label?: string;
   lines?: KitchenLine[];
@@ -40,4 +43,8 @@ export interface KitchenTicketResponse {
   specialInstructions?: string;
   stations?: KitchenStationPart[];
   status?: KitchenTicketResponseStatus;
+  /** Where the guests sit; absent without a table */
+  table?: OrderTable;
+  /** What is on the order and not yet to be made: staff send it later, course by course. Absent for nothing */
+  waitingLines?: KitchenLine[];
 }

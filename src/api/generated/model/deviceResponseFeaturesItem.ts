@@ -34,4 +34,5 @@ export const DeviceResponseFeaturesItem = {
   DAY_SALES: 'DAY_SALES',
   REOPEN_DRAWER: 'REOPEN_DRAWER',
   REPEATS_AND_WITHOUT: 'REPEATS_AND_WITHOUT',
+  TABLE_SERVICE: 'TABLE_SERVICE',
 } as const;

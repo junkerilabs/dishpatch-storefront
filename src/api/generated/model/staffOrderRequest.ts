@@ -19,6 +19,12 @@ export interface StaffOrderRequest {
   fulfillment: StaffOrderRequestFulfillment;
   guest?: WalkInDetailsRequest;
   /**
+     * How many guests there are, as the kitchen and the tables show them. Left out when nobody counted them
+     * @minimum 1
+     * @maximum 999
+     */
+  guests?: number;
+  /**
      * What staff call the order by, such as a table number or a name
      * @minLength 0
      * @maxLength 40
@@ -39,4 +45,6 @@ export interface StaffOrderRequest {
      * @pattern [^\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]*
      */
   specialInstructions?: string;
+  /** The table the guests sit at, for an order to eat in */
+  tableId?: string;
 }

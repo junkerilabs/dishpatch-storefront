@@ -13,8 +13,12 @@ export interface StaffOrderChangeLineRequest {
      * @maxItems 100
      */
   choiceIds?: string[];
+  /** The course it is served with. Left out, as it was */
+  courseId?: string;
   /** Or something not on the menu */
   customItem?: CustomItemRequest;
+  /** Whether the kitchen waits with it until staff send its course. Left out, as it was; false sends a held line, and what the kitchen has can't be held */
+  held?: boolean;
   /** For a new line, the menu item */
   itemId?: string;
   /** A line of the order that stays, with its item, choices and price as ordered. Left out for a new line */
@@ -24,6 +28,12 @@ export interface StaffOrderChangeLineRequest {
      * @maximum 50
      */
   quantity?: number;
+  /**
+     * The guest's place at the table, from 1; 0 for the whole table. Left out, as it was
+     * @minimum 0
+     * @maximum 99
+     */
+  seat?: number;
   /**
      * @minLength 0
      * @maxLength 500

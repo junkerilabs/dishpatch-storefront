@@ -21,6 +21,12 @@ export interface StaffOrderChangeRequest {
   /** Who it is for, if that changes */
   guest?: WalkInDetailsRequest;
   /**
+     * How many guests there are. Left out, as many as before
+     * @minimum 1
+     * @maximum 999
+     */
+  guests?: number;
+  /**
      * What staff call the order by. Left out, it has none
      * @minLength 0
      * @maxLength 40
@@ -42,4 +48,6 @@ export interface StaffOrderChangeRequest {
      * @pattern [^\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]*
      */
   specialInstructions?: string;
+  /** The table the guests sit at now. Left out, they stay where they are; an order to take away has none */
+  tableId?: string;
 }
