@@ -77,6 +77,20 @@ test("orders from every source", async ({ page }) => {
     );
     await picture(`reports-${width}`);
   }
+});
+
+test("the link to another till", async ({ page }) => {
+  await page.goto("/admin/orders");
+  await page.getByLabel("Email").fill(accounts.owner);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await pressSignIn(page);
+  const picture = (name: string) =>
+    page.screenshot({
+      path: `pictures/${side}-${name}.jpg`,
+      type: "jpeg",
+      quality: 80,
+      fullPage: true,
+    });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/admin/settings?tab=devices");
   await page.getByRole("button", { name: "Unpair Old till" }).click();
@@ -100,15 +114,12 @@ test("orders from every source", async ({ page }) => {
     const code = page.getByRole("dialog").getByText(/^\w{5}-\w{5}$/);
     await expect(code).toBeVisible();
     const typed = await code.innerText();
+    await page.waitForTimeout(600);
     await picture("pair-code");
     // The link types it, and sends an order.
-    const paired = await page.request.post(
-      "http://localhost:8080/api/v1/auth/device/pairing",
-      {
-        data: { code: typed },
-        headers: { "X-Forwarded-Host": "demo.localhost" },
-      },
-    );
+    const paired = await page.request.post("/api/v1/auth/device/pairing", {
+      data: { code: typed },
+    });
     console.log("paired", paired.status(), Object.keys(await paired.json()));
     await page.getByRole("button", { name: "Done" }).click();
     await expect(
@@ -124,7 +135,20 @@ test("orders from every source", async ({ page }) => {
     await page.waitForTimeout(600);
     await picture("pair");
   }
+});
 
+test("a locked till", async ({ page }) => {
+  await page.goto("/admin/orders");
+  await page.getByLabel("Email").fill(accounts.owner);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await pressSignIn(page);
+  const picture = (name: string) =>
+    page.screenshot({
+      path: `pictures/${side}-${name}.jpg`,
+      type: "jpeg",
+      quality: 80,
+      fullPage: true,
+    });
   // Five wrong PINs lock a till; its list unlocks it.
   const env = {
     ...process.env,
@@ -150,8 +174,16 @@ test("orders from every source", async ({ page }) => {
     await picture("till-unlocked");
     console.log("== after unlock", pins("try"));
   }
+});
 
-  // Every kind of order, from the list to its end.
+test("every kind of order, from the list to its end", async ({ page }) => {
+  await page.goto("/admin/orders");
+  await page.getByLabel("Email").fill(accounts.owner);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await pressSignIn(page);
+  const made: { id: string; n: string; ch: string }[] = JSON.parse(
+    readFileSync("/tmp/made.json", "utf8"),
+  );
   for (const n of [1, 2, 4, 5, 6, 9]) {
     const { n: number, ch } = made[made.length - n];
     const pressed: string[] = [];
