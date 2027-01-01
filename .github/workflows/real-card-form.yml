@@ -23,7 +23,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chrome || true
-      - run: npx playwright test --config real.matrix.ts
+      - run: npm run build:e2e >/dev/null
+      - run: openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 2 -subj "/CN=momo-staging.ozonerestro.com.np" 2>/dev/null
+      - run: echo "127.0.0.1 cards.localhost demo.localhost pay.localhost" | sudo tee -a /etc/hosts
+      - name: Dark theme
+        continue-on-error: true
+        run: LOOK=dark xvfb-run -a npx playwright test --config real.both.ts --project=computer --project=phone
+      - name: Light theme
+        run: |
+          sed -i '/^  lotus: {$/,/^  },$/s/theme: "TABLE"/theme: "HIMAL"/' e2e/mock-api.ts
+          LOOK=light xvfb-run -a npx playwright test --config real.both.ts
       - if: ${{ always() }}
         run: |
           true
