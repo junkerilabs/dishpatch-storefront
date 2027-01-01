@@ -5,6 +5,7 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { OrderRewardOff } from './orderRewardOff';
 import type { OrderTaxExemption } from './orderTaxExemption';
 
 export interface OrderTotals {
@@ -14,6 +15,8 @@ export interface OrderTotals {
   discount?: string;
   refunded?: string;
   restaurantFee?: string;
+  /** What a coupon and points took off an order from a till, already part of discount; absent for none and for other orders */
+  rewards?: OrderRewardOff[];
   /** The restaurant's service charge for the table, before tax. serviceFee is something else */
   serviceCharge?: string;
   serviceFee?: string;
