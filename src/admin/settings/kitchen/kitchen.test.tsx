@@ -27,6 +27,7 @@ let deviceLimit: number;
 let unpaired: string[];
 let unlocked: string[];
 let codesFor: unknown[];
+let callerId: { on: boolean };
 
 const station = (id: string, categoryIds: string[] = []) => ({
   id,
@@ -47,6 +48,7 @@ beforeEach(() => {
   unpaired = [];
   unlocked = [];
   codesFor = [];
+  callerId = { on: false };
   deviceLimit = 3;
   devices = [
     { id: "till", name: "Front counter", kind: "TILL" },
@@ -99,6 +101,13 @@ beforeEach(() => {
     http.get("*/api/v1/admin/locations/loc/device-limit", () =>
       HttpResponse.json({ limit: deviceLimit, paired: devices.length }),
     ),
+    http.get("*/api/v1/locations/loc/caller-id", () =>
+      HttpResponse.json(callerId),
+    ),
+    http.put("*/api/v1/locations/loc/caller-id", async ({ request }) => {
+      callerId = (await request.json()) as typeof callerId;
+      return HttpResponse.json(callerId);
+    }),
     http.post(
       "*/api/v1/admin/locations/loc/device-pairing-codes",
       async ({ request }) => {
@@ -588,6 +597,36 @@ describe("the devices", () => {
     expect(
       await screen.findByText(/Unpair one, or ask Heyord for more/),
     ).toBeVisible();
+  });
+
+  it("shows callers on the tills once somebody switches it on", async () => {
+    list();
+    const callers = await screen.findByRole("switch", {
+      name: "Show who is calling on the tills",
+    });
+    expect(callers).not.toBeChecked();
+    await userEvent.click(callers);
+    expect(await screen.findByText(/^Caller ID is on/)).toBeVisible();
+    expect(callers).toBeChecked();
+    expect(callerId).toEqual({ on: true });
+    await userEvent.click(callers);
+    expect(await screen.findByText(/^Caller ID is off\./)).toBeVisible();
+    expect(callerId).toEqual({ on: false });
+  });
+
+  it("leaves caller ID as it is when the change is refused", async () => {
+    server.use(
+      http.put("*/api/v1/locations/loc/caller-id", () =>
+        refuse(403, "FORBIDDEN"),
+      ),
+    );
+    list();
+    const callers = await screen.findByRole("switch", {
+      name: "Show who is calling on the tills",
+    });
+    await userEvent.click(callers);
+    expect(await screen.findByText("Not saved")).toBeVisible();
+    expect(callers).not.toBeChecked();
   });
 
   it("makes a code for the link to another till", async () => {
