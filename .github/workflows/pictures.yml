@@ -14,7 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: before, ref: main }
           - { name: after, ref: pictures/DS-121-calendar }
     runs-on: ubuntu-latest
     timeout-minutes: 45

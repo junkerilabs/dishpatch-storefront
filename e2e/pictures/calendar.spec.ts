@@ -70,6 +70,17 @@ const sayOptions = async (name: string, select: Locator) =>
     `== ${name}: ${await select.locator("option").count()} lines in the list`,
   );
 
+/** One fault must not cost the other pictures. */
+async function part(name: string, does: () => Promise<unknown>) {
+  try {
+    await does();
+  } catch (error) {
+    problems.push(
+      `${name}: ${String(error).split("\n").slice(0, 6).join(" / ")}`,
+    );
+  }
+}
+
 test.beforeAll(() => {
   mkdirSync("pictures", { recursive: true });
   const said = execFileSync("node", ["e2e/pictures/setup.mjs"], {
@@ -120,59 +131,86 @@ for (const theme of themes)
 
     for (const { as, width, height } of sizes) {
       await page.setViewportSize({ width, height });
-      await page.goto("/reserve");
-      const form = page.getByRole("form", { name: "Book a table" });
-      await expect(
-        form
-          .getByRole("button", { name: "5:00 pm" })
-          .or(form.getByText("5:00 pm"))
-          .first(),
-      ).toBeVisible();
-      // The month is asked for a few days at a time.
-      if (after) await page.waitForTimeout(3_500);
-      await shot(page, `reserve-${low}-${as}`);
-
-      await page.goto("/checkout");
-      const checkout = page.getByRole("form", { name: "Checkout" });
-      await checkout.getByRole("button", { name: "Change the time" }).click();
-      if (after)
+      await part(`reserve ${low} ${as}`, async () => {
+        await page.goto("/reserve");
+        const form = page.getByRole("form", { name: "Book a table" });
         await expect(
-          checkout.getByRole("group", { name: "Time", exact: true }),
+          form
+            .getByRole("button", { name: "5:00 pm" })
+            .or(form.getByText("5:00 pm"))
+            .first(),
         ).toBeVisible();
-      else {
-        await expect(checkout.getByLabel("Time")).toBeEnabled();
-        await sayOptions(
-          `${theme} checkout, times`,
-          checkout.getByLabel("Time"),
-        );
-        await sayOptions(`${theme} checkout, days`, checkout.getByLabel("Day"));
-      }
-      await page.waitForTimeout(after ? 1_500 : 300);
-      await shot(page, `checkout-${low}-${as}`);
+        // The month is asked for a few days at a time.
+        if (after) await page.waitForTimeout(3_500);
+        await shot(page, `reserve-${low}-${as}`);
+        if (after) {
+          await form
+            .getByRole("button", { name: "Go to the Next Month" })
+            .click();
+          await page.waitForTimeout(3_000);
+          await shot(page, `reserve-next-month-${low}-${as}`, form);
+        }
+      });
 
-      if (theme !== "HIMAL" && theme !== "KAITO") continue;
-      await page.goto("/menu");
-      if (after) {
-        await page
-          .getByRole("button", { name: /^Pickup time/ })
-          .filter({ visible: true })
-          .click();
-        const sheet = page.getByRole("dialog", { name: "Pickup time" });
-        await expect(sheet.getByRole("group", { name: "Time", exact: true })).toBeVisible();
-        await page.waitForTimeout(1_500);
-        await shot(page, `menu-${low}-${as}`, page.locator("body"));
-      } else await shot(page, `menu-${low}-${as}`, page.locator("body"));
-      await page.goto("/menu?order=pickup");
-      const details = page.getByRole("dialog", { name: "Order details" });
-      await expect(details).toBeVisible();
-      if (after) {
-        await details.getByText("Schedule pickup").click();
-        await expect(
-          details.getByRole("group", { name: "Time", exact: true }),
-        ).toBeVisible();
-        await page.waitForTimeout(1_500);
-      }
-      await shot(page, `details-${low}-${as}`, details);
+      await part(`checkout ${low} ${as}`, async () => {
+        await page.goto("/checkout");
+        const checkout = page.getByRole("form", { name: "Checkout" });
+        await checkout.getByRole("button", { name: "Change the time" }).click();
+        if (after)
+          await expect(
+            checkout.getByRole("group", { name: "Time", exact: true }),
+          ).toBeVisible();
+        else {
+          await expect(checkout.getByLabel("Time")).toBeEnabled();
+          await sayOptions(
+            `${theme} checkout, times`,
+            checkout.getByLabel("Time"),
+          );
+          await sayOptions(
+            `${theme} checkout, days`,
+            checkout.getByLabel("Day"),
+          );
+        }
+        await page.waitForTimeout(after ? 1_500 : 300);
+        await shot(page, `checkout-${low}-${as}`);
+        if (after) {
+          await checkout
+            .getByRole("group", { name: "Time", exact: true })
+            .getByRole("button")
+            .nth(1)
+            .click();
+          await shot(page, `checkout-chosen-${low}-${as}`);
+        }
+      });
+
+      await part(`menu ${low} ${as}`, async () => {
+        await page.goto("/menu");
+        if (after) {
+          await page
+            .getByRole("button", { name: /^Pickup time/ })
+            .filter({ visible: true })
+            .click();
+          const sheet = page.getByRole("dialog", { name: "Pickup time" });
+          await expect(
+            sheet.getByRole("group", { name: "Time", exact: true }),
+          ).toBeVisible();
+          await page.waitForTimeout(1_500);
+          await shot(page, `menu-${low}-${as}`, sheet);
+        } else await shot(page, `menu-${low}-${as}`, page.locator("body"));
+      });
+      await part(`details ${low} ${as}`, async () => {
+        await page.goto("/menu?order=pickup");
+        const details = page.getByRole("dialog", { name: "Order details" });
+        await expect(details).toBeVisible();
+        if (after) {
+          await details.getByText("Schedule pickup", { exact: true }).click();
+          await expect(
+            details.getByRole("group", { name: "Time", exact: true }),
+          ).toBeVisible();
+          await page.waitForTimeout(1_500);
+        }
+        await shot(page, `details-${low}-${as}`, details);
+      });
     }
   });
 
