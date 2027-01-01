@@ -20,19 +20,26 @@ import type {
 } from 'msw';
 
 import type {
+  AddEmployeeRequest,
   AdminUserResponse,
   ChangeUserRoleRequest,
   ChangeUserStatusRequest,
+  GiveUserEmailRequest,
   InviteUserRequest,
-  PagedModelAdminUserResponse
+  PagedModelAdminUserResponse,
+  PinRequest
 } from '../../model';
 
 
 export const getListUsersResponseMock = (overrideResponse: Partial<Extract<PagedModelAdminUserResponse, object>> = {}): PagedModelAdminUserResponse => ({content: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), email: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), emailVerified: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), invitedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), roles: faker.helpers.arrayElement([faker.helpers.arrayElements(['CUSTOMER','STAFF','MANAGER','OWNER'] as const), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','DISABLED'] as const), undefined])})), page: {number: faker.number.int(), size: faker.number.int(), totalElements: faker.number.int(), totalPages: faker.number.int()}, ...overrideResponse})
 
+export const getAddEmployeeResponseMock = (overrideResponse: Partial<Extract<AdminUserResponse, object>> = {}): AdminUserResponse => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), email: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), emailVerified: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), invitedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), roles: faker.helpers.arrayElement([faker.helpers.arrayElements(['CUSTOMER','STAFF','MANAGER','OWNER'] as const), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','DISABLED'] as const), undefined]), ...overrideResponse})
+
 export const getInviteUserResponseMock = (overrideResponse: Partial<Extract<AdminUserResponse, object>> = {}): AdminUserResponse => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), email: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), emailVerified: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), invitedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), roles: faker.helpers.arrayElement([faker.helpers.arrayElements(['CUSTOMER','STAFF','MANAGER','OWNER'] as const), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','DISABLED'] as const), undefined]), ...overrideResponse})
 
 export const getGetUserResponseMock = (overrideResponse: Partial<Extract<AdminUserResponse, object>> = {}): AdminUserResponse => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), email: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), emailVerified: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), invitedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), roles: faker.helpers.arrayElement([faker.helpers.arrayElements(['CUSTOMER','STAFF','MANAGER','OWNER'] as const), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','DISABLED'] as const), undefined]), ...overrideResponse})
+
+export const getGiveUserEmailResponseMock = (overrideResponse: Partial<Extract<AdminUserResponse, object>> = {}): AdminUserResponse => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), email: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), emailVerified: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), invitedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), roles: faker.helpers.arrayElement([faker.helpers.arrayElements(['CUSTOMER','STAFF','MANAGER','OWNER'] as const), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','DISABLED'] as const), undefined]), ...overrideResponse})
 
 export const getChangeUserRoleResponseMock = (overrideResponse: Partial<Extract<AdminUserResponse, object>> = {}): AdminUserResponse => ({createdAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), email: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), emailVerified: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), id: faker.helpers.arrayElement([faker.string.uuid(), undefined]), invitedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), name: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), roles: faker.helpers.arrayElement([faker.helpers.arrayElements(['CUSTOMER','STAFF','MANAGER','OWNER'] as const), undefined]), status: faker.helpers.arrayElement([faker.helpers.arrayElement(['ACTIVE','DISABLED'] as const), undefined]), ...overrideResponse})
 
@@ -47,6 +54,18 @@ export const getListUsersMockHandler = (overrideResponse?: PagedModelAdminUserRe
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getListUsersResponseMock(),
       { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getAddEmployeeMockHandler = (overrideResponse?: AdminUserResponse | ((info: Parameters<HttpResponseResolver<PathParams, AddEmployeeRequest>>[0]) => Promise<AdminUserResponse> | AdminUserResponse), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, AddEmployeeRequest>('*/api/v1/admin/users', async (info: Parameters<HttpResponseResolver<PathParams, AddEmployeeRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAddEmployeeResponseMock(),
+      { status: 201, headers: { 'Content-Type': 'application/problem+json' }
       })
   }, options)
 }
@@ -85,6 +104,28 @@ export const getResetUserAuthenticatorMockHandler = (overrideResponse?: void | (
   }, options)
 }
 
+export const getGiveUserEmailMockHandler = (overrideResponse?: AdminUserResponse | ((info: Parameters<HttpResponseResolver<{ userId: string }, GiveUserEmailRequest>>[0]) => Promise<AdminUserResponse> | AdminUserResponse), options?: RequestHandlerOptions) => {
+  return http.put<{ userId: string }, GiveUserEmailRequest>('*/api/v1/admin/users/:userId/email', async (info: Parameters<HttpResponseResolver<{ userId: string }, GiveUserEmailRequest>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGiveUserEmailResponseMock(),
+      { status: 200, headers: { 'Content-Type': 'application/problem+json' }
+      })
+  }, options)
+}
+
+export const getChangeUserPinMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ userId: string }, PinRequest>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.put<{ userId: string }, PinRequest>('*/api/v1/admin/users/:userId/pin', async (info: Parameters<HttpResponseResolver<{ userId: string }, PinRequest>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
 export const getChangeUserRoleMockHandler = (overrideResponse?: AdminUserResponse | ((info: Parameters<HttpResponseResolver<{ userId: string }, ChangeUserRoleRequest>>[0]) => Promise<AdminUserResponse> | AdminUserResponse), options?: RequestHandlerOptions) => {
   return http.put<{ userId: string }, ChangeUserRoleRequest>('*/api/v1/admin/users/:userId/role', async (info: Parameters<HttpResponseResolver<{ userId: string }, ChangeUserRoleRequest>>[0]) => {
 
@@ -110,9 +151,12 @@ export const getChangeUserStatusMockHandler = (overrideResponse?: AdminUserRespo
 }
 export const getUserManagementControllerMock = () => [
   getListUsersMockHandler(),
+  getAddEmployeeMockHandler(),
   getInviteUserMockHandler(),
   getGetUserMockHandler(),
   getResetUserAuthenticatorMockHandler(),
+  getGiveUserEmailMockHandler(),
+  getChangeUserPinMockHandler(),
   getChangeUserRoleMockHandler(),
   getChangeUserStatusMockHandler()
 ]
