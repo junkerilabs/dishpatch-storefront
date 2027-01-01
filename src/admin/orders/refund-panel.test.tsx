@@ -630,6 +630,13 @@ describe("the refund panel", () => {
     },
   );
 
+  it("says where an order paid elsewhere is refunded, and offers no refund here", () => {
+    show({ paymentMethod: "ELSEWHERE", channel: "DOORDASH", payment: "PAID" });
+    expect(screen.getByText(/This order was paid on DoorDash/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
+    expect(screen.queryByText(/goes back to the card/)).toBeNull();
+  });
+
   it("still offers a card refund on a paid card order that says how it was paid", async () => {
     show({ paymentMethod: "ONLINE" });
     expect(
