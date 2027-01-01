@@ -377,6 +377,26 @@ test("a category takes longer, one dish of it doesn't, and the kitchen's ticket 
   request,
 }) => {
   test.setTimeout(120_000);
+  const headers = await asOwner(request);
+  const { categories } = await (
+    await request.get(`/api/v1/locations/${locationId}/menu`)
+  ).json();
+  const mains = categories.find(
+    ({ name }: { name: string }) => name === "Mains",
+  );
+  const [slow, usual] = mains.items;
+  /** As before any manager chose, also when this test stopped half way. */
+  for (const path of [`categories/${mains.id}`, `items/${usual.id}`]) {
+    const reset = await request.patch(`/api/v1/menu/${path}`, {
+      headers: {
+        ...headers,
+        "If-Match": "*",
+        "Content-Type": "application/merge-patch+json",
+      },
+      data: JSON.stringify({ kitchenSlow: null }),
+    });
+    expect(reset.status(), await reset.text()).toBe(200);
+  }
   await open(page, accounts.manager, "stations");
   await page.goto(`/admin/menu?location=${locationId}`);
   await page.getByRole("button", { name: "Demo Kitchen only" }).click();
@@ -396,14 +416,6 @@ test("a category takes longer, one dish of it doesn't, and the kitchen's ticket 
     .first()
     .click();
   await pace("Edit category", "Takes longer", "Save category");
-  const headers = await asOwner(request);
-  const { categories } = await (
-    await request.get(`/api/v1/locations/${locationId}/menu`)
-  ).json();
-  const mains = categories.find(
-    ({ name }: { name: string }) => name === "Mains",
-  );
-  const [slow, usual] = mains.items;
   await page.goto(`/admin/menu/items/${usual.id}?location=${locationId}`);
   const time = page.getByRole("group", { name: "Time to make" });
   await time.getByText("Like most dishes", { exact: true }).click();
