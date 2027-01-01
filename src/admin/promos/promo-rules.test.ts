@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { CouponResponse } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import {
@@ -315,6 +315,12 @@ describe("the offer in words", () => {
   });
 
   it("sums the whole offer up in one sentence", () => {
+    // A day of this year is written without its year, so the year stands still.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-27T18:00:00Z"),
+    });
+    onTestFinished(() => void vi.useRealTimers());
     const whole = terms({ firstOrderOnly: true, endDate: "2026-12-31" });
     expect(sentence(whole.code, whole, words)).toBe(
       "Guests who type WELCOME10 get 10% off the order. First order only. From Dec 10, 12:00 AM until Dec 31, 11:59 PM.",
