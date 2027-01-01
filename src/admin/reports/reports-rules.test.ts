@@ -309,6 +309,7 @@ describe("the CSV", () => {
       [{ date: "2026-12-22", currency: "USD", orders: 3, foodSales: "60.30" }],
     );
     const lines = csv.split("\r\n");
+    expect(csv).not.toContain("exempt");
     expect(lines).toContain("Uber Eats,2,40.10,");
     // The restaurant's own ways to pay have a line each, and none together.
     expect(lines).toContain("House voucher,2,21.00,");
@@ -361,4 +362,40 @@ describe("the CSV", () => {
     });
     expect(row).toMatchObject({ name: "Paid elsewhere", orders: 5 });
   });
+});
+
+it("lists the orders without sales tax for the accountant", () => {
+  const order = {
+    orderId: "o1",
+    orderNumber: "MAIN-7",
+    // Still the day before where the restaurant is.
+    placedAt: "2026-12-22T03:30:00Z",
+    name: "Lincoln School, PTA",
+    number: "E-123456",
+    foodSales: "28.00",
+    refunded: "0.00",
+  };
+  const csvOf = (taxExempt: (typeof order)[]) =>
+    reportCsv(
+      { from: "2026-12-21", to: "2026-12-22" },
+      "Downtown",
+      [
+        {
+          currency: "USD",
+          totals: { taxExemptSales: "28.00" },
+          previous: { taxExemptSales: "0.00" },
+          taxExempt,
+        },
+      ],
+      [],
+      "America/New_York",
+    );
+  expect(csvOf([order]).split("\r\n")).toEqual(
+    expect.arrayContaining([
+      "Food and drink without sales tax (tax exempt buyers),28.00,0.00",
+      '2026-12-21,MAIN-7,"Lincoln School, PTA",E-123456,28.00,0.00',
+    ]),
+  );
+  expect(csvOf([order])).not.toContain("Only the newest");
+  expect(csvOf(Array(1000).fill(order))).toContain("Only the newest 1,000");
 });

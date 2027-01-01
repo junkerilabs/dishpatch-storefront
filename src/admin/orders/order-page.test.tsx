@@ -52,6 +52,7 @@ beforeEach(() => {
           total: "13.50",
           subtotal: "13.50",
           serviceCharge: charge,
+          ...(who.totals as object | undefined),
         },
         lines: [
           { lineId: "momo", quantity: 1, itemName: "Chicken momo" },
@@ -445,6 +446,21 @@ it("says what staff took off one dish", async () => {
   expect(within(items).getByText("Tea").closest("li")).toHaveTextContent(
     "2 × Tea$7.00Free (1 of 2)-$3.50",
   );
+});
+
+it("says who bought without sales tax", async () => {
+  who = {
+    totals: {
+      currency: "USD",
+      subtotal: "28.00",
+      tax: "0.00",
+      total: "28.00",
+      taxExemption: { name: "Lincoln School", number: "E-123456" },
+    },
+  };
+  show();
+  expect(await screen.findByText("Tax exempt")).toBeVisible();
+  expect(screen.getByText("Lincoln School, No. E-123456")).toBeVisible();
 });
 
 describe("cancelling an order that is paid by card", () => {
