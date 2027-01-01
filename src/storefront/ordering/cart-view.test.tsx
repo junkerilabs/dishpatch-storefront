@@ -601,7 +601,9 @@ describe("what no longer fits", () => {
   });
 
   it("gives closed, under the minimum and out of zone their own words", () => {
-    expect(read("LOCATION_CLOSED").message).toMatch(/not taking orders right now/);
+    expect(read("LOCATION_CLOSED").message).toMatch(
+      /not taking orders right now/,
+    );
     expect(read("BELOW_MINIMUM_ORDER", { minOrderAmount: "15.00" })).toEqual({
       message:
         "The smallest order we take is $15.00. Add a little more to go on.",
