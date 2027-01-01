@@ -7,6 +7,8 @@
  */
 
 export interface ProgramAccessSettings {
+  /** What a person types into their chat app to connect it; absent when unavailable */
+  address?: string;
   allowed?: boolean;
   /** false hides the feature: this installation has no approval page */
   available?: boolean;

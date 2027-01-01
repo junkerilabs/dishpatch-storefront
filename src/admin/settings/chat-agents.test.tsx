@@ -12,7 +12,7 @@ const refuse = (status: number, code: string) =>
     { status, headers: { "Content-Type": "application/problem+json" } },
   );
 
-let settings: { available: boolean; allowed: boolean };
+let settings: { available: boolean; allowed: boolean; address?: string };
 let connections: object[];
 let asked: string[];
 beforeEach(() => {
@@ -82,6 +82,27 @@ describe("the switch", () => {
     await new Promise((done) => setTimeout(done, 50));
     expect(container).toHaveTextContent("");
     expect(asked).toEqual([]);
+  });
+
+  it("shows the address to type into the chat app, once it is on", async () => {
+    settings = {
+      available: true,
+      allowed: false,
+      address: "https://api.example.com/mcp",
+    };
+    const user = userEvent.setup();
+    open();
+    await screen.findByText("While this is off, no chat app can be connected.");
+    expect(screen.queryByText(settings.address ?? "")).toBeNull();
+    await user.click(screen.getByRole("switch", { name: "Chat agents" }));
+    expect(
+      await screen.findByText("https://api.example.com/mcp"),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Copy the address" }));
+    expect(await screen.findByText("Copied")).toBeVisible();
+    expect(await navigator.clipboard.readText()).toBe(
+      "https://api.example.com/mcp",
+    );
   });
 
   it("goes on at once, and then shows who is connected", async () => {
