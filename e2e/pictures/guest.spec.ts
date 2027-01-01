@@ -93,10 +93,7 @@ test("orders from every source", async ({ page }) => {
   await page.getByLabel("Name", { exact: true }).fill("Counter PC");
   if (side === "after") {
     // The radio sits under its label.
-    await page
-      .getByText("Link to another till", { exact: true })
-      .last()
-      .click();
+    await page.getByLabel("Link to another till").check();
     await page.waitForTimeout(600);
     await picture("pair");
     await page.getByRole("button", { name: "Make a code" }).click();
@@ -119,14 +116,14 @@ test("orders from every source", async ({ page }) => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Pair a device" }).click();
     await page.getByLabel("Name", { exact: true }).fill("Second PC");
-    await page
-      .getByText("Link to another till", { exact: true })
-      .last()
-      .click();
+    await page.getByLabel("Link to another till").check();
     await page.getByRole("button", { name: "Make a code" }).click();
     await expect(page.getByText(/already has one of these/)).toBeVisible();
     await picture("pair-second");
-  } else await picture("pair");
+  } else {
+    await page.waitForTimeout(600);
+    await picture("pair");
+  }
 
   // Five wrong PINs lock a till; its list unlocks it.
   const env = {
