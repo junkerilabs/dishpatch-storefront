@@ -7,7 +7,6 @@ import {
   isLastStep,
   isLater,
   mentionsAllergy,
-  NO_NAME,
   nextStep,
   nowThenLater,
   orderContact,
@@ -312,6 +311,7 @@ import {
   cannotCancelWords,
   historyWords,
   holdsTillCash,
+  isDeleted,
   isFinished,
   printDocumentWords,
   printOutcomeWords,
@@ -523,18 +523,44 @@ describe("who ordered", () => {
     expect(orderName({ guestName: "Dev P." })).toBe("Dev P.");
   });
 
-  it("says the account is gone when the backend sends no name", () => {
-    expect(orderName({})).toBe(NO_NAME);
-    expect(orderName({ customerName: "  " })).toBe(NO_NAME);
+  it("calls an order without a name a guest's", () => {
+    // Staff need not ask at a till, and a place outside may send no name.
+    for (const channel of [
+      "TILL",
+      "OTHER_TILL",
+      "DOORDASH",
+      "GRUBHUB",
+      "OTHER_WEBSITE",
+    ] as const)
+      expect(orderName({ channel })).toBe("Guest");
+    expect(orderName({ channel: "TILL", customerName: "  " })).toBe("Guest");
+    // An older backend sends no channel, so nothing says an account is gone.
+    expect(orderName({})).toBe("Guest");
   });
 
-  it("calls a till order by its label, or a walk-in", () => {
-    expect(orderName({ channel: "TILL" })).toBe("Walk-in");
+  it("says the account is gone only where a name is always given", () => {
+    expect(orderName({ channel: "WEBSITE" })).toBe("Account deleted");
+    expect(orderName({ channel: "APP" })).toBe("Account deleted");
+  });
+
+  it("calls an order without a name by its label first", () => {
     expect(orderName({ channel: "TILL", label: "Table 4" })).toBe("Table 4");
+    expect(orderName({ channel: "OTHER_TILL", label: "Table 9" })).toBe(
+      "Table 9",
+    );
     expect(
       orderName({ channel: "TILL", label: "Table 4", customerName: "Maya" }),
     ).toBe("Maya");
-    expect(orderName({ channel: "APP" })).toBe(NO_NAME);
+  });
+
+  it("tells a deleted account from a guest who gave nothing", () => {
+    expect(isDeleted({ guest: {} })).toBe(false);
+    expect(isDeleted({})).toBe(false);
+    expect(isDeleted({ customer: { phone: "+12175550123" } })).toBe(false);
+    // Signed in when ordering, and nobody to reach since.
+    expect(isDeleted({ customerId: "c-1" })).toBe(true);
+    // A guest's order that was theirs: words stand in for their details.
+    expect(isDeleted({ guest: { name: "Deleted customer" } })).toBe(true);
   });
 
   it("does not blame a deleted account for a copied order without a name", () => {
@@ -560,10 +586,9 @@ describe("who ordered", () => {
     });
   });
 
-  it("keeps a guest's details, from either field", () => {
+  it("keeps a guest's details", () => {
     const guest = { name: "Dev P.", phone: "+12175550123", email: "d@e.test" };
-    expect(orderContact({ guest, customer: guest })).toEqual(guest);
-    expect(orderContact({ guest })).toEqual(guest);
+    expect(orderContact({ customer: guest })).toEqual(guest);
   });
 
   it("has nothing for a customer who deleted their account", () => {

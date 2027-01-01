@@ -329,16 +329,6 @@ export function placedWords(order: Pick<OrderResponse, "channel">) {
   }
 }
 
-/** An order that came from outside without saying who it was for. */
-export const isNamelessOutside = (
-  order: Pick<OrderResponse, "channel" | "customerId">,
-) => outsideName(order) !== undefined && !order.customerId;
-
-/** An order staff took at the till without asking who it was for. */
-export const isWalkIn = (
-  order: Pick<OrderResponse, "channel" | "customerId">,
-) => order.channel === "TILL" && !order.customerId;
-
 /**
  * The rows to show while a finger or the keyboard is on the list: the same
  * orders in the same places, with their newest details. New arrivals wait,
@@ -492,18 +482,17 @@ export const historyWords = (status: string | undefined) =>
       ? "Confirmed"
       : statusWords(status);
 
-/** What a row shows when the customer has deleted their account. */
-export const NO_NAME = "Account deleted";
-/** What a row shows when staff took the order and asked for no name. */
-export const WALK_IN = "Walk-in";
-/** What a row shows when the place outside passed no name on. */
-export const GUEST = "Guest";
+/** What an order without a name shows. */
+export const NO_NAME = "Guest";
+/** What it shows when the customer has deleted their account. */
+export const DELETED = "Account deleted";
 
 /**
  * Who ordered, by name. The backend names a signed-in customer in
- * `customerName` and a guest in both. An order from the till may have no
- * name, only what staff called it by, and one from outside none at all; any
- * other order without one is of a customer who has since deleted their account.
+ * `customerName` and a guest in both. Staff need no name at a till, and a
+ * place outside may send none: then it is what staff call the order by, or a
+ * guest. The website and the app always take a name, so an order of theirs
+ * without one is of a customer who has since deleted their account.
  */
 export function orderName(
   order: Pick<
@@ -511,23 +500,31 @@ export function orderName(
     "customerName" | "guestName" | "channel" | "label"
   >,
 ) {
-  const given =
+  const online = order.channel === "WEBSITE" || order.channel === "APP";
+  return (
     order.customerName?.trim() ||
     order.guestName?.trim() ||
-    order.label?.trim();
-  if (given) return given;
-  if (order.channel === "TILL") return WALK_IN;
-  return outsideName(order) ? GUEST : NO_NAME;
+    order.label?.trim() ||
+    (online ? DELETED : NO_NAME)
+  );
 }
 
 /**
- * How to reach whoever ordered. `customer` covers a signed-in customer and
- * a guest alike; `guest` is what an older backend sent for guests only.
+ * Whether the customer has deleted their account since. The backend then
+ * leaves out how to reach them, but not that they were signed in, or puts
+ * words in place of a guest's details. A guest who gave none has none.
  */
+export const isDeleted = (
+  order: Pick<OrderResponse, "customer" | "customerId" | "guest">,
+) =>
+  !order.customer &&
+  Boolean(order.customerId || Object.values(order.guest ?? {}).some(Boolean));
+
+/** How to reach whoever ordered, signed in or guest. */
 export function orderContact(
-  order: Pick<OrderResponse, "customer" | "guest">,
+  order: Pick<OrderResponse, "customer">,
 ): OrderContact | undefined {
-  const contact = order.customer ?? order.guest;
+  const contact = order.customer;
   if (!contact) return undefined;
   return contact.name || contact.phone || contact.email ? contact : undefined;
 }

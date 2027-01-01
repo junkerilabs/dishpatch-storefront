@@ -47,10 +47,10 @@ import {
   historyWords,
   holdsCardPayment,
   holdsTillCash,
+  isDeleted,
   isFinished,
-  isNamelessOutside,
   isUnpaid,
-  isWalkIn,
+  NO_NAME,
   nextStep,
   orderContact,
   paymentWords,
@@ -487,7 +487,10 @@ export function OrderPage() {
               rows={
                 contact
                   ? [
-                      ["Name", contact.name ?? ""],
+                      ["Name", contact.name || NO_NAME],
+                      ...(order.label
+                        ? ([["Called", order.label]] as [string, string][])
+                        : []),
                       [
                         "Phone",
                         contact.phone ? (
@@ -501,7 +504,7 @@ export function OrderPage() {
                         ) : order.customerId ? (
                           "None on their account"
                         ) : (
-                          ""
+                          "None given"
                         ),
                       ],
                       [
@@ -515,7 +518,7 @@ export function OrderPage() {
                             {contact.email}
                           </a>
                         ) : (
-                          ""
+                          "None given"
                         ),
                       ],
                       ...(order.customerId
@@ -525,23 +528,20 @@ export function OrderPage() {
                           ][])
                         : []),
                     ]
-                  : isWalkIn(order)
+                  : isDeleted(order)
                     ? [
                         [
-                          "Name",
-                          order.label
-                            ? `${order.label}. Staff took no contact details.`
-                            : "Walk-in. Staff took no contact details.",
+                          "Account",
+                          "This customer has deleted their account, so their name, phone and email are gone.",
                         ],
                       ]
-                    : isNamelessOutside(order)
-                      ? [["Name", "No name or contact details came with it."]]
-                      : [
-                          [
-                            "Account",
-                            "This customer has deleted their account, so their name, phone and email are gone.",
-                          ],
-                        ]
+                    : [
+                        ["Name", NO_NAME],
+                        ...(order.label
+                          ? ([["Called", order.label]] as [string, string][])
+                          : []),
+                        ["Contact", "No name, phone or email was given."],
+                      ]
               }
             />
           </Card>

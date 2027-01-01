@@ -167,10 +167,33 @@ describe("who ordered", () => {
     expect(card.queryByText("Signed in when ordering")).toBeNull();
   });
 
-  it("still shows a guest from a backend that sends only the guest", async () => {
-    who = { guest: { name: "Dev P.", phone: "+12175550123" } };
+  it("calls a guest who gave nothing a guest, not a deleted account", async () => {
+    who = { channel: "OTHER_TILL", externalNumber: "1182", guest: {} };
     show();
-    expect((await guestCard()).getByText("Dev P.")).toBeVisible();
+    const card = await guestCard();
+    expect(card.getByText("No name, phone or email was given.")).toBeVisible();
+    expect(card.queryByText(/deleted/)).toBeNull();
+    expect(screen.getByText("Taken at the other till")).toBeVisible();
+  });
+
+  it("shows no stand-in details of a guest who deleted their account", async () => {
+    who = {
+      channel: "WEBSITE",
+      guest: { name: "Deleted customer", phone: "+10000000000" },
+    };
+    show();
+    const card = await guestCard();
+    expect(card.getByText(/has deleted their account/)).toBeVisible();
+    expect(card.queryByText("+10000000000")).toBeNull();
+  });
+
+  it("says which details a guest at the till left out", async () => {
+    const guest = { name: "Maya T." };
+    who = { channel: "TILL", guest, customer: guest };
+    show();
+    const card = await guestCard();
+    expect(card.getByText("Maya T.")).toBeVisible();
+    expect(card.getAllByText("None given")).toHaveLength(2);
   });
 
   it("says the details are gone once the customer deleted their account", async () => {
@@ -195,14 +218,20 @@ describe("where the order came from", () => {
   });
 
   it("does not blame a deleted account for a walk-in at the till", async () => {
-    who = { channel: "TILL", fulfillment: "FOR_HERE", label: "Table 4" };
+    who = {
+      channel: "TILL",
+      fulfillment: "FOR_HERE",
+      label: "Table 4",
+      guest: {},
+    };
     show();
     expect(
       await screen.findByText(/^For here · From the till · placed/),
     ).toBeVisible();
     expect(screen.getByText("Taken at the till")).toBeVisible();
     const card = within(screen.getByRole("region", { name: "Guest" }));
-    expect(card.getByText(/^Table 4\. Staff took no/)).toBeVisible();
+    expect(card.getByText("Table 4")).toBeVisible();
+    expect(card.getByText("No name, phone or email was given.")).toBeVisible();
     expect(card.queryByText(/deleted their account/)).toBeNull();
   });
 
@@ -220,7 +249,7 @@ describe("where the order came from", () => {
     ).toBeVisible();
     expect(screen.getByText("Taken at the other till")).toBeVisible();
     const card = within(screen.getByRole("region", { name: "Guest" }));
-    expect(card.getByText(/^No name or contact details/)).toBeVisible();
+    expect(card.getByText("No name, phone or email was given.")).toBeVisible();
     expect(card.queryByText(/deleted their account/)).toBeNull();
   });
 
