@@ -180,6 +180,7 @@ beforeEach(() => {
         content: [{ id: "maple", name: "Maple Avenue", timeZone: NEW_YORK }],
       }),
     ),
+    http.get(at, () => HttpResponse.json({ id: "maple", currency: "USD" })),
     http.get(`${at}/time-sheet`, ({ request }) => {
       asked.push(new URL(request.url));
       return HttpResponse.json(sheet);
@@ -283,6 +284,58 @@ describe("the time sheet", () => {
     expect(
       screen.getByRole("columnheader", { name: "Unpaid breaks" }),
     ).toBeVisible();
+  });
+
+  it("has the cash tips, unless the owner doesn't ask for them", async () => {
+    const [dev] = sheet.people ?? [];
+    for (const [index, entry] of (dev?.weeks?.[0]?.entries ?? []).entries())
+      if (index === 0) entry.cashTips = "24.50";
+    show();
+    const hours = await table("Hours by person");
+    expect(
+      await within(hours).findByRole("columnheader", { name: "Cash tips" }),
+    ).toBeVisible();
+    expect(within(hours).getByRole("row", { name: /^Dev/ })).toHaveTextContent(
+      "$24.50",
+    );
+    expect(within(await table("Shifts")).getByText("$24.50")).toBeVisible();
+    cleanup();
+
+    settings = { ...settings, asksCashTips: false };
+    show();
+    await table("Shifts");
+    await screen.findByText("Not asked for");
+    expect(
+      screen.queryByRole("columnheader", { name: "Cash tips" }),
+    ).toBeNull();
+  });
+
+  it("puts the cash tips of a shift right", async () => {
+    detail = {
+      ...detail,
+      entry: {
+        ...detail.entry,
+        clockedOutAt: "2026-12-28T22:00:00Z",
+        state: "FINISHED",
+        cashTips: "24.50",
+      },
+    };
+    show();
+    await fix();
+    const tips = await screen.findByLabelText("Cash tips");
+    expect(tips).toHaveValue("24.50");
+    await userEvent.type(screen.getByLabelText("Why?"), "Typed it wrong");
+    await userEvent.clear(tips);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save the times" }),
+    );
+    expect(screen.getByText("Enter 0 for none.")).toBeVisible();
+    await userEvent.type(tips, "42.5");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Save the times" }),
+    );
+    expect(await screen.findByText("The times were corrected.")).toBeVisible();
+    expect(sent[0]?.body).toMatchObject({ times: { cashTips: "42.5" } });
   });
 
   it("has no overtime where the owner turned it off", async () => {

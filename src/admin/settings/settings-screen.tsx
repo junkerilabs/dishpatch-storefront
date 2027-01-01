@@ -15,6 +15,7 @@ import { EmailSources } from "./email-sources";
 import { FeesAndTax } from "./fees";
 import { Devices } from "./kitchen/devices";
 import { Stations } from "./kitchen/stations";
+import { TakeOffApproval } from "./kitchen/take-off-approval";
 import { LocationSettings } from "./location/location-settings";
 import { MailAccount } from "./mail-account";
 import { OrderEmails } from "./order-emails";
@@ -110,12 +111,14 @@ export function SettingsScreen({
           </TabPanel>
           <TabPanel value="devices">
             {locationId ? (
-              <Devices
-                key={locationId}
-                locationId={locationId}
-                locationName={location?.name ?? "this location"}
-                timeZone={location?.timeZone}
-              />
+              <div key={locationId} className="grid gap-4">
+                <Devices
+                  locationId={locationId}
+                  locationName={location?.name ?? "this location"}
+                  timeZone={location?.timeZone}
+                />
+                {owner ? <TakeOffApproval locationId={locationId} /> : null}
+              </div>
             ) : (
               <NoLocation ready={ready} />
             )}
