@@ -33,6 +33,7 @@ import { platformName } from "@/lib/platform";
 import { adminHref } from "../locations";
 import { atLeast, type Role, roleNames } from "../permissions";
 import { problemText } from "../problems";
+import { EmailCard, PinCard } from "./employee";
 import { useRefreshTeam, useTeam } from "./team";
 import {
   mayChangeRole,
@@ -43,6 +44,7 @@ import {
   staffRole,
   standing,
   teamProblem,
+  tillOnly,
 } from "./team-rules";
 
 const SIGNS_OUT =
@@ -93,7 +95,11 @@ function RoleCard({
             <p>{done}</p>
           </Notice>
         ) : null}
-        {allowed.ok ? (
+        {tillOnly(person) ? (
+          <p>
+            <b>Staff.</b> They need an email before they can have another role.
+          </p>
+        ) : allowed.ok ? (
           <Pick
             label={`${name}’s role`}
             value={current}
@@ -220,8 +226,11 @@ function LocationsCard({ person }: { person: AdminUserResponse }) {
             {given.size === 0 ? (
               <Notice tone="warn" quiet>
                 <p>
-                  {name} has no location yet, so they see nothing after signing
-                  in. Tick at least one.
+                  {name} has no location yet, so{" "}
+                  {tillOnly(person)
+                    ? "their PIN works on no till"
+                    : "they see nothing after signing in"}
+                  . Tick at least one.
                 </p>
               </Notice>
             ) : null}
@@ -232,7 +241,39 @@ function LocationsCard({ person }: { person: AdminUserResponse }) {
   );
 }
 
-/** Disables or enables a person's account. */
+const disableWords = (name: string) => ({
+  title: "Access",
+  nowOn: `Disabling keeps ${name}’s role and locations, and stops them signing in.`,
+  nowOff: `${name} cannot sign in. Their role and locations are kept.`,
+  on: "Enable account",
+  off: "Disable account",
+  askOn: `Enable ${name}’s account?`,
+  askOff: `Disable ${name}’s account?`,
+  turningOn: "Enabling…",
+  turningOff: "Disabling…",
+  meansOn:
+    "They can sign in again with their password, with the role and locations they had.",
+  meansOff:
+    "They can no longer sign in. It signs them out on every device at once, and they stay out until the account is enabled again.",
+});
+
+/** The same for someone who only has a PIN: there is no account to speak of. */
+const removeWords = (name: string) => ({
+  title: "Remove",
+  nowOn: `When ${name} no longer works here. Their hours stay on the time sheets.`,
+  nowOff: `${name} was removed, so their PIN no longer works. Their hours are still on the time sheets.`,
+  on: "Bring back",
+  off: "Remove employee",
+  askOn: `Bring ${name} back?`,
+  askOff: `Remove ${name}?`,
+  turningOn: "Bringing back…",
+  turningOff: "Removing…",
+  meansOn: "Their PIN works again at the locations they had.",
+  meansOff:
+    "Their PIN stops working at once. Their hours stay on the time sheets, and you can bring them back.",
+});
+
+/** Disables or enables a person's account, or removes an employee. */
 function AccessCard({
   me,
   person,
@@ -252,6 +293,7 @@ function AccessCard({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const name = person.name || person.email || "This person";
+  const words = tillOnly(person) ? removeWords(name) : disableWords(name);
   const ask = () => {
     setEnabling(disabled);
     setAsking(true);
@@ -277,18 +319,14 @@ function AccessCard({
   return (
     <Card>
       <CardHead
-        title="Access"
-        sub={
-          disabled
-            ? `${name} cannot sign in. Their role and locations are kept.`
-            : `Disabling keeps ${name}’s role and locations, and stops them signing in.`
-        }
+        title={words.title}
+        sub={disabled ? words.nowOff : words.nowOn}
       />
       <div className="grid gap-2 px-4 pb-4">
         {allowed.ok ? (
           <div>
             <Button variant={disabled ? "dark" : "danger"} onClick={ask}>
-              {disabled ? "Enable account" : "Disable account"}
+              {disabled ? words.on : words.off}
             </Button>
           </div>
         ) : (
@@ -297,11 +335,9 @@ function AccessCard({
       </div>
       <ConfirmDialog
         open={asking}
-        title={
-          enabling ? `Enable ${name}’s account?` : `Disable ${name}’s account?`
-        }
-        action={enabling ? "Enable account" : "Disable account"}
-        busyAction={enabling ? "Enabling…" : "Disabling…"}
+        title={enabling ? words.askOn : words.askOff}
+        action={enabling ? words.on : words.off}
+        busyAction={enabling ? words.turningOn : words.turningOff}
         variant={enabling ? "dark" : "danger"}
         busy={busy}
         onConfirm={() => void change()}
@@ -317,17 +353,7 @@ function AccessCard({
           ) : undefined
         }
       >
-        {enabling ? (
-          <p>
-            They can sign in again with their password, with the role and
-            locations they had.
-          </p>
-        ) : (
-          <p>
-            They can no longer sign in. It signs them out on every device at
-            once, and they stay out until the account is enabled again.
-          </p>
-        )}
+        <p>{enabling ? words.meansOn : words.meansOff}</p>
       </ConfirmDialog>
     </Card>
   );
@@ -430,6 +456,8 @@ function CodeAppCard({
 export function PersonPage() {
   const id = useParams<{ id: string }>().id;
   const params = useSearchParams();
+  const [emailed, setEmailed] = useState(false);
+  const refresh = useRefreshTeam();
   const session = useSession();
   const me = session.status === "signedIn" ? session.profile : undefined;
   const { team, waiting, loading, error, retry } = useTeam();
@@ -492,7 +520,15 @@ export function PersonPage() {
           </>
         }
       />
-      {params.get("invited") ? (
+      {params.get("added") && tillOnly(person) ? (
+        <Notice tone="ok" title="Employee added">
+          <p>
+            Tell {person.name} their PIN. They enter it on the till to clock in
+            and take orders.
+          </p>
+        </Notice>
+      ) : null}
+      {(params.get("invited") || emailed) && person.email ? (
         <Notice tone="ok" title="Invitation sent">
           <p>
             {person.email} gets an email with a link to choose a password.
@@ -508,7 +544,7 @@ export function PersonPage() {
           <DetailList
             rows={[
               ["Name", person.name || "Not given"],
-              ["Email", person.email ?? ""],
+              ["Email", person.email ?? "None, they only use the tills"],
               ...(isWaiting
                 ? ([
                     [
@@ -522,7 +558,19 @@ export function PersonPage() {
         </Card>
         <RoleCard me={me} person={person} team={team ?? []} />
         {atLeast(me, "OWNER") ? <LocationsCard person={person} /> : null}
-        {isWaiting ? null : <CodeAppCard me={me} person={person} />}
+        <PinCard me={me} person={person} />
+        {tillOnly(person) ? (
+          <EmailCard
+            person={person}
+            onInvited={() => {
+              setEmailed(true);
+              void refresh();
+            }}
+          />
+        ) : null}
+        {isWaiting || tillOnly(person) ? null : (
+          <CodeAppCard me={me} person={person} />
+        )}
         <AccessCard me={me} person={person} team={team ?? []} />
       </div>
     </PageMain>

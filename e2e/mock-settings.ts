@@ -32,7 +32,7 @@ const mailAccounts = new Map<string, { account: object; version: number }>();
 type Person = {
   id: string;
   name: string;
-  email: string;
+  email?: string;
   roles: string[];
   status: "ACTIVE" | "DISABLED";
   emailVerified: boolean;
@@ -390,6 +390,41 @@ export function settingsRoutes(call: Call): boolean {
     };
     team.push(person);
     send(201, shown(person));
+    return true;
+  }
+  if (route === "POST /admin/users") {
+    if (role === "STAFF") return refuse(403, "FORBIDDEN");
+    const { name, pin, locationId } = sent();
+    if (pin === "1234") return refuse(422, "PIN_NOT_ACCEPTED");
+    const person: Person = {
+      id: `${call.slug}-EMPLOYEE-${team.length}`,
+      name,
+      roles: ["STAFF"],
+      status: "ACTIVE",
+      emailVerified: false,
+      locationIds: [locationId],
+    };
+    team.push(person);
+    send(201, shown(person));
+    return true;
+  }
+  const own = /^PUT \/admin\/users\/([^/]+)\/(pin|email)$/.exec(route);
+  if (own) {
+    const person = team.find((one) => one.id === own[1]);
+    if (!person) return refuse(404, "NOT_FOUND");
+    if (rank[person.roles[0]] >= rank[role])
+      return refuse(403, "ROLE_CHANGE_NOT_ALLOWED");
+    if (own[2] === "pin") {
+      if (sent().pin === "1234") return refuse(422, "PIN_NOT_ACCEPTED");
+      send(204);
+      return true;
+    }
+    if (team.some((one) => one.email === sent().email))
+      return refuse(409, "USER_ALREADY_EXISTS");
+    person.email = sent().email;
+    person.pending = true;
+    person.invitedAt = new Date().toISOString();
+    send(200, shown(person));
     return true;
   }
   const user = /^PUT \/admin\/users\/([^/]+)\/(role|status)$/.exec(route);
