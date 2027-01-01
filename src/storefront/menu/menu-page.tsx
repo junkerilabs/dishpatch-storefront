@@ -65,7 +65,10 @@ export function MenuPage({
           )}
           {open && !open.open && !site.ordersOff && (
             <p className="mt-4 mb-0 rounded-panel bg-band px-4 py-3 font-semibold">
-              We are closed right now. You can still read the menu.
+              {location?.paused
+                ? "We are not taking online orders right now."
+                : "We are closed right now."}{" "}
+              You can still read the menu.
             </p>
           )}
           <NoOrders location={site.details} className="mt-4" />

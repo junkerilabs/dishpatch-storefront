@@ -6,19 +6,29 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import {
-  useMutation
+  useMutation,
+  useQuery
 } from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
   QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
-  UseMutationResult
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
   CustomerSearchRequest,
   CustomerSearchResponse,
-  Problem
+  Problem,
+  TillCustomerOrdersResponse
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -54,6 +64,21 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
   return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
 
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
 
 export type searchCustomersAtTillResponse200 = {
   data: CustomerSearchResponse
@@ -96,7 +121,7 @@ export const getSearchCustomersAtTillUrl = (locationId: string,) => {
 }
 
 /**
- * Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location with an email. At most 8, the latest to order first, with no next page.
+ * Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location and left an email or a phone number. At most 8, the latest to order first, with no next page.
  * @summary Find a customer of the location at the till
  */
 export const searchCustomersAtTill = async (locationId: string,
@@ -150,7 +175,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SearchCustomersAtTillMutationVariables = {locationId: string;data: CustomerSearchRequest}
 
     /**
- * Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location with an email. At most 8, the latest to order first, with no next page.
+ * Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location and left an email or a phone number. At most 8, the latest to order first, with no next page.
  * @summary Find a customer of the location at the till
  */
 export const useSearchCustomersAtTill = <TError = Problem,
@@ -163,3 +188,162 @@ export const useSearchCustomersAtTill = <TError = Problem,
       > => {
       return useMutation(getSearchCustomersAtTillMutationOptions(options), queryClient);
     }
+    export type getCustomerOrdersAtTillResponse200 = {
+  data: TillCustomerOrdersResponse
+  status: 200
+}
+
+export type getCustomerOrdersAtTillResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type getCustomerOrdersAtTillResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type getCustomerOrdersAtTillResponse429 = {
+  data: Problem
+  status: 429
+}
+
+export type getCustomerOrdersAtTillResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getCustomerOrdersAtTillResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 404 | 422 | 429 | 500>
+}
+
+export type getCustomerOrdersAtTillResponseSuccess = (getCustomerOrdersAtTillResponse200) & {
+  headers: Headers;
+};
+export type getCustomerOrdersAtTillResponseError = (getCustomerOrdersAtTillResponse404 | getCustomerOrdersAtTillResponse422 | getCustomerOrdersAtTillResponse429 | getCustomerOrdersAtTillResponse500 | getCustomerOrdersAtTillResponseDefault) & {
+  headers: Headers;
+};
+
+export const getGetCustomerOrdersAtTillUrl = (locationId: string,
+    customerId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/customers/${customerId}/orders`
+}
+
+/**
+ * For a customer that a search at the till found. At most their five latest orders at this location, without cancelled ones, and no contact details.
+ * @summary Show what a found customer ordered before at the location
+ */
+export const getCustomerOrdersAtTill = async (locationId: string,
+    customerId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getCustomerOrdersAtTillResponseSuccess> => {
+
+  return apiFetch<getCustomerOrdersAtTillResponseSuccess>(getGetCustomerOrdersAtTillUrl(locationId,customerId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerOrdersAtTillQueryKey = (locationId: string,
+    customerId: string,) => {
+    const queryKey = [
+    `/api/v1/locations/${locationId}/customers/${customerId}/orders`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, Problem>;
+    }
+
+
+export const getGetCustomerOrdersAtTillQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError = Problem>(locationId: string,
+    customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerOrdersAtTillQueryKey(locationId,customerId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerOrdersAtTill>>> = ({ signal }) => getCustomerOrdersAtTill(locationId,customerId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: locationId !== null && locationId !== undefined && customerId !== null && customerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError> }
+}
+
+export type GetCustomerOrdersAtTillQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerOrdersAtTill>>>
+export type GetCustomerOrdersAtTillQueryError = Problem
+
+
+/**
+ * For a customer that a search at the till found. At most their five latest orders at this location, without cancelled ones, and no contact details.
+ * @summary Show what a found customer ordered before at the location
+ */
+export function useGetCustomerOrdersAtTill<TData = Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError = Problem>(
+ locationId: string,
+    customerId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerOrdersAtTill>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerOrdersAtTill>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError> }
+/**
+ * For a customer that a search at the till found. At most their five latest orders at this location, without cancelled ones, and no contact details.
+ * @summary Show what a found customer ordered before at the location
+ */
+export function useGetCustomerOrdersAtTill<TData = Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError = Problem>(
+ locationId: string,
+    customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerOrdersAtTill>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerOrdersAtTill>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError> }
+/**
+ * For a customer that a search at the till found. At most their five latest orders at this location, without cancelled ones, and no contact details.
+ * @summary Show what a found customer ordered before at the location
+ */
+export function useGetCustomerOrdersAtTill<TData = Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError = Problem>(
+ locationId: string,
+    customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError> }
+/**
+ * For a customer that a search at the till found. At most their five latest orders at this location, without cancelled ones, and no contact details.
+ * @summary Show what a found customer ordered before at the location
+ */
+export function useGetCustomerOrdersAtTill<TData = Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError = Problem>(
+ locationId: string,
+    customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError> } {
+
+  const queryOptions = getGetCustomerOrdersAtTillQueryOptions(locationId,customerId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCustomerOrdersAtTill>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

@@ -15,11 +15,23 @@ export interface ExternalOrderRequest {
   /** PICKUP, which is also an order that a driver of that place collects, or FOR_HERE */
   fulfillment: ExternalOrderRequestFulfillment;
   /**
+     * Where the guest wants it, on one line, for staff to read. Nobody here is sent there; leave out when that place hides it
+     * @minLength 0
+     * @maxLength 300
+     * @pattern [^\x00-\x1F\x7F-\x9F]*
+     */
+  guestAddress?: string;
+  /**
      * @minLength 0
      * @maxLength 100
      * @pattern [^\x00-\x1F\x7F-\x9F]*
      */
   guestName?: string;
+  /**
+     * How to reach the guest; leave out when that place hides it
+     * @pattern \+[1-9][0-9]{6,14}
+     */
+  guestPhone?: string;
   /**
      * What staff call the order by, such as a table number or a name
      * @minLength 0

@@ -16,6 +16,40 @@ export const QuoteStaffOrderParams = zod.object({
   "locationId": zod.uuid()
 })
 
+export const quoteStaffOrderBodyDeliveryAddressCityMin = 0;
+export const quoteStaffOrderBodyDeliveryAddressCityMax = 100;
+
+
+export const quoteStaffOrderBodyDeliveryAddressCityRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const quoteStaffOrderBodyDeliveryAddressCountryCodeMin = 1;
+
+
+export const quoteStaffOrderBodyDeliveryAddressCountryCodeRegExp = new RegExp('[A-Z]{2}');
+export const quoteStaffOrderBodyDeliveryAddressLine1Min = 0;
+export const quoteStaffOrderBodyDeliveryAddressLine1Max = 200;
+
+
+export const quoteStaffOrderBodyDeliveryAddressLine1RegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const quoteStaffOrderBodyDeliveryAddressLine2Min = 0;
+export const quoteStaffOrderBodyDeliveryAddressLine2Max = 200;
+
+
+export const quoteStaffOrderBodyDeliveryAddressLine2RegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const quoteStaffOrderBodyDeliveryAddressPostalCodeMin = 0;
+export const quoteStaffOrderBodyDeliveryAddressPostalCodeMax = 20;
+
+
+export const quoteStaffOrderBodyDeliveryAddressPostalCodeRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const quoteStaffOrderBodyDeliveryAddressRegionMin = 0;
+export const quoteStaffOrderBodyDeliveryAddressRegionMax = 100;
+
+
+export const quoteStaffOrderBodyDeliveryAddressRegionRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const quoteStaffOrderBodyDeliveryInstructionsMin = 0;
+export const quoteStaffOrderBodyDeliveryInstructionsMax = 500;
+
+
+export const quoteStaffOrderBodyDeliveryInstructionsRegExp = new RegExp('[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*');
 export const quoteStaffOrderBodyGuestEmailMin = 0;
 export const quoteStaffOrderBodyGuestEmailMax = 254;
 
@@ -46,6 +80,10 @@ export const quoteStaffOrderBodyLinesItemSpecialInstructionsMax = 500;
 
 
 export const quoteStaffOrderBodyLinesItemSpecialInstructionsRegExp = new RegExp('[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*');
+export const quoteStaffOrderBodyLinesItemWithoutItemRegExp = new RegExp('(?=.{1,60}$)(?=.*\\S)[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const quoteStaffOrderBodyLinesItemWithoutMin = 0;
+export const quoteStaffOrderBodyLinesItemWithoutMax = 10;
+
 export const quoteStaffOrderBodyLinesMin = 1;
 export const quoteStaffOrderBodyLinesMax = 50;
 
@@ -63,6 +101,18 @@ export const quoteStaffOrderBodySpecialInstructionsRegExp = new RegExp('[^\\x00-
 
 export const QuoteStaffOrderBody = zod.object({
   "customerId": zod.uuid().optional().describe('A customer found with a search at the till, whose name, phone and email fill in what guest leaves out'),
+  "delivery": zod.object({
+  "address": zod.object({
+  "city": zod.string().min(quoteStaffOrderBodyDeliveryAddressCityMin).max(quoteStaffOrderBodyDeliveryAddressCityMax).regex(quoteStaffOrderBodyDeliveryAddressCityRegExp),
+  "countryCode": zod.string().min(quoteStaffOrderBodyDeliveryAddressCountryCodeMin).regex(quoteStaffOrderBodyDeliveryAddressCountryCodeRegExp),
+  "line1": zod.string().min(quoteStaffOrderBodyDeliveryAddressLine1Min).max(quoteStaffOrderBodyDeliveryAddressLine1Max).regex(quoteStaffOrderBodyDeliveryAddressLine1RegExp),
+  "line2": zod.string().min(quoteStaffOrderBodyDeliveryAddressLine2Min).max(quoteStaffOrderBodyDeliveryAddressLine2Max).regex(quoteStaffOrderBodyDeliveryAddressLine2RegExp).optional(),
+  "postalCode": zod.string().min(quoteStaffOrderBodyDeliveryAddressPostalCodeMin).max(quoteStaffOrderBodyDeliveryAddressPostalCodeMax).regex(quoteStaffOrderBodyDeliveryAddressPostalCodeRegExp),
+  "region": zod.string().min(quoteStaffOrderBodyDeliveryAddressRegionMin).max(quoteStaffOrderBodyDeliveryAddressRegionMax).regex(quoteStaffOrderBodyDeliveryAddressRegionRegExp)
+}),
+  "deliverAnyway": zod.boolean().optional().describe('Deliver there although the address is outside the delivery zones or can\'t be looked up, for the location\'s own delivery fee and smallest order'),
+  "instructions": zod.string().min(quoteStaffOrderBodyDeliveryInstructionsMin).max(quoteStaffOrderBodyDeliveryInstructionsMax).regex(quoteStaffOrderBodyDeliveryInstructionsRegExp).optional().describe('A note for the driver')
+}).optional().describe('Where to deliver. Needed for a delivery, and left out for the others'),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "guest": zod.object({
   "email": zod.email().min(quoteStaffOrderBodyGuestEmailMin).max(quoteStaffOrderBodyGuestEmailMax).optional(),
@@ -79,7 +129,8 @@ export const QuoteStaffOrderBody = zod.object({
   "itemId": zod.uuid().optional().describe('The menu item. Give this or customItem'),
   "quantity": zod.int().min(quoteStaffOrderBodyLinesItemQuantityMin).max(quoteStaffOrderBodyLinesItemQuantityMax).optional(),
   "specialInstructions": zod.string().min(quoteStaffOrderBodyLinesItemSpecialInstructionsMin).max(quoteStaffOrderBodyLinesItemSpecialInstructionsMax).regex(quoteStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional(),
-  "unitPrice": zod.string().optional().describe('Only in an offline order: what one was sold for, its choices included and before tax. The menu\'s price when left out')
+  "unitPrice": zod.string().optional().describe('Only in an offline order: what one was sold for, its choices included and before tax. The menu\'s price when left out'),
+  "without": zod.array(zod.string().regex(quoteStaffOrderBodyLinesItemWithoutItemRegExp)).min(quoteStaffOrderBodyLinesItemWithoutMin).max(quoteStaffOrderBodyLinesItemWithoutMax).optional().describe('What to leave out of the dish, such as Onion. The kitchen reads NO Onion, and the price stays as it is')
 })).min(quoteStaffOrderBodyLinesMin).max(quoteStaffOrderBodyLinesMax),
   "offline": zod.object({
   "id": zod.uuid().describe('The till\'s own id of the order. However often it is sent, one order'),
@@ -94,7 +145,7 @@ export const QuoteStaffOrderBody = zod.object({
 export const QuoteStaffOrderResponse = zod.unknown()
 
 /**
- * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do. An order that a paired till took while it had no connection is sent with offline: it keeps its own time and prices, a dish that sold out since doesn't stop it, and it is placed once however often it is sent.
+ * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order for pickup don't stop them; a sold-out item and a missing choice do. A delivery has the area, fee and smallest order that the website has for its address. Outside the area, or when the address can't be looked up, it is taken with deliverAnyway only. An order that a paired till took while it had no connection is sent with offline: it keeps its own time and prices, a dish that sold out since doesn't stop it, and it is placed once however often it is sent.
  * @summary Take an order for a walk-in or a caller
  */
 export const PlaceStaffOrderParams = zod.object({
@@ -105,6 +156,40 @@ export const PlaceStaffOrderHeader = zod.object({
   "Idempotency-Key": zod.string().optional()
 })
 
+export const placeStaffOrderBodyDeliveryAddressCityMin = 0;
+export const placeStaffOrderBodyDeliveryAddressCityMax = 100;
+
+
+export const placeStaffOrderBodyDeliveryAddressCityRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const placeStaffOrderBodyDeliveryAddressCountryCodeMin = 1;
+
+
+export const placeStaffOrderBodyDeliveryAddressCountryCodeRegExp = new RegExp('[A-Z]{2}');
+export const placeStaffOrderBodyDeliveryAddressLine1Min = 0;
+export const placeStaffOrderBodyDeliveryAddressLine1Max = 200;
+
+
+export const placeStaffOrderBodyDeliveryAddressLine1RegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const placeStaffOrderBodyDeliveryAddressLine2Min = 0;
+export const placeStaffOrderBodyDeliveryAddressLine2Max = 200;
+
+
+export const placeStaffOrderBodyDeliveryAddressLine2RegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const placeStaffOrderBodyDeliveryAddressPostalCodeMin = 0;
+export const placeStaffOrderBodyDeliveryAddressPostalCodeMax = 20;
+
+
+export const placeStaffOrderBodyDeliveryAddressPostalCodeRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const placeStaffOrderBodyDeliveryAddressRegionMin = 0;
+export const placeStaffOrderBodyDeliveryAddressRegionMax = 100;
+
+
+export const placeStaffOrderBodyDeliveryAddressRegionRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const placeStaffOrderBodyDeliveryInstructionsMin = 0;
+export const placeStaffOrderBodyDeliveryInstructionsMax = 500;
+
+
+export const placeStaffOrderBodyDeliveryInstructionsRegExp = new RegExp('[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*');
 export const placeStaffOrderBodyGuestEmailMin = 0;
 export const placeStaffOrderBodyGuestEmailMax = 254;
 
@@ -135,6 +220,10 @@ export const placeStaffOrderBodyLinesItemSpecialInstructionsMax = 500;
 
 
 export const placeStaffOrderBodyLinesItemSpecialInstructionsRegExp = new RegExp('[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*');
+export const placeStaffOrderBodyLinesItemWithoutItemRegExp = new RegExp('(?=.{1,60}$)(?=.*\\S)[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const placeStaffOrderBodyLinesItemWithoutMin = 0;
+export const placeStaffOrderBodyLinesItemWithoutMax = 10;
+
 export const placeStaffOrderBodyLinesMin = 1;
 export const placeStaffOrderBodyLinesMax = 50;
 
@@ -152,6 +241,18 @@ export const placeStaffOrderBodySpecialInstructionsRegExp = new RegExp('[^\\x00-
 
 export const PlaceStaffOrderBody = zod.object({
   "customerId": zod.uuid().optional().describe('A customer found with a search at the till, whose name, phone and email fill in what guest leaves out'),
+  "delivery": zod.object({
+  "address": zod.object({
+  "city": zod.string().min(placeStaffOrderBodyDeliveryAddressCityMin).max(placeStaffOrderBodyDeliveryAddressCityMax).regex(placeStaffOrderBodyDeliveryAddressCityRegExp),
+  "countryCode": zod.string().min(placeStaffOrderBodyDeliveryAddressCountryCodeMin).regex(placeStaffOrderBodyDeliveryAddressCountryCodeRegExp),
+  "line1": zod.string().min(placeStaffOrderBodyDeliveryAddressLine1Min).max(placeStaffOrderBodyDeliveryAddressLine1Max).regex(placeStaffOrderBodyDeliveryAddressLine1RegExp),
+  "line2": zod.string().min(placeStaffOrderBodyDeliveryAddressLine2Min).max(placeStaffOrderBodyDeliveryAddressLine2Max).regex(placeStaffOrderBodyDeliveryAddressLine2RegExp).optional(),
+  "postalCode": zod.string().min(placeStaffOrderBodyDeliveryAddressPostalCodeMin).max(placeStaffOrderBodyDeliveryAddressPostalCodeMax).regex(placeStaffOrderBodyDeliveryAddressPostalCodeRegExp),
+  "region": zod.string().min(placeStaffOrderBodyDeliveryAddressRegionMin).max(placeStaffOrderBodyDeliveryAddressRegionMax).regex(placeStaffOrderBodyDeliveryAddressRegionRegExp)
+}),
+  "deliverAnyway": zod.boolean().optional().describe('Deliver there although the address is outside the delivery zones or can\'t be looked up, for the location\'s own delivery fee and smallest order'),
+  "instructions": zod.string().min(placeStaffOrderBodyDeliveryInstructionsMin).max(placeStaffOrderBodyDeliveryInstructionsMax).regex(placeStaffOrderBodyDeliveryInstructionsRegExp).optional().describe('A note for the driver')
+}).optional().describe('Where to deliver. Needed for a delivery, and left out for the others'),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "guest": zod.object({
   "email": zod.email().min(placeStaffOrderBodyGuestEmailMin).max(placeStaffOrderBodyGuestEmailMax).optional(),
@@ -168,7 +269,8 @@ export const PlaceStaffOrderBody = zod.object({
   "itemId": zod.uuid().optional().describe('The menu item. Give this or customItem'),
   "quantity": zod.int().min(placeStaffOrderBodyLinesItemQuantityMin).max(placeStaffOrderBodyLinesItemQuantityMax).optional(),
   "specialInstructions": zod.string().min(placeStaffOrderBodyLinesItemSpecialInstructionsMin).max(placeStaffOrderBodyLinesItemSpecialInstructionsMax).regex(placeStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional(),
-  "unitPrice": zod.string().optional().describe('Only in an offline order: what one was sold for, its choices included and before tax. The menu\'s price when left out')
+  "unitPrice": zod.string().optional().describe('Only in an offline order: what one was sold for, its choices included and before tax. The menu\'s price when left out'),
+  "without": zod.array(zod.string().regex(placeStaffOrderBodyLinesItemWithoutItemRegExp)).min(placeStaffOrderBodyLinesItemWithoutMin).max(placeStaffOrderBodyLinesItemWithoutMax).optional().describe('What to leave out of the dish, such as Onion. The kitchen reads NO Onion, and the price stays as it is')
 })).min(placeStaffOrderBodyLinesMin).max(placeStaffOrderBodyLinesMax),
   "offline": zod.object({
   "id": zod.uuid().describe('The till\'s own id of the order. However often it is sent, one order'),
@@ -194,6 +296,40 @@ export const ChangeStaffOrderHeader = zod.object({
   "If-Match": zod.string().optional()
 })
 
+export const changeStaffOrderBodyDeliveryAddressCityMin = 0;
+export const changeStaffOrderBodyDeliveryAddressCityMax = 100;
+
+
+export const changeStaffOrderBodyDeliveryAddressCityRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyDeliveryAddressCountryCodeMin = 1;
+
+
+export const changeStaffOrderBodyDeliveryAddressCountryCodeRegExp = new RegExp('[A-Z]{2}');
+export const changeStaffOrderBodyDeliveryAddressLine1Min = 0;
+export const changeStaffOrderBodyDeliveryAddressLine1Max = 200;
+
+
+export const changeStaffOrderBodyDeliveryAddressLine1RegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyDeliveryAddressLine2Min = 0;
+export const changeStaffOrderBodyDeliveryAddressLine2Max = 200;
+
+
+export const changeStaffOrderBodyDeliveryAddressLine2RegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyDeliveryAddressPostalCodeMin = 0;
+export const changeStaffOrderBodyDeliveryAddressPostalCodeMax = 20;
+
+
+export const changeStaffOrderBodyDeliveryAddressPostalCodeRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyDeliveryAddressRegionMin = 0;
+export const changeStaffOrderBodyDeliveryAddressRegionMax = 100;
+
+
+export const changeStaffOrderBodyDeliveryAddressRegionRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyDeliveryInstructionsMin = 0;
+export const changeStaffOrderBodyDeliveryInstructionsMax = 500;
+
+
+export const changeStaffOrderBodyDeliveryInstructionsRegExp = new RegExp('[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*');
 export const changeStaffOrderBodyGuestEmailMin = 0;
 export const changeStaffOrderBodyGuestEmailMax = 254;
 
@@ -224,6 +360,10 @@ export const changeStaffOrderBodyLinesItemSpecialInstructionsMax = 500;
 
 
 export const changeStaffOrderBodyLinesItemSpecialInstructionsRegExp = new RegExp('[^\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyLinesItemWithoutItemRegExp = new RegExp('(?=.{1,60}$)(?=.*\\S)[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeStaffOrderBodyLinesItemWithoutMin = 0;
+export const changeStaffOrderBodyLinesItemWithoutMax = 10;
+
 export const changeStaffOrderBodyLinesMin = 1;
 export const changeStaffOrderBodyLinesMax = 50;
 
@@ -236,6 +376,18 @@ export const changeStaffOrderBodySpecialInstructionsRegExp = new RegExp('[^\\x00
 
 export const ChangeStaffOrderBody = zod.object({
   "customerId": zod.uuid().optional().describe('A customer found with a search at the till, whose name, phone and email fill in what guest leaves out'),
+  "delivery": zod.object({
+  "address": zod.object({
+  "city": zod.string().min(changeStaffOrderBodyDeliveryAddressCityMin).max(changeStaffOrderBodyDeliveryAddressCityMax).regex(changeStaffOrderBodyDeliveryAddressCityRegExp),
+  "countryCode": zod.string().min(changeStaffOrderBodyDeliveryAddressCountryCodeMin).regex(changeStaffOrderBodyDeliveryAddressCountryCodeRegExp),
+  "line1": zod.string().min(changeStaffOrderBodyDeliveryAddressLine1Min).max(changeStaffOrderBodyDeliveryAddressLine1Max).regex(changeStaffOrderBodyDeliveryAddressLine1RegExp),
+  "line2": zod.string().min(changeStaffOrderBodyDeliveryAddressLine2Min).max(changeStaffOrderBodyDeliveryAddressLine2Max).regex(changeStaffOrderBodyDeliveryAddressLine2RegExp).optional(),
+  "postalCode": zod.string().min(changeStaffOrderBodyDeliveryAddressPostalCodeMin).max(changeStaffOrderBodyDeliveryAddressPostalCodeMax).regex(changeStaffOrderBodyDeliveryAddressPostalCodeRegExp),
+  "region": zod.string().min(changeStaffOrderBodyDeliveryAddressRegionMin).max(changeStaffOrderBodyDeliveryAddressRegionMax).regex(changeStaffOrderBodyDeliveryAddressRegionRegExp)
+}),
+  "deliverAnyway": zod.boolean().optional().describe('Deliver there although the address is outside the delivery zones or can\'t be looked up, for the location\'s own delivery fee and smallest order'),
+  "instructions": zod.string().min(changeStaffOrderBodyDeliveryInstructionsMin).max(changeStaffOrderBodyDeliveryInstructionsMax).regex(changeStaffOrderBodyDeliveryInstructionsRegExp).optional().describe('A note for the driver')
+}).optional().describe('Where to deliver. Left out, a delivery goes where it went, for the same fee'),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "guest": zod.object({
   "email": zod.email().min(changeStaffOrderBodyGuestEmailMin).max(changeStaffOrderBodyGuestEmailMax).optional(),
@@ -252,7 +404,8 @@ export const ChangeStaffOrderBody = zod.object({
   "itemId": zod.uuid().optional().describe('For a new line, the menu item'),
   "lineId": zod.uuid().optional().describe('A line of the order that stays, with its item, choices and price as ordered. Left out for a new line'),
   "quantity": zod.int().min(changeStaffOrderBodyLinesItemQuantityMin).max(changeStaffOrderBodyLinesItemQuantityMax).optional(),
-  "specialInstructions": zod.string().min(changeStaffOrderBodyLinesItemSpecialInstructionsMin).max(changeStaffOrderBodyLinesItemSpecialInstructionsMax).regex(changeStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional()
+  "specialInstructions": zod.string().min(changeStaffOrderBodyLinesItemSpecialInstructionsMin).max(changeStaffOrderBodyLinesItemSpecialInstructionsMax).regex(changeStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional(),
+  "without": zod.array(zod.string().regex(changeStaffOrderBodyLinesItemWithoutItemRegExp)).min(changeStaffOrderBodyLinesItemWithoutMin).max(changeStaffOrderBodyLinesItemWithoutMax).optional().describe('For a new line of a menu item, what to leave out of the dish, such as Onion. The price stays as it is')
 })).min(changeStaffOrderBodyLinesMin).max(changeStaffOrderBodyLinesMax).describe('Everything on the order. A line of it that is missing here is taken off'),
   "requestedTime": zod.iso.datetime({"offset":true}).optional().describe('The later time it is for. Left out, it is for as soon as possible'),
   "specialInstructions": zod.string().min(changeStaffOrderBodySpecialInstructionsMin).max(changeStaffOrderBodySpecialInstructionsMax).regex(changeStaffOrderBodySpecialInstructionsRegExp).optional().describe('The note for the whole order. Left out, it has none')

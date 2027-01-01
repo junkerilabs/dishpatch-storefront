@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { OfflineOrderRequest } from './offlineOrderRequest';
+import type { StaffOrderDeliveryRequest } from './staffOrderDeliveryRequest';
 import type { StaffOrderLineRequest } from './staffOrderLineRequest';
 import type { StaffOrderRequestFulfillment } from './staffOrderRequestFulfillment';
 import type { WalkInDetailsRequest } from './walkInDetailsRequest';
@@ -13,6 +14,8 @@ import type { WalkInDetailsRequest } from './walkInDetailsRequest';
 export interface StaffOrderRequest {
   /** A customer found with a search at the till, whose name, phone and email fill in what guest leaves out */
   customerId?: string;
+  /** Where to deliver. Needed for a delivery, and left out for the others */
+  delivery?: StaffOrderDeliveryRequest;
   fulfillment: StaffOrderRequestFulfillment;
   guest?: WalkInDetailsRequest;
   /**

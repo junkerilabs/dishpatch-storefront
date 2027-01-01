@@ -16,7 +16,7 @@ export const approveActionBodyPinRegExp = new RegExp('[0-9]{4,6}');
 
 
 export const ApproveActionBody = zod.object({
-  "action": zod.enum(['CANCEL_ORDER', 'DISCOUNT', 'CASH_DRAWER', 'CLOSE_DRAWER']),
+  "action": zod.enum(['CANCEL_ORDER', 'DISCOUNT', 'CASH_DRAWER', 'CLOSE_DRAWER', 'REOPEN_DRAWER']),
   "amount": zod.string().optional().describe('The money it is about, which the action must then match: what a discount takes off, the cash paid out of the drawer, or the cash counted when it is closed. A percent off is rounded down to the cent. Leave it out for CANCEL_ORDER and to open the drawer for no sale'),
   "orderId": zod.uuid().optional(),
   "pin": zod.string().regex(approveActionBodyPinRegExp)

@@ -9,6 +9,23 @@ import * as zod from 'zod';
 
 
 /**
+ * Managers and owners print everyone's sales, and staff only the orders they took themselves, as getDaySales shows them.
+ * @summary Print what a location sold on one day
+ */
+export const PrintDaySalesParams = zod.object({
+  "locationId": zod.uuid()
+})
+
+export const printDaySalesQueryMineDefault = false;
+
+export const PrintDaySalesQueryParams = zod.object({
+  "date": zod.iso.date().optional().describe('The day in the location\'s time zone; today when left out'),
+  "mine": zod.boolean().default(printDaySalesQueryMineDefault).describe('Only the caller\'s own, which is all that staff get anyway')
+})
+
+export const PrintDaySalesResponse = zod.void()
+
+/**
  * @summary Print what a till's drawer session came to
  */
 export const PrintDrawerSessionParams = zod.object({

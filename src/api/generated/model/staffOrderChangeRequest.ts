@@ -7,11 +7,14 @@
  */
 import type { StaffOrderChangeLineRequest } from './staffOrderChangeLineRequest';
 import type { StaffOrderChangeRequestFulfillment } from './staffOrderChangeRequestFulfillment';
+import type { StaffOrderDeliveryRequest } from './staffOrderDeliveryRequest';
 import type { WalkInDetailsRequest } from './walkInDetailsRequest';
 
 export interface StaffOrderChangeRequest {
   /** A customer found with a search at the till, whose name, phone and email fill in what guest leaves out */
   customerId?: string;
+  /** Where to deliver. Left out, a delivery goes where it went, for the same fee */
+  delivery?: StaffOrderDeliveryRequest;
   fulfillment: StaffOrderChangeRequestFulfillment;
   /** Who it is for, if that changes */
   guest?: WalkInDetailsRequest;

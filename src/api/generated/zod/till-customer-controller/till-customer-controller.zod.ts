@@ -9,7 +9,7 @@ import * as zod from 'zod';
 
 
 /**
- * Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location with an email. At most 8, the latest to order first, with no next page.
+ * Finds part of a name, a whole phone number or its last four digits, or a whole email, among people who ordered at the location and left an email or a phone number. At most 8, the latest to order first, with no next page.
  * @summary Find a customer of the location at the till
  */
 export const SearchCustomersAtTillParams = zod.object({
@@ -26,4 +26,15 @@ export const SearchCustomersAtTillBody = zod.object({
 })
 
 export const SearchCustomersAtTillResponse = zod.unknown()
+
+/**
+ * For a customer that a search at the till found. At most their five latest orders at this location, without cancelled ones, and no contact details.
+ * @summary Show what a found customer ordered before at the location
+ */
+export const GetCustomerOrdersAtTillParams = zod.object({
+  "locationId": zod.uuid(),
+  "customerId": zod.uuid()
+})
+
+export const GetCustomerOrdersAtTillResponse = zod.unknown()
 

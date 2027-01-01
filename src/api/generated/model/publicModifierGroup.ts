@@ -13,4 +13,5 @@ export interface PublicModifierGroup {
   maxChoices?: number;
   minChoices?: number;
   name?: string;
+  repeatable?: boolean;
 }

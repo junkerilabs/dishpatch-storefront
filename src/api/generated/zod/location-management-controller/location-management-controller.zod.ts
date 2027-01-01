@@ -237,7 +237,7 @@ export const UpdateLocationBody = zod.object({
   "daysAhead": zod.int().min(updateLocationBodyScheduledOrdersDaysAheadMin).max(updateLocationBodyScheduledOrdersDaysAheadMax).optional(),
   "enabled": zod.boolean().optional()
 }).optional(),
-  "sendOrderEmails": zod.boolean().optional(),
+  "sendOrderEmails": zod.boolean().optional().describe('Email customers about their orders: placed, accepted, ready, on its way, a new time, a reminder and cancelled. A receipt that staff send goes out either way.'),
   "socialLinks": zod.object({
   "facebook": zod.string().min(updateLocationBodySocialLinksFacebookMin).max(updateLocationBodySocialLinksFacebookMax).regex(updateLocationBodySocialLinksFacebookRegExp).optional(),
   "instagram": zod.string().min(updateLocationBodySocialLinksInstagramMin).max(updateLocationBodySocialLinksInstagramMax).regex(updateLocationBodySocialLinksInstagramRegExp).optional(),
