@@ -32,6 +32,7 @@ import type {
   ListKitchenTicketsParams,
   Problem,
   RecallKitchenTicketParams,
+  TicketPlaceRequest,
   TicketPriorityRequest
 } from '../../model';
 
@@ -616,6 +617,116 @@ export const useMarkKitchenLine = <TError = Problem,
         TContext
       > => {
       return useMutation(getMarkKitchenLineMutationOptions(options), queryClient);
+    }
+    export type moveKitchenTicketResponse200 = {
+  data: KitchenTicketResponse
+  status: 200
+}
+
+export type moveKitchenTicketResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type moveKitchenTicketResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type moveKitchenTicketResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type moveKitchenTicketResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 404 | 409 | 500>
+}
+
+export type moveKitchenTicketResponseSuccess = (moveKitchenTicketResponse200) & {
+  headers: Headers;
+};
+export type moveKitchenTicketResponseError = (moveKitchenTicketResponse404 | moveKitchenTicketResponse409 | moveKitchenTicketResponse500 | moveKitchenTicketResponseDefault) & {
+  headers: Headers;
+};
+
+export const getMoveKitchenTicketUrl = (locationId: string,
+    orderId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/kitchen-tickets/${orderId}/place`
+}
+
+/**
+ * Tickets with priority stay above the others, so a ticket moves among its own. New tickets still come in at the end. 409 also when the ticket to stand behind has left the board.
+ * @summary Put a ticket right behind another one on every screen, or at the front
+ */
+export const moveKitchenTicket = async (locationId: string,
+    orderId: string,
+    ticketPlaceRequest: TicketPlaceRequest, options?: Parameters<typeof apiFetch>[1]): Promise<moveKitchenTicketResponseSuccess> => {
+
+  return apiFetch<moveKitchenTicketResponseSuccess>(getMoveKitchenTicketUrl(locationId,orderId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(ticketPlaceRequest)
+  }
+);}
+
+
+
+
+
+export const getMoveKitchenTicketMutationKey = () => ['moveKitchenTicket'] as const;
+
+export const getMoveKitchenTicketMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveKitchenTicket>>, TError,MoveKitchenTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof moveKitchenTicket>>, TError,MoveKitchenTicketMutationVariables, TContext> => {
+
+const mutationKey = getMoveKitchenTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof moveKitchenTicket>>, MoveKitchenTicketMutationVariables> = (props) => {
+          const {locationId,orderId,data} = props ?? {};
+
+          return  moveKitchenTicket(locationId,orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MoveKitchenTicketMutationResult = NonNullable<Awaited<ReturnType<typeof moveKitchenTicket>>>
+    export type MoveKitchenTicketMutationBody = TicketPlaceRequest
+    export type MoveKitchenTicketMutationError = Problem
+    export type MoveKitchenTicketMutationVariables = {locationId: string;orderId: string;data: TicketPlaceRequest}
+
+    /**
+ * Tickets with priority stay above the others, so a ticket moves among its own. New tickets still come in at the end. 409 also when the ticket to stand behind has left the board.
+ * @summary Put a ticket right behind another one on every screen, or at the front
+ */
+export const useMoveKitchenTicket = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moveKitchenTicket>>, TError,MoveKitchenTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof moveKitchenTicket>>,
+        TError,
+        MoveKitchenTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMoveKitchenTicketMutationOptions(options), queryClient);
     }
     export type prioritizeKitchenTicketResponse200 = {
   data: KitchenTicketResponse

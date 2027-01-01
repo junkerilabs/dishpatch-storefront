@@ -111,6 +111,8 @@ export * from './program-warning-controller/program-warning-controller';
 export * from './public-announcement-controller/public-announcement-controller';
 export * from './public-location-controller/public-location-controller';
 export * from './public-menu-controller/public-menu-controller';
+export * from './push-phone-controller/push-phone-controller';
+export * from './push-preference-controller/push-preference-controller';
 export * from './recent-refund-controller/recent-refund-controller';
 export * from './recorded-payment-controller/recorded-payment-controller';
 export * from './refund-controller/refund-controller';

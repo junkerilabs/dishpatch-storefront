@@ -23,6 +23,7 @@ export interface CreateItemRequest {
   imageUrl?: string;
   kitchenColor?: CreateItemRequestKitchenColor;
   kitchenIcon?: CreateItemRequestKitchenIcon;
+  kitchenSlow?: boolean;
   locationId?: string;
   /**
      * @minLength 0

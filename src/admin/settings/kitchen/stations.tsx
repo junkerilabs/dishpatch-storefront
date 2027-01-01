@@ -266,6 +266,11 @@ function StationList({
                 {about ? (
                   <span className="text-mut block text-[13px]">{about}</span>
                 ) : null}
+                {station.earlyMinutes ? (
+                  <span className="text-mut block text-[13px]">
+                    Starts its slow dishes {station.earlyMinutes} min earlier
+                  </span>
+                ) : null}
               </span>
               <span className="flex flex-wrap gap-2">
                 <Button
@@ -280,8 +285,7 @@ function StationList({
                   onClick={() => onAsk({ kind: "name", stationId: station.id })}
                 >
                   <span>
-                    Rename
-                    <span className="max-sm:sr-only"> or recolor</span>
+                    Change
                     <span className="sr-only"> {station.name}</span>
                   </span>
                 </Button>
