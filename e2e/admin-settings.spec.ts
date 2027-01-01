@@ -187,6 +187,10 @@ test("an owner reads the fees and the plan, and accepts the surcharge notice", a
     "Trial ending",
   );
   await expect(page.getByText(/The trial ends in 3 days\./)).toBeVisible();
+  const extras = page.getByRole("table", { name: "Extras" });
+  await expect(extras.getByRole("row", { name: /Your own app/ })).toContainText(
+    "works until Jan 31, 2027",
+  );
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-settings-plan");
   expect(problems).toEqual([]);
