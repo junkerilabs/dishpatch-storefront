@@ -19,4 +19,5 @@ export const OrderTenderEntryCorrectedFrom = {
   DOORDASH: 'DOORDASH',
   UBER_EATS: 'UBER_EATS',
   CUSTOM_TENDER: 'CUSTOM_TENDER',
+  GIFT_CARD: 'GIFT_CARD',
 } as const;

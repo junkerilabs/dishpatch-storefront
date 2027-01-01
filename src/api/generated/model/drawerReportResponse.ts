@@ -7,6 +7,7 @@
  */
 import type { DrawerMovementResponse } from './drawerMovementResponse';
 import type { EarlierDrawerCount } from './earlierDrawerCount';
+import type { GiftCardTotal } from './giftCardTotal';
 import type { TenderTotal } from './tenderTotal';
 
 export interface DrawerReportResponse {
@@ -26,6 +27,7 @@ export interface DrawerReportResponse {
   /** The counts before the drawer was opened again, oldest first; empty when it was closed once */
   earlierCounts?: EarlierDrawerCount[];
   expected?: string;
+  giftCards?: GiftCardTotal[];
   id?: string;
   locationId?: string;
   movements?: DrawerMovementResponse[];

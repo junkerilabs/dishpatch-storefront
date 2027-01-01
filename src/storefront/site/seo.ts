@@ -93,6 +93,7 @@ export function publicPaths(site: Site): string[] {
     pages.menu,
     site.locations.length > 1 ? pages.locate : undefined,
     site.reservations ? pages.reserve : undefined,
+    site.giftCards ? pages.giftCards : undefined,
     pages.contact,
   ].filter((path): path is string => Boolean(path));
 }

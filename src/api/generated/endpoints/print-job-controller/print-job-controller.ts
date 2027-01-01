@@ -812,3 +812,112 @@ export const usePrintTestPage = <TError = Problem,
       > => {
       return useMutation(getPrintTestPageMutationOptions(options), queryClient);
     }
+    export type printGiftCardResponse202 = {
+  data: void
+  status: 202
+}
+
+export type printGiftCardResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type printGiftCardResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type printGiftCardResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type printGiftCardResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 202 | 404 | 409 | 500>
+}
+
+export type printGiftCardResponseSuccess = (printGiftCardResponse202) & {
+  headers: Headers;
+};
+export type printGiftCardResponseError = (printGiftCardResponse404 | printGiftCardResponse409 | printGiftCardResponse500 | printGiftCardResponseDefault) & {
+  headers: Headers;
+};
+
+export const getPrintGiftCardUrl = (locationId: string,
+    cardId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/gift-cards/${cardId}/print-jobs`
+}
+
+/**
+ * With its code and what is on it now. The guest pays with it.
+ * @summary Print the slip of a gift card
+ */
+export const printGiftCard = async (locationId: string,
+    cardId: string, options?: Parameters<typeof apiFetch>[1]): Promise<printGiftCardResponseSuccess> => {
+
+  return apiFetch<printGiftCardResponseSuccess>(getPrintGiftCardUrl(locationId,cardId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPrintGiftCardMutationKey = () => ['printGiftCard'] as const;
+
+export const getPrintGiftCardMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof printGiftCard>>, TError,PrintGiftCardMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof printGiftCard>>, TError,PrintGiftCardMutationVariables, TContext> => {
+
+const mutationKey = getPrintGiftCardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof printGiftCard>>, PrintGiftCardMutationVariables> = (props) => {
+          const {locationId,cardId} = props ?? {};
+
+          return  printGiftCard(locationId,cardId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PrintGiftCardMutationResult = NonNullable<Awaited<ReturnType<typeof printGiftCard>>>
+
+    export type PrintGiftCardMutationError = Problem
+    export type PrintGiftCardMutationVariables = {locationId: string;cardId: string}
+
+    /**
+ * With its code and what is on it now. The guest pays with it.
+ * @summary Print the slip of a gift card
+ */
+export const usePrintGiftCard = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof printGiftCard>>, TError,PrintGiftCardMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof printGiftCard>>,
+        TError,
+        PrintGiftCardMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPrintGiftCardMutationOptions(options), queryClient);
+    }
