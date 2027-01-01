@@ -591,9 +591,15 @@ describe("the refund panel", () => {
   });
 
   it("tells how to give cash back by hand, and asks the backend nothing", async () => {
-    show({ payment: "CASH_DUE" });
+    show({ payment: "PAID", paymentMethod: "CASH_ON_DELIVERY" });
     expect(screen.getByText(/Give the\s+money back by hand/)).toBeVisible();
     expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
+  });
+
+  it("gives nothing back while no cash was taken", () => {
+    show({ payment: "CASH_DUE" });
+    expect(screen.getByText(/there is nothing to give back/)).toBeVisible();
+    expect(screen.queryByText(/back by hand/)).toBeNull();
   });
 
   it.each([
@@ -609,7 +615,13 @@ describe("the refund panel", () => {
         if (request.url.includes("/refunds")) asked += 1;
       });
       show({ paymentMethod, payment });
-      expect(screen.getByText(/Give the\s+money back by hand/)).toBeVisible();
+      expect(
+        screen.getByText(
+          payment === "PAID"
+            ? /Give the\s+money back by hand/
+            : /there is nothing to give back/,
+        ),
+      ).toBeVisible();
       expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
       expect(screen.queryByText(/goes back to the card/)).toBeNull();
       await new Promise((done) => setTimeout(done, 50));
