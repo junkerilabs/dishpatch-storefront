@@ -514,6 +514,49 @@ describe("the devices", () => {
     ).toBeVisible();
   });
 
+  it("makes a code for the link to another till", async () => {
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter PC");
+    expect(screen.queryByText(/does not count/)).toBeNull();
+    await userEvent.click(screen.getByLabelText("Link to another till"));
+    expect(screen.getByText(/does not count/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
+    expect(codesFor).toEqual([{ name: "Counter PC", kind: "TILL_LINK" }]);
+  });
+
+  it("says why there is no second link to another till", async () => {
+    server.use(
+      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
+        refuse(409, "PROGRAM_ALREADY_PAIRED"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Counter PC");
+    await userEvent.click(screen.getByLabelText("Link to another till"));
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(
+      await screen.findByText(/already has one of these\. Unpair it first/),
+    ).toBeVisible();
+  });
+
+  it("says what unpairing the link stops", async () => {
+    devices = [{ id: "link", name: "Counter PC", kind: "TILL_LINK" }];
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Unpair Counter PC" }),
+    );
+    expect(
+      screen.getByText(/orders from the other till stop coming here/),
+    ).toBeVisible();
+  });
+
   it("says so when nothing is paired", async () => {
     devices = [];
     list();
