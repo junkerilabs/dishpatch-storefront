@@ -334,6 +334,7 @@ export const waysToPay = ({
 const tillPaymentNames: Readonly<Record<string, string>> = {
   CASH: "Cash",
   CARD: "Card",
+  CARD_READER: "Card reader",
   GIFT_CARD: "Gift card",
 };
 

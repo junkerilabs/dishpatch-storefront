@@ -13,6 +13,8 @@ import type { OrderTenderEntryType } from './orderTenderEntryType';
 export interface OrderTenderEntry {
   amount?: string;
   at?: string;
+  /** With CARD_READER, the application on the card's chip, which the card networks want on a receipt; absent otherwise */
+  cardApplication?: string;
   change?: string;
   /** What staff had recorded by mistake, before a manager put the payment right; absent for a payment that was recorded right */
   correctedFrom?: OrderTenderEntryCorrectedFrom;

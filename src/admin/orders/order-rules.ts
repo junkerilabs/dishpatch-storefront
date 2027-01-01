@@ -295,6 +295,7 @@ export function paymentWords(order: OrderSummaryResponse) {
 const tenderWords: Readonly<Record<string, string>> = {
   CASH: "Cash",
   CARD: "Card",
+  CARD_READER: "Card reader",
   GIFT_CARD: "Gift card",
 };
 

@@ -376,6 +376,9 @@ describe("an order paid in parts at the till", () => {
       name({ kind: "PAYMENT", type: "CARD", reference: "4242", tip: "4.00" }),
     ).toBe("Card 4242, $4.00 tip");
     expect(
+      name({ kind: "PAYMENT", type: "CARD_READER", reference: "Visa 4242" }),
+    ).toBe("Card reader Visa 4242");
+    expect(
       name({ kind: "PAYMENT", type: "CASH", correctedFrom: "UBER_EATS" }),
     ).toBe("Cash, first recorded as Uber Eats");
     expect(
