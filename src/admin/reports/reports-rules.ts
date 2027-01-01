@@ -6,7 +6,7 @@ import type {
   SalesWeekdayResponse,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
-import { serviceName } from "@/lib/how-paid";
+import { isPaidThere, paidWhere, serviceName } from "@/lib/how-paid";
 import { formatMoney } from "@/lib/money";
 import { fulfillmentName, hourName } from "../dashboard/dashboard-rules";
 
@@ -283,6 +283,7 @@ const paymentNames: Readonly<Record<string, string>> = {
   CASH_ON_DELIVERY: "Cash on delivery",
   CASH_AT_TILL: "Cash at the till",
   CARD_AT_TILL: "Card at the till",
+  ELSEWHERE: "Paid elsewhere",
 };
 export const paymentName = (method: string | undefined) =>
   paymentNames[method ?? ""] ?? serviceName(method) ?? "Other";
@@ -302,15 +303,29 @@ export const channelName = (channel: string | undefined) =>
 
 /**
  * Each way to pay with its name. The restaurant's own ones, such as a house
- * gift voucher, come one by one in place of their sum (KAN-461).
+ * gift voucher, come one by one in place of their sum (KAN-461). So do the
+ * places that orders were made and paid at: the backend keeps one sum for
+ * them, and the sums by channel say which place took how much (KAN-435).
  */
 export const waysToPay = ({
   byPaymentMethod = [],
   customTenders = [],
+  byChannel = [],
 }: SalesCurrencyResponse) => [
   ...byPaymentMethod
     .filter(({ paymentMethod }) => paymentMethod !== "CUSTOM_TENDER")
-    .map((row) => ({ ...row, name: paymentName(row.paymentMethod) })),
+    .flatMap((row) => {
+      const places =
+        row.paymentMethod === "ELSEWHERE"
+          ? byChannel.filter(({ channel }) => isPaidThere(channel))
+          : [];
+      return places.length > 0
+        ? places.map((place) => ({
+            ...place,
+            name: `Paid ${paidWhere(place.channel)}`,
+          }))
+        : [{ ...row, name: paymentName(row.paymentMethod) }];
+    }),
   ...customTenders,
 ];
 
