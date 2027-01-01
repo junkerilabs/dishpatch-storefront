@@ -122,6 +122,28 @@ describe("where a delivery goes", () => {
     ).toBeVisible();
     expect(screen.getByText("Ring twice")).toBeVisible();
   });
+
+  it("writes the address a delivery service sent", async () => {
+    who = {
+      fulfillment: "PICKUP",
+      channel: "GRUBHUB",
+      guestAddress: "12 Main St, Apt 3, Austin, TX 78701",
+    };
+    show();
+    const card = within(
+      await screen.findByRole("region", { name: "Delivery address" }),
+    );
+    expect(card.getByText("12 Main St, Apt 3, Austin, TX 78701")).toBeVisible();
+  });
+
+  it("has no address card where nobody gave one", async () => {
+    who = { fulfillment: "PICKUP", channel: "GRUBHUB" };
+    show();
+    await screen.findByRole("region", { name: "Guest" });
+    expect(
+      screen.queryByRole("region", { name: "Delivery address" }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe("an order's times", () => {
