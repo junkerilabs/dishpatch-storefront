@@ -236,7 +236,20 @@ describe("the live orders list", () => {
         guestName: "Dev P.",
         customerName: "Dev P.",
       }),
-      order({ id: "gone", orderNumber: "1052", guestName: undefined }),
+      // Staff asked for no name at the till.
+      order({
+        id: "till",
+        orderNumber: "1052",
+        guestName: undefined,
+        channel: "TILL",
+      }),
+      order({
+        id: "other",
+        orderNumber: "1053",
+        guestName: undefined,
+        channel: "OTHER_TILL",
+        externalNumber: "1182",
+      }),
     ];
     show();
     const table = await screen.findByRole("table");
@@ -247,8 +260,12 @@ describe("the live orders list", () => {
       "Dev P.",
     );
     expect(within(table).getByRole("row", { name: /1052/ })).toHaveTextContent(
-      "Account deleted",
+      "Guest",
     );
+    const other = within(table).getByRole("row", { name: /1053/ });
+    expect(other).toHaveTextContent("Guest");
+    expect(other).toHaveTextContent("From another till #1182");
+    expect(screen.queryByText("Account deleted")).toBeNull();
   });
 
   it("says so when nothing is open", async () => {

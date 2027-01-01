@@ -270,6 +270,14 @@ describe("who ordered, on the kitchen's tablet", () => {
       true,
     );
   });
+
+  it("calls a till order without a name a guest's", async () => {
+    list = [{ ...list[0], guestName: undefined, channel: "TILL" }];
+    show();
+    const [row] = await rows();
+    expect(row).toHaveTextContent("Guest");
+    expect(screen.queryByText("Account deleted")).toBeNull();
+  });
 });
 
 describe("orders asked for a set time, on the kitchen's tablet", () => {

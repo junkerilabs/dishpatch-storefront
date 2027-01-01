@@ -280,19 +280,36 @@ export const fulfillmentWords = (order: OrderSummaryResponse) =>
         ? "For here"
         : "Other";
 
+/** The places outside Coneeko whose orders are copied here. */
+const outside: Record<string, { from: string; placed: string }> = {
+  DOORDASH: { from: "From DoorDash", placed: "Placed on DoorDash" },
+  GRUBHUB: { from: "From Grubhub", placed: "Placed on Grubhub" },
+  OTHER_WEBSITE: {
+    from: "From another website",
+    placed: "Placed on another website",
+  },
+  OTHER_TILL: { from: "From another till", placed: "Taken at another till" },
+};
+
 /**
  * Where an order came from, when that is not the restaurant's website: its
- * own app or its till. The website is where orders come from as a rule, so
- * it goes without saying.
+ * own app, a till or a place outside, with the number it has there. The
+ * website is where orders come from as a rule, so it goes without saying.
  */
-export function sourceWords(order: Pick<OrderSummaryResponse, "channel">) {
+export function sourceWords(
+  order: Pick<OrderSummaryResponse, "channel" | "externalNumber">,
+) {
   switch (order.channel) {
     case "APP":
       return "From the app";
     case "TILL":
       return "From the till";
-    default:
-      return undefined;
+    default: {
+      const from = outside[order.channel ?? ""]?.from;
+      return from && order.externalNumber
+        ? `${from} #${order.externalNumber}`
+        : from;
+    }
   }
 }
 
@@ -304,14 +321,9 @@ export function placedWords(order: Pick<OrderResponse, "channel">) {
     case "TILL":
       return "Taken at the till";
     default:
-      return "Placed by the guest";
+      return outside[order.channel ?? ""]?.placed ?? "Placed by the guest";
   }
 }
-
-/** An order staff took at the till without asking who it was for. */
-export const isWalkIn = (
-  order: Pick<OrderResponse, "channel" | "customerId">,
-) => order.channel === "TILL" && !order.customerId;
 
 /**
  * The rows to show while a finger or the keyboard is on the list: the same
@@ -466,16 +478,17 @@ export const historyWords = (status: string | undefined) =>
       ? "Confirmed"
       : statusWords(status);
 
-/** What a row shows when the customer has deleted their account. */
-export const NO_NAME = "Account deleted";
-/** What a row shows when staff took the order and asked for no name. */
-export const WALK_IN = "Walk-in";
+/** What an order without a name shows. */
+export const NO_NAME = "Guest";
+/** What it shows when the customer has deleted their account. */
+export const DELETED = "Account deleted";
 
 /**
  * Who ordered, by name. The backend names a signed-in customer in
- * `customerName` and a guest in both. An order from the till may have no
- * name, only what staff called it by; any other order without one is of a
- * customer who has since deleted their account.
+ * `customerName` and a guest in both. Staff need no name at a till, and a
+ * place outside may send none: then it is what staff call the order by, or a
+ * guest. The website and the app always take a name, so an order of theirs
+ * without one is of a customer who has since deleted their account.
  */
 export function orderName(
   order: Pick<
@@ -483,21 +496,31 @@ export function orderName(
     "customerName" | "guestName" | "channel" | "label"
   >,
 ) {
+  const online = order.channel === "WEBSITE" || order.channel === "APP";
   return (
     order.customerName?.trim() ||
     order.guestName?.trim() ||
-    (order.channel === "TILL" ? order.label?.trim() || WALK_IN : NO_NAME)
+    order.label?.trim() ||
+    (online ? DELETED : NO_NAME)
   );
 }
 
 /**
- * How to reach whoever ordered. `customer` covers a signed-in customer and
- * a guest alike; `guest` is what an older backend sent for guests only.
+ * Whether the customer has deleted their account since. The backend then
+ * leaves out how to reach them, but not that they were signed in, or puts
+ * words in place of a guest's details. A guest who gave none has none.
  */
+export const isDeleted = (
+  order: Pick<OrderResponse, "customer" | "customerId" | "guest">,
+) =>
+  !order.customer &&
+  Boolean(order.customerId || Object.values(order.guest ?? {}).some(Boolean));
+
+/** How to reach whoever ordered, signed in or guest. */
 export function orderContact(
-  order: Pick<OrderResponse, "customer" | "guest">,
+  order: Pick<OrderResponse, "customer">,
 ): OrderContact | undefined {
-  const contact = order.customer ?? order.guest;
+  const contact = order.customer;
   if (!contact) return undefined;
   return contact.name || contact.phone || contact.email ? contact : undefined;
 }
