@@ -112,6 +112,24 @@ test("a manager unpairs a kitchen screen", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test("a manager lets the tills show who is calling", async ({ page }) => {
+  const problems = watch(page);
+  await signIn(page, "manager", "devices");
+  const callers = page.getByRole("switch", {
+    name: "Show who is calling on the tills",
+  });
+  await expect(callers).toHaveAttribute("aria-checked", "false");
+  await callers.click();
+  await expect(page.getByText(/^Caller ID is on/)).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-devices-caller-id");
+  await page.reload();
+  await expect(callers).toHaveAttribute("aria-checked", "true");
+  await callers.click();
+  await expect(page.getByText(/^Caller ID is off\./)).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test("a manager makes a code to pair a kitchen screen with", async ({
   page,
 }) => {
@@ -120,7 +138,7 @@ test("a manager makes a code to pair a kitchen screen with", async ({
   await page.getByRole("button", { name: "Pair a device" }).click();
   await page.getByLabel("Name").fill("Wok line");
   await checkPage(page, "admin-devices-pair");
-  await page.getByRole("button", { name: "Make a code" }).click();
+  await page.getByRole("button", { name: "Generate code" }).click();
   const shown = page.getByRole("dialog", { name: "Type this on Wok line" });
   await expect(shown).toContainText("K7QPM-4MXDT");
   await checkPage(page, "admin-devices-code");
