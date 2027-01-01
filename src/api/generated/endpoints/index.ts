@@ -50,6 +50,7 @@ export * from './integration-controller/integration-controller';
 export * from './kitchen-receipt-controller/kitchen-receipt-controller';
 export * from './kitchen-setup-controller/kitchen-setup-controller';
 export * from './kitchen-ticket-controller/kitchen-ticket-controller';
+export * from './line-discount-controller/line-discount-controller';
 export * from './location-billing-controller/location-billing-controller';
 export * from './location-category-controller/location-category-controller';
 export * from './location-dispute-controller/location-dispute-controller';

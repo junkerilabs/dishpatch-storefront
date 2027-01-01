@@ -9,10 +9,13 @@ import type { LineCourse } from './lineCourse';
 import type { LineStation } from './lineStation';
 import type { OrderItemChange } from './orderItemChange';
 import type { OrderItemChoice } from './orderItemChoice';
+import type { OrderLineDiscount } from './orderLineDiscount';
 
 export interface OrderItem {
   /** What the order's last change did to the line. Only in staff's answers; absent for nothing */
   change?: OrderItemChange;
+  /** What staff took off this line alone, as part of totals.discount; absent for nothing */
+  discount?: OrderLineDiscount;
   /** The course it is served with. Only in staff's answers; absent for none */
   course?: LineCourse;
   /** True while the kitchen waits with it until staff send its course. Only in staff's answers; absent otherwise */

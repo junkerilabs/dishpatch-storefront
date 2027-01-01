@@ -60,6 +60,7 @@ import {
   salesPerDay,
   serviceTaxWords,
   share,
+  staffDiscounts,
   TAX_MEANS,
   TAX_WORDS,
   tillTakings,
@@ -455,6 +456,7 @@ function CurrencyReport({
   const howOrders = how.reduce((sum, row) => sum + (row.orders ?? 0), 0);
   const pay = waysToPay(report);
   const taken = tillTakings(report);
+  const given = staffDiscounts(report);
   const promo = share(totals?.promoCodeOrders, totals?.orders);
   const refundedShare =
     totals?.refunded !== undefined && Number(totals?.sales) > 0
@@ -711,7 +713,7 @@ function CurrencyReport({
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {(hasSellers || taken.length > 0) && (
+        {(hasSellers || taken.length > 0 || given.length > 0) && (
           <div className="grid min-w-0 gap-4">
             {hasSellers && (
               <Card aria-labelledby={id("best")} className="min-w-0">
@@ -821,6 +823,66 @@ function CurrencyReport({
                             ["taken", money(row.amount)],
                             ["tips", money(row.tips)],
                             ["refunded", money(row.refunded)],
+                          ].map(([column, value]) => (
+                            <td
+                              key={column}
+                              className="text-right tabular-nums"
+                            >
+                              {value}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
+            {given.length > 0 && (
+              <Card aria-labelledby={id("staff-off")} className="min-w-0">
+                <CardHead
+                  id={id("staff-off")}
+                  title="What staff took off"
+                  sub="Discounts on whole orders and on single dishes, by who gave them."
+                />
+                <div
+                  className="overflow-x-auto pb-2"
+                  {...scrolls("What staff took off")}
+                >
+                  <table className={tableClass}>
+                    <thead>
+                      <tr>
+                        <th scope="col">Who</th>
+                        {[
+                          "Orders",
+                          "Whole orders",
+                          "Dishes",
+                          "Free dishes",
+                          "All of it",
+                        ].map((head) => (
+                          <th key={head} scope="col" className="text-right">
+                            {head}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {given.map((row) => (
+                        <tr key={row.userId ?? row.name}>
+                          <th scope="row" className={rowHead}>
+                            {row.name}
+                          </th>
+                          {[
+                            ["orders", row.orders ?? 0],
+                            ["whole", money(row.wholeOrders)],
+                            ["dishes", money(row.dishes)],
+                            [
+                              "free",
+                              row.freeDishes
+                                ? `${row.freeDishes} for ${money(row.freeAmount)}`
+                                : 0,
+                            ],
+                            ["all", money(row.amount)],
                           ].map(([column, value]) => (
                             <td
                               key={column}

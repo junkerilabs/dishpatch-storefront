@@ -53,7 +53,16 @@ beforeEach(() => {
           subtotal: "13.50",
           serviceCharge: charge,
         },
-        lines: [{ lineId: "momo", quantity: 1, itemName: "Chicken momo" }],
+        lines: [
+          { lineId: "momo", quantity: 1, itemName: "Chicken momo" },
+          {
+            lineId: "tea",
+            quantity: 2,
+            itemName: "Tea",
+            lineTotal: "7.00",
+            discount: { kind: "FREE", units: 1, amount: "3.50" },
+          },
+        ],
         history: [
           {
             status: "CONFIRMED",
@@ -428,6 +437,14 @@ describe("an order paid in cash at the till", () => {
       await screen.findByText("This order is already refunded in full."),
     ).toBeVisible();
   });
+});
+
+it("says what staff took off one dish", async () => {
+  show();
+  const items = await screen.findByRole("region", { name: "Items" });
+  expect(within(items).getByText("Tea").closest("li")).toHaveTextContent(
+    "2 × Tea$7.00Free (1 of 2)-$3.50",
+  );
 });
 
 describe("cancelling an order that is paid by card", () => {
