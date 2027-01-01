@@ -240,6 +240,42 @@ describe("the words on a row", () => {
   });
 });
 
+describe("an order made and paid elsewhere", () => {
+  const at = (channel: string, payment = "PAID") =>
+    order({
+      channel: channel as never,
+      payment: payment as never,
+      paymentMethod: "ELSEWHERE",
+    });
+
+  it("says who was paid", () => {
+    expect(paymentWords(at("DOORDASH"))).toBe("Paid on DoorDash");
+    expect(paymentWords(at("GRUBHUB"))).toBe("Paid on Grubhub");
+    expect(paymentWords(at("OTHER_WEBSITE"))).toBe("Paid on the other website");
+    expect(paymentWords(at("OTHER_TILL"))).toBe("Paid at the other till");
+    // A place that is not in our API file yet.
+    expect(paymentWords(at("A_PLACE_ADDED_LATER"))).toBe("Paid elsewhere");
+  });
+
+  it("asks nobody for the money here while it is not paid", () => {
+    expect(paymentWords(at("OTHER_TILL", "CASH_DUE"))).toBe(
+      "Not paid yet at the other till",
+    );
+  });
+
+  it("says that the money does not go back from here", () => {
+    expect(cancelMoneyWords(at("DOORDASH"), "$12.50")).toBe(
+      "The guest paid on DoorDash, so cancelling here gives no money back. Cancel or refund it there too.",
+    );
+    expect(cancelMoneyWords(at("OTHER_TILL", "CASH_DUE"), "$12.50")).toBe(
+      "The guest pays at the other till, so there is nothing to refund here. Cancel it there too.",
+    );
+    expect(
+      cannotCancelWords({ ...at("GRUBHUB"), status: "PICKED_UP" }),
+    ).toMatch(/It was paid on Grubhub, so money goes back there\.$/);
+  });
+});
+
 describe("an order paid in cash at the till", () => {
   // The backend sends this way of paying before it is in our API file.
   const till = "CASH_AT_TILL" as never;

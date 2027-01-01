@@ -5,7 +5,7 @@ import type {
   OrderSummaryResponse,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
-import { howPaid, serviceName } from "@/lib/how-paid";
+import { howPaid, paidWhere, serviceName } from "@/lib/how-paid";
 
 // What the kitchen's list shows and does. The backend decides which moves
 // are allowed (its OrderTransitions); this picks the one next step a row
@@ -235,17 +235,25 @@ export function ago(instant: string | undefined, now: number) {
 }
 
 /** What is read of an order's payment. See `howPaid` for why it is any text. */
-type Paid = Pick<OrderSummaryResponse, "payment"> & { paymentMethod?: string };
+type Paid = Pick<OrderSummaryResponse, "payment" | "channel"> & {
+  paymentMethod?: string;
+};
 
 const paidWords = {
   card: "Paid",
   cash: "Paid in cash",
   till: "Paid in cash at the till",
+  elsewhere: "Paid",
   other: "Paid",
 } as const;
 
 /** How the order is paid, in the words on the board. */
 export function paymentWords(order: OrderSummaryResponse) {
+  // The place that made it takes the money, so nobody is asked for it here.
+  if (howPaid(order) === "elsewhere")
+    return order.payment === "PAID"
+      ? `Paid ${paidWhere(order.channel)}`
+      : `Not paid yet ${paidWhere(order.channel)}`;
   switch (order.payment) {
     case "PAID": {
       const { paymentMethod }: Paid = order;
@@ -399,6 +407,12 @@ export const tillCashFirst =
 export function cancelMoneyWords(order: Paid, total: string) {
   // It can be paid at the till while the question is open.
   if (holdsTillCash(order)) return tillCashFirst;
+  if (howPaid(order) === "elsewhere") {
+    const where = paidWhere(order.channel);
+    return order.payment === "PAID"
+      ? `The guest paid ${where}, so cancelling here gives no money back. Cancel or refund it there too.`
+      : `The guest pays ${where}, so there is nothing to refund here. Cancel it there too.`;
+  }
   switch (order.payment) {
     case "PAID":
     case "PARTIALLY_REFUNDED":
@@ -422,7 +436,12 @@ export function cannotCancelWords(
   order: Pick<OrderSummaryResponse, "status"> & Omit<Paid, "payment">,
 ) {
   if (order.status === "CANCELLED") return "This order is already cancelled.";
-  return `This order is finished, so it can no longer be cancelled.${giveBackWords[howPaid(order)]}`;
+  const paid = howPaid(order);
+  return `This order is finished, so it can no longer be cancelled.${
+    paid === "elsewhere"
+      ? ` It was paid ${paidWhere(order.channel)}, so money goes back there.`
+      : giveBackWords[paid]
+  }`;
 }
 const giveBackWords = {
   card: " To give money back, use a refund.",
