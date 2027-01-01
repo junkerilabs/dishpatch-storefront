@@ -40,3 +40,13 @@ export const ConfirmKitchenReceiptsBody = zod.object({
 
 export const ConfirmKitchenReceiptsResponse = zod.void()
 
+/**
+ * For a till that nobody is signed in at: the numbers of the orders that the kitchen should have had for a minute, at most 50. Empty when no program brings orders to the kitchen.
+ * @summary List the orders that the kitchen's program did not confirm
+ */
+export const ListOrdersMissingInKitchenParams = zod.object({
+  "locationId": zod.uuid()
+})
+
+export const ListOrdersMissingInKitchenResponse = zod.unknown()
+

@@ -500,6 +500,27 @@ describe("the devices", () => {
     ).toBeVisible();
   });
 
+  it("makes a code for the reader of order emails, and says what unpairing it stops", async () => {
+    devices = [{ id: "reader", name: "Order emails", kind: "ORDER_READER" }];
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Unpair Order emails" }),
+    );
+    expect(
+      screen.getByText(/orders that come by email stop coming here/),
+    ).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Pair a device" }),
+    );
+    await userEvent.type(screen.getByLabelText("Name"), "Order emails");
+    await userEvent.click(screen.getByLabelText("Email reader"));
+    expect(screen.getByText(/Choose which ones/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Make a code" }));
+    expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
+    expect(codesFor).toEqual([{ name: "Order emails", kind: "ORDER_READER" }]);
+  });
+
   it("says what unpairing the link stops", async () => {
     devices = [{ id: "link", name: "Counter PC", kind: "TILL_LINK" }];
     list();
