@@ -112,12 +112,12 @@ export function PairDevice({
     <ConfirmDialog
       open
       title="Pair a device"
-      action="Make a code"
-      busyAction="Making a code…"
+      action="Generate code"
+      busyAction="Generating the code…"
       variant="dark"
       busy={busy}
       error={failure}
-      errorTitle="No code made"
+      errorTitle="No code generated"
       finalFocus={finalFocus}
       onClose={onClose}
       onConfirm={() => void make()}
