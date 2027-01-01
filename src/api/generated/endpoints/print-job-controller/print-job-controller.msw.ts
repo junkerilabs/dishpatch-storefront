@@ -37,6 +37,16 @@ export const getPrintDrawerSessionMockHandler = (overrideResponse?: void | ((inf
   }, options)
 }
 
+export const getPrintKitchenTicketMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ locationId: string; orderId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<{ locationId: string; orderId: string }>('*/api/v1/locations/:locationId/kitchen-tickets/:orderId/print', async (info: Parameters<HttpResponseResolver<{ locationId: string; orderId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 202
+      })
+  }, options)
+}
+
 export const getListOrderPrintJobsMockHandler = (overrideResponse?: PagedModelPrintJobResponse | ((info: Parameters<HttpResponseResolver<{ locationId: string; orderId: string }>>[0]) => Promise<PagedModelPrintJobResponse> | PagedModelPrintJobResponse), options?: RequestHandlerOptions) => {
   return http.get<{ locationId: string; orderId: string }>('*/api/v1/locations/:locationId/orders/:orderId/print-jobs', async (info: Parameters<HttpResponseResolver<{ locationId: string; orderId: string }>>[0]) => {
 
@@ -70,6 +80,7 @@ export const getPrintTestPageMockHandler = (overrideResponse?: void | ((info: Pa
 }
 export const getPrintJobControllerMock = () => [
   getPrintDrawerSessionMockHandler(),
+  getPrintKitchenTicketMockHandler(),
   getListOrderPrintJobsMockHandler(),
   getReprintOrderMockHandler(),
   getPrintTestPageMockHandler()

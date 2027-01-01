@@ -198,7 +198,7 @@ export const getPlaceStaffOrderUrl = (locationId: string,) => {
 }
 
 /**
- * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do.
+ * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do. An order that a paired till took while it had no connection is sent with offline: it keeps its own time and prices, a dish that sold out since doesn't stop it, and it is placed once however often it is sent.
  * @summary Take an order for a walk-in or a caller
  */
 export const placeStaffOrder = async (locationId: string,
@@ -253,7 +253,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type PlaceStaffOrderMutationVariables = {locationId: string;data: StaffOrderRequest;headers?: PlaceStaffOrderHeaders}
 
     /**
- * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do.
+ * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do. An order that a paired till took while it had no connection is sent with offline: it keeps its own time and prices, a dish that sold out since doesn't stop it, and it is placed once however often it is sent.
  * @summary Take an order for a walk-in or a caller
  */
 export const usePlaceStaffOrder = <TError = Problem,

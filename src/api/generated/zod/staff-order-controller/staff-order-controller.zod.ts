@@ -49,6 +49,11 @@ export const quoteStaffOrderBodyLinesItemSpecialInstructionsRegExp = new RegExp(
 export const quoteStaffOrderBodyLinesMin = 1;
 export const quoteStaffOrderBodyLinesMax = 50;
 
+export const quoteStaffOrderBodyOfflineNumberMin = 0;
+export const quoteStaffOrderBodyOfflineNumberMax = 20;
+
+
+export const quoteStaffOrderBodyOfflineNumberRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 export const quoteStaffOrderBodySpecialInstructionsMin = 0;
 export const quoteStaffOrderBodySpecialInstructionsMax = 500;
 
@@ -73,8 +78,15 @@ export const QuoteStaffOrderBody = zod.object({
 }).optional().describe('Something not on the menu, sold at a paired till. Give this or itemId'),
   "itemId": zod.uuid().optional().describe('The menu item. Give this or customItem'),
   "quantity": zod.int().min(quoteStaffOrderBodyLinesItemQuantityMin).max(quoteStaffOrderBodyLinesItemQuantityMax).optional(),
-  "specialInstructions": zod.string().min(quoteStaffOrderBodyLinesItemSpecialInstructionsMin).max(quoteStaffOrderBodyLinesItemSpecialInstructionsMax).regex(quoteStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional()
+  "specialInstructions": zod.string().min(quoteStaffOrderBodyLinesItemSpecialInstructionsMin).max(quoteStaffOrderBodyLinesItemSpecialInstructionsMax).regex(quoteStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional(),
+  "unitPrice": zod.string().optional().describe('Only in an offline order: what one was sold for, its choices included and before tax. The menu\'s price when left out')
 })).min(quoteStaffOrderBodyLinesMin).max(quoteStaffOrderBodyLinesMax),
+  "offline": zod.object({
+  "id": zod.uuid().describe('The till\'s own id of the order. However often it is sent, one order'),
+  "number": zod.string().min(quoteStaffOrderBodyOfflineNumberMin).max(quoteStaffOrderBodyOfflineNumberMax).regex(quoteStaffOrderBodyOfflineNumberRegExp).describe('The number the till gave it and told the guest'),
+  "takenAt": zod.iso.datetime({"offset":true}).describe('When the till took it, at most 30 days ago'),
+  "total": zod.string().describe('What the till showed the guest. When it is not what the menu asks for, the order is kept as it was sold and says that its price differs')
+}).optional().describe('Only for an order that a paired till took while it had no connection. The order is placed once, at that time and at those prices. A quote ignores it'),
   "requestedTime": zod.iso.datetime({"offset":true}).optional(),
   "specialInstructions": zod.string().min(quoteStaffOrderBodySpecialInstructionsMin).max(quoteStaffOrderBodySpecialInstructionsMax).regex(quoteStaffOrderBodySpecialInstructionsRegExp).optional()
 })
@@ -82,7 +94,7 @@ export const QuoteStaffOrderBody = zod.object({
 export const QuoteStaffOrderResponse = zod.unknown()
 
 /**
- * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do.
+ * The order starts accepted and unpaid. Staff may sell an item hidden from the website, and opening hours, a pause and the smallest order don't stop them; a sold-out item and a missing choice do. An order that a paired till took while it had no connection is sent with offline: it keeps its own time and prices, a dish that sold out since doesn't stop it, and it is placed once however often it is sent.
  * @summary Take an order for a walk-in or a caller
  */
 export const PlaceStaffOrderParams = zod.object({
@@ -126,6 +138,11 @@ export const placeStaffOrderBodyLinesItemSpecialInstructionsRegExp = new RegExp(
 export const placeStaffOrderBodyLinesMin = 1;
 export const placeStaffOrderBodyLinesMax = 50;
 
+export const placeStaffOrderBodyOfflineNumberMin = 0;
+export const placeStaffOrderBodyOfflineNumberMax = 20;
+
+
+export const placeStaffOrderBodyOfflineNumberRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 export const placeStaffOrderBodySpecialInstructionsMin = 0;
 export const placeStaffOrderBodySpecialInstructionsMax = 500;
 
@@ -150,8 +167,15 @@ export const PlaceStaffOrderBody = zod.object({
 }).optional().describe('Something not on the menu, sold at a paired till. Give this or itemId'),
   "itemId": zod.uuid().optional().describe('The menu item. Give this or customItem'),
   "quantity": zod.int().min(placeStaffOrderBodyLinesItemQuantityMin).max(placeStaffOrderBodyLinesItemQuantityMax).optional(),
-  "specialInstructions": zod.string().min(placeStaffOrderBodyLinesItemSpecialInstructionsMin).max(placeStaffOrderBodyLinesItemSpecialInstructionsMax).regex(placeStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional()
+  "specialInstructions": zod.string().min(placeStaffOrderBodyLinesItemSpecialInstructionsMin).max(placeStaffOrderBodyLinesItemSpecialInstructionsMax).regex(placeStaffOrderBodyLinesItemSpecialInstructionsRegExp).optional(),
+  "unitPrice": zod.string().optional().describe('Only in an offline order: what one was sold for, its choices included and before tax. The menu\'s price when left out')
 })).min(placeStaffOrderBodyLinesMin).max(placeStaffOrderBodyLinesMax),
+  "offline": zod.object({
+  "id": zod.uuid().describe('The till\'s own id of the order. However often it is sent, one order'),
+  "number": zod.string().min(placeStaffOrderBodyOfflineNumberMin).max(placeStaffOrderBodyOfflineNumberMax).regex(placeStaffOrderBodyOfflineNumberRegExp).describe('The number the till gave it and told the guest'),
+  "takenAt": zod.iso.datetime({"offset":true}).describe('When the till took it, at most 30 days ago'),
+  "total": zod.string().describe('What the till showed the guest. When it is not what the menu asks for, the order is kept as it was sold and says that its price differs')
+}).optional().describe('Only for an order that a paired till took while it had no connection. The order is placed once, at that time and at those prices. A quote ignores it'),
   "requestedTime": zod.iso.datetime({"offset":true}).optional(),
   "specialInstructions": zod.string().min(placeStaffOrderBodySpecialInstructionsMin).max(placeStaffOrderBodySpecialInstructionsMax).regex(placeStaffOrderBodySpecialInstructionsRegExp).optional()
 })

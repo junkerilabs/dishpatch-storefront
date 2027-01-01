@@ -11,6 +11,8 @@ export interface SalesTotalsResponse {
   averageOrder?: string;
   cancelledAmount?: string;
   cancelledOrders?: number;
+  /** The part of tax on orders paid to Grubhub, DoorDash or Uber Eats. In most states the service collects that tax and pays it itself */
+  deliveryServiceTax?: string;
   foodSales?: string;
   newGuests?: number;
   orders?: number;
