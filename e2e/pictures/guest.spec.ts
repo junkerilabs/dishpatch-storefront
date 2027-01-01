@@ -9,7 +9,7 @@ test("orders from every source", async ({ page }) => {
     env: {
       ...process.env,
       BASE: "http://demo.localhost:3200",
-      PW: password(),
+      PW: password,
       FIELDS:
         "name,address,phone,email,description,timeZone,taxRate,restaurantFee,deliveryFee,minOrderAmount,pickupMinOrderAmount,deliveryMinOrderAmount,preparationMinutes,pickupPreparationMinutes,deliveryPreparationMinutes,lastOrderBufferMinutes,acceptsPickup,acceptsDelivery,acceptingOrders,autoAcceptOrders,cateringInquiries",
     },
@@ -20,7 +20,7 @@ test("orders from every source", async ({ page }) => {
   );
   await page.goto("/admin/sign-in");
   await page.getByLabel("Email").fill(accounts.owner);
-  await page.getByLabel("Password", { exact: true }).fill(password());
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await pressSignIn(page);
   await expect(page).not.toHaveURL(/sign-in/);
   const shot = async (name: string, path: string, width: number) => {
