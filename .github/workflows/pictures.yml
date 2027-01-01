@@ -1,0 +1,42 @@
+name: Pictures
+
+# Checks and pictures of the new admin pages. Never merged.
+on:
+  push:
+    branches: [pictures/admin-built]
+
+permissions: {}
+
+concurrency:
+  group: pictures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:e2e
+      - run: npx playwright test --config playwright.pictures.config.ts
+      - name: Write the pictures to the log
+        if: ${{ !cancelled() }}
+        run: |
+          for one in pictures/*.jpg; do
+            echo "@@picture $(basename "$one")"
+            base64 -w 4000 "$one"
+          done
+          echo "@@end"
+      - name: Browser tests of the admin
+        if: ${{ !cancelled() }}
+        run: npx playwright test --project=desktop --project=phone --reporter=list admin-orders admin-order. admin-kitchen admin-live admin-dashboard admin-menu admin-reports admin-payments admin-printers keyboard
