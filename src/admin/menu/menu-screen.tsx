@@ -2,14 +2,16 @@
 
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import {
+  EllipsisIcon,
   ExternalLinkIcon,
   GripVerticalIcon,
   ImageIcon,
   PlusIcon,
+  XIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { type ReactNode, useEffect, useState } from "react";
 import { ifMatch } from "@/api/etag";
 import {
   archiveMenuCategory,
@@ -30,13 +32,17 @@ import {
   setMenuItemLocationSettings,
 } from "@/api/generated/endpoints/menu-item-controller/menu-item-controller";
 import { useGetLocation } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
+import {
+  getGetLocationMenuQueryKey,
+  useGetLocationMenu,
+} from "@/api/generated/endpoints/public-menu-controller/public-menu-controller";
 import type { CategoryResponse, ItemResponse } from "@/api/generated/model";
 import { useSession } from "@/api/session";
 import {
   Button,
   buttonClass,
+  IconButton,
   LinkButton,
-  linkClass,
 } from "@/components/admin/button";
 import { Card } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
@@ -47,6 +53,12 @@ import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Segmented } from "@/components/admin/segmented";
 import { Switch } from "@/components/admin/switch";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { formatMoney } from "@/lib/money";
 import { adminHref, useMyLocations, useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
@@ -56,15 +68,18 @@ import {
   archived,
   itemCount,
   matches,
-  menuCount,
   menuProblem,
   type Part,
-  placeWords,
   reach,
   versionTag,
 } from "./menu-rules";
 import { OptionGroups } from "./option-groups";
-import { atLocation, soldOutRequest, stockWords } from "./stock-rules";
+import {
+  atLocation,
+  fromGuestMenu,
+  soldOutRequest,
+  stockWords,
+} from "./stock-rules";
 import { useReorder } from "./use-reorder";
 
 type Asking =
@@ -74,6 +89,130 @@ type Asking =
 
 const handleClass =
   "inline-flex h-11 w-8 flex-none cursor-grab touch-none items-center justify-center border-0 bg-transparent p-0 text-inherit opacity-70 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30 [&_svg]:size-5";
+
+/** Lists that are not a category: every dish, and the ones sold out now. */
+const EVERY = "every";
+const SOLD_OUT = "sold-out";
+
+/** The small menu behind "⋯", for what is done now and then. */
+function More({
+  label,
+  className,
+  actions,
+}: {
+  label: string;
+  className?: string;
+  actions: {
+    label: string;
+    onClick: () => void;
+    destructive?: boolean;
+    /** Only on a phone, where it has no link of its own. */
+    phone?: boolean;
+  }[];
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={label}
+        className={buttonClass(
+          "ghost",
+          false,
+          `size-11 flex-none p-0 ${className ?? ""}`,
+        )}
+      >
+        <EllipsisIcon aria-hidden="true" className="size-5" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-44">
+        {actions.map((action) => (
+          <DropdownMenuItem
+            key={action.label}
+            variant={action.destructive ? "destructive" : "default"}
+            className={`min-h-11 px-3 ${action.phone ? "md:hidden" : ""}`}
+            onClick={action.onClick}
+          >
+            {action.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+/** One entry of the list of categories. */
+function Entry({
+  name,
+  count,
+  here,
+  alert = false,
+  onClick,
+}: {
+  name: string;
+  count: number;
+  here: boolean;
+  /** Worth a look: its count stands out. */
+  alert?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`${name}, ${itemCount(count)}`}
+      aria-current={here ? "true" : undefined}
+      onClick={onClick}
+      className={`flex min-h-11 w-full flex-none cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-left font-semibold max-lg:w-auto max-lg:border max-lg:whitespace-nowrap lg:border-0 ${here ? "bg-ink text-paper border-ink" : "text-ink border-line max-lg:bg-card hover:bg-soft lg:bg-transparent"}`}
+    >
+      {name}
+      <span
+        className={`text-[13px] font-bold ${alert ? "bg-badbg text-badtx rounded px-1.5" : "opacity-80"}`}
+      >
+        {count}
+      </span>
+    </button>
+  );
+}
+
+/** A list of dishes with one tick for all of them. */
+function ItemsCard({
+  label,
+  title,
+  all,
+  actions,
+  children,
+}: {
+  label: string;
+  title: string;
+  all:
+    | { ticked: boolean; some: boolean; onChange: (on: boolean) => void }
+    | undefined;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Card aria-label={label} className="min-w-0">
+      <div
+        className={`flex min-h-14 items-center gap-x-4 py-1.5 pr-2 ${all ? "pl-1" : "pl-4"}`}
+      >
+        {all ? (
+          <label className="-mr-3 flex size-11 flex-none cursor-pointer items-center justify-center">
+            <input
+              type="checkbox"
+              aria-label={`Choose all: ${title}`}
+              className="accent-ink size-5"
+              checked={all.ticked}
+              ref={(box) => {
+                if (box) box.indeterminate = all.some && !all.ticked;
+              }}
+              onChange={({ target }) => all.onChange(target.checked)}
+            />
+          </label>
+        ) : null}
+        <h2 className="min-w-0 flex-1 text-[17px] font-bold">{title}</h2>
+        {actions}
+      </div>
+      {children}
+    </Card>
+  );
+}
 
 /** The whole menu on one screen: categories, their items, and the archive. */
 export function MenuScreen() {
@@ -86,6 +225,7 @@ export function MenuScreen() {
   }).data?.data;
   const currency = place?.currency;
   const queries = useQueryClient();
+  const router = useRouter();
 
   const [asked, setPart] = useState<Part>();
   const askedView = useSearchParams().get("view");
@@ -96,9 +236,19 @@ export function MenuScreen() {
   // that asks for the option groups is followed when it arrives too.
   useEffect(() => {
     if (askedView === "groups") setView("groups");
+    if (askedView === SOLD_OUT) {
+      setView("items");
+      setChosen(SOLD_OUT);
+    }
   }, [askedView]);
   const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState<string>();
+  /** The dishes ticked, for one press that changes them all. */
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  /** While the order is being changed, handles stand where the ticks were. */
+  const [moving, setMoving] = useState(false);
+  /** Dishes changed here: their own settings are newer than the guests' menu. */
+  const [touched, setTouched] = useState<readonly string[]>([]);
   const [asking, setAsking] = useState<Asking>();
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -149,16 +299,16 @@ export function MenuScreen() {
   const shown = active(categories);
   const current = shown.find((category) => category.id === chosen) ?? shown[0];
   const currentItems = active(itemsOf(current));
-  const totalItems = shown.reduce(
-    (sum, category) => sum + active(itemsOf(category)).length,
-    0,
+  const everyItem = shown.flatMap((category) =>
+    active(itemsOf(category)).map((item) => ({ item, category })),
   );
 
   const refresh = () =>
     queries.invalidateQueries({
       predicate: ({ queryKey }) =>
         typeof queryKey[0] === "string" &&
-        queryKey[0].startsWith("/api/v1/menu/"),
+        (queryKey[0].startsWith("/api/v1/menu/") ||
+          queryKey[0] === getGetLocationMenuQueryKey(locationId ?? "")[0]),
     });
 
   /** Makes a change, then reads the menu again whether or not it worked. */
@@ -214,74 +364,181 @@ export function MenuScreen() {
     `${adminHref(`/menu/items/${item.id}`, locationId)}${locationId ? "&" : "?"}category=${item.categoryId}`;
 
   const found = search.trim()
-    ? shown.flatMap((category) =>
-        active(itemsOf(category))
-          .filter((item) => matches(item, search))
-          .map((item) => ({ item, category })),
-      )
+    ? everyItem.filter(({ item }) => matches(item, search))
     : undefined;
 
-  // What this location's guests get for each shared item on screen: its own
-  // price and stock where it has them.
-  const onScreen = (
-    found ? found.map(({ item }) => item) : currentItems
-  ).filter((item) => !item.locationId && item.id);
+  // What guests here get for the whole menu, in one answer. It is enough to
+  // say what is sold out.
+  const guestMenu = useGetLocationMenu(locationId ?? "", {
+    query: { enabled: Boolean(locationId) },
+  }).data?.data;
+  const guests =
+    guestMenu &&
+    new Map(
+      guestMenu.categories
+        ?.flatMap((category) => category.items ?? [])
+        .map((item) => [item.id, item]),
+    );
+  // For each shared item of the open category or the search, and each one just
+  // changed, its own price and stock at this location where it has them.
+  const listed = found
+    ? found.map(({ item }) => item)
+    : chosen === EVERY || chosen === SOLD_OUT
+      ? []
+      : currentItems;
+  const onScreen = everyItem
+    .map(({ item }) => item)
+    .filter(
+      (item) =>
+        !item.locationId &&
+        item.id &&
+        (listed.includes(item) || touched.includes(item.id)),
+    );
   const ownSettings = useQueries({
     queries: (locationId && view === "items" ? onScreen : []).map((item) =>
       getListMenuItemLocationSettingsQueryOptions(item.id ?? ""),
     ),
   });
-  const settingsOf = (item: ItemResponse) =>
-    item.locationId
-      ? undefined
-      : ownSettings[
-          onScreen.findIndex(({ id }) => id === item.id)
-        ]?.data?.data.find((one) => one.locationId === locationId);
-  /** In stock or sold out, for the location on screen, in one press. */
-  const setStock = (item: ItemResponse, inStock: boolean) => {
-    const id = item.id ?? "";
-    if (!locationId) return Promise.resolve();
-    if (item.locationId)
-      return act(() =>
-        setMenuItemAvailability(
-          id,
-          inStock
-            ? { availability: "AVAILABLE" }
-            : soldOutRequest(new Date(), place),
-          ifMatch(versionTag(item)),
-        ),
-      );
-    const price = settingsOf(item)?.price;
-    return act(() => {
-      if (!inStock)
-        return setMenuItemLocationSettings(id, locationId, {
-          price,
-          ...soldOutRequest(new Date(), place),
-        });
-      // Back to what every location has, unless the item itself is off.
-      if ((item.availability ?? "AVAILABLE") !== "AVAILABLE")
-        return setMenuItemLocationSettings(id, locationId, {
-          price,
-          availability: "AVAILABLE",
-        });
-      return price
-        ? setMenuItemLocationSettings(id, locationId, { price })
-        : clearMenuItemLocationSettings(id, locationId);
-    });
+  const settings = new Map(
+    onScreen.map(({ id }, index) => [id, ownSettings[index]?.data?.data]),
+  );
+  const stockOf = (item: ItemResponse) => {
+    const known = settings.get(item.id);
+    return known || item.locationId
+      ? atLocation(
+          item,
+          known?.find((one) => one.locationId === locationId),
+        )
+      : fromGuestMenu(item, guests);
   };
+  /** Whether its stock can be changed here. */
+  const stockable = (item: ItemResponse) =>
+    Boolean(locationId) && (!item.locationId || item.locationId === locationId);
 
-  const stockOf = (item: ItemResponse) => atLocation(item, settingsOf(item));
+  /** In stock or sold out, for the location on screen. */
+  async function saveStock(item: ItemResponse, inStock: boolean) {
+    const id = item.id ?? "";
+    if (!locationId) return;
+    if (item.locationId) {
+      await setMenuItemAvailability(
+        id,
+        inStock
+          ? { availability: "AVAILABLE" }
+          : soldOutRequest(new Date(), place),
+        ifMatch(versionTag(item)),
+      );
+      return;
+    }
+    // Its own price here is sent along, or it would be lost: read it now.
+    const fresh = await queries.fetchQuery({
+      ...getListMenuItemLocationSettingsQueryOptions(id),
+      staleTime: 0,
+    });
+    const price = fresh.data.find(
+      (one) => one.locationId === locationId,
+    )?.price;
+    if (!inStock)
+      await setMenuItemLocationSettings(id, locationId, {
+        price,
+        ...soldOutRequest(new Date(), place),
+      });
+    // Back to what every location has, unless the item itself is off.
+    else if ((item.availability ?? "AVAILABLE") !== "AVAILABLE")
+      await setMenuItemLocationSettings(id, locationId, {
+        price,
+        availability: "AVAILABLE",
+      });
+    else if (price)
+      await setMenuItemLocationSettings(id, locationId, { price });
+    else await clearMenuItemLocationSettings(id, locationId);
+  }
+  const touch = (items: readonly ItemResponse[]) =>
+    setTouched((before) => [
+      ...new Set([...before, ...items.flatMap(({ id }) => id ?? [])]),
+    ]);
+  const setStock = (item: ItemResponse, inStock: boolean) =>
+    act(async () => {
+      await saveStock(item, inStock);
+      touch([item]);
+    });
+
+  const soldOut = everyItem.filter(
+    ({ item }) => stockOf(item).availability === "SOLD_OUT",
+  );
+  // A hidden dish is off the menu on purpose, so a press for many leaves it.
+  const pickable = (item: ItemResponse) =>
+    stockable(item) && stockOf(item).availability !== "HIDDEN";
+  const pickedItems = everyItem
+    .map(({ item }) => item)
+    .filter((item) => picked.includes(item.id ?? "") && pickable(item));
+
+  /** The same for every ticked dish. What could not be saved stays ticked. */
+  async function setStockOfPicked(inStock: boolean) {
+    const wanted = inStock ? "AVAILABLE" : "SOLD_OUT";
+    const items = pickedItems.filter(
+      (item) => stockOf(item).availability !== wanted,
+    );
+    setBusy(true);
+    setProblem(undefined);
+    const results = await Promise.allSettled(
+      items.map((item) => saveStock(item, inStock)),
+    );
+    const failed = results.flatMap((result, index) =>
+      result.status === "rejected"
+        ? [{ item: items[index], reason: result.reason as unknown }]
+        : [],
+    );
+    touch(items);
+    await refresh();
+    setPicked(failed.flatMap(({ item }) => item?.id ?? []));
+    if (failed.length > 0)
+      setProblem(
+        `${failed.map(({ item }) => item?.name).join(", ")}: ${menuProblem(failed[0]?.reason)}`,
+      );
+    setBusy(false);
+  }
+
+  /** A list in place of a category. */
+  const listing =
+    chosen === EVERY
+      ? { title: "All dishes", rows: everyItem }
+      : chosen === SOLD_OUT
+        ? { title: "Sold out", rows: soldOut }
+        : undefined;
+  /** The one tick for a whole list, where its stock can be changed. */
+  const allTicked = (items: readonly ItemResponse[]) => {
+    const some = items.filter(pickable);
+    if (some.length === 0) return undefined;
+    const ticked = some.filter(({ id }) => picked.includes(id ?? ""));
+    return {
+      ticked: ticked.length === some.length,
+      some: ticked.length > 0,
+      onChange: (on: boolean) => pick(some, on),
+    };
+  };
+  const startMoving = () => {
+    setPicked([]);
+    setMoving(true);
+  };
+  const pick = (items: readonly ItemResponse[], on: boolean) => {
+    const ids = items.flatMap(({ id }) => id ?? []);
+    setPicked((before) => [
+      ...before.filter((id) => !ids.includes(id)),
+      ...(on ? ids : []),
+    ]);
+  };
 
   const itemRow = (
     item: ItemResponse,
-    category: CategoryResponse,
-    movable: boolean,
+    /** Said on the row where several categories are listed together. */
+    category?: CategoryResponse,
+    movable = false,
   ) => (
     <li
       key={item.id}
       data-reorder-row={movable ? "" : undefined}
       data-item={item.name}
-      className={`border-line flex flex-wrap items-center gap-x-3 border-t py-2 pr-4 ${movable ? "pl-1" : "pl-4"} ${itemOrder.dragging === item.id ? "bg-soft" : ""}`}
+      className={`border-line flex items-center gap-x-3 border-t py-2 pr-2 pl-1 max-md:gap-x-2 ${itemOrder.dragging === item.id || picked.includes(item.id ?? "") ? "bg-soft" : ""}`}
     >
       {movable ? (
         <button
@@ -293,8 +550,21 @@ export function MenuScreen() {
         >
           <GripVerticalIcon aria-hidden="true" />
         </button>
+      ) : locationId ? (
+        <label className="flex size-11 flex-none cursor-pointer items-center justify-center">
+          <input
+            type="checkbox"
+            aria-label={`Choose ${item.name}`}
+            className="accent-ink size-5"
+            checked={picked.includes(item.id ?? "")}
+            disabled={busy || !pickable(item)}
+            onChange={({ target }) => pick([item], target.checked)}
+          />
+        </label>
       ) : null}
-      <span className="bg-soft text-mut flex size-[52px] flex-none items-center justify-center overflow-hidden rounded-md">
+      <span
+        className={`text-mut flex size-[52px] flex-none items-center justify-center overflow-hidden rounded-md max-md:hidden ${picked.includes(item.id ?? "") ? "bg-card" : "bg-soft"}`}
+      >
         {item.imageUrl ? (
           // biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize
           <img
@@ -307,21 +577,21 @@ export function MenuScreen() {
           <ImageIcon aria-hidden="true" className="size-5" />
         )}
       </span>
-      <span className="min-w-0 flex-[1_1_180px]">
+      <span className="min-w-0 flex-1">
         <Link
           href={itemHref(item)}
-          className="block leading-[1.3] font-bold no-underline hover:underline"
+          className="flex min-h-6 items-center leading-[1.3] font-bold no-underline hover:underline"
         >
           {item.name}
         </Link>
         {item.description ? (
-          <span className="text-mut block truncate text-[13px]">
+          <span className="text-mut block truncate text-[13px] max-md:hidden">
             {item.description}
           </span>
         ) : null}
-        {movable ? null : (
+        {category ? (
           <span className="text-mut block text-[13px]">In {category.name}</span>
-        )}
+        ) : null}
         {only(item) ? (
           <span className="block text-[13px] font-semibold">{only(item)}</span>
         ) : null}
@@ -347,7 +617,7 @@ export function MenuScreen() {
           </span>
         ) : null}
       </span>
-      {locationId && (!item.locationId || item.locationId === locationId) ? (
+      {stockable(item) ? (
         <Switch
           label={`${item.name} in stock at ${location?.name}`}
           checked={stockOf(item).availability === "AVAILABLE"}
@@ -361,14 +631,19 @@ export function MenuScreen() {
         />
       ) : null}
       {mayChange ? (
-        <span className="flex gap-3">
-          <Link href={itemHref(item)} className={linkClass}>
-            Edit<span className="sr-only"> {item.name}</span>
-          </Link>
-          <LinkButton onClick={() => setAsking({ kind: "archive-item", item })}>
-            Archive<span className="sr-only"> {item.name}</span>
-          </LinkButton>
-        </span>
+        <More
+          label={`More for ${item.name}`}
+          // On a phone its name opens the editor, which can archive it.
+          className="max-md:hidden"
+          actions={[
+            { label: "Edit", onClick: () => router.push(itemHref(item)) },
+            {
+              label: "Archive",
+              destructive: true,
+              onClick: () => setAsking({ kind: "archive-item", item }),
+            },
+          ]}
+        />
       ) : null}
     </li>
   );
@@ -380,14 +655,7 @@ export function MenuScreen() {
 
   return (
     <PageMain>
-      <PageHeader
-        title="Menu"
-        sub={
-          list.isSuccess && !itemsLoading
-            ? `${menuCount(totalItems, shown.length)} · changes go live straight away`
-            : "Changes go live straight away"
-        }
-      >
+      <PageHeader title="Menu">
         <a
           href="/menu"
           target="_blank"
@@ -426,6 +694,8 @@ export function MenuScreen() {
           onChange={(next) => {
             setPart(next);
             setChosen(undefined);
+            setPicked([]);
+            setMoving(false);
             setProblem(undefined);
           }}
           options={[
@@ -447,7 +717,7 @@ export function MenuScreen() {
             { value: "archived", label: "Archived" },
           ]}
         />
-        <span className="flex-1" />
+        <span className="flex-1 max-md:hidden" />
         {view === "items" ? (
           <SearchBox
             label="Search the menu"
@@ -458,23 +728,14 @@ export function MenuScreen() {
         ) : null}
       </div>
 
-      <Notice quiet tone={mayChange ? "info" : "warn"}>
-        <p>
-          {part === "shared" ? (
-            <>
-              This is the menu <b>every location</b> shows.{" "}
-              {mayChange
-                ? "A change here reaches all of them."
-                : "Only an owner changes it. You can change your own location's menu."}
-            </>
-          ) : (
-            <>
-              This is the menu <b>{whom}</b> shows, on top of the shared one. A
-              change here reaches no other location.
-            </>
-          )}
-        </p>
-      </Notice>
+      {mayChange ? null : (
+        <Notice quiet tone="warn">
+          <p>
+            Only an owner changes the menu every location shows. You can change
+            your own location's menu.
+          </p>
+        </Notice>
+      )}
 
       {problem ? (
         <Notice title="Not saved">
@@ -497,36 +758,63 @@ export function MenuScreen() {
       </p>
 
       {view === "items" ? (
-        <div className="flex flex-wrap items-start gap-[clamp(10px,1.4vw,16px)]">
-          <Card
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-[clamp(10px,1.4vw,16px)] lg:grid-cols-[230px_minmax(0,1fr)]">
+          {/* On a phone the categories are one row that slides, so the dishes
+              come first. They stand in a column while their order changes. */}
+          <section
             aria-label="Categories"
-            className="min-w-0 flex-[1_1_230px] p-2.5"
+            className={
+              moving
+                ? "bg-card border-line rounded-lg border p-2.5"
+                : "lg:bg-card lg:border-line min-w-0 max-lg:-mx-4 lg:rounded-lg lg:border lg:p-2.5"
+            }
           >
-            <p className="text-mut px-2.5 py-2 text-xs font-bold tracking-[0.08em] uppercase">
-              Categories
-            </p>
             {list.isPending ? (
-              <p className="text-mut px-2.5 py-2 text-sm">Loading…</p>
-            ) : shown.length === 0 ? (
-              <p className="text-mut px-2.5 py-2 text-sm">
-                No categories on this menu yet.
-              </p>
+              <p className="text-mut px-4 py-2 text-sm">Loading…</p>
             ) : (
-              <ul
-                ref={(node) => {
-                  categoryOrder.container.current = node;
-                }}
-                className="m-0 list-none p-0"
+              <div
+                className={
+                  moving
+                    ? "grid gap-0.5"
+                    : "flex gap-1.5 overflow-x-auto max-lg:px-4 max-lg:py-1 lg:grid lg:gap-0.5"
+                }
               >
-                {categoryOrder.order.map((category) => {
-                  const here = category.id === current?.id;
-                  return (
+                {shown.length === 0 ? (
+                  <p className="text-mut px-2.5 py-2 text-sm">
+                    No categories on this menu yet.
+                  </p>
+                ) : moving ? null : (
+                  <>
+                    <Entry
+                      name="All dishes"
+                      count={everyItem.length}
+                      here={chosen === EVERY}
+                      onClick={() => setChosen(EVERY)}
+                    />
+                    {soldOut.length > 0 || chosen === SOLD_OUT ? (
+                      <Entry
+                        name="Sold out"
+                        count={soldOut.length}
+                        alert
+                        here={chosen === SOLD_OUT}
+                        onClick={() => setChosen(SOLD_OUT)}
+                      />
+                    ) : null}
+                  </>
+                )}
+                <ul
+                  ref={(node) => {
+                    categoryOrder.container.current = node;
+                  }}
+                  className="contents list-none"
+                >
+                  {categoryOrder.order.map((category) => (
                     <li
                       key={category.id}
                       data-reorder-row=""
-                      className={`flex items-center rounded-md ${here ? "bg-ink text-paper" : ""} ${categoryOrder.dragging === category.id ? "outline-acc outline-2" : ""}`}
+                      className={`flex flex-none items-center rounded-md ${categoryOrder.dragging === category.id ? "outline-acc outline-2" : ""}`}
                     >
-                      {mayChange ? (
+                      {moving ? (
                         <button
                           type="button"
                           aria-label={`Move ${category.name}`}
@@ -537,115 +825,162 @@ export function MenuScreen() {
                           <GripVerticalIcon aria-hidden="true" />
                         </button>
                       ) : null}
-                      <button
-                        type="button"
-                        aria-current={here ? "true" : undefined}
+                      <Entry
+                        name={category.name ?? ""}
+                        count={active(itemsOf(category)).length}
+                        here={!listing && category.id === current?.id}
                         onClick={() => setChosen(category.id)}
-                        className={`flex min-h-11 flex-1 cursor-pointer items-center justify-between gap-2 border-0 bg-transparent pr-3 text-left font-semibold text-inherit ${mayChange ? "" : "pl-3"}`}
-                      >
-                        {category.name}
-                        <span className="text-[13px] font-bold opacity-80">
-                          <span className="sr-only">, </span>
-                          {active(itemsOf(category)).length}
-                          <span className="sr-only">
-                            {active(itemsOf(category)).length === 1
-                              ? " item"
-                              : " items"}
-                          </span>
-                        </span>
-                      </button>
+                      />
                     </li>
-                  );
-                })}
-              </ul>
-            )}
-            {mayChange ? (
-              <Button
-                variant="ghost"
-                className="mt-1 w-full justify-start"
-                onClick={() => setAsking({ kind: "category" })}
-              >
-                <PlusIcon aria-hidden="true" className="size-[18px]" />
-                Add category
-              </Button>
-            ) : null}
-          </Card>
-
-          {found ? (
-            <Card
-              aria-label="Search results"
-              className="min-w-0 flex-[4_1_520px]"
-            >
-              <div className="px-4 pt-3.5 pb-2.5">
-                <h2 className="text-[17px] font-bold">
-                  {itemCount(found.length)} for “{search.trim()}”
-                </h2>
-                <p className="text-mut text-sm">
-                  Clear the search to move items.
-                </p>
-              </div>
-              <ul className="m-0 list-none p-0">
-                {found.map(({ item, category }) =>
-                  itemRow(item, category, false),
-                )}
-              </ul>
-            </Card>
-          ) : current ? (
-            <Card
-              aria-label={`Items in ${current.name}`}
-              className="min-w-0 flex-[4_1_520px]"
-            >
-              <div className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-2.5">
-                <div className="min-w-0">
-                  <h2 className="text-[17px] font-bold">{current.name}</h2>
-                  <p className="text-mut text-sm">
-                    {itemCount(currentItems.length)} ·{" "}
-                    {placeWords(shown.indexOf(current), shown.length)}
-                    {current.description ? ` · ${current.description}` : ""}
-                  </p>
-                </div>
-                {mayChange ? (
-                  <span className="flex flex-wrap justify-end gap-x-3">
-                    <LinkButton
-                      onClick={() =>
-                        setAsking({ kind: "category", category: current })
-                      }
-                    >
-                      Edit category
-                    </LinkButton>
-                    <LinkButton
-                      onClick={() =>
-                        setAsking({
-                          kind: "archive-category",
-                          category: current,
-                        })
-                      }
-                    >
-                      Archive category
-                    </LinkButton>
-                  </span>
+                  ))}
+                </ul>
+                {mayChange && !moving ? (
+                  <Button
+                    variant="ghost"
+                    className="flex-none justify-start whitespace-nowrap"
+                    onClick={() => setAsking({ kind: "category" })}
+                  >
+                    <PlusIcon aria-hidden="true" className="size-[18px]" />
+                    Add category
+                  </Button>
                 ) : null}
               </div>
-              {currentItems.length === 0 ? (
-                <p className="text-mut border-line border-t px-4 py-4 text-sm">
-                  {itemsLoading
-                    ? "Loading…"
-                    : "No items in this category yet. Guests do not see an empty category."}
-                </p>
-              ) : (
-                <ul
-                  ref={(node) => {
-                    itemOrder.container.current = node;
-                  }}
-                  className="m-0 list-none p-0"
+            )}
+          </section>
+
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+            {found || listing ? (
+              <ItemsCard
+                label={found ? "Search results" : (listing?.title ?? "")}
+                title={
+                  found
+                    ? `${itemCount(found.length)} for “${search.trim()}”`
+                    : (listing?.title ?? "")
+                }
+                all={allTicked(
+                  (found ?? listing?.rows ?? []).map(({ item }) => item),
+                )}
+              >
+                {(found ?? listing?.rows ?? []).length === 0 ? (
+                  found ? null : (
+                    <p className="text-mut border-line border-t px-4 py-4 text-sm">
+                      {itemsLoading ? "Loading…" : "Nothing is sold out."}
+                    </p>
+                  )
+                ) : (
+                  <ul className="m-0 list-none p-0">
+                    {(found ?? listing?.rows ?? []).map(({ item, category }) =>
+                      itemRow(item, category),
+                    )}
+                  </ul>
+                )}
+              </ItemsCard>
+            ) : current ? (
+              <ItemsCard
+                label={`Items in ${current.name}`}
+                title={current.name ?? ""}
+                all={moving ? undefined : allTicked(currentItems)}
+                actions={
+                  mayChange ? (
+                    moving ? (
+                      <LinkButton onClick={() => setMoving(false)}>
+                        Done
+                      </LinkButton>
+                    ) : (
+                      <>
+                        <LinkButton
+                          className="max-md:hidden"
+                          onClick={() => startMoving()}
+                        >
+                          Change order
+                        </LinkButton>
+                        <LinkButton
+                          onClick={() =>
+                            setAsking({ kind: "category", category: current })
+                          }
+                        >
+                          Edit category
+                        </LinkButton>
+                        <More
+                          label={`More for ${current.name}`}
+                          actions={[
+                            {
+                              label: "Change order",
+                              phone: true,
+                              onClick: () => startMoving(),
+                            },
+                            {
+                              label: "Archive category",
+                              destructive: true,
+                              onClick: () =>
+                                setAsking({
+                                  kind: "archive-category",
+                                  category: current,
+                                }),
+                            },
+                          ]}
+                        />
+                      </>
+                    )
+                  ) : null
+                }
+              >
+                {currentItems.length === 0 ? (
+                  <p className="text-mut border-line border-t px-4 py-4 text-sm">
+                    {itemsLoading
+                      ? "Loading…"
+                      : "No items in this category yet. Guests do not see an empty category."}
+                  </p>
+                ) : (
+                  <ul
+                    ref={(node) => {
+                      itemOrder.container.current = node;
+                    }}
+                    className="m-0 list-none p-0"
+                  >
+                    {itemOrder.order.map((item) =>
+                      itemRow(item, undefined, moving),
+                    )}
+                  </ul>
+                )}
+              </ItemsCard>
+            ) : null}
+
+            {/* One press for every ticked dish. */}
+            {pickedItems.length > 0 && !moving ? (
+              <section
+                aria-label="Chosen dishes"
+                className="bg-ink text-paper sticky bottom-4 z-10 flex items-center gap-2 rounded-lg p-2.5 pl-4 max-md:bottom-[74px]"
+              >
+                <b role="status" className="flex-1 whitespace-nowrap">
+                  {pickedItems.length} chosen
+                </b>
+                <Button
+                  variant="primary"
+                  small
+                  disabled={busy}
+                  onClick={() => void setStockOfPicked(false)}
                 >
-                  {itemOrder.order.map((item) =>
-                    itemRow(item, current, mayChange),
-                  )}
-                </ul>
-              )}
-            </Card>
-          ) : null}
+                  Sold out today
+                </Button>
+                <Button
+                  small
+                  className="text-ink"
+                  disabled={busy}
+                  onClick={() => void setStockOfPicked(true)}
+                >
+                  In stock
+                </Button>
+                <IconButton
+                  label="Choose none"
+                  className="text-paper border-0 bg-transparent hover:bg-white/[0.14] max-md:hidden"
+                  onClick={() => setPicked([])}
+                >
+                  <XIcon aria-hidden="true" />
+                </IconButton>
+              </section>
+            ) : null}
+          </div>
         </div>
       ) : view === "groups" ? (
         <OptionGroups

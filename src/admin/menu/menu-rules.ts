@@ -36,20 +36,7 @@ export function matches(item: ItemResponse, search: string) {
 const many = (count: number, one: string, more = `${one}s`) =>
   `${count} ${count === 1 ? one : more}`;
 
-/** "32 items in 6 categories" */
-export function menuCount(items: number, categories: number) {
-  return `${many(items, "item")} in ${many(categories, "category", "categories")}`;
-}
-
 export const itemCount = (count: number) => many(count, "item");
-
-/** Where a category sits among the others: "shown first on the menu". */
-export function placeWords(index: number, total: number) {
-  if (total <= 1) return "the only category on this menu";
-  if (index === 0) return "shown first on the menu";
-  if (index === total - 1) return "shown last on the menu";
-  return `shown ${index + 1} of ${total} on the menu`;
-}
 
 /** Active ones in the menu's order, which is how the backend lists them. */
 export const active = <T extends { archived?: boolean }>(list: readonly T[]) =>

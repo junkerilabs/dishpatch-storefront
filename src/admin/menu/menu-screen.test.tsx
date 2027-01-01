@@ -12,10 +12,12 @@ import { server } from "@/api/mock-server";
 import { Providers } from "@/lib/providers";
 import { MenuScreen } from "./menu-screen";
 
+let address = "";
+const push = vi.fn();
 vi.mock("next/navigation", () => ({
   usePathname: () => "/admin/menu",
-  useSearchParams: () => new URLSearchParams(""),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(address),
+  useRouter: () => ({ push, replace: vi.fn() }),
 }));
 let roles = ["OWNER"];
 vi.mock("@/api/session", async (original) => ({
@@ -34,6 +36,7 @@ type Row = {
   price?: string;
   description?: string;
   archived?: boolean;
+  availability?: string;
   version: number;
 };
 let categories: Row[];
@@ -41,9 +44,13 @@ let items: Row[];
 let calls: { what: string; body?: unknown; ifMatch?: string | null }[];
 let placeSettings: Record<string, unknown>[] = [];
 let refuseOrder: boolean;
+/** An item whose stock the backend will not change. */
+let refuseStock: string | undefined;
 const last = () => calls.at(-1)?.body ?? {};
 
 beforeEach(() => {
+  address = "";
+  refuseStock = undefined;
   roles = ["OWNER"];
   calls = [];
   refuseOrder = false;
@@ -127,6 +134,32 @@ beforeEach(() => {
         nextOpening: "2099-01-01T16:00:00Z",
       }),
     ),
+    // What guests get: an item's own settings, or the location's over them.
+    http.get("*/api/v1/locations/loc/menu", () =>
+      HttpResponse.json({
+        categories: categories
+          .filter((row) => !row.archived)
+          .map((row) => ({
+            id: row.id,
+            items: items
+              .filter((item) => item.categoryId === row.id && !item.archived)
+              .map((item) => ({
+                item,
+                own: placeSettings.find((one) => one.itemId === item.id),
+              }))
+              .filter(
+                ({ item, own }) =>
+                  (own?.availability ?? item.availability) !== "HIDDEN",
+              )
+              .map(({ item, own }) => ({
+                id: item.id,
+                price: own?.price ?? item.price,
+                available:
+                  (own?.availability ?? item.availability) !== "SOLD_OUT",
+              })),
+          })),
+      }),
+    ),
     http.get("*/api/v1/menu/modifier-groups", () => HttpResponse.json([])),
     http.get("*/api/v1/menu/items/:id/locations", ({ params }) =>
       HttpResponse.json(
@@ -136,6 +169,8 @@ beforeEach(() => {
     http.put(
       "*/api/v1/menu/items/:id/locations/:place",
       async ({ request, params }) => {
+        if (params.id === refuseStock)
+          return HttpResponse.json({ code: "FORBIDDEN" }, { status: 403 });
         const body = (await request.json()) as Record<string, unknown>;
         calls.push({ what: `place ${params.id} ${params.place}`, body });
         placeSettings = [
@@ -242,6 +277,14 @@ const show = async () => {
   await screen.findByRole("heading", { name: "Momo" });
   await screen.findAllByText("Steamed momo");
 };
+const startMoving = () =>
+  userEvent.click(screen.getByRole("button", { name: "Change order" }));
+const more = async (name: string, action: string) => {
+  await userEvent.click(
+    screen.getByRole("button", { name: `More for ${name}` }),
+  );
+  await userEvent.click(await screen.findByRole("menuitem", { name: action }));
+};
 const names = (region: HTMLElement) =>
   within(region)
     .getAllByRole("button", { name: /^Move / })
@@ -249,13 +292,18 @@ const names = (region: HTMLElement) =>
 const categoryCard = () => screen.getByRole("region", { name: "Categories" });
 const itemCard = () => screen.getByRole("region", { name: "Items in Momo" });
 
-it("shows the shared menu with its counts and says changes are live", async () => {
+it("shows the shared menu with its counts", async () => {
   await show();
+  const list = within(categoryCard());
   expect(
-    await screen.findByText(
-      "5 items in 3 categories · changes go live straight away",
-    ),
+    await list.findByRole("button", { name: "All dishes, 5 items" }),
   ).toBeVisible();
+  expect(list.getByRole("button", { name: "Momo, 4 items" })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  expect(list.queryByRole("button", { name: /^Sold out/ })).toBeNull();
+  await startMoving();
   expect(names(categoryCard())).toEqual(["Momo", "Noodles", "Sweets"]);
   expect(names(itemCard())).toEqual([
     "Steamed momo",
@@ -266,7 +314,6 @@ it("shows the shared menu with its counts and says changes are live", async () =
   expect(within(itemCard()).getByText("$11.50")).toBeVisible();
   // An item one location has for itself, inside a shared category.
   expect(within(itemCard()).getByText("Downtown only")).toBeVisible();
-  expect(screen.getByText(/A change here reaches all of them/)).toBeVisible();
   expect(screen.getByRole("link", { name: /Preview/ })).toHaveAttribute(
     "href",
     "/menu",
@@ -275,6 +322,7 @@ it("shows the shared menu with its counts and says changes are live", async () =
 
 it("moves an item with the arrow keys and saves the whole order once", async () => {
   await show();
+  await startMoving();
   const handle = screen.getByRole("button", { name: "Move Chili momo" });
   handle.focus();
   await userEvent.keyboard("{ArrowUp}{ArrowUp}");
@@ -299,6 +347,7 @@ it("moves an item with the arrow keys and saves the whole order once", async () 
 
 it("moves a category to the end with End, for the shared menu", async () => {
   await show();
+  await startMoving();
   screen.getByRole("button", { name: "Move Momo" }).focus();
   await userEvent.keyboard("{End}");
   expect(names(categoryCard())).toEqual(["Noodles", "Sweets", "Momo"]);
@@ -314,6 +363,7 @@ it("moves a category to the end with End, for the shared menu", async () => {
 
 it("moves an item by dragging its handle", async () => {
   await show();
+  await startMoving();
   const rows = within(itemCard()).getAllByRole("listitem");
   rows.forEach((row, index) => {
     row.getBoundingClientRect = () =>
@@ -342,6 +392,7 @@ it("moves an item by dragging its handle", async () => {
 it("puts the list back and says why when the order is refused", async () => {
   refuseOrder = true;
   await show();
+  await startMoving();
   screen.getByRole("button", { name: "Move Momo" }).focus();
   await userEvent.keyboard("{ArrowDown}");
   expect(
@@ -421,9 +472,7 @@ it("renames a category with its version, and loads the newer one after a refusal
 
 it("archives an item after asking, then brings it back from the archive", async () => {
   await show();
-  await userEvent.click(
-    screen.getByRole("button", { name: /^Archive\s*Jhol momo$/ }),
-  );
+  await more("Jhol momo", "Archive");
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent(
     "Guests stop seeing Jhol momo straight away, for every location.",
@@ -431,7 +480,9 @@ it("archives an item after asking, then brings it back from the archive", async 
   await userEvent.click(
     within(dialog).getByRole("button", { name: "Archive item" }),
   );
-  await waitFor(() => expect(names(itemCard())).not.toContain("Jhol momo"));
+  await waitFor(() =>
+    expect(within(itemCard()).queryByText("Jhol momo")).toBeNull(),
+  );
   expect(calls[0]).toMatchObject({ what: "archive items i2", ifMatch: '"7"' });
 
   await userEvent.click(screen.getByRole("button", { name: "Archived" }));
@@ -462,9 +513,7 @@ it("archives an item after asking, then brings it back from the archive", async 
 
 it("searches the whole menu and stops moving while it does", async () => {
   await show();
-  await screen.findByText(
-    "5 items in 3 categories · changes go live straight away",
-  );
+  await screen.findByRole("button", { name: "All dishes, 5 items" });
   await userEvent.type(
     screen.getByRole("searchbox", { name: "Search the menu" }),
     "thuk",
@@ -472,16 +521,13 @@ it("searches the whole menu and stops moving while it does", async () => {
   const results = await screen.findByRole("region", { name: "Search results" });
   expect(within(results).getAllByText("Thukpa")[0]).toBeVisible();
   expect(within(results).getByText("In Noodles")).toBeVisible();
-  expect(within(results).queryByRole("button", { name: /^Move / })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Change order" })).toBeNull();
 });
 
 it("shows a location's own menu and adds items to that part", async () => {
   await show();
   await userEvent.click(screen.getByRole("button", { name: "Downtown only" }));
   await screen.findByRole("heading", { name: "Patio plates" });
-  expect(
-    screen.getByText(/A change here reaches no other location/),
-  ).toBeVisible();
   expect(screen.getByRole("link", { name: "Add item" })).toHaveAttribute(
     "href",
     "/admin/menu/items/new?location=loc&category=d1&part=own",
@@ -513,11 +559,12 @@ it("opens on the shared menu when neither has anything", async () => {
 it("lets a manager read the shared menu but not change it", async () => {
   roles = ["MANAGER"];
   await show();
-  expect(screen.getByText(/Only an owner changes it/)).toBeVisible();
+  expect(screen.getByText(/Only an owner changes the menu/)).toBeVisible();
   expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
   expect(screen.queryByRole("link", { name: "Add item" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Add category" })).toBeNull();
-  expect(screen.queryByRole("button", { name: /^Archive / })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^More for / })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Change order" })).toBeNull();
   // The item still opens, to be read.
   expect(screen.getByRole("link", { name: "Steamed momo" })).toHaveAttribute(
     "href",
@@ -594,4 +641,103 @@ it("lets a manager switch stock for their location on the shared menu", async ()
     screen.getByRole("switch", { name: "Chili momo in stock at Downtown" }),
   );
   await waitFor(() => expect(calls[0]?.what).toBe("place i3 loc"));
+});
+
+const tick = (name: string) =>
+  userEvent.click(screen.getByRole("checkbox", { name }));
+const chosen = () => screen.getByRole("region", { name: "Chosen dishes" });
+
+it("sells out several dishes in one press, across categories", async () => {
+  placeSettings = [{ itemId: "i5", locationId: "loc", price: "15.00" }];
+  await show();
+  expect(screen.queryByRole("region", { name: "Chosen dishes" })).toBeNull();
+  await tick("Choose Jhol momo");
+  await userEvent.click(screen.getByRole("button", { name: /^All dishes/ }));
+  await tick("Choose Thukpa");
+  await tick("Choose Party tray");
+  expect(within(chosen()).getByText("3 chosen")).toBeVisible();
+  await userEvent.click(
+    within(chosen()).getByRole("button", { name: "Sold out today" }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole("region", { name: "Chosen dishes" })).toBeNull(),
+  );
+  const soldOut = {
+    availability: "SOLD_OUT",
+    soldOutUntil: "2099-01-01T16:00:00.000Z",
+  };
+  expect(calls).toHaveLength(3);
+  expect(calls).toContainEqual({ what: "place i2 loc", body: soldOut });
+  // The location's own price is kept.
+  expect(calls).toContainEqual({
+    what: "place i5 loc",
+    body: { ...soldOut, price: "15.00" },
+  });
+  // A dish only this location has is changed itself.
+  expect(calls).toContainEqual(
+    expect.objectContaining({ what: "stock i4", body: soldOut }),
+  );
+
+  // All three are in one list, and come back together.
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Sold out, 3 items" }),
+  );
+  calls = [];
+  await tick("Choose all: Sold out");
+  await userEvent.click(
+    within(chosen()).getByRole("button", { name: "In stock" }),
+  );
+  expect(await screen.findByText("Nothing is sold out.")).toBeVisible();
+  expect(calls.map(({ what }) => what).sort()).toEqual([
+    "clear i2 loc",
+    "place i5 loc",
+    "stock i4",
+  ]);
+});
+
+it("keeps ticked what could not be changed, and says which", async () => {
+  refuseStock = "i3";
+  await show();
+  await tick("Choose all: Momo");
+  expect(within(chosen()).getByText("4 chosen")).toBeVisible();
+  await userEvent.click(
+    within(chosen()).getByRole("button", { name: "Sold out today" }),
+  );
+  expect(await screen.findByText(/^Chili momo: /)).toBeVisible();
+  expect(within(chosen()).getByText("1 chosen")).toBeVisible();
+  expect(
+    screen.getByRole("checkbox", { name: "Choose Chili momo" }),
+  ).toBeChecked();
+});
+
+it("leaves a hidden dish out of a press for all", async () => {
+  (items[1] as Row).availability = "HIDDEN";
+  await show();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("checkbox", { name: "Choose Jhol momo" }),
+    ).toBeDisabled(),
+  );
+  await tick("Choose all: Momo");
+  expect(within(chosen()).getByText("3 chosen")).toBeVisible();
+});
+
+it("opens on the sold-out dishes when a link asks for them", async () => {
+  address = "view=sold-out";
+  placeSettings = [
+    { itemId: "i5", locationId: "loc", availability: "SOLD_OUT" },
+  ];
+  render(<MenuScreen />, { wrapper: Providers });
+  const list = await screen.findByRole("region", { name: "Sold out" });
+  expect(await within(list).findByText("Thukpa")).toBeVisible();
+  expect(within(list).getByText("In Noodles")).toBeVisible();
+  expect(within(list).queryByText("Steamed momo")).toBeNull();
+});
+
+it("opens a dish's editor from its menu", async () => {
+  await show();
+  await more("Jhol momo", "Edit");
+  expect(push).toHaveBeenCalledWith(
+    "/admin/menu/items/i2?location=loc&category=c1",
+  );
 });
