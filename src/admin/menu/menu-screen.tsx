@@ -144,6 +144,7 @@ function Entry({
   count,
   here,
   alert = false,
+  beside = false,
   onClick,
 }: {
   name: string;
@@ -151,21 +152,23 @@ function Entry({
   here: boolean;
   /** Worth a look: its count stands out. */
   alert?: boolean;
+  /** It shares its row with a handle, and takes the rest of it. */
+  beside?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
-      aria-label={`${name}, ${itemCount(count)}`}
       aria-current={here ? "true" : undefined}
       onClick={onClick}
-      className={`flex min-h-11 w-full flex-none cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-left font-semibold max-lg:w-auto max-lg:border max-lg:whitespace-nowrap lg:border-0 ${here ? "bg-ink text-paper border-ink" : "text-ink border-line max-lg:bg-card hover:bg-soft lg:bg-transparent"}`}
+      className={`flex min-h-11 ${beside ? "min-w-0 flex-1" : "w-full flex-none max-lg:w-auto"} cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-left font-semibold max-lg:border max-lg:whitespace-nowrap lg:border-0 ${here ? "bg-ink text-paper border-ink" : "text-ink border-line max-lg:bg-card hover:bg-soft lg:bg-transparent"}`}
     >
       {name}
       <span
         className={`text-[13px] font-bold ${alert ? "bg-badbg text-badtx rounded px-1.5" : "opacity-80"}`}
       >
-        {count}
+        <span aria-hidden="true">{count}</span>
+        <span className="sr-only">{`, ${itemCount(count)}`}</span>
       </span>
     </button>
   );
@@ -207,7 +210,9 @@ function ItemsCard({
           </label>
         ) : null}
         <h2 className="min-w-0 flex-1 text-[17px] font-bold">{title}</h2>
-        {actions}
+        {actions ? (
+          <span className="flex items-center gap-x-4 pr-1">{actions}</span>
+        ) : null}
       </div>
       {children}
     </Card>
@@ -776,7 +781,7 @@ export function MenuScreen() {
                 className={
                   moving
                     ? "grid gap-0.5"
-                    : "flex gap-1.5 overflow-x-auto max-lg:px-4 max-lg:py-1 lg:grid lg:gap-0.5"
+                    : "relative flex gap-1.5 overflow-x-auto max-lg:px-4 max-lg:py-1 lg:grid lg:gap-0.5"
                 }
               >
                 {shown.length === 0 ? (
@@ -826,6 +831,7 @@ export function MenuScreen() {
                         </button>
                       ) : null}
                       <Entry
+                        beside
                         name={category.name ?? ""}
                         count={active(itemsOf(category)).length}
                         here={!listing && category.id === current?.id}

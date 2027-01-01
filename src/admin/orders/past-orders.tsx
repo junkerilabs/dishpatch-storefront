@@ -207,9 +207,11 @@ export function PastOrders() {
                     <td className="whitespace-nowrap">{placed(order)}</td>
                     <td className="num">
                       <b className="text-[15px]">{total(order)}</b>
-                      <span className="text-mut block text-[13px]">
-                        {paymentWords(order)}
-                      </span>
+                      {paymentWords(order) === endedAs(order).words ? null : (
+                        <span className="text-mut block text-[13px]">
+                          {paymentWords(order)}
+                        </span>
+                      )}
                     </td>
                     <td>{ended(order)}</td>
                   </tr>
