@@ -488,6 +488,28 @@ it("shows a location's own menu and adds items to that part", async () => {
   );
 });
 
+it("opens on the location's own menu when the shared one is empty", async () => {
+  categories = categories.filter((row) => row.locationId || row.archived);
+  render(<MenuScreen />, { wrapper: Providers });
+  await screen.findByRole("heading", { name: "Patio plates" });
+  const shared = screen.getByRole("button", { name: "Every location" });
+  const own = screen.getByRole("button", { name: "Downtown only" });
+  expect(own).toHaveAttribute("aria-pressed", "true");
+  // The shared one is still a press away, and stays open.
+  await userEvent.click(shared);
+  await screen.findByText("No categories on this menu yet.");
+  expect(shared).toHaveAttribute("aria-pressed", "true");
+});
+
+it("opens on the shared menu when neither has anything", async () => {
+  categories = [];
+  render(<MenuScreen />, { wrapper: Providers });
+  await screen.findByText("No categories on this menu yet.");
+  expect(
+    screen.getByRole("button", { name: "Every location" }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
 it("lets a manager read the shared menu but not change it", async () => {
   roles = ["MANAGER"];
   await show();
