@@ -8,14 +8,8 @@ import {
   useOperatorAccess,
   wasOperatorWindow,
 } from "@/api/operator-access";
-import {
-  profileChanged,
-  restoreSession,
-  signOut,
-  useSession,
-} from "@/api/session";
+import { profileChanged, restoreSession, useSession } from "@/api/session";
 import { Button, buttonClass, LinkButton } from "@/components/admin/button";
-import { Notice } from "@/components/admin/notice";
 import { canOpenAdmin } from "./access";
 import { AdminShell } from "./admin-shell";
 import type { AdminSite } from "./get-restaurant";
@@ -23,9 +17,12 @@ import { OperatorWindow } from "./operator/operator-window";
 import { CodeAppSetup } from "./settings/code-app";
 import { SignIn } from "./sign-in";
 import { CardTitle, Eyebrow, SignInFrame } from "./sign-in-frame";
+import { SignOutFailed, useSignOut } from "./use-sign-out";
 
-/** The one screen without the sidebar: the kitchen's tablet (DS-76). */
+/** The kitchen's tablet (DS-76), a screen without the sidebar. */
 export const kitchenPath = "/admin/orders/kitchen";
+/** So is the page where a person lets a chat agent in (KAN-400). */
+const barePaths = [kitchenPath, "/admin/connect"];
 
 /**
  * Everything behind sign-in. Nothing of a screen renders, and none of its
@@ -114,38 +111,13 @@ export function AdminGate({
         />
       </SignInFrame>
     );
-  // The kitchen's tablet shows the orders and nothing around them.
-  if (pathname === kitchenPath) return children;
+  if (barePaths.includes(pathname)) return children;
   return (
     <AdminShell restaurant={site.restaurant} profile={session.profile}>
       {children}
     </AdminShell>
   );
 }
-
-function useSignOut() {
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  async function leave() {
-    setBusy(true);
-    setFailed(false);
-    try {
-      await signOut();
-    } catch {
-      setFailed(true);
-      setBusy(false);
-    }
-  }
-  return { busy, failed, leave };
-}
-
-const SignOutFailed = () => (
-  <Notice>
-    <p className="font-semibold">
-      Could not sign out. You are still signed in. Try again.
-    </p>
-  </Notice>
-);
 
 /**
  * The restaurant asks everyone for a sign-in code, and this person has no

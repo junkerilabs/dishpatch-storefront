@@ -1,6 +1,12 @@
 "use client";
 
-import { MonitorIcon, ShoppingBagIcon, TruckIcon } from "lucide-react";
+import {
+  MonitorIcon,
+  ShoppingBagIcon,
+  SmartphoneIcon,
+  StoreIcon,
+  TruckIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { Fragment } from "react";
 import type { OrderSummaryResponse } from "@/api/generated/model";
@@ -14,6 +20,7 @@ import { askedFor } from "@/lib/asked-for";
 import { formatMoney } from "@/lib/money";
 import { adminHref } from "../locations";
 import { useListParams } from "../use-list-params";
+import { LiveState } from "./live-state";
 import {
   ago,
   fulfillmentWords,
@@ -23,6 +30,7 @@ import {
   orderName,
   paymentWords,
   type Step,
+  sourceWords,
   stageNames,
   stageOf,
   stageTones,
@@ -82,6 +90,22 @@ function StageChip({ order }: { order: OrderSummaryResponse }) {
   // An order that left the open list while a finger held the rows still.
   if (!stage) return <Chip>No longer open</Chip>;
   return <Chip tone={stageTones[stage]}>{stageNames[stage]}</Chip>;
+}
+
+/** "From the app": only on an order that did not come from the website. */
+function Source({ order }: { order: OrderSummaryResponse }) {
+  const words = sourceWords(order);
+  if (!words) return null;
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      {order.channel === "APP" ? (
+        <SmartphoneIcon aria-hidden="true" className="size-3.5" />
+      ) : (
+        <StoreIcon aria-hidden="true" className="size-3.5" />
+      )}
+      {words}
+    </span>
+  );
 }
 
 /** "For tomorrow at 6:30 PM": only on an order asked for a set time. */
@@ -155,9 +179,14 @@ export function LiveOrders() {
       <PageHeader
         title="Orders"
         sub={
-          loading
-            ? "Loading…"
-            : `${count} open ${count === 1 ? "order" : "orders"}`
+          loading ? (
+            "Loading…"
+          ) : (
+            <>
+              {count} open {count === 1 ? "order" : "orders"}
+              <LiveState live={list.live} lost={list.lost} />
+            </>
+          )
         }
       >
         <Link
@@ -300,6 +329,9 @@ export function LiveOrders() {
                         <span className="text-mut block text-[13px]">
                           <Kind order={order} />
                         </span>
+                        <span className="text-mut block text-[13px] empty:hidden">
+                          <Source order={order} />
+                        </span>
                         <span className="text-mut block text-[13px] whitespace-nowrap">
                           {ago(order.placedAt, now)}
                         </span>
@@ -370,6 +402,7 @@ export function LiveOrders() {
                       <b className="text-[15px]">{orderName(order)}</b>
                       <span className="text-mut flex flex-wrap gap-x-2.5 gap-y-0.5 text-[13px]">
                         <Kind order={order} />
+                        <Source order={order} />
                         <span className="whitespace-nowrap">
                           {ago(order.placedAt, now)}
                         </span>

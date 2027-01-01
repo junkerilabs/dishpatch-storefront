@@ -11,6 +11,7 @@ import { Field, Input } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { adminHref } from "../locations";
+import { ChatAgents } from "./chat-agents";
 import { CodeApp } from "./code-app";
 import { passwordProblem, pinProblem } from "./settings-rules";
 
@@ -247,12 +248,15 @@ function Sessions() {
   );
 }
 
-/** The person's password, till PIN, code app and sessions, and for an owner the way to the activity log. */
+/** The person's password, till PIN, code app and sessions, the chat agents, and for an owner the way to the activity log. */
 export function Security({
   owner,
+  manager,
   locationId,
 }: {
   owner: boolean;
+  /** Managers and owners. The rest of the staff cannot connect a chat agent. */
+  manager: boolean;
   /** The location the address keeps, if any. */
   locationId: string | undefined;
 }) {
@@ -262,6 +266,7 @@ export function Security({
       <TillPin />
       <CodeApp />
       <Sessions />
+      {manager ? <ChatAgents owner={owner} /> : null}
       {owner ? (
         <Card>
           <CardHead
