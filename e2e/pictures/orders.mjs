@@ -32,8 +32,6 @@ if(process.env.DEBUG)console.log(Object.keys(l));
  await c('POST','/auth/email/verify',{token},ts);l=await c('POST','/auth/login',{email,password:cp},ts)}
 if(l.accessToken){const C={Authorization:'Bearer '+l.accessToken};out.webCustomer=await web(c,{},C);const ou=base+'/api/v1/orders/'+out.webCustomer.id,et=(await fetch(ou,{headers:A})).headers.get('etag');
  await go('PATCH','/orders/'+out.webCustomer.id+'/status',{status:'CANCELLED'},{...A,'If-Match':et});await c('POST','/me/deletion',{currentPassword:cp},C)}
-const at={line1:'1 Main Street',city:'Springfield',region:'IL',postalCode:'62701'};
-out.delivery=await web(g,{fulfillment:'DELIVERY',paymentMethod:'CASH_ON_DELIVERY',delivery:{address:at},guest:{name:'Dev P.',email:'dev@example.test',phone:'+12175550124'}});
 console.log(Object.fromEntries(Object.entries(out).map(([k,v])=>[k,v?.orderNumber??v?.orderId??v?.code??v])));
 const list=(await go('GET',`/orders?locationId=${id}&size=11`,undefined,A)).orders??[];
 if(process.env.DEBUG){const q=await go('GET','/admin/customers?size=50',undefined,A);console.log(JSON.stringify(q).slice(0,1500));console.log((await(await fetch(base+'/api/v1/admin/customers/export',{headers:A})).text()).slice(0,900))}
