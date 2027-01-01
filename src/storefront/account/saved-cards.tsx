@@ -195,7 +195,7 @@ export function SavedCards({ locations }: { locations: Place[] }) {
                 <span className="flex flex-wrap items-center gap-2 font-bold">
                   {cardName(card)}
                   {card.isDefault && (
-                    <span className="rounded-full bg-band px-2.5 py-0.5 font-bold text-[11px] uppercase tracking-wider">
+                    <span className="rounded-full bg-band px-2.5 py-0.5 font-bold text-[12px] uppercase tracking-[0.04em]">
                       Default
                     </span>
                   )}
