@@ -94,6 +94,7 @@ export * from './brandingRequest';
 export * from './brandingResponse';
 export * from './breakTimes';
 export * from './bumpKitchenTicketParams';
+export * from './callerIdSetting';
 export * from './campaignRequest';
 export * from './campaignRequestDaysOfWeekItem';
 export * from './campaignRequestType';

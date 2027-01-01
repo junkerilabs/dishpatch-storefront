@@ -324,7 +324,7 @@ test("a manager sees the paired devices and unpairs one", async ({
   await page.getByRole("button", { name: "Pair a device" }).click();
   await page.getByLabel("Name").fill("Pass");
   await checkPage(page, "kitchen-pair");
-  await page.getByRole("button", { name: "Make a code" }).click();
+  await page.getByRole("button", { name: "Generate code" }).click();
   const shown = page.getByRole("dialog", { name: "Type this on Pass" });
   const code = await shown.getByText(/^[2-9A-Z]{5}-[2-9A-Z]{5}$/).innerText();
   await checkPage(page, "kitchen-pair-code");
