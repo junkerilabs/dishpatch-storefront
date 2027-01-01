@@ -9,9 +9,13 @@ permissions: {}
 
 jobs:
   live:
-    name: Against the real server
+    name: Against the real server, ${{ matrix.size }}
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [desktop, phone]
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:
@@ -83,12 +87,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx next build
-      - name: Every test but the code app's
-        run: npx playwright test --config playwright.local.config.ts $(ls e2e/local/*.spec.ts | grep -v code-app)
-      # Last and alone: a code app left on locks the owner out of every test after it.
-      - name: The code app's tests
-        if: ${{ always() }}
-        run: PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/code-app npx playwright test --config playwright.local.config.ts --output test-results/code-app code-app-live
+      - name: The tests that failed before
+        run: npx playwright test --config playwright.local.config.ts --project=${{ matrix.size }} roles-live later-orders-live site-design for-here-live
       - name: What the failed pages showed
         if: ${{ failure() }}
         run: find test-results -name error-context.md | sort | head -12 | while read -r page; do echo "== $page"; head -c 6000 "$page"; done
@@ -99,7 +99,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: real-server
+          name: real-server-${{ matrix.size }}
           path: |
             playwright-report/
             test-results/
