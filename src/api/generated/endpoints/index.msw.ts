@@ -121,4 +121,5 @@ export { getStaffReservationControllerMock } from './staff-reservation-controlle
 export { getStaffSignInSettingsControllerMock } from './staff-sign-in-settings-controller/staff-sign-in-settings-controller.msw'
 export { getStripeWebhookControllerMock } from './stripe-webhook-controller/stripe-webhook-controller.msw'
 export { getTillCustomerControllerMock } from './till-customer-controller/till-customer-controller.msw'
+export { getTillPaymentControllerMock } from './till-payment-controller/till-payment-controller.msw'
 export { getUserManagementControllerMock } from './user-management-controller/user-management-controller.msw'

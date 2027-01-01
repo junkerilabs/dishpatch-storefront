@@ -300,7 +300,7 @@ export function RefundPanel({
         id="order-refunds"
         title={open ? "Refund" : "Refunds"}
         sub={
-          can === "cash" || can === "till"
+          can === "cash" || can === "till" || can === "parts"
             ? undefined
             : "Money goes back to the card the guest paid with."
         }
@@ -329,7 +329,11 @@ export function RefundPanel({
             {summary ? (
               <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
                 <dt className="text-mut">
-                  {can === "till" ? "Paid in cash at the till" : "Paid by card"}
+                  {can === "parts"
+                    ? "Paid in several payments"
+                    : can === "till"
+                      ? "Paid in cash at the till"
+                      : "Paid by card"}
                 </dt>
                 <dd>{money(summary.total)}</dd>
                 {charged(summary.refunded) && (
@@ -461,6 +465,12 @@ export function RefundPanel({
                 This order was paid in cash at the till, so there is no card to
                 refund. A manager or an owner gives the cash back at the till,
                 and it then shows here.
+              </p>
+            ) : can === "parts" ? (
+              <p>
+                This order was paid in several payments at the till. A manager
+                or an owner gives each of them back at the till, the way it was
+                paid, and it then shows here.
               </p>
             ) : !open ? (
               <div>

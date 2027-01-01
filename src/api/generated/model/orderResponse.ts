@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { OrderAddress } from './orderAddress';
+import type { OrderBalance } from './orderBalance';
 import type { OrderContact } from './orderContact';
 import type { OrderDeliveryState } from './orderDeliveryState';
 import type { OrderGuest } from './orderGuest';
@@ -22,6 +23,8 @@ import type { OrderTenderEntry } from './orderTenderEntry';
 import type { OrderTotals } from './orderTotals';
 
 export interface OrderResponse {
+  /** While tills hold something else than the total: a part was paid, or staff changed the order after it was paid. Only in staff's answers; absent otherwise */
+  balance?: OrderBalance;
   catering?: boolean;
   /** When staff last changed an order they took. Only in staff's answers; absent when it is as it was placed */
   changedAt?: string;

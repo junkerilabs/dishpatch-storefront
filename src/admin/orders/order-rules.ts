@@ -3,9 +3,11 @@ import type {
   OrderResponse,
   OrderStatusRequestStatus,
   OrderSummaryResponse,
+  OrderTenderEntry,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { howPaid, serviceName } from "@/lib/how-paid";
+import { formatMoney } from "@/lib/money";
 
 // What the kitchen's list shows and does. The backend decides which moves
 // are allowed (its OrderTransitions); this picks the one next step a row
@@ -233,17 +235,29 @@ export function ago(instant: string | undefined, now: number) {
 }
 
 /** What is read of an order's payment. See `howPaid` for why it is any text. */
-type Paid = Pick<OrderSummaryResponse, "payment"> & { paymentMethod?: string };
+type Paid = Pick<OrderSummaryResponse, "payment" | "balance"> & {
+  paymentMethod?: string;
+};
+
+/** Whether an amount is there and not zero. */
+const some = (amount: string | undefined) => Number(amount ?? 0) > 0;
 
 const paidWords = {
   card: "Paid",
   cash: "Paid in cash",
   till: "Paid in cash at the till",
+  parts: "Paid in several payments",
   other: "Paid",
 } as const;
 
 /** How the order is paid, in the words on the board. */
 export function paymentWords(order: OrderSummaryResponse) {
+  const { balance, currency } = order;
+  // Only until staff settle it at a till.
+  if (some(balance?.giveBack))
+    return `Paid, ${formatMoney({ amount: balance?.giveBack, currency })} to give back`;
+  if (order.payment === "CASH_DUE" && some(balance?.paid))
+    return `Partly paid, ${formatMoney({ amount: balance?.due, currency })} left`;
   switch (order.payment) {
     case "PAID": {
       const { paymentMethod }: Paid = order;
@@ -265,6 +279,36 @@ export function paymentWords(order: OrderSummaryResponse) {
     default:
       return "";
   }
+}
+
+const tenderWords: Readonly<Record<string, string>> = {
+  CASH: "Cash",
+  CARD: "Card",
+};
+
+/** What a till took or gave back, such as "Card 4242, $4.00 tip". */
+export function tenderName(
+  entry: OrderTenderEntry,
+  money: (amount: string | undefined) => string,
+) {
+  const { type, reference, correctedFrom } = entry;
+  const named = (way: string | undefined) =>
+    tenderWords[way ?? ""] ?? serviceName(way) ?? "Other";
+  return [
+    [
+      entry.kind === "REFUND"
+        ? entry.difference
+          ? "Given back, "
+          : "Refund, "
+        : "",
+      entry.tenderName ?? named(type),
+      reference ? ` ${reference}` : "",
+    ].join(""),
+    some(entry.tip) ? `${money(entry.tip)} tip` : "",
+    correctedFrom ? `first recorded as ${named(correctedFrom)}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 export const fulfillmentWords = (order: OrderSummaryResponse) =>
@@ -322,15 +366,19 @@ export const holdsCardPayment = (
   (order.payment === "PAID" || order.payment === "PARTIALLY_REFUNDED");
 
 /**
- * An order whose cash is still in a till's drawer, all or part of it. The
- * backend cancels it only once all of that went back.
+ * Why an order can't be cancelled yet: a till still has its cash, or several
+ * payments for it, all or part of them. The backend cancels it only once all
+ * of that went back.
  */
-export const holdsTillCash = (order: Paid) =>
-  howPaid(order) === "till" &&
-  (order.payment === "PAID" || order.payment === "PARTIALLY_REFUNDED");
-
-export const tillCashFirst =
-  "This order was paid in cash at the till. It can be cancelled once a manager or an owner has given all of the cash back there.";
+export function tillMoneyFirst(order: Paid) {
+  const paid =
+    order.payment === "PAID" || order.payment === "PARTIALLY_REFUNDED";
+  if (some(order.balance?.paid) || (paid && howPaid(order) === "parts"))
+    return "This order was paid at the till in parts. It can be cancelled once a manager or an owner has given each payment back there.";
+  return paid && howPaid(order) === "till"
+    ? "This order was paid in cash at the till. It can be cancelled once a manager or an owner has given all of the cash back there."
+    : undefined;
+}
 
 /**
  * What cancelling does to the money, said before the order is cancelled.
@@ -338,7 +386,8 @@ export const tillCashFirst =
  */
 export function cancelMoneyWords(order: Paid, total: string) {
   // It can be paid at the till while the question is open.
-  if (holdsTillCash(order)) return tillCashFirst;
+  const first = tillMoneyFirst(order);
+  if (first) return first;
   switch (order.payment) {
     case "PAID":
     case "PARTIALLY_REFUNDED":
@@ -368,6 +417,8 @@ const giveBackWords = {
   card: " To give money back, use a refund.",
   cash: " It was paid in cash, so give money back by hand.",
   till: " It was paid in cash at the till, so money goes back there.",
+  parts:
+    " It was paid in several payments at the till, so each goes back there.",
   other: "",
 } as const;
 

@@ -6,13 +6,15 @@
  * - `cash`: in person, at the counter or the door.
  * - `till`: in cash that a paired till took (KAN-375). It is in that till's
  *   drawer, so it goes back at the till and nowhere else.
+ * - `parts`: in several payments that tills took, such as half in cash and
+ *   half by card. Each goes back at a till, the way it came.
  * - `other`: a way that was added to the backend later. It is never called a
  *   card.
  *
  * It takes any text: the backend can send a way before it is in our copy of
  * its API file.
  */
-export type HowPaid = "card" | "cash" | "till" | "other";
+export type HowPaid = "card" | "cash" | "till" | "parts" | "other";
 export function howPaid({
   paymentMethod,
 }: {
@@ -27,6 +29,8 @@ export function howPaid({
       return "cash";
     case "CASH_AT_TILL":
       return "till";
+    case "SPLIT":
+      return "parts";
     default:
       return "other";
   }

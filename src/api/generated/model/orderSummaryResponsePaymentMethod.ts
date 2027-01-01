@@ -19,5 +19,6 @@ export const OrderSummaryResponsePaymentMethod = {
   DOORDASH: 'DOORDASH',
   UBER_EATS: 'UBER_EATS',
   CUSTOM_TENDER: 'CUSTOM_TENDER',
+  SPLIT: 'SPLIT',
   ELSEWHERE: 'ELSEWHERE',
 } as const;

@@ -23,12 +23,12 @@ export type RefundKind = "FULL" | "ITEMS" | "AMOUNT";
  * and a way of paying that is not known here is offered no refund.
  */
 export type Refundable =
-  "card" | "cash" | "till" | "unpaid" | "done" | "unknown";
+  "card" | "cash" | "till" | "parts" | "unpaid" | "done" | "unknown";
 export function refundable(
   order: Pick<OrderResponse, "payment"> & { paymentMethod?: string },
 ): Refundable {
   const paid = howPaid(order);
-  if (paid === "cash" || paid === "till") return paid;
+  if (paid === "cash" || paid === "till" || paid === "parts") return paid;
   if (paid === "other") return "unknown";
   switch (order.payment) {
     case "PAID":

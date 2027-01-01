@@ -61,6 +61,7 @@ import {
   share,
   TAX_MEANS,
   TAX_WORDS,
+  tillTakings,
   todayIn,
   waysToPay,
   weekdayLongName,
@@ -452,6 +453,7 @@ function CurrencyReport({
   const how = report.byFulfillment ?? [];
   const howOrders = how.reduce((sum, row) => sum + (row.orders ?? 0), 0);
   const pay = waysToPay(report);
+  const taken = tillTakings(report);
   const promo = share(totals?.promoCodeOrders, totals?.orders);
   const refundedShare =
     totals?.refunded !== undefined && Number(totals?.sales) > 0
@@ -869,6 +871,14 @@ function CurrencyReport({
                       <dd className="m-0 text-right tabular-nums">{promo}%</dd>
                     </div>
                   )}
+                  {totals?.tips !== undefined && (
+                    <div className="contents">
+                      <dt className="text-mut">Tips</dt>
+                      <dd className="m-0 text-right tabular-nums">
+                        {money(totals.tips)}
+                      </dd>
+                    </div>
+                  )}
                   {totals?.refunded !== undefined && (
                     <div className="contents">
                       <dt className="text-mut">Refunded</dt>
@@ -913,6 +923,58 @@ function CurrencyReport({
                         <td className="text-right tabular-nums">
                           {money(row.sales)}
                         </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+
+          {taken.length > 0 && (
+            <Card aria-labelledby={id("till")} className="min-w-0">
+              <CardHead
+                id={id("till")}
+                title="What tills took"
+                sub="Each payment, with tips, before refunds"
+              />
+              <div
+                className="overflow-x-auto pb-2"
+                {...scrolls("What tills took")}
+              >
+                <table className={tableClass}>
+                  <thead>
+                    <tr>
+                      <th scope="col">How</th>
+                      {["Payments", "Taken", "Tips in it", "Refunded"].map(
+                        (head) => (
+                          <th key={head} scope="col" className="text-right">
+                            {head}
+                          </th>
+                        ),
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {taken.map((row) => (
+                      <tr key={row.name}>
+                        <th scope="row" className={rowHead}>
+                          {row.name}
+                        </th>
+                        {[
+                          row.payments ?? 0,
+                          money(row.amount),
+                          money(row.tips),
+                          money(row.refunded),
+                        ].map((value, index) => (
+                          <td
+                            // biome-ignore lint/suspicious/noArrayIndexKey: The columns never move.
+                            key={index}
+                            className="text-right tabular-nums"
+                          >
+                            {value}
+                          </td>
+                        ))}
                       </tr>
                     ))}
                   </tbody>

@@ -252,6 +252,7 @@ const paidWords = {
   card: "Paid online",
   cash: "Paid in cash",
   till: "Paid in cash",
+  parts: "Paid",
   other: "Paid",
 } as const;
 
