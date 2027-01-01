@@ -95,7 +95,9 @@ describe("the switch", () => {
     await screen.findByText("While this is off, no chat app can be connected.");
     expect(screen.queryByText(settings.address ?? "")).toBeNull();
     await user.click(screen.getByRole("switch", { name: "Chat agents" }));
-    expect(await screen.findByText("https://api.example.com/mcp")).toBeVisible();
+    expect(
+      await screen.findByText("https://api.example.com/mcp"),
+    ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Copy the address" }));
     expect(await screen.findByText("Copied")).toBeVisible();
     expect(await navigator.clipboard.readText()).toBe(
