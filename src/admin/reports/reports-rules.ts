@@ -288,6 +288,19 @@ const paymentNames: Readonly<Record<string, string>> = {
 export const paymentName = (method: string | undefined) =>
   paymentNames[method ?? ""] ?? serviceName(method) ?? "Other";
 
+const channelNames: Readonly<Record<string, string>> = {
+  WEBSITE: "Website",
+  APP: "App",
+  TILL: "Till",
+  DOORDASH: "DoorDash",
+  GRUBHUB: "Grubhub",
+  OTHER_WEBSITE: "Other website",
+  OTHER_TILL: "Other till",
+};
+/** Where orders were placed (KAN-434). */
+export const channelName = (channel: string | undefined) =>
+  channelNames[channel ?? ""] ?? "Other";
+
 /**
  * Each way to pay with its name. The restaurant's own ones, such as a house
  * gift voucher, come one by one in place of their sum (KAN-461). So do the
@@ -464,6 +477,14 @@ export function reportCsv(
       [`How guests order (${currency})`, "Orders", salesColumn, averageColumn],
       ...(one.byFulfillment ?? []).map((row) => [
         fulfillmentName(row.fulfillment),
+        row.orders,
+        row.sales,
+        row.averageOrder,
+      ]),
+      [],
+      [`Sales by channel (${currency})`, "Orders", salesColumn, averageColumn],
+      ...(one.byChannel ?? []).map((row) => [
+        channelName(row.channel),
         row.orders,
         row.sales,
         row.averageOrder,

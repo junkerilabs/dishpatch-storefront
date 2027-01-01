@@ -195,6 +195,31 @@ describe("when orders come in", () => {
 });
 
 describe("the CSV", () => {
+  it("has a line for each place that orders came from", () => {
+    const csv = reportCsv(
+      { from: "2026-12-21", to: "2026-12-22" },
+      "Downtown",
+      [
+        {
+          currency: "USD",
+          byChannel: [
+            {
+              channel: "GRUBHUB",
+              orders: 2,
+              sales: "50.00",
+              averageOrder: "22.10",
+            },
+            { channel: "ONE_ADDED_LATER" as never, orders: 1, sales: "9.00" },
+          ],
+        },
+      ],
+      [],
+    );
+    const lines = csv.split("\r\n");
+    expect(lines).toContain("Grubhub,2,50.00,22.10");
+    expect(lines).toContain("Other,1,9.00,");
+  });
+
   it("has what the screen shows, with the server's amounts", () => {
     const csv = reportCsv(
       { from: "2026-12-21", to: "2026-12-22" },
