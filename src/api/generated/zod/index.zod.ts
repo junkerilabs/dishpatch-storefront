@@ -121,4 +121,6 @@ export * from './staff-reservation-controller/staff-reservation-controller.zod';
 export * from './staff-sign-in-settings-controller/staff-sign-in-settings-controller.zod';
 export * from './stripe-webhook-controller/stripe-webhook-controller.zod';
 export * from './till-customer-controller/till-customer-controller.zod';
+export * from './time-clock-controller/time-clock-controller.zod';
+export * from './time-sheet-controller/time-sheet-controller.zod';
 export * from './user-management-controller/user-management-controller.zod';

@@ -127,4 +127,6 @@ export * from './staff-reservation-controller/staff-reservation-controller';
 export * from './staff-sign-in-settings-controller/staff-sign-in-settings-controller';
 export * from './stripe-webhook-controller/stripe-webhook-controller';
 export * from './till-customer-controller/till-customer-controller';
+export * from './time-clock-controller/time-clock-controller';
+export * from './time-sheet-controller/time-sheet-controller';
 export * from './user-management-controller/user-management-controller';

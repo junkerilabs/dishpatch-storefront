@@ -40,6 +40,7 @@ export type SectionId =
   | "promos"
   | "reviews"
   | "reports"
+  | "timeSheets"
   | "payments"
   | "website"
   | "settings"
@@ -130,6 +131,15 @@ export const sections: readonly Section[] = [
     allLocations: true,
   },
   {
+    // People's hours are for the managers of their own location.
+    id: "timeSheets",
+    label: "Time sheets",
+    path: "/time-sheets",
+    group: "Business",
+    needs: "MANAGER",
+    allLocations: false,
+  },
+  {
     id: "payments",
     label: "Payments",
     path: "/payments",
@@ -189,8 +199,8 @@ export function sectionsFor(profile: ProfileResponse | undefined) {
 // A Coneeko operator working inside the restaurant from the console
 // (DS-106). The backend gives their token the owner's role and then lets
 // through only what `OperatorAccessRules` lists, so here they count as an
-// owner, less the screens that list leaves out for every operator: the
-// activity log, the team and sign-in settings, and opening a location.
+// owner, less the screens that list leaves out for every operator: people's
+// hours, the activity log, the team and sign-in settings, and opening a location.
 // Payouts and the payment account are open to them (KAN-409): only
 // connecting a Stripe account the restaurant already has stays the owner's.
 // That is an administrator. Support and billing operators open one screen, a
@@ -235,6 +245,7 @@ export function printersOnly(profile: ProfileResponse | undefined) {
 const printersAddress = /^\/admin\/settings\/?$/;
 
 const closedToOperators = [
+  /^\/admin\/time-sheets(\/|$)/,
   /^\/admin\/account(\/|$)/,
   /^\/admin\/activity(\/|$)/,
   /^\/admin\/settings\/team(\/|$)/,
