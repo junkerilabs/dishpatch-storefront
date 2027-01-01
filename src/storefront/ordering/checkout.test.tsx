@@ -681,6 +681,28 @@ describe("checkout", () => {
     );
   });
 
+  it.each([
+    ["PAID", "starts the next order after a paid one"],
+    ["AWAITING_CARD_PAYMENT", "comes back to an order still to be paid"],
+  ])(
+    "with dishes in the cart and a kept order that is %s, %s",
+    async (payment) => {
+      backend();
+      sessionStorage.setItem(
+        "dishpatch.checkout.placed",
+        JSON.stringify({ id: "order-1", orderNumber: "A-7", payment }),
+      );
+      show();
+      if (payment === "PAID") {
+        expect(await screen.findByTestId("total")).toHaveTextContent("$13.53");
+        expect(screen.queryByText(/Order A-7/)).toBeNull();
+      } else
+        expect(
+          await screen.findByText("Order A-7 is ready to pay"),
+        ).toBeVisible();
+    },
+  );
+
   it("says so before payment when the placed total differs from the quote", async () => {
     backend({
       order: () =>
