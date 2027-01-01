@@ -84,7 +84,7 @@ async function pickTime(
       hourCycle: "h23",
     }).format(at),
   );
-  const times = within.getByRole("group", { name: "Time" });
+  const times = within.getByRole("group", { name: "Time", exact: true });
   await expect(times).toBeVisible();
   const parts = within.getByRole("group", { name: "Part of the day" });
   // A day with few times shows them all at once.

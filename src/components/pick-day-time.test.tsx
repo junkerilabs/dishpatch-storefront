@@ -12,7 +12,13 @@ const allDay = (day: string) =>
     new Date(Date.parse(`${day}T15:00:00Z`) + quarter * 900_000).toISOString(),
   );
 
-function Picker({ closed = [] as string[] }) {
+function Picker({
+  closed = [] as string[],
+  isNow,
+}: {
+  closed?: string[];
+  isNow?: (time: string) => boolean;
+}) {
   const [time, setTime] = useState<string>();
   const open = useOpenDays({
     first: "2026-03-14",
@@ -27,6 +33,7 @@ function Picker({ closed = [] as string[] }) {
         timeZone={zone}
         value={time}
         onPick={setTime}
+        isNow={isNow}
       />
       <output>{time}</output>
     </>
@@ -57,6 +64,14 @@ it("shows the times of one part of the day at a time", async () => {
   expect(
     screen.getByRole("button", { name: "6:30 pm", pressed: true }),
   ).toBeVisible();
+});
+
+it("opens on the part of the day that holds the time it is now", async () => {
+  render(<Picker isNow={(time) => time === "2026-03-14T22:30:00.000Z"} />);
+  expect(
+    await screen.findByRole("button", { name: "Evening", pressed: true }),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "6:30 pm now" })).toBeDisabled();
 });
 
 it("goes by keyboard from day to day, past a closed one, and keeps its place while days are read", async () => {

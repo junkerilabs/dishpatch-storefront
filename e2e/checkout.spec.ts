@@ -212,7 +212,9 @@ test("a guest orders for a later time the location offers", async ({
   await page.getByRole("button", { name: "Change the time" }).click();
   // Two days ahead, the last day, has no times: greyed out. So is the day after.
   await expect(dayButton(page, dayAhead(0))).toBeEnabled();
-  const times = page.getByRole("group", { name: "Time" }).getByRole("button");
+  const times = page
+    .getByRole("group", { name: "Time", exact: true })
+    .getByRole("button");
   await expect(times).toHaveCount(2);
   for (const ahead of [2, 3]) {
     const day = dayButton(page, dayAhead(ahead));
