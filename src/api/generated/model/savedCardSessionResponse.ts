@@ -7,6 +7,8 @@
  */
 
 export interface SavedCardSessionResponse {
+  /** Only for an app's form */
+  customerId?: string;
   customerSessionClientSecret?: string;
   expiresAt?: string;
   publishableKey?: string;

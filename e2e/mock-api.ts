@@ -1430,7 +1430,18 @@ createServer(async (request, response) => {
     return send(200, {
       name: long ? longName : tenant.name,
       branding: themed ? {} : { brandColor: "#c2380f" },
-      features: { botProtection: guarded },
+      features: { botProtection: guarded, customerApp: asked === "demo" },
+      ...(asked === "demo"
+        ? {
+            app: {
+              iosAppId: "AB12CD34EF.com.namchekitchen.app",
+              androidPackage: "com.namchekitchen.app",
+              androidCertificates: [Array(32).fill("AB").join(":")],
+              playStoreUrl:
+                "https://play.google.com/store/apps/details?id=com.namchekitchen.app",
+            },
+          }
+        : {}),
       ...(withMaps ? { publicKeys: { mapsBrowserKey: "test-maps-key" } } : {}),
       ...(guarded
         ? { publicKeys: { turnstileSiteKey: "1x00000000000000000000AA" } }

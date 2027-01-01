@@ -57,6 +57,26 @@ describe.each(footers)("the %s footer", (option) => {
     expect(screen.queryByRole("link", { name: "X" })).toBeNull();
   });
 
+  it("says where to get the restaurant's own app, once it has one", async () => {
+    const site = await siteFixture("HIMAL");
+    const { unmount } = show(option, site);
+    expect(screen.getByRole("contentinfo")).not.toHaveTextContent("Get the");
+    unmount();
+    show(option, {
+      ...site,
+      restaurant: {
+        ...site.restaurant,
+        features: { customerApp: true },
+        app: { appStoreUrl: "https://apps.apple.com/app/id1" },
+      },
+    });
+    expect(screen.getByRole("link", { name: "App Store" })).toHaveAttribute(
+      "href",
+      "https://apps.apple.com/app/id1",
+    );
+    expect(screen.queryByRole("link", { name: "Google Play" })).toBeNull();
+  });
+
   it("shows only what the restaurant has", async () => {
     const site = await siteFixture("HIMAL", {
       locations: [{ id: locationsFixture[0].id, name: "Downtown" }],

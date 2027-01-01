@@ -256,3 +256,30 @@ test("the admin may frame its own previews and the bot check, and no other site"
     ).toEqual(["frame-src 'self' https://challenges.cloudflare.com"]);
   }
 });
+
+test("a phone learns which app opens a restaurant's links", async ({
+  request,
+}) => {
+  const apple = "/.well-known/apple-app-site-association";
+  const android = "/.well-known/assetlinks.json";
+  const read = async (file: string) => {
+    const answer = await request.get(file, { maxRedirects: 0 });
+    // Both kinds of phone take JSON alone, and follow no redirect.
+    expect(answer.status()).toBe(200);
+    expect(answer.headers()["content-type"]).toContain("application/json");
+    return answer.json();
+  };
+  expect((await read(apple)).applinks.details[0].appIDs).toEqual([
+    "AB12CD34EF.com.namchekitchen.app",
+  ]);
+  expect((await read(android))[0].target.package_name).toBe(
+    "com.namchekitchen.app",
+  );
+  // A restaurant without an app has neither file, and no link to one.
+  for (const file of [apple, android])
+    expect((await request.get(file, { headers: lotus })).status()).toBe(404);
+  const page = async (headers: Record<string, string> = {}) =>
+    (await request.get("/menu", { headers })).text();
+  expect(await page()).toContain("details?id=com.namchekitchen.app");
+  expect(await page(lotus)).not.toContain("play.google.com");
+});
