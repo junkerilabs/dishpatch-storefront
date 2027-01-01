@@ -1904,6 +1904,8 @@ createServer(async (request, response) => {
       });
     }
     placed.set(key, { body, order });
+    // Each order has a payment of its own.
+    card.status = "REQUIRES_PAYMENT_METHOD";
     tracked = {
       ...order,
       guestToken: undefined,

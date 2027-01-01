@@ -225,3 +225,44 @@ test("a signed-in customer's form can show and save their cards, a guest's canno
   // Made once, with the secret: never first without it.
   expect(await secrets()).toEqual(["cuss_secret_e2e"]);
 });
+
+/** To checkout by the site's own links: the tab keeps the pages it left. */
+async function orderAgain(page: Page) {
+  const link = (href: string) =>
+    page.locator(`a[href="${href}"]`).filter({ visible: true }).first();
+  await link("/menu").click();
+  await page.getByRole("link", { name: "Add Pad see ew" }).click();
+  const sheet = page.getByRole("dialog", { name: "Pad see ew" });
+  await sheet.getByRole("button", { name: /Add to order/ }).click();
+  await expect(sheet).toBeHidden();
+  await page
+    .getByRole("link", { name: /Cart, 1 item/ })
+    .first()
+    .click();
+  await page.getByRole("link", { name: /Go to checkout/ }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+}
+
+for (const way of ["Credit or debit card", "Pay at pickup"])
+  test(`a second order in the same tab is a new one (${way})`, async ({
+    page,
+  }) => {
+    await standInForStripe(page);
+    await page.goto(`${site}/menu`);
+    for (const count of [1, 2]) {
+      await orderAgain(page);
+      await expect(checkoutForm(page)).toBeVisible();
+      await expect(total(page)).toHaveText("$13.50");
+      // The order before this one is over, and nothing of it is left here.
+      await expect(page.getByText(/Order A-200|Order received/)).toHaveCount(0);
+      await page.getByLabel("Full name").fill("Asha Rai");
+      await page.getByLabel("Email").fill("asha@example.test");
+      await page.getByLabel("Mobile number").fill("(217) 555-0123");
+      await page.getByRole("radio", { name: way }).check();
+      if (way !== "Pay at pickup")
+        await page.getByLabel("Card number").fill("ok");
+      await place(page);
+      await paid(page);
+      expect((await seen(page)).count).toBe(count);
+    }
+  });
