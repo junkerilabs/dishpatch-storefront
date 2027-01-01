@@ -10,6 +10,7 @@ export interface SavedCardResponse {
   brand?: string;
   expMonth?: number;
   expYear?: number;
+  isDefault?: boolean;
   id?: string;
   last4?: string;
 }

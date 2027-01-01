@@ -16,6 +16,8 @@ const elements = { submit: vi.fn() };
 const loadStripe = vi.fn((..._asked: unknown[]) => Promise.resolve(stripe));
 /** The options of Stripe's fields, of its card form and of its buttons. */
 const asked: Record<string, unknown> = {};
+let customer: { id: string } | undefined;
+vi.mock("@/storefront/customer", () => ({ useCustomer: () => customer }));
 vi.mock("@stripe/stripe-js/pure", () => ({
   loadStripe: (...asked: unknown[]) => loadStripe(...asked),
 }));
@@ -42,7 +44,10 @@ vi.mock("@stripe/react-stripe-js", () => ({
   useElements: () => elements,
 }));
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  customer = undefined;
+});
 
 const started = {
   paymentId: "pay-1",
@@ -121,6 +126,7 @@ test("a good card is paid on the restaurant's own Stripe account", async () => {
   );
   expect(loadStripe).toHaveBeenCalledWith("pk_test_location", {
     stripeAccount: "acct_location",
+    developerTools: { assistant: { enabled: false } },
   });
   expect(seen.tokens).toEqual(["ctoken_1"]);
   // The thanks can be on screen a moment before the page is told.
@@ -148,7 +154,12 @@ test("an order paid later offers a card, Apple Pay and Google Pay alone", async 
   });
   expect(asked.card).toMatchObject({ wallets: { link: "never" } });
   expect(asked.wallets).toMatchObject({
-    paymentMethods: { link: "never", klarna: "never" },
+    paymentMethods: {
+      applePay: "always",
+      googlePay: "always",
+      link: "never",
+      klarna: "never",
+    },
   });
   // The bank sends the guest back to this page, without the order's link.
   expect(stripe.createConfirmationToken).toHaveBeenCalledWith({
@@ -366,7 +377,7 @@ test("a refused first card asks for a new one, and pays for the same order", asy
   goodCard();
   const onPaid = showFirst(cardFirst());
   expect(await screen.findByText("Your card was declined")).toBeVisible();
-  expect(screen.getByText("Card fields")).toBeVisible();
+  expect(await screen.findByText("Card fields")).toBeVisible();
   await userEvent.click(
     screen.getByRole("button", { name: "Try payment again · $13.53" }),
   );
@@ -447,4 +458,33 @@ test("after a changed total, the token is used only when the guest presses", asy
   await userEvent.click(pay);
   await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
   expect(seen.tokens).toEqual(["ctoken_first"]);
+});
+
+test.each([
+  ["their own order", undefined, "secret-1"],
+  ["an order opened by its link", "link-1", undefined],
+])("a signed-in customer paying %s", async (_order, guestToken, secret) => {
+  customer = { id: "u1" };
+  backend({});
+  const opened = vi.fn();
+  server.use(
+    http.post("*/api/v1/orders/order-1/payment", () =>
+      HttpResponse.json(started),
+    ),
+    http.post("*/api/v1/locations/loc/saved-cards/session", () => {
+      opened();
+      return HttpResponse.json({ customerSessionClientSecret: "secret-1" });
+    }),
+  );
+  render(
+    <CardPayment orderId="order-1" guestToken={guestToken} locationId="loc" />,
+  );
+  expect(await screen.findByText("Card fields")).toBeVisible();
+  // Their saved cards open for their own order only, never for a guest's.
+  expect(asked.fields).toHaveProperty("allowedPaymentMethodTypes", ["card"]);
+  expect(
+    (asked.fields as { customerSessionClientSecret?: string })
+      .customerSessionClientSecret,
+  ).toBe(secret);
+  expect(opened).toHaveBeenCalledTimes(secret ? 1 : 0);
 });

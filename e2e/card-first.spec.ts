@@ -54,7 +54,11 @@ test("the card form is on checkout, and one press places the order and pays", as
   // Stripe is started for this location's own account, for the total shown.
   expect(asked).toHaveLength(1);
   expect(await page.evaluate("window.__stripeStartedWith")).toEqual([
-    { key: "pk_test_e2e", stripeAccount: "acct_e2e" },
+    {
+      key: "pk_test_e2e",
+      stripeAccount: "acct_e2e",
+      developerTools: { assistant: { enabled: false } },
+    },
   ]);
   await expect(total(page)).toHaveText("$13.50");
   // A card, Apple Pay and Google Pay, and nothing else: no Link, and nothing
@@ -70,7 +74,10 @@ test("the card form is on checkout, and one press places the order and pays", as
   expect(await page.evaluate("window.__formOptions")).toMatchObject({
     payment: { wallets: { link: "never" } },
     expressCheckout: {
+      paymentMethodOrder: ["apple_pay", "google_pay"],
       paymentMethods: {
+        applePay: "always",
+        googlePay: "always",
         amazonPay: "never",
         klarna: "never",
         link: "never",
@@ -106,6 +113,51 @@ test("the card form is on checkout, and one press places the order and pays", as
     guest: { phone: "+12175550123" },
   });
   expect(after.cardTokens).toEqual(["ctoken_ok"]);
+});
+
+test("Apple Pay and Google Pay stand side by side, and one press of either pays once", async ({
+  page,
+}) => {
+  await standInForStripe(page);
+  await toCheckout(page);
+  const form = checkoutForm(page);
+  const apple = form.getByRole("button", { name: "Apple Pay" });
+  const google = form.getByRole("button", { name: "Google Pay" });
+  await expect(apple).toHaveCount(1);
+  await expect(google).toHaveCount(1);
+  const [a, g] = [await apple.boundingBox(), await google.boundingBox()];
+  expect(a?.y).toBe(g?.y);
+  expect(a?.x).toBeLessThan(g?.x ?? 0);
+  await expect(form.getByText("or pay another way")).toBeVisible();
+
+  // A detail left out: the guest is taken to it, and no wallet opens.
+  await page.getByLabel("Full name").fill("");
+  await google.click();
+  await expect(page.getByLabel("Full name")).toBeFocused();
+  const pay = page.getByRole("button", { name: "Pay with the wallet" });
+  await expect(pay).toHaveCount(0);
+  await page.getByLabel("Full name").fill("Asha Rai");
+
+  // Closed without paying: nothing is ordered, and it opens again.
+  await apple.click();
+  await page.getByRole("button", { name: "Close the wallet" }).click();
+  expect((await seen(page)).count).toBe(0);
+
+  // From paying at pickup, the first press moves the choice and says so.
+  await page.getByRole("radio", { name: /Pay at pickup/ }).check();
+  await google.click();
+  await expect(
+    page.getByRole("radio", { name: "Credit or debit card" }),
+  ).toBeChecked();
+  await expect(form.getByText(/Press the button once more/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Place pickup order/ }),
+  ).toBeEnabled();
+  await google.click();
+  await pay.click();
+  await paid(page);
+  await expect(page.getByText("Paid online")).toBeVisible();
+  expect((await seen(page)).count).toBe(1);
 });
 
 test("the card form follows the total", async ({ page }) => {
@@ -245,3 +297,24 @@ for (const way of ["Credit or debit card", "Pay at pickup"])
       expect((await seen(page)).count).toBe(count);
     }
   });
+
+test("a signed-in customer's form can show and save their cards, a guest's cannot", async ({
+  page,
+}) => {
+  await standInForStripe(page);
+  await toCheckout(page);
+  const secrets = () =>
+    page.evaluate<(string | undefined)[]>(
+      "window.__elementsOptions.map((made) => made.customerSessionClientSecret)",
+    );
+  expect(await secrets()).toEqual([undefined]);
+  await page.goto(`${site}/sign-in?next=%2Fcheckout`);
+  const form = page.getByRole("form", { name: "Sign in" });
+  await form.getByLabel("Email").fill("customer@demo.example");
+  await form.getByLabel("Password", { exact: true }).fill("right");
+  await form.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByLabel("Card number")).toBeVisible();
+  // Made once, with the secret: never first without it.
+  expect(await secrets()).toEqual(["cuss_secret_e2e"]);
+});

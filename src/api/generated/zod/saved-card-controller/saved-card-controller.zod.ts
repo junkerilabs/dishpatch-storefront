@@ -54,3 +54,16 @@ export const RemoveSavedCardParams = zod.object({
 
 export const RemoveSavedCardResponse = zod.void()
 
+/**
+ * @summary Offer one of the customer's cards first at checkout
+ */
+export const makeSavedCardDefaultPathCardIdRegExp = new RegExp('[A-Za-z0-9_-]{1,255}');
+
+
+export const MakeSavedCardDefaultParams = zod.object({
+  "locationId": zod.uuid(),
+  "cardId": zod.string().regex(makeSavedCardDefaultPathCardIdRegExp)
+})
+
+export const MakeSavedCardDefaultResponse = zod.void()
+

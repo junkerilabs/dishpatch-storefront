@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
@@ -50,6 +50,17 @@ const loadStripe = vi.fn((..._asked: unknown[]) => Promise.resolve(stripe));
 const elementsOptions: unknown[] = [];
 /** The options of Stripe's card form and of its wallet buttons. */
 const formOptions: Record<string, unknown> = {};
+/** What the page does when a wallet's button is pressed, and after it. */
+let wallet: {
+  onClick?: (event: object) => Promise<void>;
+  onConfirm?: (event: object) => Promise<void>;
+  onCancel?: () => void;
+};
+const pressWallet = async () => {
+  const event = { resolve: vi.fn(), reject: vi.fn() };
+  await act(async () => wallet.onClick?.(event));
+  return event;
+};
 vi.mock("@stripe/stripe-js/pure", () => ({
   loadStripe: (...asked: unknown[]) => loadStripe(...asked),
 }));
@@ -68,8 +79,9 @@ vi.mock("@stripe/react-stripe-js", () => ({
     formOptions.card = options;
     return <p>Card fields</p>;
   },
-  ExpressCheckoutElement: ({ options }: { options?: unknown }) => {
-    formOptions.wallets = options;
+  ExpressCheckoutElement: (asked: Record<string, unknown>) => {
+    formOptions.wallets = asked.options;
+    wallet = asked as typeof wallet;
     return null;
   },
   useStripe: () => stripe,
@@ -1470,6 +1482,7 @@ describe("checkout with the card form on the page", () => {
     expect(await screen.findByText("Card fields")).toBeVisible();
     expect(loadStripe).toHaveBeenCalledWith("pk_test_location", {
       stripeAccount: "acct_location",
+      developerTools: { assistant: { enabled: false } },
     });
     // The quote's total, in cents, and no capture or saving of the card.
     expect(elementsOptions.at(-1)).toEqual({
@@ -1499,12 +1512,117 @@ describe("checkout with the card form on the page", () => {
       wallets: { applePay: "never", googlePay: "never", link: "never" },
     });
     expect(formOptions.wallets).toEqual({
+      buttonHeight: 52,
+      buttonTheme: { applePay: "black", googlePay: "black" },
+      buttonType: { applePay: "plain", googlePay: "plain" },
+      layout: { maxColumns: 2, maxRows: 0, overflow: "never" },
+      paymentMethodOrder: ["apple_pay", "google_pay"],
       paymentMethods: {
+        // Both of them, also to a guest who has set up neither.
+        applePay: "always",
+        googlePay: "always",
         amazonPay: "never",
         klarna: "never",
         link: "never",
         paypal: "never",
       },
+    });
+  });
+
+  describe("saved cards", () => {
+    const customer = (): Session => ({
+      status: "signedIn",
+      profile: {
+        id: "u1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        emailVerified: true,
+        phone: "+12175550123",
+        roles: ["CUSTOMER"],
+      },
+    });
+    /** Opens a customer's saved cards for as long as `lasts` says. */
+    function cards(lasts = [30 * 60_000]) {
+      const asked: string[] = [];
+      server.use(
+        http.post("*/api/v1/locations/loc/saved-cards/session", () => {
+          const life = lasts[Math.min(asked.length, lasts.length - 1)] ?? 0;
+          asked.push(`secret-${asked.length + 1}`);
+          return HttpResponse.json({
+            customerSessionClientSecret: asked.at(-1),
+            expiresAt: new Date(Date.now() + life).toISOString(),
+          });
+        }),
+      );
+      return asked;
+    }
+
+    it("lets Stripe's form offer a signed-in customer their cards", async () => {
+      backend();
+      const asked = cards();
+      session = customer();
+      show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(elementsOptions.at(-1)).toMatchObject({
+        customerSessionClientSecret: "secret-1",
+        allowedPaymentMethodTypes: ["card"],
+      });
+      expect(asked).toHaveLength(1);
+    });
+
+    it("asks for none as a guest, so nothing can be saved", async () => {
+      backend();
+      const asked = cards();
+      show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(elementsOptions.at(-1)).not.toHaveProperty(
+        "customerSessionClientSecret",
+      );
+      expect(asked).toEqual([]);
+    });
+
+    it("still takes a card when they cannot be opened", async () => {
+      backend();
+      server.use(
+        http.post("*/api/v1/locations/loc/saved-cards/session", () =>
+          HttpResponse.json(
+            { status: 403, code: "EMAIL_NOT_VERIFIED" },
+            { status: 403 },
+          ),
+        ),
+      );
+      session = customer();
+      show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(elementsOptions.at(-1)).not.toHaveProperty(
+        "customerSessionClientSecret",
+      );
+    });
+
+    it("starts the form again once they have ended, and places no order", async () => {
+      const { orders } = backend();
+      const asked = cards([-1, 30 * 60_000]);
+      goodCard();
+      session = customer();
+      const placeOrder = () =>
+        screen.getByRole("button", { name: /Place pickup order/ });
+      const user = show({ location: withCards });
+      await screen.findByText("Card fields");
+      await screen.findByTestId("total");
+      await waitFor(() => expect(placeOrder()).toBeEnabled());
+      await user.click(placeOrder());
+      expect(
+        await screen.findByText(/The card form was open for a long time/),
+      ).toBeVisible();
+      await waitFor(() =>
+        expect(elementsOptions.at(-1)).toMatchObject({
+          customerSessionClientSecret: "secret-2",
+        }),
+      );
+      expect(asked).toHaveLength(2);
+      expect(orders).toEqual([]);
+      await user.click(placeOrder());
+      await waitFor(() => expect(orders).toHaveLength(1));
     });
   });
 
@@ -1545,6 +1663,51 @@ describe("checkout with the card form on the page", () => {
     expect(orders[0].body).toMatchObject({ paymentMethod: "ONLINE" });
     // The token goes to the payment call only, never with the order.
     expect(JSON.stringify(orders[0].body)).not.toContain("ctoken");
+  });
+
+  it("opens a wallet only once the guest's details are in, and places one order", async () => {
+    const { orders } = backend({ order: awaitingCard() });
+    goodCard();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    const early = await pressWallet();
+    expect(early.resolve).not.toHaveBeenCalled();
+    expect(early.reject).toHaveBeenCalledTimes(1);
+    // The guest is taken to what is missing, which is above the button.
+    expect(screen.getByLabelText("Full name")).toHaveFocus();
+    await fill(user);
+    const event = await pressWallet();
+    expect(event.resolve).toHaveBeenCalledTimes(1);
+    expect(orders).toEqual([]);
+    const paymentFailed = vi.fn();
+    await act(async () => wallet.onConfirm?.({ paymentFailed }));
+    expect(
+      await screen.findByText(
+        "Card form for order-1, token ctoken_1 for 1353 usd",
+      ),
+    ).toBeVisible();
+    expect(paymentFailed).not.toHaveBeenCalled();
+    expect(orders).toHaveLength(1);
+    expect(orders[0].body).toMatchObject({ paymentMethod: "ONLINE" });
+  });
+
+  it("asks for a second press when a wallet moves the choice to paying online", async () => {
+    backend();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    await fill(user);
+    await user.click(screen.getByRole("radio", { name: /Pay at pickup/ }));
+    const first = await pressWallet();
+    expect(first.reject).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("radio", { name: "Credit or debit card" }),
+    ).toBeChecked();
+    expect(screen.getByText(/Press the button once more/)).toBeVisible();
+    await screen.findByText("Card fields");
+    await waitFor(async () =>
+      expect((await pressWallet()).resolve).toHaveBeenCalled(),
+    );
+    expect(screen.queryByText(/Press the button once more/)).toBeNull();
   });
 
   it("holds the token when the order's total is not the one shown", async () => {

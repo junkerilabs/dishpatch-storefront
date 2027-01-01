@@ -124,8 +124,9 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
+            // Google Pay opens from Stripe's own frame on checkout.
             value:
-              "camera=(), microphone=(), geolocation=(self), payment=(self)",
+              'camera=(), microphone=(), geolocation=(self), payment=(self "https://js.stripe.com")',
           },
         ],
       },

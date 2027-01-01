@@ -25,7 +25,7 @@ import type {
 } from '../../model';
 
 
-export const getListSavedCardsResponseMock = (overrideResponse?: SavedCardResponse[]): SavedCardResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({brand: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expMonth: faker.helpers.arrayElement([faker.number.int(), undefined]), expYear: faker.helpers.arrayElement([faker.number.int(), undefined]), id: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), last4: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})))
+export const getListSavedCardsResponseMock = (overrideResponse?: SavedCardResponse[]): SavedCardResponse[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({brand: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expMonth: faker.helpers.arrayElement([faker.number.int(), undefined]), expYear: faker.helpers.arrayElement([faker.number.int(), undefined]), isDefault: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), id: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), last4: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})))
 
 export const getOpenSavedCardSessionResponseMock = (overrideResponse: Partial<Extract<SavedCardSessionResponse, object>> = {}): SavedCardSessionResponse => ({customerId: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), customerSessionClientSecret: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), expiresAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), publishableKey: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), stripeAccount: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
 
@@ -77,9 +77,20 @@ export const getRemoveSavedCardMockHandler = (overrideResponse?: void | ((info: 
       })
   }, options)
 }
+
+export const getMakeSavedCardDefaultMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ locationId: string; cardId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.put<{ locationId: string; cardId: string }>('*/api/v1/locations/:locationId/saved-cards/:cardId/default', async (info: Parameters<HttpResponseResolver<{ locationId: string; cardId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
 export const getSavedCardControllerMock = () => [
   getListSavedCardsMockHandler(),
   getOpenSavedCardSessionMockHandler(),
   getStartSavedCardSetupMockHandler(),
-  getRemoveSavedCardMockHandler()
+  getRemoveSavedCardMockHandler(),
+  getMakeSavedCardDefaultMockHandler()
 ]

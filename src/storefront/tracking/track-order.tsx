@@ -275,6 +275,7 @@ export function TrackOrder({
                 <CardPayment
                   orderId={order.id}
                   guestToken={token}
+                  locationId={order.locationId}
                   onPaid={() => void found.refetch()}
                 />
               ) : (
