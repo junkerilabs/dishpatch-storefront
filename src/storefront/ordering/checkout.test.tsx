@@ -1514,7 +1514,7 @@ describe("checkout with the card form on the page", () => {
     expect(formOptions.wallets).toEqual({
       buttonHeight: 52,
       buttonTheme: { applePay: "black", googlePay: "black" },
-      layout: { maxColumns: 2, maxRows: 2, overflow: "never" },
+      layout: { maxColumns: 2, maxRows: 0, overflow: "never" },
       paymentMethodOrder: ["apple_pay", "google_pay"],
       paymentMethods: {
         // Both of them, also to a guest who has set up neither.
