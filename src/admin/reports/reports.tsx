@@ -62,6 +62,7 @@ import {
   share,
   TAX_MEANS,
   TAX_WORDS,
+  tillTakings,
   todayIn,
   waysToPay,
   weekdayLongName,
@@ -453,6 +454,7 @@ function CurrencyReport({
   const how = report.byFulfillment ?? [];
   const howOrders = how.reduce((sum, row) => sum + (row.orders ?? 0), 0);
   const pay = waysToPay(report);
+  const taken = tillTakings(report);
   const promo = share(totals?.promoCodeOrders, totals?.orders);
   const refundedShare =
     totals?.refunded !== undefined && Number(totals?.sales) > 0
@@ -709,73 +711,132 @@ function CurrencyReport({
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        {hasSellers && (
-          <Card aria-labelledby={id("best")} className="min-w-0">
-            <CardHead id={id("best")} title="Best sellers">
-              <Segmented
-                label="Best sellers by"
-                value={best}
-                options={[
-                  { value: "number", label: "By number" },
-                  { value: "sales", label: "By sales" },
-                ]}
-                onChange={setBest}
-              />
-            </CardHead>
-            <div className="overflow-x-auto pb-2" {...scrolls("Best sellers")}>
-              <table className={tableClass}>
-                <thead>
-                  <tr>
-                    <th scope="col">Item</th>
-                    <th scope="col" className="text-right">
-                      Sold
-                    </th>
-                    <th scope="col" className="text-right">
-                      {FOOD_WORDS}
-                    </th>
-                    <th scope="col">Share of food and drink</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {sellers.map((item) => {
-                    const part =
-                      item.shareOfSales === undefined
-                        ? undefined
-                        : Math.round(Number(item.shareOfSales) * 100);
-                    return (
-                      <tr key={item.menuItemId ?? item.name}>
-                        <th scope="row" className={rowHead}>
-                          {item.name}
+        {(hasSellers || taken.length > 0) && (
+          <div className="grid min-w-0 gap-4">
+            {hasSellers && (
+              <Card aria-labelledby={id("best")} className="min-w-0">
+                <CardHead id={id("best")} title="Best sellers">
+                  <Segmented
+                    label="Best sellers by"
+                    value={best}
+                    options={[
+                      { value: "number", label: "By number" },
+                      { value: "sales", label: "By sales" },
+                    ]}
+                    onChange={setBest}
+                  />
+                </CardHead>
+                <div
+                  className="overflow-x-auto pb-2"
+                  {...scrolls("Best sellers")}
+                >
+                  <table className={tableClass}>
+                    <thead>
+                      <tr>
+                        <th scope="col">Item</th>
+                        <th scope="col" className="text-right">
+                          Sold
                         </th>
-                        <td className="text-right tabular-nums">
-                          {(item.sold ?? 0).toLocaleString("en-US")}
-                        </td>
-                        <td className="text-right tabular-nums">
-                          {money(item.foodSales)}
-                        </td>
-                        <td>
-                          {part === undefined ? null : (
-                            <span className="flex items-center gap-2">
-                              <span
-                                aria-hidden
-                                className="bg-soft block h-2 w-24 overflow-hidden rounded-full"
-                              >
-                                <span
-                                  className="block h-full rounded-full bg-[var(--chart-1)]"
-                                  style={{ width: `${Math.min(part, 100)}%` }}
-                                />
-                              </span>
-                              <span className="tabular-nums">{part}%</span>
-                            </span>
-                          )}
-                        </td>
+                        <th scope="col" className="text-right">
+                          {FOOD_WORDS}
+                        </th>
+                        <th scope="col">Share of food and drink</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+                    </thead>
+                    <tbody>
+                      {sellers.map((item) => {
+                        const part =
+                          item.shareOfSales === undefined
+                            ? undefined
+                            : Math.round(Number(item.shareOfSales) * 100);
+                        return (
+                          <tr key={item.menuItemId ?? item.name}>
+                            <th scope="row" className={rowHead}>
+                              {item.name}
+                            </th>
+                            <td className="text-right tabular-nums">
+                              {(item.sold ?? 0).toLocaleString("en-US")}
+                            </td>
+                            <td className="text-right tabular-nums">
+                              {money(item.foodSales)}
+                            </td>
+                            <td>
+                              {part === undefined ? null : (
+                                <span className="flex items-center gap-2">
+                                  <span
+                                    aria-hidden
+                                    className="bg-soft block h-2 w-24 overflow-hidden rounded-full"
+                                  >
+                                    <span
+                                      className="block h-full rounded-full bg-[var(--chart-1)]"
+                                      style={{
+                                        width: `${Math.min(part, 100)}%`,
+                                      }}
+                                    />
+                                  </span>
+                                  <span className="tabular-nums">{part}%</span>
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
+            {taken.length > 0 && (
+              <Card aria-labelledby={id("till")} className="min-w-0">
+                <CardHead
+                  id={id("till")}
+                  title="What tills took"
+                  sub="Each payment with its tip, before refunds. Cancelled orders count too."
+                />
+                <div
+                  className="overflow-x-auto pb-2"
+                  {...scrolls("What tills took")}
+                >
+                  <table className={tableClass}>
+                    <thead>
+                      <tr>
+                        <th scope="col">How</th>
+                        {["Payments", "Taken", "Tips in it", "Refunded"].map(
+                          (head) => (
+                            <th key={head} scope="col" className="text-right">
+                              {head}
+                            </th>
+                          ),
+                        )}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {taken.map((row) => (
+                        <tr key={row.name}>
+                          <th scope="row" className={rowHead}>
+                            {row.name}
+                          </th>
+                          {[
+                            ["payments", row.payments ?? 0],
+                            ["taken", money(row.amount)],
+                            ["tips", money(row.tips)],
+                            ["refunded", money(row.refunded)],
+                          ].map(([column, value]) => (
+                            <td
+                              key={column}
+                              className="text-right tabular-nums"
+                            >
+                              {value}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
+            )}
+          </div>
         )}
 
         <div className="grid min-w-0 gap-4">
@@ -868,6 +929,14 @@ function CurrencyReport({
                     <div className="contents">
                       <dt className="text-mut">Orders with a promo code</dt>
                       <dd className="m-0 text-right tabular-nums">{promo}%</dd>
+                    </div>
+                  )}
+                  {totals?.tips !== undefined && (
+                    <div className="contents">
+                      <dt className="text-mut">Tips</dt>
+                      <dd className="m-0 text-right tabular-nums">
+                        {money(totals.tips)}
+                      </dd>
                     </div>
                   )}
                   {totals?.refunded !== undefined && (

@@ -13,4 +13,5 @@ export const RefundResponseKind = {
   FULL: 'FULL',
   AMOUNT: 'AMOUNT',
   ITEMS: 'ITEMS',
+  DIFFERENCE: 'DIFFERENCE',
 } as const;
