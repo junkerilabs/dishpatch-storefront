@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { OrderAddress } from './orderAddress';
+import type { OrderBalance } from './orderBalance';
 import type { OrderContact } from './orderContact';
 import type { OrderDeliveryState } from './orderDeliveryState';
 import type { OrderGuest } from './orderGuest';
@@ -67,4 +68,6 @@ export interface OrderResponse {
   /** What tills took for it and gave back, oldest first. Only in staff's answers; absent when no till took anything */
   tenders?: OrderTenderEntry[];
   totals?: OrderTotals;
+  /** While tills hold something else than the total: a part was paid, or staff changed the order after it was paid. Only in staff's answers; absent otherwise */
+  balance?: OrderBalance;
 }
