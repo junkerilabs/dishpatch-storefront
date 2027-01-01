@@ -65,7 +65,12 @@ test("a shift keeps its cash tips, and a correction keeps what was there before"
   const shifts = page.getByRole("table", { name: "Shifts" });
   await expect(shifts).toContainText("$24.50");
 
-  await page.getByRole("button", { name: /^Open Demo Staff/ }).click();
+  // An earlier run's shift stays on the list, as a removed one.
+  const open = shifts
+    .getByRole("row")
+    .filter({ hasNotText: "Removed" })
+    .getByRole("button", { name: /^Open Demo Staff/ });
+  await open.click();
   const shift = page.getByRole("dialog", { name: "Demo Staff" });
   await expect(shift.getByLabel("Cash tips")).toHaveValue("24.50");
   await shift.getByLabel("Cash tips").fill("30");
@@ -75,7 +80,7 @@ test("a shift keeps its cash tips, and a correction keeps what was there before"
   await expect(shifts).toContainText("$30.00");
   await checkPage(page, "time-sheet-with-cash-tips");
 
-  await page.getByRole("button", { name: /^Open Demo Staff/ }).click();
+  await open.click();
   await expect(
     shift.getByRole("region", { name: "Corrections" }),
   ).toContainText("24.50");
