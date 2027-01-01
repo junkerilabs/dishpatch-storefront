@@ -43,6 +43,7 @@ const browserTests = [
   "admin-customers.spec.ts",
   "admin-reviews.spec.ts",
   "admin-settings.spec.ts",
+  "admin-chat-agents.spec.ts",
   "admin-printers.spec.ts",
   "admin-stations.spec.ts",
   "admin-ways-to-pay.spec.ts",
@@ -96,7 +97,7 @@ export default defineConfig({
         THEME_TOKENS_PAGE: "1",
         // The stand-in picture storage. The build needs the same value.
         MEDIA_UPLOAD_ORIGIN: "http://localhost:4010",
-        // The one address Stripe returns to. The build needs the same value.
+        // The one address Stripe and the chat apps send people to. The build needs the same value.
         PAYMENTS_RETURN_ORIGIN: "http://pay.localhost:3100",
         // Where operators come from: the mock backend's stand-in console.
         OPERATOR_CONSOLE_ORIGIN: "http://localhost:4010",

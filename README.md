@@ -163,6 +163,24 @@ start. Without it the admin takes no code from anyone.
   console has to be open still. If Stripe's pages cut the window's link to the
   console, the window says to open the admin from the console again.
 
+## Chat apps that read a restaurant
+
+An owner can let a chat app read the restaurant, never change it (KAN-400;
+the backend's side is KAN-372 and `docs/security/program-access.md` there).
+The switch and the list of connected chat agents are on the admin's Settings,
+Security. The whole card stays away until the backend's `PROGRAM_APPROVAL_PAGE`
+names the page where people approve a chat app. That page is `/connect`, and
+there is one for all restaurants:
+
+- Set it to `/connect` on the address of `PAYMENTS_RETURN_ORIGIN`, such as
+  `https://app.example.com/connect`. It asks for the restaurant's website and
+  goes on to `/admin/connect` there, where the person signs in as always.
+- For a single restaurant it can be that restaurant's own `/connect`, which
+  asks nothing.
+
+The chat app's request is the address's query. It is passed on as it came, and
+only the backend reads it.
+
 ## Check it
 
 ```sh
