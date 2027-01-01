@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { dayAhead, dayButton, pickDay } from "./calendar";
 import { checkPage, watch } from "./check-page";
 
 const mock = "http://localhost:4010";
@@ -92,17 +93,23 @@ test("staff move an order for later to another time, until the kitchen starts it
     "A kitchen ticket that has already printed keeps the old time.",
   );
   const confirm = dialog.getByRole("button", { name: "Change time" });
-  const time = dialog.getByLabel("New time");
-  await expect(dialog.getByLabel("Day")).toHaveValue(tomorrow);
-  await expect(time.locator("option")).toHaveCount(3);
-  await expect(time.locator("option").nth(1)).toBeDisabled();
+  const times = dialog
+    .getByRole("group", { name: "Time", exact: true })
+    .getByRole("button");
+  await expect(dayButton(dialog, tomorrow)).toHaveAccessibleName(/selected/);
+  await expect(times).toHaveCount(2);
+  await expect(times.first()).toBeDisabled();
   await expect(confirm).toBeDisabled();
   // Another day is offered, and then this one again.
-  await dialog.getByLabel("Day").selectOption({ label: "Today" });
-  await expect(time).toBeEnabled();
-  await dialog.getByLabel("Day").selectOption(tomorrow);
-  await expect(time.locator("option").nth(1)).toContainText("(now)");
-  await time.selectOption({ index: 2 });
+  if (tomorrow.endsWith("-01"))
+    await dialog
+      .getByRole("button", { name: "Go to the Previous Month" })
+      .click();
+  await dayButton(dialog, dayAhead(0)).click();
+  await expect(times.first()).toBeEnabled();
+  await pickDay(dialog, tomorrow);
+  await expect(times.first()).toHaveAccessibleName(/ now$/);
+  await times.nth(1).click();
   await expect(confirm).toBeEnabled();
   await checkPage(page, "admin-order-change-time", false);
   await confirm.click();

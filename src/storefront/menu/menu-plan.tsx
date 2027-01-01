@@ -1,118 +1,98 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
-import { listOrderTimes } from "@/api/generated/endpoints/order-times-controller/order-times-controller";
+import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
 import type { Location } from "@/api/generated/model";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { coLink } from "@/storefront/ordering/checkout-frame";
 import {
   fittingPlan,
   type OrderPlan,
   useOrderPlan,
 } from "@/storefront/ordering/order-plan";
 import {
-  orderDays,
   requestedLabel,
   takesLaterOrders,
 } from "@/storefront/ordering/order-times";
-import {
-  dayLabel,
-  timeLabel,
-  todayIn,
-} from "@/storefront/reserve/reserve-rules";
-
-type Day = { day: string; times: string[] };
-/** No more days than this are asked for when the menu opens. */
-const mostDays = 3;
+import { PickOrderTime } from "@/storefront/ordering/pick-order-time";
+import { SheetClose, sheetTitle } from "@/storefront/sheet-close";
 
 /**
- * When the order is wanted: as soon as possible, or a time the backend
- * offers for this way of getting it. Nothing shows where the location takes
- * no orders for later.
+ * When the order is wanted: as soon as possible, or a time picked on a
+ * calendar. Nothing shows where the location takes no orders for later.
  */
-export function PlanTime({
+function PlanTime({
   location,
   plan,
   onPlan,
-  className = "",
 }: {
   location: Location | undefined;
   plan: OrderPlan;
   onPlan: (plan: OrderPlan) => void;
-  className?: string;
 }) {
   const { fulfillment, requestedTime } = plan;
-  const later = takesLaterOrders(location);
   const [now] = useState(() => new Date());
-  const zone = location?.timeZone;
-  const today = todayIn(zone, now);
-  const [days, setDays] = useState<Day[]>([]);
-  const locationId = location?.id;
-  const ahead = location?.scheduledOrders?.daysAhead ?? 0;
-
-  useEffect(() => {
-    if (!later || !locationId) return;
-    let live = true;
-    const wanted = orderDays(
-      { timeZone: zone, scheduledOrders: { enabled: true, daysAhead: ahead } },
-      now,
-    ).slice(0, mostDays);
-    Promise.all(
-      wanted.map((day) =>
-        listOrderTimes(locationId, { fulfillment, date: day }).then(
-          ({ data }) => ({ day, times: data.times ?? [] }),
-          // A day that cannot be read is left out; the rest still show.
-          () => ({ day, times: [] }),
-        ),
-      ),
-    ).then((all) => {
-      if (live) setDays(all.filter((one) => one.times.length > 0));
-    });
-    return () => {
-      live = false;
-    };
-  }, [later, locationId, fulfillment, zone, ahead, now]);
-
-  if (!later) return null;
+  const [open, setOpen] = useState(false);
+  if (!location?.id || !takesLaterOrders(location)) return null;
   const minutes = readyMinutes(location, fulfillment);
-  const known = days.some((one) => one.times.includes(requestedTime ?? ""));
+  const name = fulfillment === "DELIVERY" ? "Delivery time" : "Pickup time";
+  const choose = (next: OrderPlan) => {
+    onPlan(next);
+    setOpen(false);
+  };
   return (
-    <label
-      className={`flex min-h-[52px] min-w-0 max-w-full items-center gap-3 rounded-button border border-line bg-card pl-4 font-bold ${className}`}
-    >
-      {fulfillment === "DELIVERY" ? "Delivery time" : "Pickup time"}
-      <select
-        className="min-h-[50px] min-w-0 flex-1 cursor-pointer rounded-button border-0 bg-transparent pr-3 font-bold text-[16px] text-ink"
-        value={requestedTime ?? ""}
-        onChange={(event) =>
-          onPlan({
-            fulfillment,
-            couponCode: plan.couponCode,
-            ...(event.target.value
-              ? { requestedTime: event.target.value }
-              : {}),
-          })
-        }
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger className="flex min-h-[52px] min-w-0 max-w-full cursor-pointer flex-wrap items-center gap-x-3 rounded-button border border-line bg-card px-4 text-left font-bold text-ink">
+        <span>{name}</span>{" "}
+        <span className="flex min-w-0 items-center gap-2">
+          <span data-plan-time>
+            {requestedTime
+              ? requestedLabel(requestedTime, location.timeZone, now)
+              : `As soon as possible${minutes && minutes > 0 ? ` · ${minutes} min` : ""}`}
+          </span>
+          <ChevronDown aria-hidden size={18} className="shrink-0" />
+        </span>
+      </DialogTrigger>
+      <DialogContent
+        showCloseButton={false}
+        className="flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-0 overflow-hidden rounded-(--sf-r) bg-card p-0 text-[16px] text-ink sm:max-w-[480px] md:max-w-[680px]"
       >
-        <option value="">
-          As soon as possible
-          {minutes && minutes > 0 ? ` · ${minutes} min` : ""}
-        </option>
-        {/* A time chosen at checkout can be further ahead than these days. */}
-        {requestedTime && !known && (
-          <option value={requestedTime}>
-            {requestedLabel(requestedTime, zone, now)}
-          </option>
-        )}
-        {days.map(({ day, times }) => (
-          <optgroup key={day} label={dayLabel(day, today)}>
-            {times.map((time) => (
-              <option key={time} value={time}>
-                {dayLabel(day, today)}, {timeLabel(time, zone)}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-    </label>
+        <div className="border-line border-b px-[22px] py-[18px] pr-16">
+          <DialogTitle className={`${sheetTitle} text-[28px]`}>
+            {name}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            Pick a day on the calendar, then one of its times.
+          </DialogDescription>
+        </div>
+        <div className="grid gap-4 overflow-y-auto p-[22px] *:min-w-0">
+          <PickOrderTime
+            location={{ ...location, id: location.id }}
+            plan={plan}
+            now={now}
+            onPick={(time) => choose({ ...plan, requestedTime: time })}
+          />
+          {requestedTime && (
+            <button
+              type="button"
+              className={`${coLink} min-h-11 justify-self-start`}
+              onClick={() =>
+                choose({ fulfillment, couponCode: plan.couponCode })
+              }
+            >
+              Order for as soon as possible instead
+            </button>
+          )}
+        </div>
+        <SheetClose plain />
+      </DialogContent>
+    </Dialog>
   );
 }
 

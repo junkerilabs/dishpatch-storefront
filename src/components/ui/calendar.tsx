@@ -8,12 +8,44 @@ import {
 } from "lucide-react";
 import * as React from "react";
 import {
+  type CustomComponents,
   type DayButton,
   DayPicker,
   getDefaultClassNames,
-  type Locale,
+  useDayPicker,
 } from "react-day-picker";
 import { Button, buttonVariants } from "@/components/ui/button";
+
+// Kept outside Calendar: a part made while drawing is a new part each time, so
+// React would replace every button, and a click or the keyboard's place in the
+// calendar would be lost whenever the page around it changed.
+const parts: Partial<CustomComponents> = {
+  Root: ({ className, rootRef, ...props }) => (
+    <div
+      data-slot="calendar"
+      ref={rootRef}
+      className={cn(className)}
+      {...props}
+    />
+  ),
+  Chevron: ({ className, orientation, ...props }) => {
+    const Icon =
+      orientation === "left"
+        ? ChevronLeftIcon
+        : orientation === "right"
+          ? ChevronRightIcon
+          : ChevronDownIcon;
+    return <Icon className={cn("size-4", className)} {...props} />;
+  },
+  DayButton: CalendarDayButton,
+  WeekNumber: ({ children, ...props }) => (
+    <td {...props}>
+      <div className="flex size-(--cell-size) items-center justify-center text-center">
+        {children}
+      </div>
+    </td>
+  ),
+};
 
 function Calendar({
   className,
@@ -136,51 +168,7 @@ function Calendar({
         hidden: cn("invisible", defaultClassNames.hidden),
         ...classNames,
       }}
-      components={{
-        Root: ({ className, rootRef, ...props }) => {
-          return (
-            <div
-              data-slot="calendar"
-              ref={rootRef}
-              className={cn(className)}
-              {...props}
-            />
-          );
-        },
-        Chevron: ({ className, orientation, ...props }) => {
-          if (orientation === "left") {
-            return (
-              <ChevronLeftIcon className={cn("size-4", className)} {...props} />
-            );
-          }
-
-          if (orientation === "right") {
-            return (
-              <ChevronRightIcon
-                className={cn("size-4", className)}
-                {...props}
-              />
-            );
-          }
-
-          return (
-            <ChevronDownIcon className={cn("size-4", className)} {...props} />
-          );
-        },
-        DayButton: ({ ...props }) => (
-          <CalendarDayButton locale={locale} {...props} />
-        ),
-        WeekNumber: ({ children, ...props }) => {
-          return (
-            <td {...props}>
-              <div className="flex size-(--cell-size) items-center justify-center text-center">
-                {children}
-              </div>
-            </td>
-          );
-        },
-        ...components,
-      }}
+      components={{ ...parts, ...components }}
       {...props}
     />
   );
@@ -190,9 +178,9 @@ function CalendarDayButton({
   className,
   day,
   modifiers,
-  locale,
   ...props
-}: React.ComponentProps<typeof DayButton> & { locale?: Partial<Locale> }) {
+}: React.ComponentProps<typeof DayButton>) {
+  const { locale } = useDayPicker().dayPickerProps;
   const defaultClassNames = getDefaultClassNames();
 
   const ref = React.useRef<HTMLButtonElement>(null);
@@ -202,6 +190,7 @@ function CalendarDayButton({
 
   return (
     <Button
+      ref={ref}
       variant="ghost"
       size="icon"
       data-day={day.date.toLocaleDateString(locale?.code)}
