@@ -5,15 +5,19 @@ import type { Page } from "@playwright/test";
  * one field in place of Stripe's card fields: what is typed there becomes
  * the confirmation token ("ok" gives ctoken_ok), and the mock backend answers
  * by that token. It records the key and account the page started Stripe with,
- * the options its fields were made with, and each update to them.
+ * the options its fields were made with, each update to them, and the options
+ * of the card form ("payment") and of the wallets' buttons
+ * ("expressCheckout").
  */
 const script = `
 window.__stripeStartedWith = [];
 window.__elementsOptions = [];
 window.__elementsUpdates = [];
+window.__formOptions = {};
 window.Stripe = (key, options) => {
   window.__stripeStartedWith.push({ key, ...options });
-  const element = (type) => {
+  const element = (type, options) => {
+    window.__formOptions[type] = options;
     const handlers = {};
     const self = {
       mount(node) {

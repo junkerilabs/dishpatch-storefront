@@ -48,6 +48,8 @@ const stripe = { createConfirmationToken: vi.fn() };
 const elements = { submit: vi.fn() };
 const loadStripe = vi.fn((..._asked: unknown[]) => Promise.resolve(stripe));
 const elementsOptions: unknown[] = [];
+/** The options of Stripe's card form and of its wallet buttons. */
+const formOptions: Record<string, unknown> = {};
 vi.mock("@stripe/stripe-js/pure", () => ({
   loadStripe: (...asked: unknown[]) => loadStripe(...asked),
 }));
@@ -62,8 +64,14 @@ vi.mock("@stripe/react-stripe-js", () => ({
     elementsOptions.push(options);
     return children;
   },
-  PaymentElement: () => <p>Card fields</p>,
-  ExpressCheckoutElement: () => null,
+  PaymentElement: ({ options }: { options?: unknown }) => {
+    formOptions.card = options;
+    return <p>Card fields</p>;
+  },
+  ExpressCheckoutElement: ({ options }: { options?: unknown }) => {
+    formOptions.wallets = options;
+    return null;
+  },
   useStripe: () => stripe,
   useElements: () => elements,
 }));
@@ -1446,6 +1454,7 @@ describe("checkout with the card form on the page", () => {
       mode: "payment",
       amount: 1353,
       currency: "usd",
+      allowedPaymentMethodTypes: ["card"],
       appearance: expect.anything(),
     });
     expect(screen.queryByText(/on the next step/)).toBeNull();
@@ -1454,21 +1463,25 @@ describe("checkout with the card form on the page", () => {
     ).toBeNull();
   });
 
-  it("passes on the allowed ways to pay only when the backend gives them", async () => {
+  it("offers a card, Apple Pay and Google Pay, and nothing else", async () => {
     backend();
-    show({
-      location: {
-        ...withCards,
-        cardPayment: {
-          publishableKey: "pk_test_location",
-          stripeAccount: "acct_location",
-          allowedPaymentMethodTypes: ["card"],
-        },
-      },
-    });
+    show({ location: withCards });
     await screen.findByText("Card fields");
+    // Whatever the restaurant's Stripe Dashboard has switched on.
     expect(elementsOptions.at(-1)).toMatchObject({
       allowedPaymentMethodTypes: ["card"],
+    });
+    // Link shows inside a form for cards alone too, unless it is named.
+    expect(formOptions.card).toEqual({
+      wallets: { applePay: "never", googlePay: "never", link: "never" },
+    });
+    expect(formOptions.wallets).toEqual({
+      paymentMethods: {
+        amazonPay: "never",
+        klarna: "never",
+        link: "never",
+        paypal: "never",
+      },
     });
   });
 

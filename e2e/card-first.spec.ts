@@ -57,9 +57,27 @@ test("the card form is on checkout, and one press places the order and pays", as
     { key: "pk_test_e2e", stripeAccount: "acct_e2e" },
   ]);
   await expect(total(page)).toHaveText("$13.50");
+  // A card, Apple Pay and Google Pay, and nothing else: no Link, and nothing
+  // the restaurant's Stripe Dashboard has switched on.
   expect(await page.evaluate("window.__elementsOptions")).toEqual([
-    { mode: "payment", amount: 1350, currency: "usd" },
+    {
+      mode: "payment",
+      amount: 1350,
+      currency: "usd",
+      allowedPaymentMethodTypes: ["card"],
+    },
   ]);
+  expect(await page.evaluate("window.__formOptions")).toMatchObject({
+    payment: { wallets: { link: "never" } },
+    expressCheckout: {
+      paymentMethods: {
+        amazonPay: "never",
+        klarna: "never",
+        link: "never",
+        paypal: "never",
+      },
+    },
+  });
   await expect(
     page.getByText(/Card details go straight to our payment provider/),
   ).toBeVisible();
