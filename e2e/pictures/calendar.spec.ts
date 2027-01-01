@@ -92,7 +92,7 @@ test.afterAll(() => {
 for (const theme of themes)
   test(`guests in ${theme}`, async ({ page }) => {
     sql(`insert into site_designs(id,tenant_id,theme,header,top,footer,draft,published,changed_at,changed_by,changed_by_operator)
-      select gen_random_uuid(), id, '${theme}','THEME','THEME','THEME','{}','{}',now(),gen_random_uuid(),true from tenants where slug='demo'
+      select gen_random_uuid(), id, '${theme}','CLASSIC','STILL_PHOTO','SIMPLE','{}','{}',now(),gen_random_uuid(),true from tenants where slug='demo'
       on conflict (tenant_id) do update set theme='${theme}'`);
     const low = theme.toLowerCase();
     await expect(async () => {
@@ -137,7 +137,7 @@ for (const theme of themes)
       await checkout.getByRole("button", { name: "Change the time" }).click();
       if (after)
         await expect(
-          checkout.getByRole("group", { name: "Time" }),
+          checkout.getByRole("group", { name: "Time", exact: true }),
         ).toBeVisible();
       else {
         await expect(checkout.getByLabel("Time")).toBeEnabled();
@@ -158,7 +158,7 @@ for (const theme of themes)
           .filter({ visible: true })
           .click();
         const sheet = page.getByRole("dialog", { name: "Pickup time" });
-        await expect(sheet.getByRole("group", { name: "Time" })).toBeVisible();
+        await expect(sheet.getByRole("group", { name: "Time", exact: true })).toBeVisible();
         await page.waitForTimeout(1_500);
         await shot(page, `menu-${low}-${as}`, page.locator("body"));
       } else await shot(page, `menu-${low}-${as}`, page.locator("body"));
@@ -168,7 +168,7 @@ for (const theme of themes)
       if (after) {
         await details.getByText("Schedule pickup").click();
         await expect(
-          details.getByRole("group", { name: "Time" }),
+          details.getByRole("group", { name: "Time", exact: true }),
         ).toBeVisible();
         await page.waitForTimeout(1_500);
       }
