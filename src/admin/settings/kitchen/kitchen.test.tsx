@@ -25,6 +25,7 @@ let saves: { body: KitchenSetupRequest; version: string | null }[];
 let devices: DeviceResponse[];
 let deviceLimit: number;
 let unpaired: string[];
+let unlocked: string[];
 let codesFor: unknown[];
 
 const station = (id: string, categoryIds: string[] = []) => ({
@@ -44,6 +45,7 @@ beforeEach(() => {
   latency = 0;
   saves = [];
   unpaired = [];
+  unlocked = [];
   codesFor = [];
   deviceLimit = 3;
   devices = [
@@ -105,6 +107,14 @@ beforeEach(() => {
           { code: "K7QPM-4MXDT", expiresAt: "2026-12-30T01:15:00Z" },
           { status: 201 },
         );
+      },
+    ),
+    http.delete(
+      "*/api/v1/admin/locations/loc/devices/:id/pin-lock",
+      ({ params }) => {
+        unlocked.push(String(params.id));
+        devices = devices.map(({ pinLockedAt, ...one }) => one);
+        return new HttpResponse(null, { status: 204 });
       },
     ),
     http.delete("*/api/v1/admin/locations/loc/devices/:id", ({ params }) => {
@@ -361,6 +371,42 @@ describe("the devices", () => {
       />,
       { wrapper: Providers },
     );
+
+  it("unlocks a till that wrong PINs locked", async () => {
+    devices[0].pinLockedAt = "2026-12-29T23:00:00Z";
+    list();
+    expect(await screen.findByText(/^Locked after wrong PINs/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Unlock Pass" })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Unlock Front counter" }),
+    );
+    expect(
+      await screen.findByText("People can enter PINs on Front counter again."),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.queryByText(/^Locked after wrong PINs/)).toBeNull(),
+    );
+    expect(unlocked).toEqual(["till"]);
+    expect(unpaired).toEqual([]);
+    expect(screen.getByRole("heading", { name: "Devices" })).toHaveFocus();
+  });
+
+  it("says so when a till could not be unlocked", async () => {
+    devices[0].pinLockedAt = "2026-12-29T23:00:00Z";
+    server.use(
+      http.delete("*/api/v1/admin/locations/loc/devices/:id/pin-lock", () =>
+        refuse(403, "FORBIDDEN"),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Unlock Front counter" }),
+    );
+    expect(await screen.findByText("Not unlocked")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Unlock Front counter" }),
+    ).toBeEnabled();
+  });
 
   it("asks before it unpairs one, and says what happens to a till's orders", async () => {
     list();
