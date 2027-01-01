@@ -80,7 +80,7 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   const problems = watch(page);
   await signIn(page);
   await expect(
-    page.getByRole("button", { name: "All dishes, 3 items" }),
+    page.getByRole("button", { name: /^All dishes\W+3 items$/ }),
   ).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-menu");
@@ -556,7 +556,7 @@ test("several dishes are sold out in one press, and come back together", async (
     guest.getByRole("link", { name: "Add Chicken momo" }),
   ).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Sold out, 3 items" }).click();
+  await page.getByRole("button", { name: /^Sold out\W+3 items$/ }).click();
   const list = page.getByRole("region", { name: "Sold out", exact: true });
   await expect(list.getByRole("listitem")).toHaveCount(3);
   await page.getByRole("checkbox", { name: "Choose all: Sold out" }).check();
