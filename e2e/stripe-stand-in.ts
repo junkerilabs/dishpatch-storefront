@@ -101,6 +101,13 @@ window.Stripe = (key, options) => {
         ? { confirmationToken: { id: "ctoken_" + typed } }
         : { error: { message: "Your card number is incomplete." } };
     },
+    async confirmSetup(asked) {
+      window.__setupParams = asked.confirmParams;
+      const typed = document.querySelector("input[name=card]").value.trim();
+      return typed
+        ? { setupIntent: { status: "succeeded" } }
+        : { error: { message: "Your card number is incomplete." } };
+    },
     async handleNextAction({ clientSecret }) {
       window.__bankCheckFor = clientSecret;
       return { paymentIntent: { status: "succeeded" } };

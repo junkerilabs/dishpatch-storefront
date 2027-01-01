@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -283,12 +283,12 @@ describe("an owner with a working account", () => {
 
   it("lists recent refunds, each to its order", async () => {
     show();
-    const card = await screen.findByRole("region", { name: "Recent refunds" });
-    // The refunds come a request after the card does: a slow machine waits.
-    const items = await within(card).findAllByRole(
-      "listitem",
-      {},
-      { timeout: 5000 },
+    // The card moves to the side column once the account is known, so it is
+    // looked up again until its refunds are in.
+    const items = await waitFor(() =>
+      within(
+        screen.getByRole("region", { name: "Recent refunds" }),
+      ).getAllByRole("listitem"),
     );
     expect(items[0]).toHaveTextContent("A-101");
     expect(items[0]).toHaveTextContent("An item was missing$13.50");

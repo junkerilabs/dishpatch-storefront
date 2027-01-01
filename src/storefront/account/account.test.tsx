@@ -49,14 +49,16 @@ function backend(answer?: () => Response) {
     });
   server.use(
     reply("/me/addresses", { content: [] }),
+    reply("/locations/l-1/saved-cards", []),
     reply("/me/email-preferences", { orderUpdates: true }),
   );
   return asked;
 }
+const locations = [{ id: "l-1", name: "Main Street" }];
 const show = (title = "Your account") =>
   render(
     <AccountFrame title={title} rewards>
-      <Account countryCode="US" />
+      <Account countryCode="US" locations={locations} />
     </AccountFrame>,
   );
 const cards = () =>
@@ -90,13 +92,14 @@ describe("the account page", () => {
     },
   );
 
-  it("shows a customer their addresses and order emails too", async () => {
+  it("shows a customer their addresses, saved cards and order emails too", async () => {
     session = signedInAs("CUSTOMER");
     backend();
     show();
     expect(await screen.findByText(/No saved addresses yet/)).toBeVisible();
     await waitFor(() => expect(screen.getByRole("switch")).toBeChecked());
-    expect(cards()).toHaveLength(5);
+    expect(await screen.findByText(/No saved cards yet/)).toBeVisible();
+    expect(cards()).toHaveLength(6);
     expect(pagesShown()).toEqual(["Orders", "Profile", "Rewards"]);
     expect(screen.queryByRole("alert")).toBeNull();
   });

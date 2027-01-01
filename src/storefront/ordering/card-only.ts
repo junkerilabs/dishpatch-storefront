@@ -50,6 +50,8 @@ export function walletButtons(
   return {
     buttonHeight: 52,
     buttonTheme: { applePay: color, googlePay: color },
+    // The marks alone: with words the two do not fit beside each other on a phone.
+    buttonType: { applePay: "plain", googlePay: "plain" },
     // No limit on rows: with one, and no overflow menu, Stripe draws nothing.
     layout: { maxColumns: 2, maxRows: 0, overflow: "never" },
     paymentMethodOrder: ["apple_pay", "google_pay"],

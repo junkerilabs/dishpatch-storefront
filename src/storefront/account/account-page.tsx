@@ -16,6 +16,7 @@ export function AccountPage({
         <AccountFrame title="Your account" rewards={rewards}>
           <Account
             countryCode={site.locations[0]?.address?.countryCode ?? "US"}
+            locations={site.locations.map(({ id, name }) => ({ id, name }))}
           />
         </AccountFrame>
       </div>

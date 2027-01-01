@@ -1514,6 +1514,7 @@ describe("checkout with the card form on the page", () => {
     expect(formOptions.wallets).toEqual({
       buttonHeight: 52,
       buttonTheme: { applePay: "black", googlePay: "black" },
+      buttonType: { applePay: "plain", googlePay: "plain" },
       layout: { maxColumns: 2, maxRows: 0, overflow: "never" },
       paymentMethodOrder: ["apple_pay", "google_pay"],
       paymentMethods: {
@@ -1525,6 +1526,103 @@ describe("checkout with the card form on the page", () => {
         link: "never",
         paypal: "never",
       },
+    });
+  });
+
+  describe("saved cards", () => {
+    const customer = (): Session => ({
+      status: "signedIn",
+      profile: {
+        id: "u1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        emailVerified: true,
+        phone: "+12175550123",
+        roles: ["CUSTOMER"],
+      },
+    });
+    /** Opens a customer's saved cards for as long as `lasts` says. */
+    function cards(lasts = [30 * 60_000]) {
+      const asked: string[] = [];
+      server.use(
+        http.post("*/api/v1/locations/loc/saved-cards/session", () => {
+          const life = lasts[Math.min(asked.length, lasts.length - 1)] ?? 0;
+          asked.push(`secret-${asked.length + 1}`);
+          return HttpResponse.json({
+            customerSessionClientSecret: asked.at(-1),
+            expiresAt: new Date(Date.now() + life).toISOString(),
+          });
+        }),
+      );
+      return asked;
+    }
+
+    it("lets Stripe's form offer a signed-in customer their cards", async () => {
+      backend();
+      const asked = cards();
+      session = customer();
+      show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(elementsOptions.at(-1)).toMatchObject({
+        customerSessionClientSecret: "secret-1",
+        allowedPaymentMethodTypes: ["card"],
+      });
+      expect(asked).toHaveLength(1);
+    });
+
+    it("asks for none as a guest, so nothing can be saved", async () => {
+      backend();
+      const asked = cards();
+      show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(elementsOptions.at(-1)).not.toHaveProperty(
+        "customerSessionClientSecret",
+      );
+      expect(asked).toEqual([]);
+    });
+
+    it("still takes a card when they cannot be opened", async () => {
+      backend();
+      server.use(
+        http.post("*/api/v1/locations/loc/saved-cards/session", () =>
+          HttpResponse.json(
+            { status: 403, code: "EMAIL_NOT_VERIFIED" },
+            { status: 403 },
+          ),
+        ),
+      );
+      session = customer();
+      show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(elementsOptions.at(-1)).not.toHaveProperty(
+        "customerSessionClientSecret",
+      );
+    });
+
+    it("starts the form again once they have ended, and places no order", async () => {
+      const { orders } = backend();
+      const asked = cards([-1, 30 * 60_000]);
+      goodCard();
+      session = customer();
+      const placeOrder = () =>
+        screen.getByRole("button", { name: /Place pickup order/ });
+      const user = show({ location: withCards });
+      await screen.findByText("Card fields");
+      await screen.findByTestId("total");
+      await waitFor(() => expect(placeOrder()).toBeEnabled());
+      await user.click(placeOrder());
+      expect(
+        await screen.findByText(/The card form was open for a long time/),
+      ).toBeVisible();
+      await waitFor(() =>
+        expect(elementsOptions.at(-1)).toMatchObject({
+          customerSessionClientSecret: "secret-2",
+        }),
+      );
+      expect(asked).toHaveLength(2);
+      expect(orders).toEqual([]);
+      await user.click(placeOrder());
+      await waitFor(() => expect(orders).toHaveLength(1));
     });
   });
 
