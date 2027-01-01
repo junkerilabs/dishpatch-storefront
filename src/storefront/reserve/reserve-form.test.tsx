@@ -240,7 +240,8 @@ test("a time taken a moment ago is explained, and the others are offered", async
 });
 
 test("the day and time of another day are booked, and a day without a table cannot be tapped", async () => {
-  // A minute after the tests before this one: they used up the month's asks.
+  // A minute after the tests before this one, which used up the room there is
+  // for asking ahead.
   const later = Date.now() + 90_000;
   const clock = vi.spyOn(Date, "now").mockImplementation(() => later);
   // Closed on Mondays, and full for four on Tuesday the 17th.

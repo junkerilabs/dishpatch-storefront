@@ -94,6 +94,7 @@ export function ReserveForm(props: ReserveFormProps) {
     last: props.lastDate,
     party: partySize === "more" ? maxPartySize : partySize,
     on: partySize !== "more",
+    limited: true,
     read: async (date, size) => {
       const { data } = await listReservationTimes(locationId, {
         date,

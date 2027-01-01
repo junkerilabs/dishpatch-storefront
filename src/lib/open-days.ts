@@ -7,22 +7,26 @@ import { daysBetween } from "@/storefront/reserve/reserve-rules";
 /** How many days are asked for at once while a month fills in. */
 const lanes = 4;
 /**
- * The most days asked for ahead of the guest in a minute, over every picker on
- * the page. The backend answers 60 a minute from one address for table times,
- * so the day a guest taps always has room.
+ * What a picker asks for ahead of the guest, where the backend counts: it
+ * answers 60 calls for table times at once from one address, and one more
+ * each second. This stays under that, so the day a guest taps has room.
  */
-const mostAMinute = 40;
+const mostAtOnce = 45;
+const moreASecond = 0.8;
 /** How far the picker looks for the first day with a time on its own. */
 const mostDaysToSkip = 14;
 /** A day offered further ahead than this is no use on a calendar. */
 const mostDays = 366;
 
-const asked: number[] = [];
-/** Milliseconds until another day may be asked for ahead of the guest. */
-function waitForRoom() {
-  const now = Date.now();
-  while (asked.length > 0 && asked[0] <= now - 60_000) asked.shift();
-  return asked.length < mostAMinute ? 0 : asked[0] + 60_000 - now;
+let room = mostAtOnce;
+let countedAt = 0;
+/** Takes room for one call, or says how many milliseconds until there is some. */
+function takeRoom(now: number) {
+  room = Math.min(mostAtOnce, room + ((now - countedAt) / 1000) * moreASecond);
+  countedAt = now;
+  if (room < 1) return Math.ceil(((1 - room) / moreASecond) * 1000);
+  room -= 1;
+  return 0;
 }
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const tooMany = (error: unknown) =>
@@ -63,15 +67,21 @@ export function useOpenDays({
   start,
   party = 1,
   on = true,
+  limited = false,
   read,
 }: {
   first: string;
   last: string;
   /** The day to open on, such as the one of a time already chosen. */
   start?: string;
-  /** How many guests: a day with no room for 2 has none for 4 either. */
+  /**
+   * How many guests. A day with no room for 2 has none for 4 either, and one
+   * with room for 4 has it for 2, so neither is asked for again.
+   */
   party?: number;
   on?: boolean;
+  /** The backend counts these calls strictly: see `mostAtOnce`. */
+  limited?: boolean;
   /** Asks the backend for the times on one day. */
   read: (day: string, party: number) => Promise<string[]>;
 }): OpenDays {
@@ -91,6 +101,12 @@ export function useOpenDays({
     );
   };
   const isClosed = (day: string) => known(day)?.length === 0;
+  /** Whether it is settled that the day has times, or that it has none. */
+  const isSettled = (day: string) =>
+    known(day) !== undefined ||
+    (answers[day] ?? []).some(
+      (one) => one.party > party && one.times.length > 0,
+    );
 
   const day =
     (picked && days.includes(picked) ? picked : undefined) ??
@@ -100,17 +116,16 @@ export function useOpenDays({
   const month = shown ?? day.slice(0, 7);
   const times = known(day);
 
-  const now = useRef({ read, known });
-  now.current = { read, known };
-  const flying = useRef(new Map<string, Promise<unknown>>());
+  const now = useRef({ read, isSettled });
+  now.current = { read, isSettled };
+  /** Every call made, so that no day is asked for twice for one party. */
+  const calls = useRef(new Map<string, Promise<void>>());
   const ask = useCallback((one: string, size: number) => {
     const key = `${one} ${size}`;
-    const already = flying.current.get(key);
+    const already = calls.current.get(key);
     if (already) return already;
-    asked.push(Date.now());
-    const answer = now.current
-      .read(one, size)
-      .then((found) =>
+    const call = now.current.read(one, size).then(
+      (found) =>
         setAnswers((all) => ({
           ...all,
           [one]: [
@@ -118,10 +133,13 @@ export function useOpenDays({
             { party: size, times: found },
           ],
         })),
-      )
-      .finally(() => flying.current.delete(key));
-    flying.current.set(key, answer);
-    return answer;
+      (error) => {
+        calls.current.delete(key);
+        throw error;
+      },
+    );
+    calls.current.set(key, call);
+    return call;
   }, []);
 
   const missing = on && days.length > 0 && times === undefined;
@@ -130,6 +148,8 @@ export function useOpenDays({
     if (!missing) return;
     let live = true;
     setFailed(false);
+    // The guest never waits for room, but what they ask for takes some.
+    if (limited) takeRoom(Date.now());
     ask(day, party)
       .catch(async (error) => {
         // The backend makes room again within a second or two.
@@ -142,7 +162,7 @@ export function useOpenDays({
     return () => {
       live = false;
     };
-  }, [missing, day, party, turn, ask]);
+  }, [missing, day, party, turn, limited, ask]);
 
   // The rest of the month on the calendar, a few days at a time.
   useEffect(() => {
@@ -151,22 +171,31 @@ export function useOpenDays({
     const waiting = days.filter((one) => one.startsWith(month));
     async function lane() {
       for (let one = waiting.shift(); live && one; one = waiting.shift()) {
-        if (now.current.known(one)) continue;
-        for (let wait = waitForRoom(); wait > 0; wait = waitForRoom()) {
+        if (now.current.isSettled(one)) continue;
+        while (limited) {
+          const wait = takeRoom(Date.now());
+          if (wait === 0) break;
           await sleep(wait);
           if (!live) return;
         }
-        // A day that cannot be read stays open to a tap, which says why.
-        await ask(one, party).catch((error) =>
-          sleep((tooMany(error) ?? 0) * 1000),
-        );
+        // The guest may have tapped it while it waited.
+        if (now.current.isSettled(one)) continue;
+        try {
+          await ask(one, party);
+        } catch (error) {
+          // A day that cannot be read stays open to a tap, which says why.
+          const wait = tooMany(error);
+          if (wait === undefined) continue;
+          waiting.unshift(one);
+          await sleep(Math.max(1, wait) * 1000);
+        }
       }
     }
     for (let count = 0; count < lanes; count++) void lane();
     return () => {
       live = false;
     };
-  }, [on, days, month, party, ask]);
+  }, [on, limited, days, month, party, ask]);
 
   return {
     days,
@@ -180,6 +209,8 @@ export function useOpenDays({
     isClosed,
     askAgain: () => {
       setPicked(day);
+      for (const key of calls.current.keys())
+        if (key.startsWith(day)) calls.current.delete(key);
       setAnswers(({ [day]: _, ...rest }) => rest);
       setTurn((count) => count + 1);
     },

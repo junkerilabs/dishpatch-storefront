@@ -84,25 +84,36 @@ it("knows that a day without room for two has none for four, and asks again for 
   rerender({ party: 2 });
   expect(result.current.isClosed("2026-03-17")).toBe(false);
   expect(asked).toHaveLength(9);
+  // One more guest or fewer: a day with room for four has it for three.
+  rerender({ party: 3 });
+  await waitFor(() => expect(asked).toContain("2026-03-17 3"));
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(asked).not.toContain("2026-03-18 3");
 });
 
 it("leaves room under the backend's limit for the day a guest taps", async () => {
   const asked: string[] = [];
-  const { result, rerender } = show(async (day, party) => {
-    asked.push(`${day} ${party}`);
-    return [evening(day)];
-  });
+  const { result, rerender } = show(
+    async (day, party) => {
+      asked.push(`${day} ${party}`);
+      return [evening(day)];
+    },
+    { limited: true },
+  );
   for (const party of [2, 3, 4, 5]) {
     rerender({ party });
-    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
   }
-  // 40 ahead of the guest, and the shown day for each party after that.
-  expect(asked.length).toBeLessThanOrEqual(44);
-  act(() => result.current.pickDay("2026-03-30"));
-  await waitFor(() => expect(asked).toContain("2026-03-30 5"));
-  // A minute on, the rest of the month is asked for.
-  await act(() => vi.advanceTimersByTimeAsync(61_000));
-  await waitFor(() => expect(asked).toContain("2026-03-31 5"));
+  // 18 days for each of four parties would be 72 calls.
+  expect(asked.length).toBeLessThanOrEqual(50);
+  const tapped = result.current.days.find((day) => !asked.includes(`${day} 5`));
+  act(() => result.current.pickDay(tapped ?? ""));
+  await waitFor(() => expect(asked).toContain(`${tapped} 5`));
+  // With time, the rest of the month is asked for too.
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  await waitFor(() =>
+    expect(asked.filter((one) => one.endsWith(" 5"))).toHaveLength(18),
+  );
 });
 
 it("waits and asks once more when the backend is busy, and says when a day cannot be read", async () => {
