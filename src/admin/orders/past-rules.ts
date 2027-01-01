@@ -6,7 +6,7 @@ import type { ChipTone } from "@/components/admin/chip";
 import { formatDate } from "@/lib/format";
 import type { ListParams } from "../list-params";
 import { momentOf } from "../promos/promo-rules";
-import { rangeOf, todayIn } from "../reports/reports-rules";
+import { daysIn, rangeOf, todayIn } from "../reports/reports-rules";
 import { paymentWords, statusWords } from "./order-rules";
 
 // The orders the kitchen is done with: which to ask for, and their words.
@@ -95,7 +95,8 @@ export function whenPlaced(
     weekday: "short",
     month: "short",
     day: "numeric",
-    year: day.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric",
+    // Last week needs no year, in January either.
+    year: daysIn(day, today) > 300 ? "numeric" : undefined,
   });
   return `${date}, ${time}`;
 }

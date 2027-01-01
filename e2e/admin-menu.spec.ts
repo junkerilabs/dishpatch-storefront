@@ -14,6 +14,9 @@ const signIn = async (page: Page, role = "owner") => {
 };
 /** Handles to move rows with stand in the lists from here on. */
 const changeOrder = async (page: Page) => {
+  await expect(
+    page.getByRole("button", { name: "More for Mains" }),
+  ).toBeVisible();
   const link = page.getByRole("button", { name: "Change order" });
   // A phone has it behind the category's small menu.
   if (await link.isVisible()) return link.click();
@@ -25,6 +28,7 @@ const more = async (page: Page, name: string, action: string) => {
 };
 /** Archives a dish: from its row, or from its editor on a phone. */
 const archive = async (page: Page, name: string) => {
+  await expect(page.getByRole("link", { name })).toBeVisible();
   const button = page.getByRole("button", { name: `More for ${name}` });
   if (await button.isVisible()) return more(page, name, "Archive");
   await page.getByRole("link", { name }).click();
