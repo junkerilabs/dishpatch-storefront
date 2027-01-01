@@ -13,8 +13,9 @@ import {
 import type { ProgramConnectionResponse } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { Button } from "@/components/admin/button";
-import { Card, CardHead } from "@/components/admin/card";
+import { Card, CardHead, Mono } from "@/components/admin/card";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
+import { CopyButton } from "@/components/admin/copy-button";
 import { DataTable } from "@/components/admin/data-table";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Switch } from "@/components/admin/switch";
@@ -142,6 +143,15 @@ export function ChatAgents({ owner }: { owner: boolean }) {
               ? "Owners and managers can connect a chat app from the app itself. A manager’s sees only their locations."
               : "You can connect a chat app from the app itself. It sees only your locations."}
         </p>
+        {on && current.address ? (
+          <div className="grid justify-items-start text-sm">
+            <span className="text-mut">Address for the chat app</span>
+            <Mono className="text-[15px] [overflow-wrap:anywhere]">
+              {current.address}
+            </Mono>
+            <CopyButton label="Copy the address" text={current.address} />
+          </div>
+        ) : null}
       </div>
       {on ? (
         <DataTable

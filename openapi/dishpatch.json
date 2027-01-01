@@ -44370,6 +44370,11 @@
       "ProgramAccessSettings" : {
         "type" : "object",
         "properties" : {
+          "address" : {
+            "type" : "string",
+            "description" : "What a person types into their chat app to connect it; absent when unavailable",
+            "example" : "https://api.example.com/mcp"
+          },
           "allowed" : {
             "type" : "boolean"
           },
