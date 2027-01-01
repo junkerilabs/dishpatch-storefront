@@ -939,6 +939,14 @@ function CurrencyReport({
                       </dd>
                     </div>
                   )}
+                  {Number(totals?.serviceCharges) > 0 && (
+                    <div className="contents">
+                      <dt className="text-mut">Service charges</dt>
+                      <dd className="m-0 text-right tabular-nums">
+                        {money(totals?.serviceCharges)}
+                      </dd>
+                    </div>
+                  )}
                   {totals?.refunded !== undefined && (
                     <div className="contents">
                       <dt className="text-mut">Refunded</dt>
