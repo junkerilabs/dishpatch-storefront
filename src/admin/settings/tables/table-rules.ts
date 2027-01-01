@@ -60,6 +60,42 @@ export function sizeOf({ shape, seats }: Pick<PlanTable, "shape" | "seats">) {
   };
 }
 
+/**
+ * Where a table's chairs stand: the middle of each, in percent of the table,
+ * and how far it is turned. Two sit across from each other, more along the
+ * long sides, and a round table has them all around.
+ */
+export function chairsOf(table: Pick<PlanTable, "shape" | "seats">) {
+  const { width, height } = sizeOf(table);
+  // How far a chair's middle is from the edge, in units of the plan.
+  const gap = 9;
+  const across = (gap / width) * 100;
+  const down = (gap / height) * 100;
+  if (table.shape === "ROUND")
+    return Array.from({ length: table.seats }, (_, index) => {
+      const turn = (360 / table.seats) * index;
+      const angle = (turn * Math.PI) / 180;
+      return {
+        x: 50 + Math.sin(angle) * (50 + across),
+        y: 50 - Math.cos(angle) * (50 + down),
+        turn,
+      };
+    });
+  if (table.seats <= 2)
+    return [
+      { x: -across, y: 50, turn: 90 },
+      { x: 100 + across, y: 50, turn: 90 },
+    ].slice(0, table.seats);
+  const top = Math.ceil(table.seats / 2);
+  const row = (count: number, y: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      x: (100 / (count + 1)) * (index + 1),
+      y,
+      turn: 0,
+    }));
+  return [...row(top, -down), ...row(table.seats - top, 100 + down)];
+}
+
 const between = (least: number, value: number, most: number) =>
   Math.min(Math.max(value, least), most);
 
@@ -79,30 +115,40 @@ export function onPlan(
 
 type Placed = Pick<PlanTable, "shape" | "seats" | "x" | "y">;
 
-const overlap = (a: Placed, b: Placed) => {
+/** How much of the floor two tables would share, with room for the chairs. */
+function shared(a: Placed, b: Placed) {
   const [one, other] = [sizeOf(a), sizeOf(b)];
-  // Room for the chairs, too.
-  return (
-    Math.abs(a.x - b.x) * (plan.width / 100) <
-      (one.width + other.width) / 2 + 24 &&
-    Math.abs(a.y - b.y) * (plan.height / 100) <
-      (one.height + other.height) / 2 + 24
-  );
-};
+  const across =
+    (one.width + other.width) / 2 +
+    24 -
+    Math.abs(a.x - b.x) * (plan.width / 100);
+  const down =
+    (one.height + other.height) / 2 +
+    24 -
+    Math.abs(a.y - b.y) * (plan.height / 100);
+  return across > 0 && down > 0 ? across * down : 0;
+}
 
-/** The first place, row by row, where a table stands on no other. */
+/**
+ * The first place, row by row, where a table stands on no other. In a full
+ * room it is where it covers the least, and staff move it by hand.
+ */
 export function freePlace(
   table: Pick<PlanTable, "shape" | "seats">,
   others: readonly Placed[],
 ) {
+  let best = { x: 50, y: 50, covers: Number.POSITIVE_INFINITY };
   for (let y = 0; y <= 100; y += 3)
     for (let x = 0; x <= 100; x += 3) {
-      const at = { ...table, ...onPlan(table, { x, y }) };
-      if (!others.some((other) => overlap(at, other)))
-        return { x: at.x, y: at.y };
+      const at = onPlan(table, { x, y });
+      const covers = others.reduce(
+        (sum, other) => sum + shared({ ...table, ...at }, other),
+        0,
+      );
+      if (covers < best.covers) best = { ...at, covers };
+      if (covers === 0) return at;
     }
-  // A full room: staff move it by hand.
-  return onPlan(table, { x: 50, y: 50 });
+  return { x: best.x, y: best.y };
 }
 
 /** The rooms as the plan shows them. What has no place yet gets a free one. */

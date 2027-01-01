@@ -81,7 +81,7 @@ export function CoursesDialog({
         );
       }}
       fields={
-        <div className="-mr-2 grid max-h-[55vh] gap-4 overflow-y-auto pr-2">
+        <div className="-m-1 grid max-h-[55vh] gap-4 overflow-y-auto p-1 pr-2">
           {refused(why ?? problem)}
           <ul aria-label="Courses" className="m-0 grid list-none gap-2 p-0">
             {courses.map((course, index) => (

@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
-import { onPlan, type PlanTable, plan, sizeOf } from "./table-rules";
+import { chairsOf, onPlan, type PlanTable, plan, sizeOf } from "./table-rules";
 
 /** How far a key moves a table, in hundredths of the plan. */
 const STEP = 2;
@@ -100,8 +100,7 @@ export function FloorPlan({
           aspectRatio: `${plan.width} / ${plan.height}`,
           backgroundImage:
             "linear-gradient(var(--color-line) 1px, transparent 1px), linear-gradient(90deg, var(--color-line) 1px, transparent 1px)",
-          backgroundSize: "3.5% auto, 3.5% auto",
-          backgroundRepeat: "repeat",
+          backgroundSize: "28px 28px",
         }}
       >
         {tables.map((table) => {
@@ -133,6 +132,17 @@ export function FloorPlan({
               }}
               {...handle(table)}
             >
+              {chairsOf(table).map((chair) => (
+                <span
+                  key={`${chair.x} ${chair.y}`}
+                  className="absolute h-[0.8cqw] w-[2.6cqw] rounded-[3px] bg-[#C9BFAA]"
+                  style={{
+                    left: percent(chair.x, 100),
+                    top: percent(chair.y, 100),
+                    transform: `translate(-50%, -50%) rotate(${chair.turn}deg)`,
+                  }}
+                />
+              ))}
               <b className="block w-full truncate text-[clamp(14px,2.9cqw,24px)] leading-tight">
                 {table.name || "?"}
               </b>

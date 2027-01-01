@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  chairsOf,
   changeTable,
   chargeWords,
   coursesProblem,
@@ -43,6 +44,16 @@ it("keeps all of a table on the plan", () => {
   );
 });
 
+it("puts a chair for each guest around the table", () => {
+  const at = (shape: PlanTable["shape"], seats: number) =>
+    chairsOf({ shape, seats });
+  expect(at("SQUARE", 2).map(({ y }) => y)).toEqual([50, 50]);
+  expect(at("RECTANGLE", 7).filter(({ y }) => y < 0)).toHaveLength(4);
+  expect(at("RECTANGLE", 7).filter(({ y }) => y > 100)).toHaveLength(3);
+  expect(at("ROUND", 4).map(({ turn }) => turn)).toEqual([0, 90, 180, 270]);
+  expect(at("SQUARE", 1)).toHaveLength(1);
+});
+
 it("places tables that nobody placed yet, none on another", () => {
   const [hall] = roomsOf({
     rooms: [
@@ -66,11 +77,11 @@ it("adds a table with the next number at a free place", () => {
   const added = newTable(rooms, rooms[0] as PlanRoom, "ROUND", "new");
   expect(added).toMatchObject({ name: "8", seats: 4, shape: "ROUND" });
   expect(added).not.toMatchObject({ x: 20, y: 20 });
-  // A room without any space left still takes one.
+  // In a full room it covers as little as it can.
   const full = Array.from({ length: 200 }, (_, index) =>
-    table(`${index}`, { x: (index % 20) * 5, y: Math.floor(index / 20) * 10 }),
+    table(`${index}`, { x: (index % 20) * 5, y: Math.floor(index / 20) * 6 }),
   );
-  expect(freePlace(table("x"), full)).toEqual({ x: 50, y: 50 });
+  expect(freePlace(table("x"), full).y).toBeGreaterThan(70);
 });
 
 it("changes, moves and removes one table and leaves the others", () => {
