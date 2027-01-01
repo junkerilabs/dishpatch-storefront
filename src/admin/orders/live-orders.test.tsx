@@ -251,7 +251,20 @@ describe("the live orders list", () => {
         guestName: "Dev P.",
         customerName: "Dev P.",
       }),
-      order({ id: "gone", orderNumber: "1052", guestName: undefined }),
+      // Staff asked for no name at the till.
+      order({
+        id: "till",
+        orderNumber: "1052",
+        guestName: undefined,
+        channel: "TILL",
+      }),
+      order({
+        id: "other",
+        orderNumber: "1053",
+        guestName: undefined,
+        channel: "OTHER_TILL",
+        externalNumber: "1182",
+      }),
     ];
     show();
     const table = await screen.findByRole("table");
@@ -262,8 +275,12 @@ describe("the live orders list", () => {
       "Dev P.",
     );
     expect(within(table).getByRole("row", { name: /1052/ })).toHaveTextContent(
-      "Account deleted",
+      "Guest",
     );
+    const other = within(table).getByRole("row", { name: /1053/ });
+    expect(other).toHaveTextContent("Guest");
+    expect(other).toHaveTextContent("From the other till, #1182");
+    expect(screen.queryByText("Account deleted")).toBeNull();
   });
 
   it("says so when nothing is open", async () => {
@@ -491,6 +508,30 @@ describe("moving an order along", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The order was not changed");
     expect(alert).toHaveTextContent("Request ID: req-7");
+  });
+
+  it("sends staff to the till when the order has to be paid there first", async () => {
+    server.use(
+      http.get("*/api/v1/orders/new", () =>
+        HttpResponse.json(list[1], { headers: { ETag: '"4"' } }),
+      ),
+      http.patch("*/api/v1/orders/new/status", () =>
+        HttpResponse.json(
+          { code: "ORDER_NOT_PAID", title: "Order not paid yet" },
+          { status: 422 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    show();
+    await user.click(
+      within(await rowOf("1046")).getByRole("button", {
+        name: /Start preparing/,
+      }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This order is not paid yet. Take the payment at the till first",
+    );
   });
 });
 

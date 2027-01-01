@@ -60,6 +60,9 @@ const {
   new URL("./mock-website.ts", import.meta.url).href
 )) as typeof import("./mock-website");
 
+const { chatAgentRoutes, resetChatAgents } = (await import(
+  new URL("./mock-chat-agents.ts", import.meta.url).href
+)) as typeof import("./mock-chat-agents");
 const { consolePage, operatorRoutes, operatorTestRoutes, resetOperators } =
   (await import(
     new URL("./mock-operators.ts", import.meta.url).href
@@ -354,6 +357,8 @@ const seedOrders = (): MockOrder[] =>
       // Zoe ordered signed in; everyone else as a guest.
       guestName: guestName === "Zoe" ? "Zoe Lama" : guestName,
       ...(guestName === "Zoe" ? { customerId: uuid(60) } : {}),
+      // Jon ordered in the restaurant's own app.
+      channel: guestName === "Jon" ? "APP" : "WEBSITE",
       status,
       fulfillment,
       payment,
@@ -1122,6 +1127,7 @@ createServer(async (request, response) => {
     resetRewards();
     resetSettings();
     resetWebsite();
+    resetChatAgents();
     designs.demo = firstDemoDesign;
     resetLocations();
     resetCustomers();
@@ -1304,6 +1310,18 @@ createServer(async (request, response) => {
         "X-Request-Id": "req-e2e-500",
       },
     );
+  }
+
+  // Which restaurant an address is, for a page that is no restaurant's own.
+  if (route === "GET /restaurant-lookup") {
+    const address =
+      new URL(request.url ?? "", "http://mock").searchParams.get("address") ??
+      "";
+    if (address === "closed") return refuse(403, "TENANT_SUSPENDED");
+    const known = tenants[domains[address] ?? address];
+    return known
+      ? send(200, { name: known.name })
+      : refuse(404, "TENANT_NOT_FOUND");
   }
 
   // As the backend does: the header first, then the site's own domain.
@@ -2323,6 +2341,8 @@ createServer(async (request, response) => {
     refuse,
   };
   if (settingsRoutes(call)) return;
+  // Chat apps that read the restaurant.
+  if (chatAgentRoutes(call)) return;
   // Printers: the list, adding one, its code, test pages and print settings.
   if (printerRoutes(call)) return;
   // The kitchen's stations and late times, and the devices paired to it.
@@ -2836,6 +2856,11 @@ createServer(async (request, response) => {
           sales: "152.00",
           averageOrder: "25.33",
         },
+      ],
+      byChannel: [
+        { channel: "WEBSITE", orders: 11, sales: "262.50" },
+        { channel: "TILL", orders: 4, sales: "71.20" },
+        { channel: "DOORDASH", orders: 3, sales: "78.80" },
       ],
       byPaymentMethod: [
         { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },

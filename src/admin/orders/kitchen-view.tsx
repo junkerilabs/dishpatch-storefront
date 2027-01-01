@@ -36,6 +36,7 @@ import {
   orderName,
   paymentWords,
   type Step,
+  sourceWords,
   stageNames,
   stageOf,
   stageTones,
@@ -329,7 +330,13 @@ export function KitchenView() {
                         {orderName(order)}
                       </p>
                       <p className="text-ink2 text-[17px]">
-                        {fulfillmentWords(order)} · {ago(order.placedAt, now)}
+                        {[
+                          fulfillmentWords(order),
+                          sourceWords(order),
+                          ago(order.placedAt, now),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                       {asked && (
                         <p className="text-[19px] leading-[1.25] font-extrabold">
