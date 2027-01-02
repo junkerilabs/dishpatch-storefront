@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -39,7 +39,9 @@ jobs:
       - if: always()
         run: |
           find test-results -name error-context.md | head -4 | while read f; do echo "== $f"; head -c 9000 "$f"; done > out/contexts.txt || true
-          tail -c 20000 /tmp/backend.log > out/backend.txt || true; tail -c 3000 /tmp/mvn.txt /tmp/build.txt > out/builds.txt || true
+          grep -q "1 passed" out/result.txt || tail -c 20000 /tmp/backend.log > out/backend.txt || true; tail -c 3000 /tmp/mvn.txt /tmp/build.txt > out/builds.txt || true
       - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: pictures, path: out/, retention-days: 7 }
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          cd out && git init -q -b pictures/KAN-513-out && git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm "run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" pictures/KAN-513-out
