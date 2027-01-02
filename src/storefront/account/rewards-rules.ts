@@ -152,3 +152,6 @@ export function usableValue(
     return { usable: "", tooFew: (member.balance ?? 0) > 0 };
   return { usable: formatMoney({ amount: value, currency }), tooFew: false };
 }
+
+/** "A free Gulab Jamun" inside a sentence: "a free Gulab Jamun". */
+export const midSentence = (words: string) => words.replace(/^A(?= )/, "a");

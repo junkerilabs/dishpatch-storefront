@@ -1424,6 +1424,101 @@ describe("when an order attempt ends", () => {
   });
 });
 
+describe("offers by email", () => {
+  const box = () =>
+    screen.queryByRole("checkbox", { name: "Email me offers from Momo House" });
+
+  it("asks a guest with an empty box, and sends a yes only when they tick it", async () => {
+    const { orders } = backend();
+    const user = show({
+      restaurant: "Momo House",
+      location: { ...location, paymentMethods: { cashOnPickup: true } },
+    });
+    expect(box()).not.toBeChecked();
+    await fill(user);
+    const place = await screen.findByRole("button", {
+      name: /Place pickup order/,
+    });
+    await waitFor(() => expect(place).toBeEnabled());
+    await user.click(place);
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).not.toHaveProperty("offersByEmail");
+  });
+
+  it("sends the yes with the order", async () => {
+    const { orders } = backend();
+    const user = show({
+      restaurant: "Momo House",
+      location: { ...location, paymentMethods: { cashOnPickup: true } },
+    });
+    await fill(user);
+    await user.click(box() as HTMLElement);
+    const place = await screen.findByRole("button", {
+      name: /Place pickup order/,
+    });
+    await waitFor(() => expect(place).toBeEnabled());
+    await user.click(place);
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).toMatchObject({ offersByEmail: true });
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+    [undefined, true],
+  ])("a customer whose choice is %s is asked: %s", async (chosen, asked) => {
+    session = {
+      status: "signedIn",
+      profile: {
+        id: "u1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        phone: "+12175550123",
+        roles: ["CUSTOMER"],
+      },
+    };
+    backend();
+    let read = false;
+    server.use(
+      http.get("*/api/v1/me/email-preferences", () => {
+        read = true;
+        return HttpResponse.json({
+          orderUpdates: true,
+          marketingEmails: chosen,
+        });
+      }),
+    );
+    show({ restaurant: "Momo House" });
+    expect(box()).toBeNull();
+    await waitFor(() => expect(read).toBe(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(box() !== null).toBe(asked);
+  });
+
+  it("checks a guest's own code against their email before they order", async () => {
+    const { quotes } = backend({
+      quote: (body) =>
+        (body.guest as { email?: string } | undefined)?.email ===
+        "asha@example.test"
+          ? HttpResponse.json(
+              { code: "COUPON_NOT_FOR_GUEST", status: 422 },
+              { status: 422 },
+            )
+          : HttpResponse.json(quoteBase),
+    });
+    const user = show();
+    await screen.findByTestId("total");
+    expect(quotes[0]).not.toHaveProperty("guest");
+    await user.type(screen.getByLabelText("Promo code"), "K7QX2MPA");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await fill(user);
+    expect(
+      await screen.findByText(/That code belongs to another email address/),
+    ).toBeVisible();
+    expect(pay()).toBeDisabled();
+  });
+});
+
 describe("promo code refusals", () => {
   it.each([
     "COUPON_NOT_FOUND",

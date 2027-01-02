@@ -31,14 +31,22 @@ const lastOf = (quote: OrderQuote) =>
  * It takes the body that placing the order takes, saves nothing and spends
  * nothing. An older answer never replaces a newer one. It is asked for as the
  * customer, or as a guest, and again when that changes.
+ *
+ * With `guest`, a code that is one guest's own is checked against them. The
+ * details change no price, so the one shown stays good meanwhile.
  */
 export function useOrderQuote(
   locationId: string | undefined,
   order: Omit<PlaceOrderRequest, "guest"> | undefined,
+  guest?: PlaceOrderRequest["guest"],
 ): OrderQuote {
   const [quote, setQuote] = useState<OrderQuote>({ status: "none" });
   const latest = useRef(0);
-  const body = order ? JSON.stringify(order) : undefined;
+  const priced = useRef<string>(undefined);
+  const price = order ? JSON.stringify([locationId, order]) : undefined;
+  const body = order
+    ? JSON.stringify(guest ? { ...order, guest } : order)
+    : undefined;
   const asGuest = !useCustomer();
 
   useEffect(() => {
@@ -47,7 +55,13 @@ export function useOrderQuote(
       setQuote({ status: "none" });
       return;
     }
-    setQuote((before) => ({ status: "asking", last: lastOf(before) }));
+    const samePrice = priced.current === price;
+    priced.current = price;
+    setQuote((before) =>
+      samePrice && before.status === "quoted"
+        ? before
+        : { status: "asking", last: lastOf(before) },
+    );
     const wait = setTimeout(async () => {
       try {
         const answer = await quoteOrder(locationId, JSON.parse(body), {
@@ -65,7 +79,7 @@ export function useOrderQuote(
       }
     }, quoteSettleMs);
     return () => clearTimeout(wait);
-  }, [locationId, body, asGuest]);
+  }, [locationId, body, price, asGuest]);
 
   return quote;
 }
@@ -92,9 +106,11 @@ export function couponMessage(code: string | undefined): string | undefined {
       return "That code is for a first order only.";
     case "COUPON_MINIMUM_ORDER":
       return "This order is too small for that code. Add a little more.";
+    case "COUPON_NOT_FOR_GUEST":
+      return "That code belongs to another email address. It works with the one it was sent to.";
     case "COUPON_NO_ELIGIBLE_ITEMS":
     case "COUPON_NO_DISCOUNT":
-      return "That code does not apply to anything in this order.";
+      return "That code does not apply to anything in this order. If it is for a free dish, add the dish first.";
     default:
       return undefined;
   }

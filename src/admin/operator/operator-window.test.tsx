@@ -541,6 +541,7 @@ describe("what an operator may open", () => {
       "menu",
       "customers",
       "promos",
+      "automaticEmails",
       "reviews",
       "reports",
       "payments",

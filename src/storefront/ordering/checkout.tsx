@@ -26,6 +26,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { applyFieldErrors } from "@/api/form-errors";
 import { usePlaceOrder } from "@/api/generated/endpoints/checkout-controller/checkout-controller";
+import { getEmailPreferences } from "@/api/generated/endpoints/order-email-settings-controller/order-email-settings-controller";
 import type { Location, PlaceOrderRequest } from "@/api/generated/model";
 import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
@@ -331,6 +332,24 @@ export function Checkout({
   );
   const [loyalty, setLoyalty] = useState<LoyaltyChoice>({});
   const [noteOpen, setNoteOpen] = useState(false);
+  // Never ticked beforehand. A customer who already gets offers isn't asked.
+  const [offersByEmail, setOffersByEmail] = useState(false);
+  const [asksForOffers, setAsksForOffers] = useState(false);
+  const customerId = profile?.id;
+  const sessionKnown = session.status !== "loading";
+  useEffect(() => {
+    let current = true;
+    setOffersByEmail(false);
+    setAsksForOffers(sessionKnown && !customerId);
+    if (customerId)
+      getEmailPreferences()
+        .then(({ data }) => current && setAsksForOffers(!data.marketingEmails))
+        // Ordering goes on without the box.
+        .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [customerId, sessionKnown]);
   const [codeTyped, setCodeTyped] = useState("");
   // A code applied in the cart comes along, and one applied here goes back.
   const code = plan.couponCode;
@@ -378,7 +397,22 @@ export function Checkout({
     code,
     loyalty,
   ]);
-  const quote = useOrderQuote(placed ? undefined : locationId, order);
+  // A code may be one guest's own, so it is checked with their details as soon
+  // as they are complete: a wrong address is said before they press.
+  const [name, email, phoneTyped] = useWatch({
+    control,
+    name: ["name", "email", "phone"],
+  });
+  const guest = useMemo((): PlaceOrderRequest["guest"] => {
+    if (!code || signedIn || !phoneTyped.trim()) return undefined;
+    const number = readPhone(phoneTyped, country);
+    return number.ok &&
+      schema.shape.name.safeParse(name).success &&
+      schema.shape.email.safeParse(email).success
+      ? { name, email, phone: number.number }
+      : undefined;
+  }, [code, signedIn, name, email, phoneTyped, country]);
+  const quote = useOrderQuote(placed ? undefined : locationId, order, guest);
   const shown = order ? quoteOf(quote) : undefined;
 
   // A tip picked by percentage is that share of the subtotal, and follows
@@ -600,6 +634,7 @@ export function Checkout({
       ...(values.note.trim()
         ? { specialInstructions: values.note.trim() }
         : {}),
+      ...(asksForOffers && offersByEmail ? { offersByEmail } : {}),
     };
     // Whose order it is goes into the key's digest, and is not sent: the
     // same lines ordered from another account are another order.
@@ -988,6 +1023,20 @@ export function Checkout({
                       No account needed.
                     </p>
                   </>
+                )}
+                {asksForOffers && (
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      className="size-5 shrink-0 accent-(--sf-pri)"
+                      checked={offersByEmail}
+                      onChange={(event) =>
+                        setOffersByEmail(event.target.checked)
+                      }
+                    />
+                    Email me offers from{" "}
+                    {restaurant ?? location?.name ?? "the restaurant"}
+                  </label>
                 )}
               </Step>
 

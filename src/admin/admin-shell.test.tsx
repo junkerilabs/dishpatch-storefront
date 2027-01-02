@@ -111,6 +111,7 @@ describe("what each role sees", () => {
       "Menu",
       "Customers",
       "Rewards and promos",
+      "Automatic emails",
       "Gift cards",
       "Reviews",
       "Reports",

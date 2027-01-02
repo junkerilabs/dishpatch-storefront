@@ -9,6 +9,8 @@ import { Account } from "./account";
 import { AccountFrame } from "./account-frame";
 
 let session: Session;
+/** What the restaurant gives for a birthday, if anything. */
+let treat: string | undefined;
 vi.mock("@/api/session", () => ({
   useSession: () => session,
   profileChanged: () => {},
@@ -50,7 +52,14 @@ function backend(answer?: () => Response) {
   server.use(
     reply("/me/addresses", { content: [] }),
     reply("/locations/l-1/saved-cards", []),
-    reply("/me/email-preferences", { orderUpdates: true }),
+    reply("/me/email-preferences", {
+      orderUpdates: true,
+      marketingEmails: false,
+    }),
+    http.get("*/api/v1/offer-emails/birthday-treat", () =>
+      HttpResponse.json(treat ? { treat } : {}),
+    ),
+    reply("/loyalty/me", { programEnabled: false, status: "NOT_JOINED" }),
   );
   return asked;
 }
@@ -58,7 +67,7 @@ const locations = [{ id: "l-1", name: "Main Street" }];
 const show = (title = "Your account") =>
   render(
     <AccountFrame title={title} rewards>
-      <Account countryCode="US" locations={locations} />
+      <Account restaurant="Momo House" countryCode="US" locations={locations} />
     </AccountFrame>,
   );
 const cards = () =>
@@ -69,6 +78,7 @@ const pagesShown = () =>
 afterEach(() => {
   replace.mockClear();
   pathname = "/account";
+  treat = undefined;
 });
 
 describe("the account page", () => {
@@ -97,11 +107,84 @@ describe("the account page", () => {
     backend();
     show();
     expect(await screen.findByText(/No saved addresses yet/)).toBeVisible();
-    await waitFor(() => expect(screen.getByRole("switch")).toBeChecked());
+    const updates = screen.getByRole("switch", { name: /Order updates/ });
+    await waitFor(() => expect(updates).toBeChecked());
+    expect(
+      screen.getByRole("switch", { name: /Offers by email/ }),
+    ).not.toBeChecked();
     expect(await screen.findByText(/No saved cards yet/)).toBeVisible();
     expect(cards()).toHaveLength(6);
     expect(pagesShown()).toEqual(["Orders", "Profile", "Rewards"]);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("switches offers on and off, without touching the order emails", async () => {
+    session = signedInAs("CUSTOMER");
+    backend();
+    const sent: unknown[] = [];
+    let refused = false;
+    server.use(
+      http.put("*/api/v1/me/email-preferences", async ({ request }) => {
+        const body = await request.json();
+        sent.push(body);
+        return refused
+          ? HttpResponse.json({ code: "INTERNAL" }, { status: 500 })
+          : HttpResponse.json(body as object);
+      }),
+    );
+    show();
+    const offers = screen.getByRole("switch", { name: /Offers by email/ });
+    await waitFor(() => expect(offers).toBeEnabled());
+    expect(screen.getByText("Offers from Momo House.")).toBeVisible();
+    await userEvent.click(offers);
+    expect(await screen.findByText("Offers by email are on.")).toBeVisible();
+    expect(offers).toBeChecked();
+    expect(sent).toEqual([{ orderUpdates: true, marketingEmails: true }]);
+
+    refused = true;
+    await userEvent.click(offers);
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(offers).toBeChecked();
+  });
+
+  it("asks for a confirmed address before the offers, and keeps order emails", async () => {
+    session = signedInAs("CUSTOMER");
+    backend();
+    server.use(
+      http.get("*/api/v1/me/email-preferences", () =>
+        HttpResponse.json({ orderUpdates: true }),
+      ),
+    );
+    show();
+    expect(
+      await screen.findByText("Confirm your email address first."),
+    ).toBeVisible();
+    expect(screen.getByRole("switch", { name: /Offers/ })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: /Order/ })).toBeEnabled();
+  });
+
+  it("asks for the birthday while the restaurant gives a treat", async () => {
+    session = signedInAs("CUSTOMER");
+    treat = "A free Cola";
+    backend();
+    let saved: unknown;
+    server.use(
+      http.put("*/api/v1/loyalty/me/birthday", async ({ request }) => {
+        saved = await request.json();
+        return HttpResponse.json({ status: "JOINED", ...(saved as object) });
+      }),
+    );
+    show();
+    const card = await screen.findByRole("region", { name: "Your birthday" });
+    expect(card).toHaveTextContent("we email you a treat: a free Cola.");
+    expect(card).toHaveTextContent("Switch those on to get it.");
+    await userEvent.selectOptions(within(card).getByLabelText("Month"), "May");
+    await userEvent.selectOptions(within(card).getByLabelText("Day"), "17");
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Save birthday" }),
+    );
+    expect(await screen.findByText("Birthday saved.")).toBeVisible();
+    expect(saved).toEqual({ month: 5, day: 17 });
   });
 
   it("still tells a customer when their things could not be read", async () => {

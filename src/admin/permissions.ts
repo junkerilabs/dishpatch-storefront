@@ -38,6 +38,7 @@ export type SectionId =
   | "menu"
   | "customers"
   | "promos"
+  | "automaticEmails"
   | "gift-cards"
   | "reviews"
   | "reports"
@@ -112,6 +113,15 @@ export const sections: readonly Section[] = [
     path: "/promos",
     group: "Guests",
     needs: "MANAGER",
+    allLocations: true,
+  },
+  {
+    // Offers give money away across the whole business, like promo codes.
+    id: "automaticEmails",
+    label: "Automatic emails",
+    path: "/automatic-emails",
+    group: "Guests",
+    needs: "OWNER",
     allLocations: true,
   },
   {
