@@ -44,6 +44,7 @@ import { appearanceFrom } from "./card-look";
 import { cardTypes, stripeTools, walletButtons } from "./card-only";
 import { type CardFirst, CardPayment } from "./card-payment";
 import { checkBody, useCartCheck } from "./cart-check";
+import { RefusedCode } from "./cart-price";
 import { cartProblem } from "./cart-problems";
 import { cartCount, useCart } from "./cart-store";
 import {
@@ -1285,6 +1286,15 @@ export function Checkout({
                   >
                     {codeProblem}
                   </p>
+                  {codeProblem && code && (
+                    <RefusedCode
+                      code={code}
+                      onRemove={() => {
+                        setCode(undefined);
+                        setCodeTyped("");
+                      }}
+                    />
+                  )}
                 </div>
               )}
 
