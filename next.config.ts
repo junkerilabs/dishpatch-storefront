@@ -124,8 +124,9 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
+            // Google Pay opens from Stripe's own frame on checkout.
             value:
-              "camera=(), microphone=(), geolocation=(self), payment=(self)",
+              'camera=(), microphone=(), geolocation=(self), payment=(self "https://js.stripe.com")',
           },
         ],
       },
@@ -175,8 +176,11 @@ const nextConfig: NextConfig = {
       },
       {
         // A font file's address holds its package version, so it never changes.
+        // The restaurant's emails use its theme's fonts too, and a mail program
+        // is another origin, which a font needs permission for.
         source: "/theme-fonts/files/:path*",
         headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
           {
             key: "Cache-Control",
             value: "public, max-age=31536000, immutable",

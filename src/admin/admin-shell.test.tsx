@@ -82,7 +82,7 @@ const sectionNames = () =>
 describe("what each role sees", () => {
   it("staff see orders and their own sign-in, and nothing else", () => {
     show(person("STAFF", ["loc-maple"]));
-    expect(sectionNames()).toEqual(["Orders", "Your sign-in"]);
+    expect(sectionNames()).toEqual(["Orders", "Security"]);
   });
 
   it("a manager also sees the menu, guests, numbers and settings", () => {
@@ -92,7 +92,8 @@ describe("what each role sees", () => {
       "Orders",
       "Menu",
       "Customers",
-      "Rewards and promos",
+      "Loyalty and promos",
+      "Gift cards",
       "Reviews",
       "Reports",
       "Time sheets",
@@ -109,7 +110,8 @@ describe("what each role sees", () => {
       "Orders",
       "Menu",
       "Customers",
-      "Rewards and promos",
+      "Loyalty and promos",
+      "Gift cards",
       "Reviews",
       "Reports",
       "Time sheets",
@@ -135,7 +137,7 @@ describe("what each role sees", () => {
     show(person("MANAGER", ["loc-maple"]));
     expect(screen.queryByText("The screen")).toBeNull();
     expect(
-      screen.getByText("Your role does not allow this.", { exact: false }),
+      screen.getByText("You don’t have access to this page"),
     ).toBeVisible();
   });
 
@@ -153,7 +155,7 @@ describe("what each role sees", () => {
     expect(
       within(sidebar()).getByRole("button", { name: "Sign out" }),
     ).toBeVisible();
-    const site = screen.getByRole("link", { name: /View my site/ });
+    const site = screen.getByRole("link", { name: /View site/ });
     expect(site).toHaveAttribute("href", "/");
     expect(site).toHaveAttribute("target", "_blank");
   });
@@ -262,7 +264,7 @@ describe("locations", () => {
     );
     show(person("STAFF", ["loc-maple"]));
     expect(
-      await screen.findByText("The locations could not be loaded"),
+      await screen.findByText("Locations could not be loaded"),
     ).toBeVisible();
     expect(screen.getByText("Your role does not allow this.")).toBeVisible();
     expect(screen.getByText("The screen")).toBeVisible();
@@ -318,6 +320,9 @@ describe("the rules", () => {
   it("word the opening line", () => {
     expect(openLine(east)).toBe("Closed · opens Sat 11:00 AM");
     // Open with no closing time: the location does not close.
+    expect(openLine({ ...east, paused: true })).toBe(
+      "Orders paused · back Sat 11:00 AM",
+    );
     expect(openLine({ openNow: true })).toBe("Open 24 hours");
     expect(openLine({ ...maple, openNow: true, nextClosing: undefined })).toBe(
       "Open 24 hours",

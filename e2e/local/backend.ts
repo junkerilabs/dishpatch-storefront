@@ -46,7 +46,7 @@ export async function asOwner(request: APIRequestContext) {
 }
 
 /**
- * Orders cannot be deleted, so a test cancels what it placed. A cancelled
+ * Orders cannot be deleted, so a test cancels what it placed. A canceled
  * order leaves the open orders list.
  */
 export async function cancelOrder(request: APIRequestContext, id: string) {
@@ -202,11 +202,13 @@ export async function openAllDay(
  */
 export async function pressSignIn(page: Page) {
   const button = page.getByRole("button", { name: "Sign in" });
-  const wait = page.getByRole("alert").filter({ hasText: "Too many tries" });
-  const botCheck = page.getByText(/then sign in\.$/);
+  const wait = page.getByRole("alert").filter({ hasText: "Too many attempts" });
+  const botCheck = page.getByText(
+    /^(Complete the security check|The security check failed)/,
+  );
   const settled = page
-    .getByRole("heading", { name: /Orders|restaurant staff/ })
-    .or(page.getByText("don’t match"));
+    .getByRole("heading", { name: /Orders|Staff only/ })
+    .or(page.getByText("Incorrect email"));
   for (let press = 0; press < 4; press++) {
     await expect(button).toBeEnabled({ timeout: 90_000 });
     await button.click();

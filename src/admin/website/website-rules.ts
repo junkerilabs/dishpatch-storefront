@@ -43,15 +43,14 @@ const linkError = (text: string) =>
   text.trim() === "" ||
   (linkShape.test(text.trim()) && text.trim().length <= 2048)
     ? undefined
-    : "Use a full address that starts with https://";
+    : "Enter a URL that starts with https://";
 
 export function checkBrand(form: BrandForm): BrandErrors {
   return {
     ...(form.brandColor.trim() === "" || typedColour(form.brandColor)
       ? {}
       : {
-          brandColor:
-            "Use a colour like #B3261E: a # and six letters or numbers.",
+          brandColor: "Enter a color code, such as #B3261E.",
         }),
     ...(linkError(form.termsUrl) ? { termsUrl: linkError(form.termsUrl) } : {}),
     ...(linkError(form.privacyUrl)
@@ -104,17 +103,17 @@ export const kinds: readonly { value: Kind; label: string; hint: string }[] = [
   {
     value: "OFFER",
     label: "Offer pop-up",
-    hint: "A pop-up with something to buy. It can carry a promo code.",
+    hint: "Can include a promo code.",
   },
   {
     value: "ALERT",
     label: "Alert pop-up",
-    hint: "A pop-up with something guests must know, such as closing early.",
+    hint: "For important news, such as closing early.",
   },
   {
     value: "BAR",
     label: "Announcement bar",
-    hint: "A line across the top of the page, above the header.",
+    hint: "One line at the top of the page.",
   },
 ];
 export const kindLabel = (kind: string | undefined) =>
@@ -255,44 +254,39 @@ export function checkAnnouncement(
 ): AnnouncementErrors {
   const errors: AnnouncementErrors = {};
   const title = form.title.trim();
-  if (!title) errors.title = "Give it a title.";
-  else if (title.length > 100)
-    errors.title = "Keep the title to 100 characters.";
+  if (!title) errors.title = "Enter a title.";
+  else if (title.length > 100) errors.title = "Use 100 characters or fewer.";
   const body = form.body.trim();
-  if (!body) errors.body = "Write what it says.";
-  else if (body.length > 1000)
-    errors.body = "Keep the words to 1,000 characters.";
+  if (!body) errors.body = "Enter a message.";
+  else if (body.length > 1000) errors.body = "Use 1,000 characters or fewer.";
   if (!/^\d{1,4}$/.test(form.priority.trim()) || Number(form.priority) > 1000)
-    errors.priority = "Use a whole number from 0 to 1000.";
+    errors.priority = "Enter a whole number from 0 to 1000.";
   if (form.startTime && !form.startDate)
-    errors.startDate = "Choose the day it starts, or clear the time.";
+    errors.startDate = "Choose a start date, or clear the time.";
   if (form.endTime && !form.endDate)
-    errors.endDate = "Choose the day it ends, or clear the time.";
+    errors.endDate = "Choose an end date, or clear the time.";
   const start = moment(form.startDate, form.startTime, "start", timeZone);
   const end = moment(form.endDate, form.endTime, "end", timeZone);
-  if (form.startDate && !start) errors.startDate = "This is not a date.";
-  if (form.endDate && !end) errors.endDate = "This is not a date.";
+  if (form.startDate && !start) errors.startDate = "Enter a valid date.";
+  if (form.endDate && !end) errors.endDate = "Enter a valid date.";
   if (start && end && end <= start)
-    errors.endDate = "It has to end after it starts.";
+    errors.endDate = "The end must be after the start.";
   const code = form.promoCode.trim();
   if (code && form.type !== "OFFER")
     errors.promoCode = "Only an offer can have a promo code.";
   else if (code && (/\s/.test(code) || code.length > 50))
-    errors.promoCode = "A code has no spaces and at most 50 characters.";
+    errors.promoCode = "Use up to 50 characters, with no spaces.";
   const label = form.buttonLabel.trim();
   const path = form.buttonPath.trim();
-  if (label.length > 40)
-    errors.buttonLabel = "Keep the button to 40 characters.";
-  else if (path && !label) errors.buttonLabel = "Say what the button reads.";
-  if (label && !path)
-    errors.buttonPath = "Say which page the button opens, such as /menu.";
+  if (label.length > 40) errors.buttonLabel = "Use 40 characters or fewer.";
+  else if (path && !label) errors.buttonLabel = "Enter the button text.";
+  if (label && !path) errors.buttonPath = "Enter a page, such as /menu.";
   else if (
     path &&
     // The backend's shape, and the storefront's own rule for what it opens.
     (!sitePathShape.test(path) || !sitePath(path) || path.length > 500)
   )
-    errors.buttonPath =
-      "Use a page of your own site, starting with a slash, such as /menu.";
+    errors.buttonPath = "Enter a page on your site, such as /menu.";
   return errors;
 }
 
@@ -384,7 +378,7 @@ export const standingWords: Record<
   { label: string; tone: "plain" | "ok" | "info" | "warn" }
 > = {
   draft: { label: "Draft", tone: "plain" },
-  soon: { label: "Not started", tone: "info" },
+  soon: { label: "Scheduled", tone: "info" },
   ended: { label: "Ended", tone: "warn" },
   on: { label: "Showing", tone: "ok" },
 };
@@ -402,9 +396,8 @@ export const sameAnnouncement = (
 export function announcementProblem(error: unknown): string {
   if (error instanceof ApiProblem) {
     if (error.code === "ANNOUNCEMENT_LIMIT_REACHED" || error.status === 409)
-      return `This location already has ${MOST_ANNOUNCEMENTS} announcements, which is the most it can hold. Remove one you no longer need first.`;
-    if (error.status === 404)
-      return "This announcement is no longer there. Someone may have removed it.";
+      return `A location can have up to ${MOST_ANNOUNCEMENTS} announcements. Remove one first.`;
+    if (error.status === 404) return "This announcement no longer exists.";
   }
   return problemText(error);
 }

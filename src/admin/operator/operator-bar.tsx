@@ -83,7 +83,7 @@ export function OperatorBar({
         <span className="block truncate text-[13px]">
           {failed ? (
             <span role="alert" className="text-badtx font-bold">
-              Could not leave. You are still inside. Try again.
+              Couldn’t leave. Try again.
             </span>
           ) : (
             <>
@@ -98,12 +98,12 @@ export function OperatorBar({
         variant="dark"
         small
         busy={busy}
-        aria-label="Leave this restaurant"
+        aria-label="Leave restaurant"
         className="flex-none"
         onClick={() => void leave()}
       >
         <span>
-          Leave<span className="max-sm:hidden"> this restaurant</span>
+          Leave<span className="max-sm:hidden"> restaurant</span>
         </span>
       </Button>
     </section>

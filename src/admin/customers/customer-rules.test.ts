@@ -39,10 +39,10 @@ describe("the groups and the order", () => {
 
 describe("words", () => {
   it("says how many guests have ordered", () => {
-    expect(headline(2318)).toBe("2,318 guests have ordered from you");
-    expect(headline(1)).toBe("1 guest has ordered from you");
-    expect(headline(0)).toBe("No guest has ordered yet");
-    expect(headline(undefined)).toBe("The guests who have ordered from you");
+    expect(headline(2318)).toBe("2,318 guests");
+    expect(headline(1)).toBe("1 guest");
+    expect(headline(0)).toBe("0 guests");
+    expect(headline(undefined)).toBeUndefined();
   });
 
   it("makes initials", () => {
@@ -85,7 +85,7 @@ describe("words", () => {
     } as const;
     expect(orderWords(order, now, chicago)).toBe("Dec 16 · Delivery");
     expect(orderWords({ ...order, refunded: "5.00" }, now, chicago)).toBe(
-      "Dec 16 · Delivery · Part refund",
+      "Dec 16 · Delivery · Partial refund",
     );
     expect(orderWords({ ...order, refunded: "46.90" }, now, chicago)).toBe(
       "Dec 16 · Delivery · Refunded",
@@ -96,7 +96,7 @@ describe("words", () => {
         now,
         chicago,
       ),
-    ).toBe("Dec 16 · Pickup · Being made");
+    ).toBe("Dec 16 · Pickup · In progress");
   });
 
   it("takes only an id as the guest in the address", () => {
@@ -113,8 +113,10 @@ describe("words", () => {
         { code: "X", title: "x", status },
         new Response(null, { status }),
       );
-    expect(customerProblem(problem(404))).toMatch(/not among the guests/);
-    expect(customerProblem(problem(409))).toMatch(/no active owner/);
+    expect(customerProblem(problem(404))).toMatch(
+      /hasn’t ordered at your locations/,
+    );
+    expect(customerProblem(problem(409))).toMatch(/only active owner/);
     expect(customerProblem(problem(403))).toMatch(/Ask an owner/);
   });
 });

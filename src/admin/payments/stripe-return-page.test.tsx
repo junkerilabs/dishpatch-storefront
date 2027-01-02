@@ -111,7 +111,7 @@ describe("coming back from Stripe's set-up", () => {
     show();
     expect(await screen.findByText("Card payments are ready")).toBeVisible();
     expect(
-      screen.getByText(/Guests can pay by card at Maple Avenue/),
+      screen.getByText(/Guests can pay by card, and payouts go to your bank/),
     ).toBeVisible();
     expect(
       screen.getByRole("link", { name: "Go to Payments" }),
@@ -123,13 +123,9 @@ describe("coming back from Stripe's set-up", () => {
     account = { state: "ONBOARDING", accountId: "acct_1" };
     const user = userEvent.setup();
     show();
-    expect(
-      await screen.findByText("The set-up is not finished yet"),
-    ).toBeVisible();
+    expect(await screen.findByText("Setup isn’t finished")).toBeVisible();
     expect(screen.getByRole("button", { name: "Check again" })).toBeVisible();
-    await user.click(
-      screen.getByRole("button", { name: "Continue the set-up on Stripe" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Continue setup" }));
     await waitFor(() => expect(leave).toHaveBeenCalled());
     expect(sentForm()).toEqual({
       action: "/settings/payments/leave",
@@ -147,14 +143,10 @@ describe("coming back from Stripe's set-up", () => {
       requirementsDue: ["external_account"],
     };
     show();
+    expect(await screen.findByText("Card payments are off")).toBeVisible();
+    expect(screen.getByText("Bank account for payouts")).toBeVisible();
     expect(
-      await screen.findByText(
-        "Card payments are off until Stripe has more from you",
-      ),
-    ).toBeVisible();
-    expect(screen.getByText("A bank account for payouts")).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Give Stripe what it needs" }),
+      screen.getByRole("button", { name: "Update details in Stripe" }),
     ).toBeVisible();
   });
 
@@ -162,12 +154,10 @@ describe("coming back from Stripe's set-up", () => {
     address.search = "location=loc-maple&back=refresh";
     account = { state: "ONBOARDING", accountId: "acct_1" };
     show();
-    expect(
-      await screen.findByText("That set-up link no longer works"),
-    ).toBeVisible();
+    expect(await screen.findByText("Setup link expired")).toBeVisible();
     expect(
       await screen.findByRole("button", {
-        name: "Continue the set-up on Stripe",
+        name: "Continue setup",
       }),
     ).toBeVisible();
   });
@@ -178,10 +168,10 @@ describe("coming back from Stripe's set-up", () => {
     const user = userEvent.setup();
     show();
     await user.click(
-      await screen.findByRole("button", { name: "Set up with Stripe" }),
+      await screen.findByRole("button", { name: "Set up Stripe" }),
     );
     expect(
-      await screen.findByText("Stripe did not answer. Try again in a minute."),
+      await screen.findByText("Stripe didn’t respond. Try again in a minute."),
     ).toBeVisible();
     expect(leave).not.toHaveBeenCalled();
   });
@@ -194,7 +184,7 @@ describe("connecting an account the owner already has", () => {
     show();
     await user.click(
       await screen.findByRole("button", {
-        name: "Connect a Stripe account you already have",
+        name: "Connect existing account",
       }),
     );
     await waitFor(() => expect(leave).toHaveBeenCalled());
@@ -212,11 +202,13 @@ describe("connecting an account the owner already has", () => {
     show();
     await user.click(
       await screen.findByRole("button", {
-        name: "Connect a Stripe account you already have",
+        name: "Connect existing account",
       }),
     );
     expect(
-      await screen.findByText(/is not available here\. Set up with Stripe/),
+      await screen.findByText(
+        /Existing accounts can’t be connected here\. Choose Set up Stripe/,
+      ),
     ).toBeVisible();
   });
 
@@ -224,7 +216,7 @@ describe("connecting an account the owner already has", () => {
     address.search = "location=loc-maple&back=connected&code=ac_1&state=st_1";
     account = { state: "NOT_STARTED" };
     show();
-    expect(screen.getByText("Connecting your Stripe account…")).toBeVisible();
+    expect(screen.getByText("Connecting Stripe account…")).toBeVisible();
     expect(await screen.findByText("Card payments are ready")).toBeVisible();
     expect(completed).toEqual([{ state: "st_1", code: "ac_1" }]);
     expect(replace).toHaveBeenCalledWith(
@@ -237,11 +229,11 @@ describe("connecting an account the owner already has", () => {
     account = { state: "NOT_STARTED" };
     completeWith = 422;
     show();
-    expect(await screen.findByText("That link no longer works")).toBeVisible();
+    expect(await screen.findByText("Connection link expired")).toBeVisible();
     expect(screen.getByText(/works once, for 15 minutes/)).toBeVisible();
     expect(
       await screen.findByRole("button", {
-        name: "Connect a Stripe account you already have",
+        name: "Connect existing account",
       }),
     ).toBeVisible();
   });
@@ -251,7 +243,7 @@ describe("connecting an account the owner already has", () => {
     completeWith = 409;
     show();
     expect(await screen.findByText("Card payments are ready")).toBeVisible();
-    expect(screen.queryByText("That link no longer works")).toBeNull();
+    expect(screen.queryByText("Connection link expired")).toBeNull();
   });
 
   it("says so when the owner declined, and sends nothing", async () => {
@@ -259,12 +251,10 @@ describe("connecting an account the owner already has", () => {
       "location=loc-maple&back=connected&error=access_denied&state=st_1";
     account = { state: "NOT_STARTED" };
     show();
+    expect(await screen.findByText("Account not connected")).toBeVisible();
+    expect(screen.getByText(/Nothing changed/)).toBeVisible();
     expect(
-      await screen.findByText("The account was not connected"),
-    ).toBeVisible();
-    expect(screen.getByText(/Nothing was changed/)).toBeVisible();
-    expect(
-      await screen.findByRole("button", { name: "Set up with Stripe" }),
+      await screen.findByRole("button", { name: "Set up Stripe" }),
     ).toBeVisible();
     expect(completed).toEqual([]);
   });
@@ -284,18 +274,18 @@ describe("an operator inside the restaurant", () => {
     const user = userEvent.setup();
     show();
     await user.click(
-      await screen.findByRole("button", { name: "Set up with Stripe" }),
+      await screen.findByRole("button", { name: "Set up Stripe" }),
     );
     await waitFor(() => expect(leave).toHaveBeenCalled());
     expect(started).toEqual(["onboarding"]);
     expect(
       screen.queryByRole("button", {
-        name: "Connect a Stripe account you already have",
+        name: "Connect existing account",
       }),
     ).toBeNull();
     expect(
       screen.getByText(
-        /Only the owner connects a Stripe account the restaurant already has\. Keep the console open/,
+        /Only the owner can connect an existing account\. Keep the console open/,
       ),
     ).toBeVisible();
   });
@@ -306,7 +296,7 @@ describe("an operator inside the restaurant", () => {
     show();
     expect(
       await screen.findByText(
-        "Only the owner connects a Stripe account the restaurant already has.",
+        "Only the owner can connect an existing Stripe account.",
       ),
     ).toBeVisible();
     expect(completed).toEqual([]);
@@ -321,7 +311,7 @@ it("is for owners only", async () => {
   address.search = "location=loc-maple&back=connected&code=ac_1&state=st_1";
   show();
   expect(
-    await screen.findByText("Only an owner sets up card payments"),
+    await screen.findByText("Only owners can set up card payments"),
   ).toBeVisible();
   expect(completed).toEqual([]);
 });

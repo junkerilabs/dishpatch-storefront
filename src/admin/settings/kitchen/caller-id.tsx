@@ -40,14 +40,14 @@ export function CallerId({ locationId }: { locationId: string }) {
     <Card aria-label="Caller ID" className="px-4 py-3">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <b className="block">Show who is calling on the tills</b>
+          <b className="block">Caller ID</b>
           <span className="text-mut text-sm">
-            Staff see the caller’s name, orders and earlier calls, and can start
-            their order. Calls show once the phone line is connected.
+            Show the caller’s name and past orders on the POS. Needs a connected
+            phone line.
           </span>
         </div>
         <Switch
-          label="Show who is calling on the tills"
+          label="Caller ID"
           checked={on}
           disabled={save.busy}
           onClick={() => void change()}
@@ -57,11 +57,7 @@ export function CallerId({ locationId }: { locationId: string }) {
         {save.notices}
         {save.saved ? (
           <Notice tone="ok" className="py-2">
-            <p>
-              {on
-                ? "Caller ID is on for this location’s tills."
-                : "Caller ID is off. Calls that were kept are deleted once they are 90 days old."}
-            </p>
+            <p>{on ? "Caller ID is on." : "Caller ID is off."}</p>
           </Notice>
         ) : null}
       </div>

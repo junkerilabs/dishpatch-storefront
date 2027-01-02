@@ -16,7 +16,7 @@ export function EditConflict({
 }) {
   return (
     <Notice tone="warn" title={EDIT_CONFLICT_TITLE}>
-      <p>{EDIT_CONFLICT_TEXT} What you typed is still here.</p>
+      <p>{EDIT_CONFLICT_TEXT} Your changes are kept.</p>
       <Button small className="mt-2" onClick={onLoadNewer} disabled={loading}>
         {loading ? "Loading…" : "Load the newer version"}
       </Button>

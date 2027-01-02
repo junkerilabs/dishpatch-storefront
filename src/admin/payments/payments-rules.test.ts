@@ -17,25 +17,25 @@ import {
 describe("a Stripe account", () => {
   it("says nothing more when all is well", () => {
     const words = accountWords({ state: "ACTIVE", payoutsEnabled: true });
-    expect(words.chip).toBe("Payouts are on");
+    expect(words.chip).toBe("Payouts on");
     expect(words.title).toBeUndefined();
   });
 
   it.each([
-    ["NOT_STARTED", "Not set up", /Set up a Stripe account/],
-    ["ONBOARDING", "Set-up not finished", /Continue the set-up/],
-    ["DISCONNECTED", "Disconnected", /Connect a Stripe account again/],
+    ["NOT_STARTED", "Not set up", /Setup takes about 10 minutes/],
+    ["ONBOARDING", "Setup not finished", /until setup is done/],
+    ["DISCONNECTED", "Disconnected", /Connect Stripe again/],
   ] as const)("says what to do next when %s", (state, chip, next) => {
     const words = accountWords({ state });
     expect(words.chip).toBe(chip);
     expect(words.next).toMatch(next);
-    expect(words.next).toMatch(/cannot pay by card/);
+    expect(words.next).toMatch(/can’t pay by card/);
   });
 
   it("tells a restricted account that still takes cards from one that does not", () => {
     expect(
       accountWords({ state: "RESTRICTED", chargesEnabled: true }).next,
-    ).toMatch(/can still pay by card for now/);
+    ).toMatch(/to keep card payments and payouts on/);
     expect(
       accountWords({ state: "RESTRICTED", chargesEnabled: false }).title,
     ).toMatch(/Card payments are off/);
@@ -43,8 +43,8 @@ describe("a Stripe account", () => {
 
   it("says when cards work but payouts are paused", () => {
     const words = accountWords({ state: "ACTIVE", payoutsEnabled: false });
-    expect(words.chip).toBe("Payouts are paused");
-    expect(words.next).toMatch(/holding the money/);
+    expect(words.chip).toBe("Payouts paused");
+    expect(words.next).toMatch(/can still pay by card.*resume payouts/);
   });
 
   it("does not guess at a state it does not know", () => {
@@ -61,10 +61,10 @@ describe("a Stripe account", () => {
         "company.registration_number",
       ]),
     ).toEqual([
-      "A bank account for payouts",
+      "Bank account for payouts",
       "Your date of birth",
       "Your home address",
-      "Stripe asks for: company registration number",
+      "Other: company registration number",
     ]);
     expect(requirementWords(undefined)).toEqual([]);
   });
@@ -98,14 +98,14 @@ describe("a payout", () => {
       "Arrived Thursday, December 24",
     );
     expect(arrivalWords({ status: "FAILED", arrivalDate })).toBe(
-      "The bank refused it",
+      "Rejected by bank",
     );
-    expect(arrivalWords({ status: "CANCELED" })).toBe("Cancelled");
+    expect(arrivalWords({ status: "CANCELED" })).toBe("Canceled");
     expect(arrivalWords({ status: "PENDING" })).toBe("No date yet");
   });
 
   it("has a word for every status, and for one added later", () => {
-    expect(payoutStatusOf({ status: "IN_TRANSIT" }).label).toBe("On its way");
+    expect(payoutStatusOf({ status: "IN_TRANSIT" }).label).toBe("In transit");
     expect(payoutStatusOf({ status: "FAILED" }).tone).toBe("bad");
     expect(payoutStatusOf({ status: "NEW" as never }).label).toBe("Other");
     expect(payoutStatusOf(undefined).label).toBe("Other");
@@ -116,16 +116,16 @@ describe("a flagged payment", () => {
   it("shows the backend's sentence as written", () => {
     expect(
       flagWords({
-        flagReason: "The order was cancelled before this payment arrived.",
+        flagReason: "The order was canceled before this payment arrived.",
       }),
-    ).toBe("The order was cancelled before this payment arrived.");
+    ).toBe("The order was canceled before this payment arrived.");
   });
 
   it("puts a bare code in words, and says something when there is no reason", () => {
     expect(flagWords({ flagReason: "AMOUNT_MISMATCH" })).toBe(
       "Amount mismatch.",
     );
-    expect(flagWords({})).toBe("This payment needs a look.");
+    expect(flagWords({})).toBe("This payment needs review.");
   });
 });
 
@@ -173,24 +173,22 @@ describe("how long a flag has waited", () => {
 describe("a dispute", () => {
   it("says Stripe's reason as a restaurant would", () => {
     expect(disputeReason("product_not_received")).toBe(
-      "The guest says the order never arrived",
+      "Guest says the order never arrived",
     );
     expect(disputeReason("fraudulent")).toBe(
-      "The guest says they did not make this payment",
+      "Guest says they didn’t make this payment",
     );
     // A code added later is still readable.
     expect(disputeReason("something_new")).toBe("Something new");
-    expect(disputeReason(undefined)).toBe("The bank gave no reason");
+    expect(disputeReason(undefined)).toBe("No reason given");
   });
 
   it("says where it stands, and how it ended once it has", () => {
     expect(disputeState({ status: "NEEDS_RESPONSE" })).toEqual({
-      label: "Needs your answer",
+      label: "Needs response",
       tone: "bad",
     });
-    expect(disputeState({ status: "UNDER_REVIEW" }).label).toBe(
-      "The bank is deciding",
-    );
+    expect(disputeState({ status: "UNDER_REVIEW" }).label).toBe("Under review");
     expect(disputeState({ status: "WON", outcome: "WON" }).tone).toBe("ok");
     expect(disputeState({ status: "LOST", outcome: "LOST" }).label).toBe(
       "Lost",
@@ -222,10 +220,10 @@ describe("a dispute", () => {
     expect(waits("2026-12-27T16:00:00Z")?.left).toBe("1 day left");
     expect(waits("2026-12-26T20:00:00Z")?.left).toBe("Less than a day left");
     expect(waits("2026-12-25T20:00:00Z")).toMatchObject({
-      left: "The time to answer has passed",
+      left: "Deadline passed",
       late: true,
     });
-    expect(waits(undefined)?.left).toBe("Stripe has not said by when");
+    expect(waits(undefined)?.left).toBe("See date in Stripe");
   });
 
   it("has no last day once nothing is asked of the restaurant", () => {

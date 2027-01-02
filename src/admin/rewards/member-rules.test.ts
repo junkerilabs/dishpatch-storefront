@@ -95,7 +95,7 @@ it("says a member's standing in one line", () => {
       now,
     ),
   ).toBe(
-    "Gold until cleared (set by staff) · joined Mar 2026 · 4 rewards claimed",
+    "Gold until removed (set by staff) · joined Mar 2026 · 4 rewards claimed",
   );
   expect(
     standingLine(
@@ -126,7 +126,7 @@ it("says a member's standing in one line", () => {
 });
 
 it("words each kind of line in the points history", () => {
-  expect(ledgerWords({ type: "EARN" })).toBe("Earned on an order");
+  expect(ledgerWords({ type: "EARN" })).toBe("Earned on order");
   expect(ledgerWords({ type: "REDEEM", rewardName: "$10 off" })).toBe(
     "Spent on $10 off",
   );
@@ -157,8 +157,8 @@ it("words each kind of line in the points history", () => {
 
 it("checks an adjustment as the backend will", () => {
   expect(checkAdjustment(emptyAdjust, 310).errors).toEqual({
-    points: "Give a whole number of points, 1 or more.",
-    reason: "Say why. The guest reads this in their points history.",
+    points: "Enter a whole number of 1 or more.",
+    reason: "Enter a reason.",
   });
   expect(
     checkAdjustment(
@@ -175,11 +175,11 @@ it("checks an adjustment as the backend will", () => {
   expect(
     checkAdjustment({ way: "take", points: "311", reason: "x", note: "" }, 310)
       .errors.points,
-  ).toBe("They hold 310 points. You cannot take more than that.");
+  ).toBe("This member has 310 points. Enter 310 or fewer.");
   expect(
     checkAdjustment({ way: "take", points: "1", reason: "x", note: "" }, 0)
       .errors.points,
-  ).toBe("They hold no points to take.");
+  ).toBe("This member has no points to remove.");
   for (const points of ["0", "-5", "1.5", "ten", "1000001"])
     expect(
       checkAdjustment({ way: "add", points, reason: "x", note: "" }, 0).errors
@@ -196,8 +196,8 @@ it("checks an adjustment as the backend will", () => {
       0,
     ).errors,
   ).toEqual({
-    reason: "The reason is at most 255 characters.",
-    note: "The note is at most 1,000 characters.",
+    reason: "Use 255 characters or fewer.",
+    note: "Use 1,000 characters or fewer.",
   });
 });
 
@@ -207,13 +207,13 @@ it("knows what waits for an owner, and tells a manager", () => {
   expect(waitsForOwner(-600, false)).toBe(true);
   expect(waitsForOwner(900_000, true)).toBe(false);
   expect(managerLimitWords(undefined, "Noor Aziz")).toBe(
-    "As a manager you can add or take up to 500 points at a time, and add up to 1,000 in 24 hours. More than that waits for an owner to approve.",
+    "Managers can add or remove up to 500 points at a time, and add up to 1,000 in 24 hours. More needs owner approval.",
   );
   expect(managerLimitWords(600, "Noor Aziz")).toBe(
-    "As a manager you can add or take up to 500 points at a time, and add up to 1,000 in 24 hours. 600 points will wait for an owner to approve; Noor’s balance does not change until then.",
+    "600 points need owner approval. Noor’s balance won’t change until then.",
   );
   expect(managerLimitWords(600, undefined)).toContain(
-    "the member’s balance does not change",
+    "The member’s balance won’t change",
   );
 });
 
@@ -228,14 +228,12 @@ it("words an adjustment that waits", () => {
     "−700 points for a member",
   );
   expect(pendingWhy(pending, zone, now)).toBe(
-    "Asked Dec 26 by a manager · over the 500-point limit",
+    "Requested Dec 26 by a manager · over the 500-point limit",
   );
   expect(pendingWhy({ ...pending, why: "OVER_DAILY_TOTAL" }, zone, now)).toBe(
-    "Asked Dec 26 by a manager · over 1,000 points added in 24 hours",
+    "Requested Dec 26 by a manager · over 1,000 points added in 24 hours",
   );
-  expect(pendingLapses(pending, zone, now)).toBe(
-    "Lapses Jan 2, 2027 if nobody decides",
-  );
+  expect(pendingLapses(pending, zone, now)).toBe("Expires Jan 2, 2027");
 });
 
 it("checks a tier set by staff", () => {
@@ -260,14 +258,14 @@ it("checks a tier set by staff", () => {
   expect(
     checkOverride({ tierId: "", until: "date", date: "", note: "" }, zone, now)
       .errors,
-  ).toEqual({ tierId: "Choose the tier.", date: "Give the last day." });
+  ).toEqual({ tierId: "Choose a tier.", date: "Enter the last day." });
   expect(
     checkOverride(
       { tierId: "t2", until: "date", date: "2026-12-26", note: "" },
       zone,
       now,
     ).errors.date,
-  ).toBe("The day must be today or later.");
+  ).toBe("Choose today or a later date.");
   // Today counts: it lasts to the end of the day on the restaurant's clock.
   expect(
     checkOverride(
@@ -291,7 +289,9 @@ it("says the backend's refusals in plain words", () => {
       new ApiProblem({ code, title: "x" }, new Response(null, { status })),
     );
   expect(refusal("LOYALTY_ADJUSTMENT_SELF")).toMatch(/your own points/);
-  expect(refusal("LOYALTY_INSUFFICIENT_POINTS")).toMatch(/do not hold/);
+  expect(refusal("LOYALTY_INSUFFICIENT_POINTS")).toMatch(
+    /doesn’t have that many points/,
+  );
   expect(refusal("LOYALTY_PENDING_ADJUSTMENT_DECIDED", 409)).toMatch(
     /already decided/,
   );

@@ -33,7 +33,7 @@ test("staff see that an order is for tomorrow: on the list, in the kitchen and o
   await expect(later).toContainText("Priya");
   await expect(later).toContainText(forTomorrow);
   await expect(
-    page.getByText("For later · not to start yet").filter({ visible: true }),
+    page.getByText("Scheduled for later").filter({ visible: true }),
   ).toHaveCount(1);
   // An order for now says nothing of the kind.
   await expect(rows(page).first()).not.toContainText(/For (today|tomorrow)/);
@@ -45,18 +45,18 @@ test("staff see that an order is for tomorrow: on the list, in the kitchen and o
     page.getByRole("heading", { level: 1, name: /^Order #/ }),
   ).toBeVisible();
   await expect(page.getByText("Scheduled order")).toBeVisible();
-  await expect(page.getByText(/This order is for tomorrow at/)).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText(/^For tomorrow at/),
+  ).toBeVisible();
   await checkPage(page, "admin-order-scheduled");
 
   // The kitchen's view goes by when to start.
   await page.goto("/admin/orders/kitchen");
-  const kitchen = page.getByRole("list", { name: "Open orders" });
+  const kitchen = page.getByRole("list", { name: "Active orders" });
   const last = kitchen.locator("[data-order]").last();
   await expect(last).toContainText("Priya");
   await expect(last).toContainText(forTomorrow);
-  await expect(kitchen.getByText("For later · not to start yet")).toHaveCount(
-    1,
-  );
+  await expect(kitchen.getByText("Scheduled for later")).toHaveCount(1);
   expect(problems).toEqual([]);
 });
 
@@ -81,16 +81,20 @@ test("staff move an order for later to another time, until the kitchen starts it
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await rows(page).last().getByRole("link").first().click();
-  const said = page.getByText(/^This order is for .*, not for now\.$/);
+  // The list says the same words, so wait for the order's own page.
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Order #/ }),
+  ).toBeVisible();
+  const said = page.getByRole("main").getByText(/^For tomorrow at/);
   await expect(said).toContainText(/tomorrow at [56]:30\s?PM/);
 
   await page.getByRole("button", { name: "Change time" }).click();
-  const dialog = page.getByRole("dialog", { name: /Change the time of order/ });
+  const dialog = page.getByRole("dialog", { name: /^Change time for order #/ });
   await expect(dialog).toContainText(
-    "The customer gets an email with the new time.",
+    "The guest gets an email with the new time.",
   );
   await expect(dialog).toContainText(
-    "A kitchen ticket that has already printed keeps the old time.",
+    "If the kitchen ticket already printed, reprint it.",
   );
   const confirm = dialog.getByRole("button", { name: "Change time" });
   const times = dialog
@@ -114,13 +118,15 @@ test("staff move an order for later to another time, until the kitchen starts it
   await checkPage(page, "admin-order-change-time", false);
   await confirm.click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText(/^This order is now for tomorrow/)).toBeVisible();
+  await expect(page.getByText(/^Time changed to tomorrow/)).toBeVisible();
   await expect(said).toContainText(/tomorrow at [67]:00\s?PM/);
   await checkPage(page, "admin-order-time-changed");
 
   // Once the kitchen starts it, its time stands.
-  await page.getByRole("button", { name: "Start preparing" }).click();
-  await expect(page.getByRole("button", { name: "Mark ready" })).toBeVisible();
+  await page.getByRole("button", { name: "Mark as in progress" }).click();
+  await expect(
+    page.getByRole("button", { name: "Mark as ready" }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Change time" })).toHaveCount(
     0,
   );

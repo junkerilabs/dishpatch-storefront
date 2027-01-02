@@ -35,15 +35,15 @@ describe("an order's disputes", () => {
       },
     ]);
     const card = await screen.findByRole("region", { name: "Dispute" });
-    expect(card).toHaveTextContent("The guest’s bank disputes $186.40");
-    expect(card).toHaveTextContent("The guest says the order never arrived");
-    expect(within(card).getByText("Needs your answer")).toBeVisible();
+    expect(card).toHaveTextContent("$186.40 disputed");
+    expect(card).toHaveTextContent("Guest says the order never arrived");
+    expect(within(card).getByText("Needs response")).toBeVisible();
     expect(card).toHaveTextContent(
-      /Last day to answer: Thursday, January 1, 2099 · \d+ days left/,
+      /Respond by: Thursday, January 1, 2099 · \d+ days left/,
     );
     expect(card).toHaveTextContent("Opened: Dec 20, 2026");
     const link = within(card).getByRole("link", {
-      name: /Answer it in your Stripe Dashboard/,
+      name: /Respond in Stripe/,
     });
     expect(link).toHaveAttribute("href", "https://dashboard.stripe.com/");
     expect(link).toHaveAttribute("target", "_blank");
@@ -88,12 +88,12 @@ describe("an order's disputes", () => {
     ]);
     const card = await screen.findByRole("region", { name: "Disputes" });
     expect(card).toHaveTextContent("Lost");
-    expect(card).toHaveTextContent("Ended: Dec 10, 2026");
-    expect(card).toHaveTextContent("Fee returned to you: $0.99");
-    expect(card).toHaveTextContent("The bank is deciding");
-    expect(card).not.toHaveTextContent("Last day to answer");
+    expect(card).toHaveTextContent("Closed: Dec 10, 2026");
+    expect(card).toHaveTextContent("Fee returned: $0.99");
+    expect(card).toHaveTextContent("Under review");
+    expect(card).not.toHaveTextContent("Respond by");
     expect(within(card).queryByRole("link")).not.toBeInTheDocument();
-    expect(card).toHaveTextContent("A dispute is answered in Stripe, not here");
+    expect(card).toHaveTextContent("Respond in Stripe with the receipt");
   });
 
   it("shows nothing for an order without a dispute", async () => {
@@ -113,7 +113,7 @@ describe("an order's disputes", () => {
       ),
     );
     expect(
-      await screen.findByText("This order's disputes could not be loaded"),
+      await screen.findByText("Disputes could not be loaded"),
     ).toBeInTheDocument();
   });
 });

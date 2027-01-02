@@ -43,7 +43,7 @@ describe("the item form", () => {
   });
   it("needs a name, a price and a category", () => {
     expect(checkForm(formOf(undefined))).toEqual({
-      name: "Give the item a name.",
+      name: "Enter a name.",
       price: "Enter a price, such as 12.50.",
       categoryId: "Choose a category.",
     });

@@ -5,10 +5,8 @@ import {
   archived,
   inPart,
   matches,
-  menuCount,
   menuProblem,
   move,
-  placeWords,
   reach,
   typedPrice,
   versionTag,
@@ -28,18 +26,8 @@ describe("moving a row", () => {
 });
 
 describe("what the screen says", () => {
-  it("counts items and categories in plain words", () => {
-    expect(menuCount(32, 6)).toBe("32 items in 6 categories");
-    expect(menuCount(1, 1)).toBe("1 item in 1 category");
-  });
-  it("says where a category sits", () => {
-    expect(placeWords(0, 3)).toBe("shown first on the menu");
-    expect(placeWords(1, 3)).toBe("shown 2 of 3 on the menu");
-    expect(placeWords(2, 3)).toBe("shown last on the menu");
-    expect(placeWords(0, 1)).toBe("the only category on this menu");
-  });
   it("says who a change reaches", () => {
-    expect(reach("shared", "Downtown")).toBe("every location");
+    expect(reach("shared", "Downtown")).toBe("all locations");
     expect(reach("own", "Downtown")).toBe("Downtown only");
   });
 });
@@ -82,11 +70,11 @@ describe("a typed price", () => {
 describe("a refusal", () => {
   it("is told by its code", () => {
     expect(menuProblem(problem(409, "ITEM_ORDER_MISMATCH"))).toContain(
-      "move it again",
+      "Move it again",
     );
     expect(menuProblem(problem(422, "MENU_LIMIT_REACHED"))).toContain("full");
     expect(menuProblem(problem(422, "CATEGORY_ARCHIVED"))).toContain(
-      "Bring the category back",
+      "Restore it first",
     );
     expect(menuProblem(problem(412, "PRECONDITION_FAILED"))).toContain(
       "Someone else",
@@ -94,6 +82,8 @@ describe("a refusal", () => {
     expect(menuProblem(problem(403, "FORBIDDEN"))).toContain("owner");
   });
   it("falls back to the admin's usual words", () => {
-    expect(menuProblem(new Error("offline"))).toContain("could not reach");
+    expect(menuProblem(new Error("offline"))).toContain(
+      "Can’t reach the server",
+    );
   });
 });

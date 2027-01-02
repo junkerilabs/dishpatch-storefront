@@ -53,7 +53,7 @@ export function ClockSettings({
     const { after, overtimeAfterHours: on, ...rest } = form;
     const hours = /^\d{1,3}$/.test(after.trim()) ? Number(after) : 0;
     if (on !== undefined && (hours < 1 || hours > WEEK_HOURS))
-      return setWrong(`Enter whole hours, from 1 to ${WEEK_HOURS}.`);
+      return setWrong(`Enter a whole number from 1 to ${WEEK_HOURS}.`);
     setBusy(true);
     setError(undefined);
     try {
@@ -64,7 +64,7 @@ export function ClockSettings({
       );
       await read.refetch();
       setForm(undefined);
-      onDone("The settings were saved.");
+      onDone("Saved.");
     } catch (failure) {
       setError(failure);
       // The next try carries the newer version.
@@ -78,8 +78,8 @@ export function ClockSettings({
     <Card aria-labelledby="clock-settings">
       <CardHead
         id="clock-settings"
-        title="How hours are counted"
-        sub="A shift counts on the day it began, also when it goes on past midnight."
+        title="Time sheet settings"
+        sub="Shifts past midnight count on the day they started."
       >
         {owner && now ? (
           <Button
@@ -93,7 +93,7 @@ export function ClockSettings({
               });
             }}
           >
-            Change
+            Edit
           </Button>
         ) : null}
       </CardHead>
@@ -104,30 +104,32 @@ export function ClockSettings({
             [
               "Overtime",
               now.overtimeAfterHours
-                ? `After ${now.overtimeAfterHours} hours in a week`
+                ? `After ${now.overtimeAfterHours} hours a week`
                 : "Off",
             ],
-            ...(owner
-              ? []
-              : [["Who changes it", "Only the owner."] as [string, string]]),
+            [
+              "Cash tips",
+              now.asksCashTips === false ? "Not asked" : "Asked at clock-out",
+            ],
+            ...(owner ? [] : [["Can edit", "Owner only"] as [string, string]]),
           ]}
         />
       ) : read.isError ? (
         <div className="px-4 pb-4">
           <ProblemNotice
-            title="The settings could not be loaded"
+            title="Settings could not be loaded"
             error={read.error}
             onRetry={() => void read.refetch()}
           />
         </div>
       ) : (
         <p role="status" className="text-mut px-4 pb-4">
-          Loading the settings…
+          Loading settings…
         </p>
       )}
       <ConfirmDialog
         open={form !== undefined}
-        title="How hours are counted"
+        title="Time sheet settings"
         action="Save"
         busyAction="Saving…"
         variant="dark"
@@ -165,10 +167,7 @@ export function ClockSettings({
                 }
               />
               {form.overtimeAfterHours !== undefined ? (
-                <Field
-                  label="Overtime after this many hours in a week"
-                  error={wrong}
-                >
+                <Field label="Overtime after (hours per week)" error={wrong}>
                   {(field) => (
                     <Input
                       {...field}
@@ -183,11 +182,18 @@ export function ClockSettings({
                   )}
                 </Field>
               ) : null}
+              <Check
+                label="Ask for cash tips at clock-out"
+                checked={form.asksCashTips ?? true}
+                onChange={(event) =>
+                  change({ asksCashTips: event.target.checked })
+                }
+              />
             </div>
           ) : null
         }
       >
-        <p>Weeks of the past are then counted this way too.</p>
+        <p>Changes also apply to past weeks.</p>
       </ConfirmDialog>
     </Card>
   );

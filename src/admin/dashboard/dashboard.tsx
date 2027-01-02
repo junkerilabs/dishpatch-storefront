@@ -1,5 +1,6 @@
 "use client";
 
+import { ReceiptTextIcon } from "lucide-react";
 import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { useListOrders } from "@/api/generated/endpoints/order-controller/order-controller";
@@ -23,18 +24,21 @@ import { formatMoney } from "@/lib/money";
 import { adminHref, useScreenLocation } from "../locations";
 import { openStatuses, sortOpen } from "../orders/order-rules";
 import { atLeast } from "../permissions";
-import { rangeOf, todayIn } from "../reports/reports-rules";
+import { Moved } from "../reports/moved";
+import { percentChange, rangeOf, todayIn } from "../reports/reports-rules";
 import { useListParams } from "../use-list-params";
 import {
   busyHours,
   comparedWith,
   fulfillmentName,
   hourName,
+  minutesChange,
   type Period,
   periodNames,
   periods,
   withOrders,
 } from "./dashboard-rules";
+import { NeedsYou } from "./needs-you";
 
 const chart = {
   sales: { label: "Sales", color: "var(--chart-1)" },
@@ -56,7 +60,8 @@ export function Dashboard() {
     ? (params.filters.period as Period)
     : "today";
   const kept = params.filters.location;
-  const { locationId, timeZone, ready } = useScreenLocation();
+  const { locationId, location, locations, timeZone, ready } =
+    useScreenLocation();
   const range = rangeOf(
     period === "today" ? 1 : Number(period),
     todayIn(timeZone),
@@ -70,12 +75,10 @@ export function Dashboard() {
     { statuses: [...openStatuses], locationId, size: 100 },
     { query: { enabled: ready, refetchInterval: 15_000 } },
   );
-  const openCount = open.data
-    ? sortOpen(open.data.data.orders ?? []).length
-    : undefined;
+  const orders = open.data && sortOpen(open.data.data.orders ?? []);
   const data = report.data?.data;
   const currencies = withOrders(data?.currencies);
-  const compared = comparedWith(period, data?.previousFrom, data?.previousTo);
+  const compared = comparedWith(period, data?.previousFrom);
 
   return (
     <PageMain>
@@ -93,40 +96,42 @@ export function Dashboard() {
         />
       </PageHeader>
 
-      {openCount !== undefined && (
-        <Card aria-labelledby="dash-live">
-          <CardHead
-            id="dash-live"
-            title="Live orders"
-            sub={
-              openCount === 0
-                ? "No open orders right now"
-                : `${openCount} open ${openCount === 1 ? "order" : "orders"} right now`
-            }
-          >
-            <Link className={linkClass} href={adminHref("/orders", kept)}>
-              Open the orders list
-            </Link>
-          </CardHead>
+      {ready ? (
+        <NeedsYou
+          orders={orders ?? []}
+          places={location ? [location] : locations}
+          kept={kept}
+        />
+      ) : null}
+      {orders ? (
+        <Card
+          aria-label="Active orders"
+          className="flex items-center gap-3 px-4 py-2"
+        >
+          <ReceiptTextIcon aria-hidden="true" className="size-5" />
+          <b className="flex-1">
+            {orders.length === 0
+              ? "No active orders"
+              : `${orders.length} active ${orders.length === 1 ? "order" : "orders"}`}
+          </b>
+          <Link className={linkClass} href={adminHref("/orders", kept)}>
+            View orders
+          </Link>
         </Card>
-      )}
+      ) : null}
 
       {report.isError && !data ? (
         <ProblemNotice error={report.error} onRetry={() => report.refetch()} />
       ) : !data ? (
         <p className="text-mut" aria-busy>
-          Loading the numbers…
+          Loading sales…
         </p>
       ) : currencies.length === 0 ? (
-        <Notice tone="info" quiet title="No orders in this period yet">
-          <p>
-            When orders come in, sales, best sellers and busy hours show here.
-            To get ready for the first one:
-          </p>
+        <Notice tone="info" quiet title="No orders in this period">
           <ul className="mt-2 grid gap-1">
             <li>
               <Link className={linkClass} href={adminHref("/menu", kept)}>
-                Check your menu
+                Check menu
               </Link>
             </li>
             <li>
@@ -140,13 +145,13 @@ export function Dashboard() {
                   className={linkClass}
                   href={`${adminHref("/settings", kept)}${kept ? "&" : "?"}tab=fees`}
                 >
-                  Set your sales tax rate
+                  Set sales tax rate
                 </Link>
               </li>
             ) : null}
             <li>
               <Link className={linkClass} href={adminHref("/website", kept)}>
-                Finish your website
+                Finish website
               </Link>
             </li>
           </ul>
@@ -178,46 +183,75 @@ function CurrencyReport({
   const { currency, totals, previous } = report;
   const money = (amount: string | undefined) =>
     formatMoney({ amount, currency });
-  const before = (value: string | number | undefined) =>
-    value === undefined || value === "" ? undefined : `Before: ${value}`;
+  const from = (value: string | number | undefined) =>
+    value === undefined || value === "" ? undefined : `from ${value}`;
+  const minutes = totals?.averageMinutesToReady;
+  const minutesBefore = previous?.averageMinutesToReady;
   const stats: Stat[] = [
     {
       label: "Sales",
       value: money(totals?.sales),
-      note: before(money(previous?.sales)),
+      note: (
+        <Moved
+          change={percentChange(totals?.sales, previous?.sales)}
+          against={from(money(previous?.sales))}
+        />
+      ),
     },
     {
       label: "Orders",
       value: totals?.orders ?? 0,
-      note: before(previous?.orders),
+      note: (
+        <Moved
+          change={percentChange(totals?.orders, previous?.orders)}
+          against={from(previous?.orders)}
+        />
+      ),
     },
     {
       label: "Average order",
       value: money(totals?.averageOrder),
-      note: before(money(previous?.averageOrder)),
+      note: (
+        <Moved
+          change={percentChange(totals?.averageOrder, previous?.averageOrder)}
+          against={from(money(previous?.averageOrder))}
+        />
+      ),
     },
-    ...(totals?.newGuests !== undefined
+    ...(minutes !== undefined
       ? [
           {
-            label: "New guests",
-            value: totals.newGuests,
-            note:
-              totals.returningGuestOrders !== undefined
-                ? `${totals.returningGuestOrders} ${totals.returningGuestOrders === 1 ? "order" : "orders"} from returning guests`
-                : undefined,
-          },
-        ]
-      : []),
-    ...(totals?.averageMinutesToReady !== undefined
-      ? [
-          {
-            label: "Minutes until ready",
-            value: Math.round(totals.averageMinutesToReady),
-            note: "On average, from placed to ready",
+            label: "Ready in",
+            value: `${Math.round(minutes)} min`,
+            note: (
+              <Moved
+                lessIsBetter
+                change={minutesChange(minutes, minutesBefore)}
+                against={from(
+                  minutesBefore && `${Math.round(minutesBefore)} min`,
+                )}
+              />
+            ),
           },
         ]
       : []),
   ];
+  const guests = [
+    {
+      who: "Returning",
+      now: totals?.returningGuestOrders,
+      before: previous?.returningGuestOrders,
+      noun: "order",
+    },
+    {
+      who: "New",
+      now: totals?.newGuests,
+      before: previous?.newGuests,
+      noun: "guest",
+    },
+  ].filter((row) => row.now !== undefined);
+  const counted = (count: number | undefined, noun: string) =>
+    count === undefined ? "" : `${count} ${count === 1 ? noun : `${noun}s`}`;
   const hours = busyHours(report.byHour);
   const name = named ? ` in ${currency}` : "";
 
@@ -226,16 +260,12 @@ function CurrencyReport({
       {named && (
         <h2 className="font-heading text-lg font-extrabold">{currency}</h2>
       )}
-      <StatBand stats={stats} label={`${periodNames[period]}${name}`} />
+      <StatBand pairs stats={stats} label={`${periodNames[period]}${name}`} />
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {hours.length > 0 && (
           <Card aria-labelledby={`dash-hours-${currency}`} className="min-w-0">
-            <CardHead
-              id={`dash-hours-${currency}`}
-              title="Sales by hour"
-              sub="By the hour the order was placed"
-            />
+            <CardHead id={`dash-hours-${currency}`} title="Sales by hour" />
             <div className="grid grid-cols-[minmax(0,1fr)] px-4 pb-4">
               {/* A picture of the table below: screen readers and the
                   keyboard go to the table instead. */}
@@ -261,23 +291,27 @@ function CurrencyReport({
               </div>
               <details className="mt-2 text-sm">
                 <summary className="cursor-pointer font-semibold">
-                  Read as a table
+                  View as table
                 </summary>
                 <table className={tableClass}>
                   <caption className="sr-only">Sales by hour</caption>
                   <thead>
                     <tr>
                       <th scope="col">Hour</th>
-                      <th scope="col">Orders</th>
-                      <th scope="col">Sales</th>
+                      <th scope="col" className="num">
+                        Orders
+                      </th>
+                      <th scope="col" className="num">
+                        Sales
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {hours.map((hour) => (
                       <tr key={hour.hour}>
                         <th scope="row">{hourName(hour.hour)}</th>
-                        <td>{hour.orders ?? 0}</td>
-                        <td>{money(hour.sales)}</td>
+                        <td className="num">{hour.orders ?? 0}</td>
+                        <td className="num">{money(hour.sales)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -289,53 +323,85 @@ function CurrencyReport({
 
         {(report.topByQuantity?.length ?? 0) > 0 && (
           <Card aria-labelledby={`dash-best-${currency}`} className="min-w-0">
-            <CardHead id={`dash-best-${currency}`} title="Best sellers" />
-            <div className="px-4 pb-4">
-              <table className={tableClass}>
-                <thead>
-                  <tr>
-                    <th scope="col">Item</th>
-                    <th scope="col">Sold</th>
-                    <th scope="col">Sales</th>
+            <CardHead id={`dash-best-${currency}`} title="Item sales" />
+            <table className={tableClass}>
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col" className="num">
+                    Sold
+                  </th>
+                  <th scope="col" className="num">
+                    Sales
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.topByQuantity?.slice(0, 5).map((item) => (
+                  <tr key={item.menuItemId ?? item.name}>
+                    <th scope="row">{item.name}</th>
+                    <td className="num">{item.sold}</td>
+                    <td className="num">{money(item.foodSales)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {report.topByQuantity?.slice(0, 5).map((item) => (
-                    <tr key={item.menuItemId ?? item.name}>
-                      <th scope="row">{item.name}</th>
-                      <td>{item.sold}</td>
-                      <td>{money(item.foodSales)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </Card>
         )}
 
         {(report.byFulfillment?.length ?? 0) > 0 && (
           <Card aria-labelledby={`dash-how-${currency}`} className="min-w-0">
-            <CardHead id={`dash-how-${currency}`} title="Pickup and delivery" />
-            <div className="px-4 pb-4">
-              <table className={tableClass}>
-                <thead>
-                  <tr>
-                    <th scope="col">How</th>
-                    <th scope="col">Orders</th>
-                    <th scope="col">Sales</th>
+            <CardHead id={`dash-how-${currency}`} title="Order types" />
+            <table className={tableClass}>
+              <thead>
+                <tr>
+                  <th scope="col">Type</th>
+                  <th scope="col" className="num">
+                    Orders
+                  </th>
+                  <th scope="col" className="num">
+                    Sales
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.byFulfillment?.map((row) => (
+                  <tr key={row.fulfillment}>
+                    <th scope="row">{fulfillmentName(row.fulfillment)}</th>
+                    <td className="num">{row.orders ?? 0}</td>
+                    <td className="num">{money(row.sales)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {report.byFulfillment?.map((row) => (
-                    <tr key={row.fulfillment}>
-                      <th scope="row">{fulfillmentName(row.fulfillment)}</th>
-                      <td>{row.orders ?? 0}</td>
-                      <td>{money(row.sales)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        )}
+
+        {guests.length > 0 && (
+          <Card aria-labelledby={`dash-guests-${currency}`} className="min-w-0">
+            <CardHead id={`dash-guests-${currency}`} title="Guests" />
+            <table className={tableClass}>
+              <thead>
+                <tr>
+                  <th scope="col">Guest</th>
+                  <th scope="col" className="num">
+                    This period
+                  </th>
+                  <th scope="col" className="num">
+                    Previous
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {guests.map(({ who, now, before, noun }) => (
+                  <tr key={who}>
+                    <th scope="row">{who}</th>
+                    <td className="num">{counted(now, noun)}</td>
+                    <td className="num">{counted(before, noun)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </Card>
         )}
       </div>

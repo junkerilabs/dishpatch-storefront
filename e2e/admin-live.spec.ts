@@ -65,7 +65,7 @@ test("a change made on another screen shows at once", async ({
   await signIn(second, "/admin/orders");
   await rows(second)
     .filter({ hasText: "#A-101" })
-    .getByRole("button", { name: /Mark ready/ })
+    .getByRole("button", { name: /Mark as ready/ })
     .click();
   await expect(rows(page).filter({ hasText: "#A-101" })).toContainText(
     "Ready",

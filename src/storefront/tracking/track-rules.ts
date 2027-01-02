@@ -27,7 +27,7 @@ export type Tracking = {
   /** No more changes will come: the page can stop asking. */
   finished: boolean;
   cancelled: boolean;
-  /** Who cancelled it, why, and what happens to the money. */
+  /** Who canceled it, why, and what happens to the money. */
   cancellation?: Cancellation;
 };
 export type Cancellation = {
@@ -42,7 +42,7 @@ export type Cancellation = {
   money: CancelledMoney;
 };
 /**
- * What a cancelled order means for the guest's money, from what the server
+ * What a canceled order means for the guest's money, from what the server
  * reports: a refund of an amount, nothing paid, or paid with no refund yet.
  */
 export type CancelledMoney =
@@ -120,17 +120,17 @@ export function trackingOf(order: OrderResponse): Tracking {
         ? ("customer" as const)
         : ("restaurant" as const);
     return {
-      headline: "This order was cancelled",
+      headline: "This order was canceled",
       steps: [
         ...before,
         {
-          key: "cancelled",
+          key: "canceled",
           label:
             by === "restaurant"
-              ? "Cancelled by the restaurant"
+              ? "Canceled by the restaurant"
               : by === "customer"
-                ? "Cancelled by you"
-                : "Cancelled",
+                ? "Canceled by you"
+                : "Canceled",
           state: "now",
           at: end?.changedAt,
         },
@@ -151,8 +151,7 @@ export function trackingOf(order: OrderResponse): Tracking {
   if (current === -1)
     return {
       headline: "Other",
-      detail:
-        "Your order has a status this page does not know yet. Please call the restaurant if you need to check on it.",
+      detail: "Call the restaurant for an update on your order.",
       steps: flow.map((step) => ({
         key: step.key,
         label: step.label,
@@ -196,8 +195,8 @@ export function trackingOf(order: OrderResponse): Tracking {
     "We have your order";
   let detail: string | undefined;
   if (status === "PENDING" && order.payment === "AWAITING_CARD_PAYMENT") {
-    headline = "Your order is waiting for its payment";
-    detail = "The kitchen starts once the card payment arrives.";
+    headline = "Your order is waiting for payment";
+    detail = "The kitchen starts once your payment goes through.";
   } else if (waitsForStaff) {
     detail = "The restaurant will confirm it shortly.";
   } else if (
@@ -311,17 +310,17 @@ export function lookupProblem(problem: {
   if (problem.status === 429) {
     const minutes = Math.ceil((problem.retryAfter ?? 0) / 60);
     return minutes > 1
-      ? `Too many tries. Please try again in ${minutes} minutes.`
+      ? `Too many attempts. Try again in ${minutes} minutes.`
       : problem.retryAfter
-        ? "Too many tries. Please try again in a minute."
-        : "Too many tries. Please wait a while, then try again.";
+        ? "Too many attempts. Try again in a minute."
+        : "Too many attempts. Try again later.";
   }
   if (
     problem.code === "TURNSTILE_REQUIRED" ||
     problem.code === "TURNSTILE_FAILED"
   )
-    return "Please complete the check below, then try again.";
+    return "Complete the security check below, then try again.";
   if (problem.status >= 500 || problem.status === 0)
-    return "We could not look for your order just now. Please try again in a moment.";
-  return "We could not find an order with that number and email. Check both and try again.";
+    return "Your order couldn't be loaded. Please try again in a moment.";
+  return "No order matches that number and email. Check both and try again.";
 }

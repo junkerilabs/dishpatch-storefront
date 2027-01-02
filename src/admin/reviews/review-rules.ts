@@ -53,21 +53,21 @@ export function checkForm(
 ): { request?: AddReviewRequest; errors: FormErrors } {
   const errors: FormErrors = {};
   const name = form.name.trim();
-  if (!name) errors.name = "Give the reviewer’s name as it was posted.";
+  if (!name) errors.name = "Enter the reviewer’s name.";
   else if (name.length > maxName)
-    errors.name = `A name is at most ${maxName} characters.`;
+    errors.name = `Use ${maxName} characters or fewer.`;
   const rating = Number(form.rating);
   if (!Number.isInteger(rating) || rating < 1 || rating > 5)
-    errors.rating = "Choose the stars they gave, from 1 to 5.";
+    errors.rating = "Choose a rating.";
   // Their words exactly: only the space around them is taken off.
   const body = form.body.trim();
-  if (!body) errors.body = "Paste what they wrote.";
+  if (!body) errors.body = "Enter the review.";
   else if (body.length > maxBody)
-    errors.body = `A review is at most ${maxBody.toLocaleString("en-US")} characters.`;
+    errors.body = `Use ${maxBody.toLocaleString("en-US")} characters or fewer.`;
   const noon = momentOf(form.date, "12:00", timeZone);
-  if (!noon) errors.date = "Give the day it was posted.";
+  if (!noon) errors.date = "Enter the date posted.";
   else if (form.date > clockIn(now, timeZone).date)
-    errors.date = "That day has not come yet.";
+    errors.date = "The date can’t be in the future.";
   if (Object.keys(errors).length > 0 || !noon) return { errors };
   return {
     errors,
@@ -101,10 +101,9 @@ export const lengthWords = (body: string) =>
 /** What to tell the person when the backend refuses. */
 export function reviewProblem(error: unknown): string {
   if (error instanceof ApiProblem) {
-    if (error.status === 404)
-      return "This review is no longer there. Someone may have removed it.";
+    if (error.status === 404) return "This review was already removed.";
     if (error.status === 412)
-      return "Someone else changed this review just now. The list is loaded again; try once more.";
+      return "Someone else changed this review. Try again.";
   }
   return problemText(error);
 }

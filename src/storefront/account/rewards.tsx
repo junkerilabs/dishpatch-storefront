@@ -77,7 +77,7 @@ function Standing({
         )}
         {tooFew && (
           <span className="text-[14px] text-quiet">
-            Not enough yet to take money off an order
+            Not enough points for a discount yet
           </span>
         )}
       </div>
@@ -98,20 +98,20 @@ function Standing({
             aria-label={`Progress to ${next.name}`}
           />
           <p className={note}>
-            {pointsWords(next.pointsNeeded)} to go for {next.name}
+            {pointsWords(next.pointsNeeded)} to reach {next.name}
           </p>
         </div>
       )}
       {(member.pointsOwed ?? 0) > 0 && (
         <p className={note}>
-          You owe {pointsWords(member.pointsOwed)}: a refund took back points
-          you had already used. New points go to this first.
+          You owe {pointsWords(member.pointsOwed)} from a refunded order. New
+          points go to this first.
         </p>
       )}
       {member.expiresAt && (member.balance ?? 0) > 0 && (
         <p className={note}>
-          Without a new order, your points expire on{" "}
-          {dateWords(member.expiresAt, timeZone)}.
+          Your points expire on {dateWords(member.expiresAt, timeZone)} unless
+          you order before then.
         </p>
       )}
     </section>
@@ -131,7 +131,7 @@ function RewardList({
         Rewards
       </h2>
       {rewards.length === 0 ? (
-        <p className="m-0 text-quiet">There are no rewards to claim yet.</p>
+        <p className="m-0 text-quiet">No rewards yet.</p>
       ) : (
         <ul className="m-0 grid list-none p-0">
           {rewards.map((reward) => {
@@ -208,11 +208,7 @@ function History({ timeZone }: { timeZone?: string }) {
       <h2 id="rewards-history" className={accountHeading}>
         Points history
       </h2>
-      {rows?.length === 0 && (
-        <p className="m-0 text-quiet">
-          Nothing yet. Points show here after your first order.
-        </p>
-      )}
+      {rows?.length === 0 && <p className="m-0 text-quiet">No points yet.</p>}
       {rows && rows.length > 0 && (
         <ul className="m-0 grid list-none p-0">
           {rows.map((row) => (
@@ -247,7 +243,7 @@ function History({ timeZone }: { timeZone?: string }) {
           className={`${accountLink} justify-self-start`}
           onClick={() => void read(rows ? cursor : undefined)}
         >
-          {busy ? "Reading…" : problem ? "Try again" : "Show older points"}
+          {busy ? "Loading…" : problem ? "Try again" : "Show older points"}
         </button>
       )}
     </section>
@@ -289,8 +285,7 @@ function Birthday({
         Your birthday
       </h2>
       <p className={note}>
-        Used only for a birthday bonus when the restaurant offers one. We keep
-        the month and day, never the year.
+        Used only for a birthday bonus, when offered. The year is never saved.
       </p>
       <form onSubmit={save} className="grid gap-4">
         <div className="grid grid-cols-2 gap-4">
@@ -422,7 +417,7 @@ export function Rewards({
   if (!member)
     return (
       <p className="m-0 text-quiet" aria-busy>
-        Reading your rewards…
+        Loading your rewards…
       </p>
     );
   if (member.programEnabled === false)
@@ -442,8 +437,8 @@ export function Rewards({
           <p className="m-0">
             You left the program
             {member.leftAt ? ` on ${dateWords(member.leftAt, timeZone)}` : ""}.
-            Your {pointsWords(member.balance)} and history are kept, and you
-            earn and use points again once you rejoin.
+            Your {pointsWords(member.balance)} are saved. Join again to use
+            them.
           </p>
         )}
         {lines.length > 0 && (
@@ -458,7 +453,7 @@ export function Rewards({
           type="button"
           disabled={busy}
           className={`${accountPrimary} justify-self-start`}
-          onClick={() => void change(joinLoyalty, "You are a member. Welcome.")}
+          onClick={() => void change(joinLoyalty, "You're now a member.")}
         >
           {busy
             ? "Joining…"
@@ -490,8 +485,8 @@ export function Rewards({
           Leave the program
         </h2>
         <p className={note}>
-          Your points and history are kept, but you earn and use nothing until
-          you join again.
+          Your points are saved, but you can't earn or use them until you join
+          again.
         </p>
         {outcome && !outcome.ok && <Said text={outcome.text} />}
         {leaving ? (

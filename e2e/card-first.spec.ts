@@ -54,12 +54,37 @@ test("the card form is on checkout, and one press places the order and pays", as
   // Stripe is started for this location's own account, for the total shown.
   expect(asked).toHaveLength(1);
   expect(await page.evaluate("window.__stripeStartedWith")).toEqual([
-    { key: "pk_test_e2e", stripeAccount: "acct_e2e" },
+    {
+      key: "pk_test_e2e",
+      stripeAccount: "acct_e2e",
+      developerTools: { assistant: { enabled: false } },
+    },
   ]);
   await expect(total(page)).toHaveText("$13.50");
+  // A card, Apple Pay and Google Pay, and nothing else: no Link, and nothing
+  // the restaurant's Stripe Dashboard has switched on.
   expect(await page.evaluate("window.__elementsOptions")).toEqual([
-    { mode: "payment", amount: 1350, currency: "usd" },
+    {
+      mode: "payment",
+      amount: 1350,
+      currency: "usd",
+      allowedPaymentMethodTypes: ["card"],
+    },
   ]);
+  expect(await page.evaluate("window.__formOptions")).toMatchObject({
+    payment: { wallets: { link: "never" } },
+    expressCheckout: {
+      paymentMethodOrder: ["apple_pay", "google_pay"],
+      paymentMethods: {
+        applePay: "always",
+        googlePay: "always",
+        amazonPay: "never",
+        klarna: "never",
+        link: "never",
+        paypal: "never",
+      },
+    },
+  });
   await expect(
     page.getByText(/Card details go straight to our payment provider/),
   ).toBeVisible();
@@ -88,6 +113,51 @@ test("the card form is on checkout, and one press places the order and pays", as
     guest: { phone: "+12175550123" },
   });
   expect(after.cardTokens).toEqual(["ctoken_ok"]);
+});
+
+test("Apple Pay and Google Pay stand side by side, and one press of either pays once", async ({
+  page,
+}) => {
+  await standInForStripe(page);
+  await toCheckout(page);
+  const form = checkoutForm(page);
+  const apple = form.getByRole("button", { name: "Apple Pay" });
+  const google = form.getByRole("button", { name: "Google Pay" });
+  await expect(apple).toHaveCount(1);
+  await expect(google).toHaveCount(1);
+  const [a, g] = [await apple.boundingBox(), await google.boundingBox()];
+  expect(a?.y).toBe(g?.y);
+  expect(a?.x).toBeLessThan(g?.x ?? 0);
+  await expect(form.getByText("or pay another way")).toBeVisible();
+
+  // A detail left out: the guest is taken to it, and no wallet opens.
+  await page.getByLabel("Full name").fill("");
+  await google.click();
+  await expect(page.getByLabel("Full name")).toBeFocused();
+  const pay = page.getByRole("button", { name: "Pay with the wallet" });
+  await expect(pay).toHaveCount(0);
+  await page.getByLabel("Full name").fill("Asha Rai");
+
+  // Closed without paying: nothing is ordered, and it opens again.
+  await apple.click();
+  await page.getByRole("button", { name: "Close the wallet" }).click();
+  expect((await seen(page)).count).toBe(0);
+
+  // From paying at pickup, the first press moves the choice and says so.
+  await page.getByRole("radio", { name: /Pay at pickup/ }).check();
+  await google.click();
+  await expect(
+    page.getByRole("radio", { name: "Credit or debit card" }),
+  ).toBeChecked();
+  await expect(form.getByText(/Press the button again/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Place pickup order/ }),
+  ).toBeEnabled();
+  await google.click();
+  await pay.click();
+  await paid(page);
+  await expect(page.getByText("Paid online")).toBeVisible();
+  expect((await seen(page)).count).toBe(1);
 });
 
 test("the card form follows the total", async ({ page }) => {
@@ -122,9 +192,7 @@ test("a refused card keeps the order, and a new card pays for the same one", asy
   await page.getByLabel("Card number").fill("declined");
   await place(page);
   await expect(page.getByText("Your card was declined")).toBeVisible();
-  await expect(
-    page.getByText("Your card was not accepted, and nothing was charged."),
-  ).toBeVisible();
+  await expect(page.getByText("You weren't charged.")).toBeVisible();
   await expect(page.getByText("Order A-200 is ready to pay")).toBeVisible();
   await checkPage(page, "card-first-declined");
   await page.getByLabel("Card number").fill("ok");
@@ -185,4 +253,66 @@ test("a total that changed is shown, and paid only on another press", async ({
   await page.getByRole("button", { name: "Pay $14.91" }).click();
   await paid(page);
   expect((await seen(page)).cardTokens).toEqual(["ctoken_ok"]);
+});
+
+/** To checkout by the site's own links: the tab keeps the pages it left. */
+async function orderAgain(page: Page) {
+  const link = (href: string) =>
+    page.locator(`a[href="${href}"]`).filter({ visible: true }).first();
+  await link("/menu").click();
+  await page.getByRole("link", { name: "Add Pad see ew" }).click();
+  const sheet = page.getByRole("dialog", { name: "Pad see ew" });
+  await sheet.getByRole("button", { name: /Add to order/ }).click();
+  await expect(sheet).toBeHidden();
+  await page
+    .getByRole("link", { name: /Cart, 1 item/ })
+    .first()
+    .click();
+  await page.getByRole("link", { name: /Go to checkout/ }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+}
+
+for (const way of ["Credit or debit card", "Pay at pickup"])
+  test(`a second order in the same tab is a new one (${way})`, async ({
+    page,
+  }) => {
+    await standInForStripe(page);
+    await page.goto(`${site}/menu`);
+    for (const count of [1, 2]) {
+      await orderAgain(page);
+      await expect(checkoutForm(page)).toBeVisible();
+      await expect(total(page)).toHaveText("$13.50");
+      // The order before this one is over, and nothing of it is left here.
+      await expect(page.getByText(/Order A-200|Order received/)).toHaveCount(0);
+      await page.getByLabel("Full name").fill("Asha Rai");
+      await page.getByLabel("Email").fill("asha@example.test");
+      await page.getByLabel("Mobile number").fill("(217) 555-0123");
+      await page.getByRole("radio", { name: way }).check();
+      if (way !== "Pay at pickup")
+        await page.getByLabel("Card number").fill("ok");
+      await place(page);
+      await paid(page);
+      expect((await seen(page)).count).toBe(count);
+    }
+  });
+
+test("a signed-in customer's form can show and save their cards, a guest's cannot", async ({
+  page,
+}) => {
+  await standInForStripe(page);
+  await toCheckout(page);
+  const secrets = () =>
+    page.evaluate<(string | undefined)[]>(
+      "window.__elementsOptions.map((made) => made.customerSessionClientSecret)",
+    );
+  expect(await secrets()).toEqual([undefined]);
+  await page.goto(`${site}/sign-in?next=%2Fcheckout`);
+  const form = page.getByRole("form", { name: "Sign in" });
+  await form.getByLabel("Email").fill("customer@demo.example");
+  await form.getByLabel("Password", { exact: true }).fill("right");
+  await form.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByLabel("Card number")).toBeVisible();
+  // Made once, with the secret: never first without it.
+  expect(await secrets()).toEqual(["cuss_secret_e2e"]);
 });

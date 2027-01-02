@@ -2,6 +2,7 @@ import type {
   SalesCurrencyResponse,
   SalesTotalsResponse,
 } from "@/api/generated/model";
+import type { Change } from "../reports/reports-rules";
 
 export const periods = ["today", "7", "30"] as const;
 export type Period = (typeof periods)[number];
@@ -11,33 +12,29 @@ export const periodNames: Record<Period, string> = {
   "30": "30 days",
 };
 
-const day = (iso: string | undefined) => {
-  const date = new Date(`${iso}T12:00:00`);
-  return iso && !Number.isNaN(date.getTime())
-    ? new Intl.DateTimeFormat("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      }).format(date)
-    : undefined;
-};
-
 /**
  * What the numbers are compared with, in words. The backend picks the days:
  * for one day the same weekday a week before, else as many days just before,
  * and both stop at the same time of day while the range is not over.
  */
-export function comparedWith(
-  period: Period,
-  previousFrom: string | undefined,
-  previousTo: string | undefined,
-) {
-  const from = day(previousFrom);
-  const to = day(previousTo);
-  if (!from || !to) return undefined;
-  return period === "today"
-    ? `Compared with ${from}, the same weekday a week before, up to the same time of day.`
-    : `Compared with the ${period} days before, ${from} to ${to}, up to the same time of day.`;
+export function comparedWith(period: Period, previousFrom: string | undefined) {
+  const from = new Date(`${previousFrom}T12:00:00Z`);
+  if (!previousFrom || Number.isNaN(from.getTime())) return undefined;
+  if (period !== "today") return `Compared to previous ${period} days`;
+  return `Compared to last ${new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(from)}`;
+}
+
+/** By how many whole minutes the wait moved, as both are shown. */
+export function minutesChange(
+  now: number | undefined,
+  before: number | undefined,
+): Change | undefined {
+  if (now === undefined || before === undefined) return undefined;
+  const moved = Math.round(now) - Math.round(before);
+  return {
+    direction: moved > 0 ? "up" : moved < 0 ? "down" : "same",
+    text: `${Math.abs(moved)} min`,
+  };
 }
 
 /** A currency with nothing in this period and nothing in the one before. */

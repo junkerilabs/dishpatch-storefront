@@ -12,6 +12,20 @@ test("renders the restaurant named by the Host header", async ({ request }) => {
   expect(html).toContain("Chicken momo");
 });
 
+test("lets a mail program load the theme's fonts, and nothing else", async ({
+  request,
+}) => {
+  const css = await request.get("/theme-fonts/himal.css");
+  const font = /url\((\/theme-fonts\/files\/[^)]+)\)/.exec(
+    await css.text(),
+  )?.[1];
+  const file = await request.get(font ?? "");
+  expect(file.status()).toBe(200);
+  expect(file.headers()["access-control-allow-origin"]).toBe("*");
+  const page = await request.get("/menu");
+  expect(page.headers()["access-control-allow-origin"]).toBeUndefined();
+});
+
 test("forwards API calls with the tenant, ETag and If-Match", async ({
   request,
 }) => {
@@ -145,7 +159,7 @@ test("neither part loads the other's code", async ({ request }) => {
   // Words that only one part's code holds: a guest's forms and dish sheet,
   // and the admin's "someone else changed this" notice and its shell.
   const guestWords = ["Enter your name", "Add to order"];
-  const ownerWords = ["Someone else changed", "View my site"];
+  const ownerWords = ["Someone else changed", "View site"];
   const guestPages = ["/", "/menu", "/cart", "/checkout", "/track", "/sign-in"];
   const adminPages = [
     "/admin",
@@ -255,4 +269,31 @@ test("the admin may frame its own previews and the bot check, and no other site"
       path,
     ).toEqual(["frame-src 'self' https://challenges.cloudflare.com"]);
   }
+});
+
+test("a phone learns which app opens a restaurant's links", async ({
+  request,
+}) => {
+  const apple = "/.well-known/apple-app-site-association";
+  const android = "/.well-known/assetlinks.json";
+  const read = async (file: string) => {
+    const answer = await request.get(file, { maxRedirects: 0 });
+    // Both kinds of phone take JSON alone, and follow no redirect.
+    expect(answer.status()).toBe(200);
+    expect(answer.headers()["content-type"]).toContain("application/json");
+    return answer.json();
+  };
+  expect((await read(apple)).applinks.details[0].appIDs).toEqual([
+    "AB12CD34EF.com.namchekitchen.app",
+  ]);
+  expect((await read(android))[0].target.package_name).toBe(
+    "com.namchekitchen.app",
+  );
+  // A restaurant without an app has neither file, and no link to one.
+  for (const file of [apple, android])
+    expect((await request.get(file, { headers: lotus })).status()).toBe(404);
+  const page = async (headers: Record<string, string> = {}) =>
+    (await request.get("/menu", { headers })).text();
+  expect(await page()).toContain("details?id=com.namchekitchen.app");
+  expect(await page(lotus)).not.toContain("play.google.com");
 });

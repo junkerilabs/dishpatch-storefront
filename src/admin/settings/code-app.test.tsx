@@ -90,7 +90,7 @@ function show() {
 const press = async (user: ReturnType<typeof userEvent.setup>, name: string) =>
   user.click(await screen.findByRole("button", { name }));
 
-describe("setting a code app up", () => {
+describe("setting two-step verification up", () => {
   it("asks for the password, then a first code, then shows the recovery codes once", async () => {
     const user = show();
     expect(await screen.findByText("Off")).toBeVisible();
@@ -98,31 +98,31 @@ describe("setting a code app up", () => {
     await user.keyboard("{Enter}");
     expect(screen.getByText("Enter your current password.")).toBeVisible();
     await user.keyboard("wrong{Enter}");
-    expect(
-      await screen.findByText("That is not your current password."),
-    ).toBeVisible();
-    await user.clear(screen.getByLabelText("Your password"));
+    expect(await screen.findByText("Incorrect password.")).toBeVisible();
+    await user.clear(screen.getByLabelText("Password"));
     await user.keyboard("right{Enter}");
 
     // The backend's own picture, and the key to type.
     expect(
-      await screen.findByRole("img", { name: "QR code for your code app" }),
+      await screen.findByRole("img", {
+        name: "QR code for your authentication app",
+      }),
     ).toHaveAttribute("src", "data:image/png;base64,AAAA");
     expect(
       screen.getByText("ABCD EFGH IJKL MNOP QRST UVWX YZ23 4567"),
     ).toBeVisible();
-    const code = screen.getByLabelText("Code from your app");
+    const code = screen.getByLabelText("6-digit code");
     expect(code).toHaveFocus();
     await user.keyboard("12a34{Enter}");
     expect(code).toHaveValue("1234");
-    expect(screen.getByText("Enter the 6 digits from your app.")).toBeVisible();
+    expect(screen.getByText("Enter the 6-digit code.")).toBeVisible();
     await user.keyboard("00{Enter}");
-    expect(await screen.findByText(/That code is not right/)).toBeVisible();
+    expect(await screen.findByText(/Incorrect or used code\./)).toBeVisible();
     expect(code).toHaveValue("");
     await user.type(code, "123456{Enter}");
 
     const codes = await screen.findByRole("region", {
-      name: "Your recovery codes",
+      name: "Recovery codes",
     });
     await waitFor(() => expect(codes).toHaveFocus());
     expect(
@@ -139,10 +139,8 @@ describe("setting a code app up", () => {
       "confirm 123456",
     ]);
 
-    await press(user, "I have saved them");
-    expect(
-      await screen.findByText("You have 10 recovery codes left."),
-    ).toBeVisible();
+    await press(user, "Done");
+    expect(await screen.findByText("10 recovery codes left")).toBeVisible();
     expect(screen.getByText("On")).toBeVisible();
     expect(screen.queryByText("NEW10-CODES")).toBeNull();
   });
@@ -169,7 +167,7 @@ describe("setting a code app up", () => {
     await press(user, "Set up");
     await user.keyboard("right{Enter}");
     await user.type(
-      await screen.findByLabelText("Code from your app"),
+      await screen.findByLabelText("6-digit code"),
       "123456{Enter}",
     );
     await press(user, "Copy");
@@ -187,11 +185,13 @@ describe("setting a code app up", () => {
     await user.keyboard("right{Enter}");
     next = refuse(409, "SECOND_FACTOR_NOT_SET_UP");
     await user.type(
-      await screen.findByLabelText("Code from your app"),
+      await screen.findByLabelText("6-digit code"),
       "123456{Enter}",
     );
-    expect(await screen.findByText(/The time to finish ran out/)).toBeVisible();
-    expect(screen.getByLabelText("Your password")).toHaveFocus();
+    expect(
+      await screen.findByText("Setup timed out. Start again."),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Password")).toHaveFocus();
   });
 
   it("shows the app as on when it was set up in another window", async () => {
@@ -226,23 +226,21 @@ describe("setting a code app up", () => {
   });
 });
 
-describe("a code app that is on", () => {
+describe("two-step verification that is on", () => {
   beforeEach(() => {
     status = { enabled: true, required: false, recoveryCodesLeft: 2 };
   });
 
-  it("makes new recovery codes for a code from the app", async () => {
+  it("generates new recovery codes for a code from the app", async () => {
     const user = show();
-    expect(
-      await screen.findByText("You have 2 recovery codes left."),
-    ).toBeVisible();
-    await press(user, "New recovery codes");
+    expect(await screen.findByText("2 recovery codes left")).toBeVisible();
+    await press(user, "Generate recovery codes");
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
-      "The recovery codes you have now stop working.",
+      "Your current recovery codes will stop working.",
     );
     await user.type(
-      within(dialog).getByLabelText("Code from your app"),
+      within(dialog).getByLabelText("6-digit code"),
       "123456{Enter}",
     );
     expect(await screen.findByText("NEW10-CODES")).toBeVisible();
@@ -253,17 +251,17 @@ describe("a code app that is on", () => {
     const user = show();
     await press(user, "Turn off");
     const dialog = screen.getByRole("dialog");
-    const code = within(dialog).getByLabelText(
-      "Code from your app, or a recovery code",
-    );
+    const code = within(dialog).getByLabelText("6-digit code or recovery code");
     await user.type(code, "{Enter}");
     expect(calls).toEqual([]);
     await user.type(code, "nope{Enter}");
     expect(
-      await within(dialog).findByText(/That code is not right/),
+      await within(dialog).findByText(/Incorrect or used code\./),
     ).toBeVisible();
     await user.type(code, " NEW10-CODES {Enter}");
-    expect(await screen.findByText(/Your code app is off/)).toBeVisible();
+    expect(
+      await screen.findByText("Two-step verification is off."),
+    ).toBeVisible();
     expect(calls).toEqual(["off nope", "off NEW10-CODES"]);
     expect(screen.getByRole("button", { name: "Set up" })).toBeVisible();
   });
@@ -271,8 +269,10 @@ describe("a code app that is on", () => {
   it("cannot be turned off where the restaurant asks everyone for a code", async () => {
     status = { enabled: true, required: true, recoveryCodesLeft: 0 };
     show();
-    expect(await screen.findByText(/so this stays on/)).toBeVisible();
-    expect(screen.getByText(/You have no recovery codes left/)).toBeVisible();
+    expect(
+      await screen.findByText(/^Required by your restaurant\./),
+    ).toBeVisible();
+    expect(screen.getByText(/^No recovery codes left\./)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Turn off" })).toBeNull();
   });
 
@@ -284,7 +284,9 @@ describe("a code app that is on", () => {
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByRole("textbox"), "123456{Enter}");
     expect(
-      await within(dialog).findByText(/now asks everyone for a code/),
+      await within(dialog).findByText(
+        "Your restaurant requires two-step verification.",
+      ),
     ).toBeVisible();
   });
 });

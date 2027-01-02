@@ -25,31 +25,31 @@ export const segments: readonly {
     value: "ALL",
     label: "All",
     count: "all",
-    none: "No guest has ordered yet.",
+    none: "No guests yet.",
   },
   {
     value: "MEMBERS",
     label: "Members",
     count: "members",
-    none: "No guest is in the rewards program yet.",
+    none: "No members yet.",
   },
   {
     value: "NEW_THIS_MONTH",
     label: "New this month",
     count: "newThisMonth",
-    none: "No guest has placed a first order this month.",
+    none: "No new guests this month.",
   },
   {
     value: "REGULARS",
     label: "Regulars",
     count: "regulars",
-    none: "No guest has ordered 3 times in the last six months.",
+    none: "No guests with 3 orders in the last 6 months.",
   },
   {
     value: "NOT_SEEN_LATELY",
     label: "Not seen in 60 days",
     count: "notSeenLately",
-    none: "Every guest has ordered in the last 60 days.",
+    none: "All guests ordered in the last 60 days.",
   },
 ];
 
@@ -65,13 +65,10 @@ export const sorts: readonly ListCustomersSort[] = [
 export const sortOf = (asked: string | undefined): ListCustomersSort =>
   sorts.find((value) => value === asked?.split(",")[0]) ?? "LAST_ORDER";
 
-/** "2,318 guests have ordered from you" */
+/** "2,318 guests", once the count is known. */
 export function headline(all: number | undefined) {
-  if (all === undefined) return "The guests who have ordered from you";
-  if (all === 0) return "No guest has ordered yet";
-  return all === 1
-    ? "1 guest has ordered from you"
-    : `${all.toLocaleString("en-US")} guests have ordered from you`;
+  if (all === undefined) return undefined;
+  return all === 1 ? "1 guest" : `${all.toLocaleString("en-US")} guests`;
 }
 
 /** "NA" for Noor Aziz; one letter for one name. */
@@ -142,21 +139,21 @@ export const orderStatusWords: Record<
   NonNullable<CustomerOrderResponse["status"]>,
   string
 > = {
-  PENDING: "Waiting for payment",
+  PENDING: "Awaiting payment",
   CONFIRMED: "Confirmed",
-  PREPARING: "Being made",
+  PREPARING: "In progress",
   READY_FOR_PICKUP: "Ready for pickup",
   READY: "Ready",
   OUT_FOR_DELIVERY: "Out for delivery",
   PICKED_UP: "Picked up",
   DELIVERED: "Delivered",
   SERVED: "Served",
-  CANCELLED: "Cancelled",
+  CANCELLED: "Canceled",
 };
 /** An order that went the whole way needs no word for it. */
 const done = new Set(["PICKED_UP", "DELIVERED", "SERVED"]);
 
-/** "Dec 16 · Delivery · Part refund" */
+/** "Dec 16 · Delivery · Partial refund" */
 export function orderWords(
   order: CustomerOrderResponse,
   now: Date,
@@ -170,7 +167,7 @@ export function orderWords(
       ? [orderStatusWords[order.status]]
       : []),
     ...(refunded > 0
-      ? [refunded >= Number(order.total ?? 0) ? "Refunded" : "Part refund"]
+      ? [refunded >= Number(order.total ?? 0) ? "Refunded" : "Partial refund"]
       : []),
   ]
     .filter(Boolean)
@@ -179,7 +176,7 @@ export function orderWords(
 
 /** What a manager is told about what they see. */
 export const managerNote =
-  "You see the guests who ordered at your locations. Emails and phone numbers are partly hidden and addresses are not shown. Search finds a guest by their whole email or full phone number.";
+  "You only see guests from your assigned locations. Only an owner can see full contact details and export guests.";
 
 /** The export holds at most this many rows. */
 export const exportRows = 50_000;
@@ -188,11 +185,11 @@ export const exportRows = 50_000;
 export function customerProblem(error: unknown): string {
   if (error instanceof ApiProblem) {
     if (error.status === 404)
-      return "This guest is not among the guests of your locations.";
+      return "This guest hasn’t ordered at your locations.";
     if (error.status === 409)
-      return "This would leave the restaurant with no active owner, so it was not done.";
+      return "This is the only active owner, so the account can’t be disabled.";
     if (error.status === 403)
-      return "Your role does not allow this. Ask an owner.";
+      return "Your role doesn’t allow this. Ask an owner.";
   }
   return problemText(error);
 }

@@ -8,6 +8,7 @@ import {
   PlusIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { useGetAdminLocation } from "@/api/generated/endpoints/location-management-controller/location-management-controller";
 import {
   exportTimeSheet,
   getGetTimeClockQueryKey,
@@ -33,6 +34,7 @@ import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Segmented } from "@/components/admin/segmented";
+import { formatMoney } from "@/lib/money";
 import { useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
 import { problemText } from "../problems";
@@ -87,6 +89,12 @@ export function TimeSheets() {
     query: { enabled },
   }).data?.data;
   const withBreaks = Boolean(rules?.paidBreaks || rules?.unpaidBreaks);
+  const place = useGetAdminLocation(locationId ?? "", { query: { enabled } });
+  // So do cash tips, where the till asks for them.
+  const tipsIn =
+    rules && rules.asksCashTips !== false
+      ? (place.data?.data.currency ?? "USD")
+      : undefined;
   const data = sheet.data?.data;
   const zone = data?.timeZone ?? timeZone ?? "UTC";
   const today = clockIn(new Date(), zone).date;
@@ -115,8 +123,8 @@ export function TimeSheets() {
     return (
       <PageMain>
         <PageHeader title="Time sheets" />
-        <Notice tone="info" quiet title="No location yet">
-          <p>Hours belong to a location, and there is none to show.</p>
+        <Notice tone="info" quiet title="No locations yet">
+          <p>Add a location to track hours.</p>
         </Notice>
       </PageMain>
     );
@@ -128,7 +136,7 @@ export function TimeSheets() {
         sub={[weeksText(weeks), location?.name].filter(Boolean).join(" · ")}
       >
         <Segmented
-          label="How many weeks"
+          label="Weeks shown"
           value={two ? "2" : "1"}
           options={[
             { value: "1", label: "1 week" },
@@ -140,7 +148,7 @@ export function TimeSheets() {
         />
         <div className="flex items-center gap-1">
           <IconButton
-            label={two ? "Two weeks before" : "The week before"}
+            label={two ? "Previous 2 weeks" : "Previous week"}
             disabled={!first}
             onClick={() => moveTo(addDays(first ?? today, -step))}
           >
@@ -150,7 +158,7 @@ export function TimeSheets() {
             This week
           </Button>
           <IconButton
-            label={two ? "Two weeks after" : "The week after"}
+            label={two ? "Next 2 weeks" : "Next week"}
             disabled={!end || end >= today}
             onClick={() => moveTo(addDays(first ?? today, step))}
           >
@@ -159,7 +167,7 @@ export function TimeSheets() {
         </div>
         <Button variant="dark" onClick={() => setAsked({ add: true })}>
           <PlusIcon aria-hidden="true" className="size-4" />
-          Add a shift
+          Add shift
         </Button>
       </PageHeader>
 
@@ -178,7 +186,7 @@ export function TimeSheets() {
 
       {sheet.isError && !data ? (
         <ProblemNotice
-          title="The time sheet could not be loaded"
+          title="Time sheet could not be loaded"
           error={sheet.error}
           onRetry={() => void sheet.refetch()}
         />
@@ -187,6 +195,7 @@ export function TimeSheets() {
           <Hours
             data={data}
             withBreaks={withBreaks}
+            tipsIn={tipsIn}
             loading={sheet.isPending || sheet.isPlaceholderData}
             onPerson={(person) => go({ filters: { person } })}
             download={
@@ -198,6 +207,7 @@ export function TimeSheets() {
           <Shifts
             data={data}
             withBreaks={withBreaks}
+            tipsIn={tipsIn}
             timeZone={zone}
             loading={sheet.isPending || sheet.isPlaceholderData}
             person={params.filters.person ?? ""}
@@ -218,6 +228,7 @@ export function TimeSheets() {
         <ShiftDialog
           asked={asked}
           withBreaks={withBreaks}
+          withTips={tipsIn !== undefined}
           locationId={locationId}
           timeZone={zone}
           today={today}
@@ -267,7 +278,7 @@ function NowCard({
               </p>
             )
           ) : working.length === 0 ? (
-            <p className="text-mut">Nobody is clocked in.</p>
+            <p className="text-mut">No one is clocked in.</p>
           ) : (
             <ul className="divide-line divide-y">
               {working.map((entry) => {
@@ -303,18 +314,16 @@ function NowCard({
         </div>
       </Card>
       <Card aria-labelledby="needs-look">
-        <CardHead
-          id="needs-look"
-          title="Needs a look"
-          sub="A missing time is shown, never guessed."
-        >
+        <CardHead id="needs-look" title="Needs review">
           {look.length > 0 ? (
             <Chip tone="warn">{String(look.length)}</Chip>
           ) : null}
         </CardHead>
         <div className="px-4 pb-4 text-sm">
           {look.length === 0 ? (
-            <p className="text-mut">{clock ? "Nothing to fix." : "Loading…"}</p>
+            <p className="text-mut">
+              {clock ? "Nothing to review." : "Loading…"}
+            </p>
           ) : (
             <ul className="divide-line max-h-72 divide-y overflow-y-auto">
               {look.map((entry) => (
@@ -345,6 +354,14 @@ function NowCard({
   );
 }
 
+/** What somebody said they got, or that they said nothing. */
+const tipsText = (amount: string | undefined, currency: string) =>
+  amount === undefined ? (
+    <span className="text-mut">Not reported</span>
+  ) : (
+    formatMoney({ amount, currency })
+  );
+
 const Problems = ({ entry }: { entry: TimeEntryResponse }) =>
   (entry.problems ?? []).map((problem) => (
     <Chip key={problem} tone="warn">
@@ -356,12 +373,15 @@ const Problems = ({ entry }: { entry: TimeEntryResponse }) =>
 function Hours({
   data,
   withBreaks,
+  tipsIn,
   loading,
   onPerson,
   download,
 }: {
   data: TimeSheetResponse | undefined;
   withBreaks: boolean;
+  /** The currency of cash tips, where the till asks for them. */
+  tipsIn: string | undefined;
   loading: boolean;
   onPerson: (userId: string) => void;
   download:
@@ -413,7 +433,7 @@ function Hours({
       cell: (person) => (
         <LinkButton onClick={() => onPerson(person.userId ?? "")}>
           {person.name}
-          <span className="sr-only">: show only their shifts</span>
+          <span className="sr-only">: show shifts</span>
         </LinkButton>
       ),
     },
@@ -422,7 +442,7 @@ function Hours({
       ? weeks.map(
           (week, index): Column<PersonHours> => ({
             id: week,
-            header: `From ${dayText(week).split(", ")[1]}`,
+            header: `Week of ${dayText(week).split(", ")[1]}`,
             numeric: true,
             cell: ({ weeks: own = [] }) => hoursText(own[index]?.workedMinutes),
           }),
@@ -461,6 +481,17 @@ function Hours({
           },
         ]
       : []),
+    ...(tipsIn
+      ? [
+          {
+            id: "tips",
+            header: "Cash tips",
+            numeric: true,
+            cell: (person: PersonHours) =>
+              tipsText(totalsOf(person).cashTips, tipsIn),
+          },
+        ]
+      : []),
     {
       id: "open",
       header: "Not counted",
@@ -482,7 +513,7 @@ function Hours({
       <CardHead
         id="hours-title"
         title="Hours by person"
-        sub={`${withBreaks ? "Without unpaid breaks. " : ""}A shift that still goes on, or misses a time, is not counted yet.`}
+        sub={`Excludes ${withBreaks ? "unpaid breaks and " : ""}incomplete shifts.`}
       />
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
         {(["WEEKS", "SHIFTS"] as const).map((rows) => (
@@ -496,13 +527,13 @@ function Hours({
             {busy === rows ? null : (
               <DownloadIcon aria-hidden="true" className="size-4" />
             )}
-            {rows === "WEEKS" ? "Hours for payroll (CSV)" : "Every shift (CSV)"}
+            {rows === "WEEKS" ? "Export hours (CSV)" : "Export shifts (CSV)"}
           </Button>
         ))}
       </div>
       {problem ? (
         <div className="px-4 pb-3">
-          <Notice title="The file could not be made">
+          <Notice title="Export failed">
             <p>{problem}</p>
           </Notice>
         </div>
@@ -513,7 +544,7 @@ function Hours({
         rows={people}
         loading={loading}
         columns={columns}
-        empty="Nobody clocked in during this time."
+        empty="No hours in this period."
       />
     </Card>
   );
@@ -523,6 +554,7 @@ function Hours({
 function Shifts({
   data,
   withBreaks,
+  tipsIn,
   timeZone,
   loading,
   person,
@@ -531,6 +563,7 @@ function Shifts({
 }: {
   data: TimeSheetResponse | undefined;
   withBreaks: boolean;
+  tipsIn: string | undefined;
   timeZone: string;
   loading: boolean;
   person: string;
@@ -566,7 +599,7 @@ function Shifts({
       header: "Clocked out",
       cell: ({ clockedOutAt, date, state }) =>
         timeOn(clockedOutAt, date, timeZone) ||
-        (state === "WORKING" ? "Still at work" : "Missing"),
+        (state === "WORKING" ? "Working" : "Missing"),
     },
     ...(withBreaks
       ? [
@@ -593,6 +626,17 @@ function Shifts({
           ? hoursText(workedMinutes)
           : "Not counted",
     },
+    ...(tipsIn
+      ? [
+          {
+            id: "tips",
+            header: "Cash tips",
+            numeric: true,
+            cell: ({ cashTips }: TimeEntryResponse) =>
+              tipsText(cashTips, tipsIn),
+          },
+        ]
+      : []),
     {
       id: "state",
       header: "Notes",
@@ -601,9 +645,9 @@ function Shifts({
           <Problems entry={entry} />
           {entry.state === "REMOVED" ? <Chip tone="ink">Removed</Chip> : null}
           {corrected.has(entry.id ?? "") && entry.state !== "REMOVED" ? (
-            <Chip tone="info">Corrected</Chip>
+            <Chip tone="info">Edited</Chip>
           ) : null}
-          {offline.has(entry.id ?? "") ? <Chip>Sent later</Chip> : null}
+          {offline.has(entry.id ?? "") ? <Chip>Recorded offline</Chip> : null}
         </span>
       ),
     },
@@ -627,11 +671,11 @@ function Shifts({
       <CardHead id="shifts-title" title="Shifts" />
       <div className="px-4 pb-3">
         <FilterSelect
-          aria-label="Whose shifts"
+          aria-label="Filter by employee"
           value={people.some(({ userId }) => userId === person) ? person : ""}
           onChange={(event) => onPerson(event.target.value)}
         >
-          <option value="">Everybody</option>
+          <option value="">All employees</option>
           {people.map(({ userId, name }) => (
             <option key={userId} value={userId}>
               {name}
@@ -648,7 +692,7 @@ function Shifts({
         rowClassName={({ state }) =>
           state === "REMOVED" ? "text-mut" : undefined
         }
-        empty="No shifts in this time."
+        empty="No shifts in this period."
       />
     </Card>
   );

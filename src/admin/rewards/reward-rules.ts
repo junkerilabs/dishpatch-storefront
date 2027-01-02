@@ -90,31 +90,28 @@ export function checkProgram(form: ProgramForm): {
     ? Number(form.pointsPerDollar)
     : Number.NaN;
   if (!(rate >= 0 && rate <= 1000))
-    errors.pointsPerDollar = "Give a number from 0 to 1,000, such as 1.";
+    errors.pointsPerDollar = "Enter a number from 0 to 1,000, such as 1.";
   const bonus = whole(form.signupBonus, 0, 1_000_000);
   if (bonus === undefined)
-    errors.signupBonus = "Give a whole number, or 0 for none.";
+    errors.signupBonus = "Enter a whole number, or 0 for none.";
   const block = whole(form.redeemPoints, 1, 1_000_000);
   if (block === undefined)
-    errors.redeemPoints = "Give a whole number of points, 1 or more.";
+    errors.redeemPoints = "Enter a whole number of 1 or more.";
   const value = typedAmount(form.redeemValue);
   if (!value || Number(value) < 0.01 || Number(value) > 10_000)
-    errors.redeemValue = "Give an amount from 0.01 to 10,000.00.";
+    errors.redeemValue = "Enter an amount from 0.01 to 10,000.00.";
   const least = whole(form.minRedeemPoints, 1, 1_000_000);
   if (least === undefined)
-    errors.minRedeemPoints = "Give a whole number of points, 1 or more.";
+    errors.minRedeemPoints = "Enter a whole number of 1 or more.";
   else if (block !== undefined && least < block)
-    errors.minRedeemPoints = `It cannot be fewer than one block of ${points(block)}.`;
+    errors.minRedeemPoints = `Enter at least ${points(block)}.`;
   const share = whole(form.maxRedeemPercent, 1, 100);
   if (share === undefined)
-    errors.maxRedeemPercent = "Give a whole number from 1 to 100.";
+    errors.maxRedeemPercent = "Enter a whole number from 1 to 100.";
   const expiry = whole(form.expiryMonths, 1, 120);
-  if (expiry === undefined)
-    errors.expiryMonths = "Give a number of months from 1 to 120.";
+  if (expiry === undefined) errors.expiryMonths = "Enter 1 to 120 months.";
   const window = whole(form.tierWindowMonths, 0, 120);
-  if (window === undefined)
-    errors.tierWindowMonths =
-      "Give a number of months up to 120, or 0 for all time.";
+  if (window === undefined) errors.tierWindowMonths = "Enter 0 to 120 months.";
   if (
     Object.keys(errors).length > 0 ||
     bonus === undefined ||
@@ -174,10 +171,10 @@ export function programExample(rules: Rules, currency: string | undefined) {
   const order = 40;
   const earns = `A ${money(order, currency)} order earns ${points(earnedOn(order, rules))}.`;
   if (!rules.pointsDiscountEnabled)
-    return `${earns} Members do not pay with points; they spend them on rewards.`;
+    return `${earns} Points can only be used for rewards.`;
   const spend = Math.max(rules.redeemPoints * 2, rules.minRedeemPoints);
   const most = (order * rules.maxRedeemPercent) / 100;
-  return `${earns} ${points(spend)} take ${money(worthOf(spend, rules), currency)} off, and points pay at most ${money(most, currency)} of this order.`;
+  return `${earns} ${points(spend)} take ${money(worthOf(spend, rules), currency)} off. Points can cover up to ${money(most, currency)} of this order.`;
 }
 
 /** What members hold, as `GET /loyalty/stats` says. */
@@ -205,55 +202,56 @@ export function lowerWorthWarning(
   if (perPoint(after) >= perPoint(before)) return undefined;
   const who =
     held.members === undefined
-      ? "Members hold"
-      : `${count(held.members)} ${held.members === 1 ? "member holds" : "members hold"}`;
+      ? "Members have"
+      : `${count(held.members)} ${held.members === 1 ? "member has" : "members have"}`;
   const now = money(worthOf(held.points, before), currency);
   const then = after.pointsDiscountEnabled
-    ? `${money(worthOf(held.points, after), currency)} after this change`
-    : "nothing at checkout after this change";
-  return `This makes points worth less. ${who} ${points(held.points)}, worth ${now} now and ${then}.`;
+    ? `${money(worthOf(held.points, after), currency)} after you save`
+    : "nothing at checkout after you save";
+  return `${who} ${points(held.points)}, worth ${now} now and ${then}.`;
 }
 
 /** Said when the program is switched off in the form. */
 export function offWarning(held: Held) {
   const kept = held.points
-    ? `Members keep their ${points(held.points)}`
-    : "Members keep their points";
-  return `Turning the program off: guests stop earning points and cannot spend points or claim rewards. ${kept}, and can use them again when you turn it back on.`;
+    ? `They keep their ${points(held.points)}`
+    : "They keep their points";
+  return `Members can’t earn or use points, or claim rewards, while the program is off. ${kept}.`;
 }
 
-/** The summary tiles: "1 point", "for every $1 spent". */
+/** What a point is earned on: "per $1 spent". */
+export const perSpent = (currency: string | undefined) =>
+  `per ${currency ? formatMoney({ amount: "1.00", currency }).replace(/\.00$/, "") : "1"} spent`;
+
+/** The summary tiles: "1 point", "per $1 spent". */
 export function programTiles(
   settings: SettingsResponse,
   currency: string | undefined,
 ) {
   const rate = Number(settings.pointsPerDollar ?? 0);
-  const unit = currency
-    ? formatMoney({ amount: "1.00", currency }).replace(/\.00$/, "")
-    : "1";
   return [
     {
       label: "Earning",
       value: `${rate.toLocaleString("en-US")} ${rate === 1 ? "point" : "points"}`,
-      note: `for every ${unit} spent`,
+      note: perSpent(currency),
     },
     settings.pointsDiscountEnabled
       ? {
           label: "Spending",
           value: points(settings.redeemPoints ?? 0),
-          note: `take ${money(settings.redeemValue ?? "0", currency)} off an order`,
+          note: `for ${money(settings.redeemValue ?? "0", currency)} off`,
         }
       : {
           label: "Spending",
           value: "On rewards",
-          note: "members do not pay with points",
+          note: "not at checkout",
         },
     ...(settings.signupBonus
       ? [
           {
             label: "First order",
             value: points(settings.signupBonus),
-            note: "with a member’s first order",
+            note: "bonus",
           },
         ]
       : []),
@@ -262,7 +260,7 @@ export function programTiles(
           {
             label: "Expiry",
             value: `${settings.expiryMonths} months`,
-            note: "without an order, points expire",
+            note: "without an order",
           },
         ]
       : []),
@@ -337,40 +335,37 @@ export function checkReward(
 ): { request?: RewardRequest; errors: RewardErrors } {
   const errors: RewardErrors = {};
   const name = form.name.trim();
-  if (!name) errors.name = "Give the reward a name guests will read.";
-  else if (name.length > 100) errors.name = "A name is at most 100 characters.";
+  if (!name) errors.name = "Enter a name.";
+  else if (name.length > 100) errors.name = "Use 100 characters or fewer.";
   if (form.description.length > 1000)
-    errors.description = "The description is at most 1,000 characters.";
+    errors.description = "Use 1,000 characters or fewer.";
   const cost = whole(form.pointsCost, 1, 10_000_000);
-  if (cost === undefined)
-    errors.pointsCost = "Give what it costs in points, 1 or more.";
+  if (cost === undefined) errors.pointsCost = "Enter 1 or more points.";
 
   const terms: Partial<RewardRequest> = {};
   if (form.kind === "FREE_ITEM") {
     if (form.menuItemId) terms.menuItemId = form.menuItemId;
-    else errors.menuItemId = "Choose the item that is free.";
+    else errors.menuItemId = "Choose an item.";
   }
   if (form.kind === "AMOUNT_OFF") {
     const amount = typedAmount(form.amountOff);
     if (amount && Number(amount) > 0) terms.amountOff = amount;
-    else errors.amountOff = "Give an amount more than zero, such as 5.00.";
+    else errors.amountOff = "Enter an amount above 0, such as 5.00.";
   }
   if (form.kind === "PERCENT_OFF") {
     const percent = whole(form.percentOff, 1, 100);
     if (percent) terms.percentOff = percent;
-    else errors.percentOff = "Give a whole number from 1 to 100.";
+    else errors.percentOff = "Enter a whole number from 1 to 100.";
     if (form.maxDiscount.trim()) {
       const cap = typedAmount(form.maxDiscount);
       if (cap && Number(cap) > 0) terms.maxDiscount = cap;
-      else
-        errors.maxDiscount =
-          "Give an amount more than zero, or leave it empty for no cap.";
+      else errors.maxDiscount = "Enter an amount above 0, or leave blank.";
     }
   }
   if (form.minSubtotal.trim()) {
     const least = typedAmount(form.minSubtotal);
     if (least) terms.minSubtotal = least;
-    else errors.minSubtotal = "Give an amount, such as 20.00.";
+    else errors.minSubtotal = "Enter an amount, such as 20.00.";
   }
   for (const [field, most] of [
     ["maxRedemptions", 10_000_000],
@@ -381,7 +376,7 @@ export function checkReward(
     if (limit && limit <= most) terms[field] = limit;
     else
       errors[field] =
-        `Give a whole number from 1 to ${count(most)}, or leave it empty.`;
+        `Enter a whole number from 1 to ${count(most)}, or leave blank.`;
   }
   const start = form.startDate
     ? momentOf(form.startDate, "00:00", timeZone)
@@ -389,10 +384,10 @@ export function checkReward(
   const end = form.endDate
     ? momentOf(form.endDate, "23:59", timeZone)
     : undefined;
-  if (form.startDate && !start) errors.startDate = "That is not a day.";
-  if (form.endDate && !end) errors.endDate = "That is not a day.";
+  if (form.startDate && !start) errors.startDate = "Enter a valid date.";
+  if (form.endDate && !end) errors.endDate = "Enter a valid date.";
   if (start && end && end <= start)
-    errors.endDate = "It must end on or after the day it starts.";
+    errors.endDate = "The end date can’t be before the start date.";
 
   if (Object.keys(errors).length > 0 || cost === undefined) return { errors };
   return {
@@ -477,7 +472,7 @@ export function rewardSentence(terms: RewardTerms, words: RewardWords) {
     ? `at ${terms.locationIds
         .map((id) => words.locationName(id) ?? "one location")
         .join(" and ")}`
-    : "at every location";
+    : "at all locations";
   const when =
     terms.startsAt && terms.endsAt
       ? `from ${dayWords(terms.startsAt, words.timeZone)} to ${dayWords(terms.endsAt, words.timeZone)}`
@@ -498,7 +493,7 @@ export function rewardSentence(terms: RewardTerms, words: RewardWords) {
         ]
       : []),
     ...(terms.maxRedemptions
-      ? [`${count(terms.maxRedemptions)} times in all`]
+      ? [`${count(terms.maxRedemptions)} total claims`]
       : []),
   ];
   return [
@@ -514,10 +509,10 @@ export const rewardStatusWords: Record<
   string
 > = {
   ACTIVE: "On",
-  PAUSED: "Switched off",
-  SCHEDULED: "Not started yet",
+  PAUSED: "Off",
+  SCHEDULED: "Scheduled",
   EXPIRED: "Ended",
-  SOLD_OUT: "All claimed",
+  SOLD_OUT: "Limit reached",
   ARCHIVED: "Archived",
 };
 
@@ -548,18 +543,17 @@ export function checkTier(form: TierForm): {
 } {
   const errors: TierErrors = {};
   const name = form.name.trim();
-  if (!name) errors.name = "Give the tier a name, such as Gold.";
-  else if (name.length > 50) errors.name = "A name is at most 50 characters.";
+  if (!name) errors.name = "Enter a name, such as Gold.";
+  else if (name.length > 50) errors.name = "Use 50 characters or fewer.";
   const least = whole(form.minPoints, 0, 10_000_000);
-  if (least === undefined)
-    errors.minPoints = "Give the points that reach it, 0 or more.";
+  if (least === undefined) errors.minPoints = "Enter 0 or more points.";
   const times = /^\d{1,2}(\.\d{1,2})?$/.test(form.earnMultiplier.trim())
     ? Number(form.earnMultiplier)
     : Number.NaN;
   if (!(times >= 1 && times <= 10))
-    errors.earnMultiplier = "Give a number from 1 to 10, such as 1.5.";
+    errors.earnMultiplier = "Enter a number from 1 to 10, such as 1.5.";
   if (form.benefits.length > 1000)
-    errors.benefits = "This is at most 1,000 characters.";
+    errors.benefits = "Use 1,000 characters or fewer.";
   if (Object.keys(errors).length > 0 || least === undefined) return { errors };
   return {
     errors,
@@ -578,7 +572,7 @@ export function tierReach(minPoints: number, windowMonths: number | undefined) {
   if (minPoints === 0) return "From the first order";
   return windowMonths
     ? `${points(minPoints)} in the last ${windowMonths === 1 ? "month" : `${windowMonths} months`}`
-    : `${points(minPoints)} in all`;
+    : `${points(minPoints)} all time`;
 }
 
 /** An example of what the tier's multiplier does to one order. */
@@ -594,36 +588,35 @@ export function tierExample(
   const plain = earnedOn(order, rules);
   const more = earnedOn(order, rules, Number(tier.earnMultiplier));
   return more === plain
-    ? `${reach} A ${money(order, currency)} order earns ${points(plain)}, the same as for every member.`
-    : `${reach} A ${money(order, currency)} order earns ${points(more)}, not ${count(plain)}.`;
+    ? `${reach} A ${money(order, currency)} order earns ${points(plain)}, the normal rate.`
+    : `${reach} A ${money(order, currency)} order earns ${points(more)} instead of ${count(plain)}.`;
 }
 
-/** "1,052 guests" */
+/** "1,052 members" */
 export const memberWords = (members: number | undefined) =>
   members === undefined
     ? ""
-    : `${count(members)} ${members === 1 ? "guest" : "guests"}`;
+    : `${count(members)} ${members === 1 ? "member" : "members"}`;
 
 // ───────────────────────── Refusals ─────────────────────────
 
 const refusals: Record<string, string> = {
   LOYALTY_TIER_NAME_TAKEN:
-    "Another tier already has this name. Capitals do not count. Choose another name.",
+    "Another tier already has this name. Enter a different one.",
   LOYALTY_TIER_THRESHOLD_TAKEN:
-    "Another tier already starts at these points. Give this one a different number.",
+    "Another tier already starts at this number of points. Enter a different number.",
   LOYALTY_TIER_LIMIT:
-    "The program has as many tiers as it may. Archive one first.",
+    "You’ve reached the maximum number of tiers. Archive one first.",
   LOYALTY_REWARD_LIMIT:
-    "The program has as many rewards as it may. Archive one first.",
-  LOYALTY_TIER_UNKNOWN:
-    "The tier this names no longer exists or is archived. Choose another.",
+    "You’ve reached the maximum number of rewards. Archive one first.",
+  LOYALTY_TIER_UNKNOWN: "This tier is no longer available. Choose another.",
   LOYALTY_MENU_ITEM_UNKNOWN:
-    "The menu item this names no longer exists. Choose another.",
+    "This menu item is no longer available. Choose another.",
   LOYALTY_LOCATION_UNKNOWN:
-    "A location this names no longer exists or is archived. Untick it and save again.",
+    "A selected location is no longer available. Clear it and save again.",
   LOYALTY_TIER_IN_USE:
-    "A reward or a campaign still needs this tier as its smallest tier. Change that first, then archive the tier.",
-  LOYALTY_ARCHIVED: "This is archived. Bring it back before changing it.",
+    "A reward or campaign uses this as its minimum tier. Change that first.",
+  LOYALTY_ARCHIVED: "This is archived. Restore it before editing.",
 };
 
 /** What to tell the person when the backend refuses. */

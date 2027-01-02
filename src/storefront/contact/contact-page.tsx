@@ -47,8 +47,8 @@ export function ContactPage({
     <SiteShell site={site} orderBar>
       <div className={pageWrap}>
         <PageHead eyebrow="Contact" title="Get in touch">
-          Questions or feedback? Send {site.name} a note and a person at the
-          restaurant will reply by email.
+          Questions or feedback? Send {site.name} a note and a person will reply
+          by email.
         </PageHead>
         <div className={pageColumns}>
           <div className={`${pageCard} flex-[1.3_1_380px]`}>
@@ -60,7 +60,7 @@ export function ContactPage({
               />
             ) : (
               <p className="m-0">
-                Messages cannot be sent from this page right now.
+                Messages can't be sent from this page right now.
               </p>
             )}
           </div>

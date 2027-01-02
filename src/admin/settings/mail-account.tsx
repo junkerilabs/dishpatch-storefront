@@ -39,9 +39,9 @@ const schema = z.object({
   host: z
     .string()
     .trim()
-    .min(1, "Enter the mail server’s name.")
+    .min(1, "Enter the SMTP server.")
     .max(253)
-    .regex(/^\S*$/, "Enter the name without spaces, like smtp.example.com."),
+    .regex(/^\S*$/, "Enter a server name, such as smtp.example.com."),
   tlsMode: z.enum(["STARTTLS", "IMPLICIT_TLS"]),
   port: z
     .string()
@@ -53,7 +53,7 @@ const schema = z.object({
     ),
   // The backend allows a server without a sign-in. No email provider runs one,
   // and leaving it out by mistake would pass the check and then send nothing.
-  username: z.string().trim().min(1, "Enter the account’s user name.").max(320),
+  username: z.string().trim().min(1, "Enter the username.").max(320),
   password: z.string().max(1024),
 });
 type Values = z.infer<typeof schema>;
@@ -88,13 +88,13 @@ export function MailAccount() {
   if (account.isPending)
     return (
       <p role="status" className="text-mut">
-        Loading the email account…
+        Loading email account…
       </p>
     );
   if (account.isError)
     return (
       <ProblemNotice
-        title="The email account could not be loaded"
+        title="Email account could not be loaded"
         error={account.error}
         onRetry={() => void account.refetch()}
       />
@@ -161,7 +161,7 @@ function MailAccountForm({
       setEtag(etagOf(response));
       form.reset(valuesOf(response.data));
       queries.setQueryData(getGetMailAccountQueryKey(), response);
-      setDone("The account works. Guests’ emails come from it from now on.");
+      setDone("Connected. Guest emails now come from this address.");
     } catch (error) {
       if (isEditConflict(error)) return setConflict(true);
       if (
@@ -170,7 +170,7 @@ function MailAccountForm({
       )
         return form.setError(
           "password",
-          { message: "Enter the password for this server and user name." },
+          { message: "Enter the password for this account." },
           { shouldFocus: true },
         );
       const rest = applyFieldErrors(error, form.setError, fields);
@@ -186,9 +186,7 @@ function MailAccountForm({
     setTesting(true);
     try {
       await sendMailAccountTest();
-      setDone(
-        "Sent. Look for it in the inbox of the address you sign in with.",
-      );
+      setDone("Test email sent to your sign-in email.");
     } catch (error) {
       setFailure({ title: "The test email was not sent", error });
     } finally {
@@ -207,7 +205,7 @@ function MailAccountForm({
       await queries.invalidateQueries({
         queryKey: getGetMailAccountQueryKey(),
       });
-      setDone(`Removed. Guests’ emails come from ${platformName}’s address.`);
+      setDone(`Removed. Guest emails now come from ${platformName}.`);
     } catch (error) {
       setRemoving({ busy: false, error });
     }
@@ -218,22 +216,18 @@ function MailAccountForm({
       <Card aria-labelledby="mail-account-title" className="max-w-3xl">
         <CardHead
           id="mail-account-title"
-          title="Your own email account"
-          sub="Optional. It counts for every location of the restaurant."
+          title="Email account"
+          sub="Send guest emails from your own address. Applies to all locations."
         />
         <form onSubmit={save} noValidate className="grid gap-4 px-4 pb-4">
           <p>
             {own ? (
               <>
-                Guests’ emails come from <b>{account.fromName}</b>,{" "}
+                Sending from <b>{account.fromName}</b>,{" "}
                 <span className="break-words">{account.fromAddress}</span>.
               </>
             ) : (
-              <>
-                Guests’ emails come from {platformName}’s address, with your
-                restaurant’s name. Enter your own account to send them from your
-                address.
-              </>
+              <>Sending from {platformName}’s address.</>
             )}
           </p>
           {conflict ? (
@@ -280,8 +274,7 @@ function MailAccountForm({
               )}
             </Field>
             <Field
-              label="Mail server"
-              hint="Your email provider lists it as the SMTP or outgoing server."
+              label="SMTP server"
               error={errors.host?.message}
               className="sm:col-span-2"
             >
@@ -335,7 +328,7 @@ function MailAccountForm({
                 />
               )}
             </Field>
-            <Field label="User name" error={errors.username?.message}>
+            <Field label="Username" error={errors.username?.message}>
               {(field) => (
                 <Input
                   {...field}
@@ -351,8 +344,8 @@ function MailAccountForm({
               label="Password"
               hint={
                 account.passwordSet
-                  ? "Saved, and never shown. Leave it empty to keep it."
-                  : "Gmail and some others want an app password here, not your usual one."
+                  ? "Leave blank to keep the saved password."
+                  : "Gmail needs an app password."
               }
               error={errors.password?.message}
             >
@@ -370,7 +363,7 @@ function MailAccountForm({
 
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variant="dark" busy={isSubmitting}>
-              {isSubmitting ? "Checking the account…" : "Check and save"}
+              {isSubmitting ? "Connecting…" : "Connect"}
             </Button>
             {own ? (
               <>
@@ -379,14 +372,14 @@ function MailAccountForm({
                   disabled={isDirty || isSubmitting}
                   onClick={test}
                 >
-                  {testing ? "Sending…" : "Email me a test"}
+                  {testing ? "Sending…" : "Send test email"}
                 </Button>
                 <Button
                   variant="danger"
                   disabled={isSubmitting}
                   onClick={() => setRemoving({ busy: false })}
                 >
-                  Remove the account
+                  Remove account
                 </Button>
               </>
             ) : null}
@@ -400,8 +393,8 @@ function MailAccountForm({
       </Card>
       <ConfirmDialog
         open={removing !== undefined}
-        title="Remove your email account?"
-        action="Remove the account"
+        title="Remove this email account?"
+        action="Remove account"
         busyAction="Removing…"
         busy={removing?.busy ?? false}
         error={removing?.error}
@@ -410,8 +403,8 @@ function MailAccountForm({
         onClose={() => setRemoving(undefined)}
       >
         <p>
-          Guests’ emails will come from {platformName}’s address again, with
-          your restaurant’s name. The saved password is deleted.
+          Guest emails will come from {platformName}’s address. The saved
+          password is deleted.
         </p>
       </ConfirmDialog>
     </>

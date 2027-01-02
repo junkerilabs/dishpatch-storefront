@@ -50,6 +50,7 @@ const usd = {
     returningGuestOrders: 996,
     promoCodeOrders: 361,
     refunded: "412.60",
+    serviceCharges: "86.40",
   },
   previous: {
     sales: "45183.49",
@@ -183,8 +184,8 @@ describe("sales by channel", () => {
     expect(card.getAllByRole("row").map((row) => row.textContent)).toEqual([
       "ChannelOrdersSales with tax and tips",
       "Website70$2,000.00",
-      "Till20$566.30",
-      "Other till10$300.00",
+      "POS20$566.30",
+      "Other POS10$300.00",
     ]);
   });
 
@@ -245,7 +246,7 @@ describe("the periods", () => {
     expect(asked[0].searchParams.get("locationId")).toBe("loc-maple");
     expect(screen.getByText(/· Maple Avenue$/)).toBeVisible();
     expect(
-      screen.getAllByText(`vs the ${period} days before`).length,
+      screen.getAllByText(`vs previous ${period} days`).length,
     ).toBeGreaterThan(0);
   });
 
@@ -269,24 +270,24 @@ describe("the periods", () => {
     await totals();
     expect(asked[0].searchParams.get("from")).toBe("2026-01-01");
     expect(asked[0].searchParams.get("to")).toBe("2026-01-31");
-    expect(screen.getByText("A period can be at most 366 days.")).toBeVisible();
+    expect(screen.getByText("Up to 366 days")).toBeVisible();
     expect(screen.getAllByText("vs Oct 24 to Nov 22").length).toBeGreaterThan(
       0,
     );
 
     // A period that is too long is not asked for.
-    const first = screen.getByLabelText("First day");
+    const first = screen.getByLabelText("Start date");
     await user.clear(first);
     await user.type(first, "2024-12-31");
-    await user.click(screen.getByRole("button", { name: "Show" }));
+    await user.click(screen.getByRole("button", { name: "Apply" }));
     expect(screen.getByRole("alert")).toHaveTextContent(
-      /A period can be at most 366 days\. This one is \d+\./,
+      /Choose 366 days or fewer\. You chose \d+\./,
     );
     expect(push).not.toHaveBeenCalled();
 
     await user.clear(first);
     await user.type(first, "2026-01-10");
-    await user.click(screen.getByRole("button", { name: "Show" }));
+    await user.click(screen.getByRole("button", { name: "Apply" }));
     expect(push).toHaveBeenLastCalledWith(
       expect.stringContaining("from=2026-01-10"),
     );
@@ -296,7 +297,7 @@ describe("the periods", () => {
     address.search = "period=custom&from=2026-02-10&to=2026-02-01";
     show();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The last day is before the first day.",
+      "The end date can’t be before the start date.",
     );
     expect(asked).toEqual([]);
     expect(screen.getByRole("button", { name: /Export CSV/ })).toBeDisabled();
@@ -305,9 +306,7 @@ describe("the periods", () => {
   it("says so when the backend refuses the period", async () => {
     refusal = "REPORT_RANGE_INVALID";
     show();
-    expect(
-      await screen.findByText("This period cannot be shown"),
-    ).toBeVisible();
+    expect(await screen.findByText("These dates can’t be shown")).toBeVisible();
   });
 });
 
@@ -327,7 +326,7 @@ describe("the numbers", () => {
     );
     show();
     expect(await totals()).toHaveTextContent(
-      "$120.40 is on Grubhub, DoorDash and Uber Eats orders.",
+      "Includes $120.40 on Grubhub, DoorDash and Uber Eats orders. In most states, they pay it.",
     );
   });
 
@@ -346,31 +345,28 @@ describe("the numbers", () => {
       "$42,830.40After discounts, before tax, tips and fees",
     );
     expect(tile("Sales tax")).toHaveTextContent(
-      "Sales tax$3,801.20Charged on these orders, before refunds9% up",
+      "Sales tax$3,801.20Before refunds9% up",
     );
-    expect(tile("Average order")).toHaveTextContent(
-      "Food and drink, before tax and tips",
-    );
+    expect(tile("Average order")).toHaveTextContent("Food and drink only");
     const perDay = screen.getByRole("region", {
-      name: "Food and drink per day",
+      name: "Food and drink by day",
     });
-    expect(perDay).toHaveTextContent(
-      "After discounts, before tax, tips and fees",
-    );
+    // The tile above says what it holds, once.
+    expect(perDay).not.toHaveTextContent("After discounts");
     expect(
       screen.getByRole("columnheader", { name: "Share of food and drink" }),
     ).toBeVisible();
-    const pay = screen.getByRole("region", { name: "Ways to pay" });
+    const pay = screen.getByRole("region", { name: "Payment methods" });
     expect(
       within(pay).getByRole("columnheader", {
         name: "Sales with tax and tips",
       }),
     ).toBeVisible();
-    const how = screen.getByRole("region", { name: "How guests order" });
+    const how = screen.getByRole("region", { name: "Order types" });
     await user.click(within(how).getByRole("button", { name: /table/i }));
     expect(
       within(how).getByRole("columnheader", {
-        name: "Average order, food and drink",
+        name: "Average order (food and drink)",
       }),
     ).toBeVisible();
     // No money column is left called just "Sales".
@@ -405,14 +401,14 @@ describe("the numbers", () => {
     };
     show();
     const band = await totals();
-    expect(within(band).queryByText("Orders from regulars")).toBeNull();
+    expect(within(band).queryByText("Returning guest orders")).toBeNull();
     // Nothing to compare with: no arrow and no made-up percent.
     expect(band).not.toHaveTextContent(/up|down|%/);
     for (const title of [
-      "When orders come in",
-      "Best sellers",
-      "How guests order",
-      "Ways to pay",
+      "Busy hours",
+      "Item sales",
+      "Order types",
+      "Payment methods",
     ])
       expect(screen.queryByRole("heading", { name: title })).toBeNull();
   });
@@ -447,12 +443,12 @@ describe("the numbers", () => {
     const user = userEvent.setup();
     show();
     await totals();
-    const card = screen.getByRole("region", { name: "Food and drink per day" });
+    const card = screen.getByRole("region", { name: "Food and drink by day" });
     await user.click(
       await within(card).findByRole("button", { name: "View as table" }),
     );
     const table = within(card).getByRole("table", {
-      name: "Food and drink per day",
+      name: "Food and drink by day",
     });
     expect(within(table).getAllByRole("row")).toHaveLength(31);
     const last = within(table).getAllByRole("row").at(-1) as HTMLElement;
@@ -468,7 +464,7 @@ describe("the numbers", () => {
     show();
     await totals();
     expect(
-      await screen.findByText(/The days could not be loaded/),
+      await screen.findByText(/Daily sales could not be loaded/),
     ).toBeVisible();
   });
 
@@ -476,7 +472,7 @@ describe("the numbers", () => {
     const user = userEvent.setup();
     show();
     await totals();
-    const card = screen.getByRole("region", { name: "When orders come in" });
+    const card = screen.getByRole("region", { name: "Busy hours" });
     const grid = within(card).getByRole("table", {
       name: "Average orders per hour by day of the week",
     });
@@ -498,11 +494,11 @@ describe("the numbers", () => {
     ).toHaveTextContent("6 pm60$1,500.00");
   });
 
-  it("lists best sellers by number and by sales", async () => {
+  it("lists item sales by number and by sales", async () => {
     const user = userEvent.setup();
     show();
     await totals();
-    const card = screen.getByRole("region", { name: "Best sellers" });
+    const card = screen.getByRole("region", { name: "Item sales" });
     const rows = () =>
       within(card)
         .getAllByRole("rowheader")
@@ -514,32 +510,117 @@ describe("the numbers", () => {
     expect(card).toHaveTextContent("20%");
   });
 
+  it("shows what staff took off, by who did", async () => {
+    server.use(
+      http.get("*/api/v1/orders/analytics/summary", () =>
+        HttpResponse.json({
+          currencies: [
+            {
+              ...usd,
+              discountsByPerson: [
+                {
+                  userId: "asha",
+                  name: "Asha Rai",
+                  orders: 3,
+                  amount: "25.50",
+                  wholeOrders: "4.00",
+                  dishes: "12.50",
+                  freeDishes: 2,
+                  freeAmount: "9.00",
+                },
+                {
+                  userId: "gone",
+                  orders: 1,
+                  amount: "1.00",
+                  wholeOrders: "1.00",
+                  dishes: "0.00",
+                  freeDishes: 0,
+                  freeAmount: "0.00",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    show();
+    await totals();
+    const card = screen.getByRole("region", {
+      name: "Discounts by team member",
+    });
+    expect(
+      within(card).getByRole("row", { name: /^Asha Rai/ }),
+    ).toHaveTextContent("Asha Rai3$4.00$12.502 ($9.00)$25.50");
+    // Whoever left has no name any more.
+    expect(
+      within(card).getByRole("row", { name: /^Unknown/ }),
+    ).toHaveTextContent("Unknown1$1.00$0.000$1.00");
+  });
+
+  it("lists the orders without sales tax", async () => {
+    server.use(
+      http.get("*/api/v1/orders/analytics/summary", () =>
+        HttpResponse.json({
+          currencies: [
+            {
+              ...usd,
+              totals: { ...usd.totals, taxExemptSales: "28.00" },
+              taxExempt: [
+                {
+                  orderId: "o7",
+                  orderNumber: "MAIN-7",
+                  placedAt: "2026-12-21T17:30:00Z",
+                  name: "Lincoln School",
+                  number: "E-123456",
+                  foodSales: "28.00",
+                  refunded: "3.50",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    show();
+    await totals();
+    const card = screen.getByRole("region", { name: "Tax-exempt orders" });
+    expect(within(card).getByRole("row", { name: /MAIN-7/ })).toHaveTextContent(
+      "MAIN-7Dec 21Lincoln SchoolE-123456$28.00$3.50",
+    );
+    expect(within(card).getByRole("link", { name: "MAIN-7" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/orders/o7"),
+    );
+    expect(screen.getByText("Tax-exempt food and drink: $28.00")).toBeVisible();
+  });
+
   it("shows how guests order and pay", async () => {
     const user = userEvent.setup();
     show();
     await totals();
-    const card = screen.getByRole("region", { name: "How guests order" });
+    const card = screen.getByRole("region", { name: "Order types" });
     expect(
       within(card).getByRole("img", {
         name: "Pickup 61 percent of orders, Delivery 39 percent of orders.",
       }),
     ).toBeVisible();
     expect(card).toHaveTextContent(
-      "Average pickup order, food and drink$24.10",
+      "Average pickup order (food and drink)$24.10",
     );
     expect(card).toHaveTextContent(
-      "Average delivery order, food and drink$35.80",
+      "Average delivery order (food and drink)$35.80",
     );
-    expect(card).toHaveTextContent("Orders with a promo code21%");
+    expect(card).toHaveTextContent("Orders with promo code21%");
+    expect(card).toHaveTextContent("Service charges$86.40");
     expect(card).toHaveTextContent("Refunded$412.60 · 0.8% of sales");
     await user.click(
       within(card).getByRole("button", { name: "View as table" }),
     );
     expect(
-      within(card).getByRole("table", { name: "How guests order" }),
+      within(card).getByRole("table", { name: "Order types" }),
     ).toHaveTextContent("Delivery39$1,396.20$35.80");
 
-    const pay = screen.getByRole("region", { name: "Ways to pay" });
+    const pay = screen.getByRole("region", { name: "Payment methods" });
     expect(pay).toHaveTextContent("Card, online90$2,600.00");
     expect(pay).toHaveTextContent("Cash at pickup10$266.30");
   });

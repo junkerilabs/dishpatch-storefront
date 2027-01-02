@@ -33,12 +33,12 @@ test("a customer changes their name and keeps an address, on the real backend", 
   // The backend keeps addresses only for a confirmed email address, and the
   // seeded customer's may not be: then the page says so and offers no form.
   const add = addresses.getByRole("button", { name: "Add an address" });
-  const unconfirmed = addresses.getByText(/Confirm your email address to save/);
+  const unconfirmed = addresses.getByText(/confirm your email/);
   await expect(add.or(unconfirmed)).toBeVisible();
   if (await unconfirmed.isVisible()) {
     await expect(add).toHaveCount(0);
     await expect(
-      details.getByRole("button", { name: "Send the link again" }),
+      details.getByRole("button", { name: "Resend link" }),
     ).toBeVisible();
     expect(problems.filter((problem) => !/403/.test(problem))).toEqual([]);
     return;
@@ -47,13 +47,13 @@ test("a customer changes their name and keeps an address, on the real backend", 
   let form = addresses.getByRole("form", { name: "Add an address" });
   await form.getByLabel("Street address").fill(street);
   await form.getByLabel("City").fill("Denver");
-  await form.getByLabel("State or region").fill("CO");
-  await form.getByLabel("Postal code").fill("80202");
+  await form.getByLabel("State").fill("CO");
+  await form.getByLabel("ZIP code").fill("80202");
   await form.getByRole("button", { name: "Save address" }).click();
   await expect(addresses.getByRole("status")).toHaveText("Address added.");
   await addresses.getByRole("button", { name: `Edit ${street}` }).click();
   form = addresses.getByRole("form", { name: "Edit address" });
-  await form.getByLabel(/Name for this address/).fill("Live test");
+  await form.getByLabel(/Address name/).fill("Live test");
   await form.getByRole("button", { name: "Save address" }).click();
   await expect(addresses.getByRole("status")).toHaveText("Address saved.");
   await page.reload();
@@ -66,14 +66,13 @@ test("a customer changes their name and keeps an address, on the real backend", 
   const toggle = emails.getByLabel(/Order updates by email/);
   await expect(toggle).toBeEnabled();
   const wasOn = await toggle.isChecked();
-  await toggle.click();
-  await expect(emails.getByRole("status")).toContainText(
-    wasOn ? "are off" : "are on",
-  );
-  await toggle.click();
-  await expect(emails.getByRole("status")).toContainText(
-    wasOn ? "are on" : "are off",
-  );
+  for (const on of [!wasOn, wasOn]) {
+    await toggle.click();
+    // Not pressable again until the backend has answered.
+    await expect(toggle).toBeEnabled();
+    await expect(emails.getByRole("status")).toHaveText("Saved.");
+    await expect(toggle).toBeChecked({ checked: on });
+  }
   expect(problems).toEqual([]);
 });
 
@@ -91,7 +90,7 @@ test("a customer's order history reads from the real backend", async ({
   ).toBeVisible();
   // Either the customer's orders, each with its dishes, or the empty state.
   const order = page.locator("[data-order]").first();
-  const none = page.getByText("You have not ordered here yet.");
+  const none = page.getByText("No orders yet.");
   await expect(order.or(none)).toBeVisible();
   if (await order.isVisible()) await expect(order).toContainText(/\d+ × \S/);
   await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
@@ -122,7 +121,7 @@ for (const role of ["owner", "manager", "staff"] as const)
     ).toBeVisible();
     await expect(page.getByLabel("Full name")).not.toHaveValue("");
     await page.waitForLoadState("networkidle");
-    await expect(page.getByText(/We could not/)).toHaveCount(0);
+    await expect(page.getByText(/couldn't be/)).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("region")).toHaveCount(3);
     expect(refused).toEqual([]);
     await checkPage(page, `account-live-${role}`);

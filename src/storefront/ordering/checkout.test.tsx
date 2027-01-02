@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
@@ -48,6 +48,19 @@ const stripe = { createConfirmationToken: vi.fn() };
 const elements = { submit: vi.fn() };
 const loadStripe = vi.fn((..._asked: unknown[]) => Promise.resolve(stripe));
 const elementsOptions: unknown[] = [];
+/** The options of Stripe's card form and of its wallet buttons. */
+const formOptions: Record<string, unknown> = {};
+/** What the page does when a wallet's button is pressed, and after it. */
+let wallet: {
+  onClick?: (event: object) => Promise<void>;
+  onConfirm?: (event: object) => Promise<void>;
+  onCancel?: () => void;
+};
+const pressWallet = async () => {
+  const event = { resolve: vi.fn(), reject: vi.fn() };
+  await act(async () => wallet.onClick?.(event));
+  return event;
+};
 vi.mock("@stripe/stripe-js/pure", () => ({
   loadStripe: (...asked: unknown[]) => loadStripe(...asked),
 }));
@@ -62,8 +75,15 @@ vi.mock("@stripe/react-stripe-js", () => ({
     elementsOptions.push(options);
     return children;
   },
-  PaymentElement: () => <p>Card fields</p>,
-  ExpressCheckoutElement: () => null,
+  PaymentElement: ({ options }: { options?: unknown }) => {
+    formOptions.card = options;
+    return <p>Card fields</p>;
+  },
+  ExpressCheckoutElement: (asked: Record<string, unknown>) => {
+    formOptions.wallets = asked.options;
+    wallet = asked as typeof wallet;
+    return null;
+  },
   useStripe: () => stripe,
   useElements: () => elements,
 }));
@@ -213,7 +233,7 @@ describe("checkout", () => {
     show();
     expect(pay()).toBeDisabled();
     expect(
-      await screen.findByText(/could not price your order just now/),
+      await screen.findByText(/Your total couldn't be loaded/),
     ).toBeVisible();
     expect(pay()).toBeDisabled();
   });
@@ -311,7 +331,7 @@ describe("checkout", () => {
     await user.type(screen.getByRole("textbox", { name: "Promo code" }), "old");
     await user.click(screen.getByRole("button", { name: "Apply" }));
     expect(
-      await screen.findByText("That code is not running right now."),
+      await screen.findByText("That code isn't active right now."),
     ).toBeVisible();
     expect(pay()).toBeDisabled();
     expect(orders).toEqual([]);
@@ -506,7 +526,7 @@ describe("checkout", () => {
     });
     show();
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/could not check your sign-in/);
+    expect(alert).toHaveTextContent(/Your sign-in couldn't be checked/);
     expect(
       within(alert).queryByRole("link", { name: "Change your order" }),
     ).toBeNull();
@@ -618,7 +638,7 @@ describe("checkout", () => {
     await user.click(pay());
     expect(
       await screen.findByText(
-        "That number is too short. Enter the full number with its area code, such as (201) 555-0123.",
+        "That number is too short. Enter the full number with area code, such as (201) 555-0123.",
       ),
     ).toBeVisible();
     expect(screen.getByLabelText("Mobile number")).toHaveFocus();
@@ -672,6 +692,28 @@ describe("checkout", () => {
       /Asha|example\.test|5550123/,
     );
   });
+
+  it.each([
+    ["PAID", "starts the next order after a paid one"],
+    ["AWAITING_CARD_PAYMENT", "comes back to an order still to be paid"],
+  ])(
+    "with dishes in the cart and a kept order that is %s, %s",
+    async (payment) => {
+      backend();
+      sessionStorage.setItem(
+        "dishpatch.checkout.placed",
+        JSON.stringify({ id: "order-1", orderNumber: "A-7", payment }),
+      );
+      show();
+      if (payment === "PAID") {
+        expect(await screen.findByTestId("total")).toHaveTextContent("$13.53");
+        expect(screen.queryByText(/Order A-7/)).toBeNull();
+      } else
+        expect(
+          await screen.findByText("Order A-7 is ready to pay"),
+        ).toBeVisible();
+    },
+  );
 
   it("says so before payment when the placed total differs from the quote", async () => {
     backend({
@@ -795,11 +837,9 @@ describe("checkout", () => {
   const typeAddress = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.type(screen.getByLabelText("Street address"), "18 Linden Court");
     await user.type(screen.getByLabelText("City"), "Springfield");
-    await user.type(screen.getByLabelText("State or region"), "IL");
-    await user.type(screen.getByLabelText("ZIP or postal code"), "62704");
-    await user.click(
-      screen.getByRole("button", { name: "Check this address" }),
-    );
+    await user.type(screen.getByLabelText("State"), "IL");
+    await user.type(screen.getByLabelText("ZIP code"), "62704");
+    await user.click(screen.getByRole("button", { name: "Check address" }));
   };
 
   it("checks a delivery address, then prices and places the delivery", async () => {
@@ -832,7 +872,7 @@ describe("checkout", () => {
     ).toBeVisible();
     // No price, and no order, until the location has agreed to the address.
     expect(
-      screen.getByText("Check your delivery address to see the full price."),
+      screen.getByText("Enter your delivery address to see the total."),
     ).toBeVisible();
     expect(
       screen.getByRole("button", { name: /Place delivery order/ }),
@@ -840,7 +880,7 @@ describe("checkout", () => {
     await typeAddress(user);
     expect(
       await screen.findByText(
-        /Delivery fee \$3\.99\. Smallest order \$10\.00\./,
+        /Delivery fee \$3\.99\. Minimum order \$10\.00\./,
       ),
     ).toBeVisible();
     const address = {
@@ -889,9 +929,7 @@ describe("checkout", () => {
     await user.click(screen.getByRole("radio", { name: "Delivery" }));
     await typeAddress(user);
     expect(
-      await screen.findByText(
-        "That address is outside the area we deliver to.",
-      ),
+      await screen.findByText("That address is outside the delivery area."),
     ).toBeVisible();
     await user.click(screen.getByRole("button", { name: "switch to pickup" }));
     expect(screen.getByRole("radio", { name: "Pickup" })).toBeChecked();
@@ -946,7 +984,7 @@ describe("checkout", () => {
       screen.getByLabelText("Drop-off instructions (optional)"),
     ).toHaveValue("Leave at the door");
     // The note belongs to that address: a new address starts with none.
-    await user.click(screen.getByRole("radio", { name: "A new address" }));
+    await user.click(screen.getByRole("radio", { name: "New address" }));
     expect(
       screen.getByLabelText("Drop-off instructions (optional)"),
     ).toHaveValue("");
@@ -1050,7 +1088,7 @@ describe("checkout", () => {
     await user.click(change);
     await user.click(
       screen.getByRole("button", {
-        name: "Order for as soon as possible instead",
+        name: "Order ASAP instead",
       }),
     );
     expect(screen.getByText("As soon as possible")).toBeVisible();
@@ -1229,7 +1267,7 @@ describe("checkout", () => {
     expect(screen.getByText(/25 points to go/)).toBeVisible();
     await user.click(screen.getByRole("radio", { name: /Free chiya/ }));
     expect(
-      await screen.findByText("That reward cannot be used on this order."),
+      await screen.findByText("That reward can't be used on this order."),
     ).toBeVisible();
     expect(quotes.at(-1)).toMatchObject({ rewardId: "r1" });
     expect(pay()).toBeDisabled();
@@ -1440,12 +1478,14 @@ describe("checkout with the card form on the page", () => {
     expect(await screen.findByText("Card fields")).toBeVisible();
     expect(loadStripe).toHaveBeenCalledWith("pk_test_location", {
       stripeAccount: "acct_location",
+      developerTools: { assistant: { enabled: false } },
     });
     // The quote's total, in cents, and no capture or saving of the card.
     expect(elementsOptions.at(-1)).toEqual({
       mode: "payment",
       amount: 1353,
       currency: "usd",
+      allowedPaymentMethodTypes: ["card"],
       appearance: expect.anything(),
     });
     expect(screen.queryByText(/on the next step/)).toBeNull();
@@ -1454,21 +1494,129 @@ describe("checkout with the card form on the page", () => {
     ).toBeNull();
   });
 
-  it("passes on the allowed ways to pay only when the backend gives them", async () => {
+  it("offers a card, Apple Pay and Google Pay, and nothing else", async () => {
     backend();
-    show({
-      location: {
-        ...withCards,
-        cardPayment: {
-          publishableKey: "pk_test_location",
-          stripeAccount: "acct_location",
-          allowedPaymentMethodTypes: ["card"],
-        },
-      },
-    });
+    show({ location: withCards });
     await screen.findByText("Card fields");
+    // Whatever the restaurant's Stripe Dashboard has switched on.
     expect(elementsOptions.at(-1)).toMatchObject({
       allowedPaymentMethodTypes: ["card"],
+    });
+    // Link shows inside a form for cards alone too, unless it is named.
+    expect(formOptions.card).toEqual({
+      layout: { type: "tabs", defaultCollapsed: false },
+      wallets: { applePay: "never", googlePay: "never", link: "never" },
+    });
+    expect(formOptions.wallets).toEqual({
+      buttonHeight: 52,
+      buttonTheme: { applePay: "black", googlePay: "black" },
+      buttonType: { applePay: "plain", googlePay: "plain" },
+      layout: { maxColumns: 2, maxRows: 0, overflow: "never" },
+      paymentMethodOrder: ["apple_pay", "google_pay"],
+      paymentMethods: {
+        // Both of them, also to a guest who has set up neither.
+        applePay: "always",
+        googlePay: "always",
+        amazonPay: "never",
+        klarna: "never",
+        link: "never",
+        paypal: "never",
+      },
+    });
+  });
+
+  describe("saved cards", () => {
+    const customer = (): Session => ({
+      status: "signedIn",
+      profile: {
+        id: "u1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        emailVerified: true,
+        phone: "+12175550123",
+        roles: ["CUSTOMER"],
+      },
+    });
+    /** Opens a customer's saved cards for as long as `lasts` says. */
+    function cards(lasts = [30 * 60_000]) {
+      const asked: string[] = [];
+      server.use(
+        http.post("*/api/v1/locations/loc/saved-cards/session", () => {
+          const life = lasts[Math.min(asked.length, lasts.length - 1)] ?? 0;
+          asked.push(`secret-${asked.length + 1}`);
+          return HttpResponse.json({
+            customerSessionClientSecret: asked.at(-1),
+            expiresAt: new Date(Date.now() + life).toISOString(),
+          });
+        }),
+      );
+      return asked;
+    }
+
+    it("lets Stripe's form offer a signed-in customer their cards", async () => {
+      backend();
+      const asked = cards();
+      session = customer();
+      show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(elementsOptions.at(-1)).toMatchObject({
+        customerSessionClientSecret: "secret-1",
+        allowedPaymentMethodTypes: ["card"],
+      });
+      expect(asked).toHaveLength(1);
+    });
+
+    it("asks for none as a guest, so nothing can be saved", async () => {
+      backend();
+      const asked = cards();
+      show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(elementsOptions.at(-1)).not.toHaveProperty(
+        "customerSessionClientSecret",
+      );
+      expect(asked).toEqual([]);
+    });
+
+    it("still takes a card when they cannot be opened", async () => {
+      backend();
+      server.use(
+        http.post("*/api/v1/locations/loc/saved-cards/session", () =>
+          HttpResponse.json(
+            { status: 403, code: "EMAIL_NOT_VERIFIED" },
+            { status: 403 },
+          ),
+        ),
+      );
+      session = customer();
+      show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(elementsOptions.at(-1)).not.toHaveProperty(
+        "customerSessionClientSecret",
+      );
+    });
+
+    it("starts the form again once they have ended, and places no order", async () => {
+      const { orders } = backend();
+      const asked = cards([-1, 30 * 60_000]);
+      goodCard();
+      session = customer();
+      const placeOrder = () =>
+        screen.getByRole("button", { name: /Place pickup order/ });
+      const user = show({ location: withCards });
+      await screen.findByText("Card fields");
+      await screen.findByTestId("total");
+      await waitFor(() => expect(placeOrder()).toBeEnabled());
+      await user.click(placeOrder());
+      expect(await screen.findByText(/The card form timed out/)).toBeVisible();
+      await waitFor(() =>
+        expect(elementsOptions.at(-1)).toMatchObject({
+          customerSessionClientSecret: "secret-2",
+        }),
+      );
+      expect(asked).toHaveLength(2);
+      expect(orders).toEqual([]);
+      await user.click(placeOrder());
+      await waitFor(() => expect(orders).toHaveLength(1));
     });
   });
 
@@ -1509,6 +1657,51 @@ describe("checkout with the card form on the page", () => {
     expect(orders[0].body).toMatchObject({ paymentMethod: "ONLINE" });
     // The token goes to the payment call only, never with the order.
     expect(JSON.stringify(orders[0].body)).not.toContain("ctoken");
+  });
+
+  it("opens a wallet only once the guest's details are in, and places one order", async () => {
+    const { orders } = backend({ order: awaitingCard() });
+    goodCard();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    const early = await pressWallet();
+    expect(early.resolve).not.toHaveBeenCalled();
+    expect(early.reject).toHaveBeenCalledTimes(1);
+    // The guest is taken to what is missing, which is above the button.
+    expect(screen.getByLabelText("Full name")).toHaveFocus();
+    await fill(user);
+    const event = await pressWallet();
+    expect(event.resolve).toHaveBeenCalledTimes(1);
+    expect(orders).toEqual([]);
+    const paymentFailed = vi.fn();
+    await act(async () => wallet.onConfirm?.({ paymentFailed }));
+    expect(
+      await screen.findByText(
+        "Card form for order-1, token ctoken_1 for 1353 usd",
+      ),
+    ).toBeVisible();
+    expect(paymentFailed).not.toHaveBeenCalled();
+    expect(orders).toHaveLength(1);
+    expect(orders[0].body).toMatchObject({ paymentMethod: "ONLINE" });
+  });
+
+  it("asks for a second press when a wallet moves the choice to paying online", async () => {
+    backend();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    await fill(user);
+    await user.click(screen.getByRole("radio", { name: /Pay at pickup/ }));
+    const first = await pressWallet();
+    expect(first.reject).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("radio", { name: "Credit or debit card" }),
+    ).toBeChecked();
+    expect(screen.getByText(/Press the button again/)).toBeVisible();
+    await screen.findByText("Card fields");
+    await waitFor(async () =>
+      expect((await pressWallet()).resolve).toHaveBeenCalled(),
+    );
+    expect(screen.queryByText(/Press the button again/)).toBeNull();
   });
 
   it("holds the token when the order's total is not the one shown", async () => {
@@ -1585,9 +1778,9 @@ describe("a location with no way to pay", () => {
       },
     });
     expect(screen.getByRole("status")).toHaveTextContent(
-      "This location is not taking online orders right now. You can still read the menu, or call (217) 555-0123 to order.",
+      "This location isn't taking online orders right now. Call (217) 555-0123 to order.",
     );
-    expect(screen.getAllByText(/not taking online orders/)).toHaveLength(1);
+    expect(screen.getAllByText(/isn't taking online orders/)).toHaveLength(1);
     expect(screen.queryByLabelText("Full name")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("link", { name: "See the menu" })).toBeVisible();
@@ -1604,7 +1797,7 @@ describe("a location with no way to pay", () => {
       },
     });
     expect(screen.getByRole("status")).toHaveTextContent(
-      "This location is not taking online orders right now.",
+      "This location isn't taking online orders right now.",
     );
     expect(screen.queryByLabelText("Full name")).toBeNull();
   });
@@ -1613,6 +1806,6 @@ describe("a location with no way to pay", () => {
     backend();
     show({ location: { ...location, paymentMethods: { cashOnPickup: true } } });
     expect(await screen.findByLabelText("Full name")).toBeVisible();
-    expect(screen.queryByText(/not taking online orders/)).toBeNull();
+    expect(screen.queryByText(/isn't taking online orders/)).toBeNull();
   });
 });

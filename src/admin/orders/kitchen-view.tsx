@@ -168,7 +168,7 @@ export function KitchenView() {
           className="text-paper inline-flex items-center gap-2 rounded-md border border-white/30 px-4 font-bold no-underline hover:bg-white/10"
         >
           <ArrowLeftIcon aria-hidden="true" className="size-5" />
-          Leave kitchen view
+          Exit kitchen view
         </Link>
         <h1 className="font-heading min-w-0 flex-1 text-[26px] leading-[1.08] font-extrabold tracking-[-0.025em]">
           Kitchen
@@ -177,7 +177,8 @@ export function KitchenView() {
               "Loading…"
             ) : (
               <>
-                {count} open {count === 1 ? "order" : "orders"}
+                {count} active {count === 1 ? "order" : "orders"}
+                {list.lost ? null : <span>{" · "}</span>}
                 <LiveState live={list.live} lost={list.lost} />
               </>
             )}
@@ -211,9 +212,8 @@ export function KitchenView() {
         >
           <WifiOffIcon aria-hidden="true" className="size-7 flex-none" />
           <p>
-            Connection lost. This list may be out of date
-            {list.updatedAt ? `: last updated at ${list.updatedAt}` : ""}. It
-            will catch up by itself when the connection is back.
+            Connection lost. Orders may be out of date.
+            {list.updatedAt ? ` Last updated at ${list.updatedAt}.` : ""}
           </p>
         </div>
       ) : null}
@@ -224,7 +224,7 @@ export function KitchenView() {
       >
         {list.failure ? (
           <ProblemNotice
-            title="The order was not changed"
+            title="Order not updated"
             error={list.failure}
             onRetry={list.clearFailure}
           />
@@ -242,7 +242,7 @@ export function KitchenView() {
         />
 
         <fieldset className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
-          <legend className="sr-only">Which orders to list</legend>
+          <legend className="sr-only">Filter orders</legend>
           {filters.map((filter) => (
             <label key={filter} className="relative block cursor-pointer">
               <input
@@ -268,30 +268,30 @@ export function KitchenView() {
             role="status"
             className="bg-soft rounded-md px-4 py-3 text-[19px] font-bold"
           >
-            {list.waiting} new {list.waiting === 1 ? "order" : "orders"} will
-            show in a moment.
+            {list.waiting} new {list.waiting === 1 ? "order" : "orders"}{" "}
+            loading…
           </p>
         ) : null}
 
         {list.loading ? (
           <p role="status" className="text-mut py-10 text-center text-[21px]">
-            Loading open orders…
+            Loading active orders…
           </p>
         ) : list.loadError ? (
           <ProblemNotice
-            title="The orders could not be loaded"
+            title="Orders could not be loaded"
             error={list.loadError}
             onRetry={list.retry}
           />
         ) : rows.length === 0 ? (
           <p role="status" className="text-mut py-10 text-center text-[21px]">
             {show === "all"
-              ? "No open orders. New ones show here by themselves."
-              : `No orders are ${filterNames[show].toLowerCase()}.`}
+              ? "No active orders."
+              : "No orders with this status."}
           </p>
         ) : (
           <ul
-            aria-label="Open orders"
+            aria-label="Active orders"
             className="bg-card border-line m-0 list-none rounded-lg border p-0"
             onPointerDown={list.touch}
             onPointerMove={list.touch}
@@ -310,7 +310,7 @@ export function KitchenView() {
                 <Fragment key={order.id}>
                   {index === grouped.laterFrom && (
                     <li className="bg-soft border-line border-t px-5 py-2.5 text-[17px] font-bold first:border-t-0">
-                      For later · not to start yet
+                      Scheduled for later
                     </li>
                   )}
                   <li
@@ -357,7 +357,7 @@ export function KitchenView() {
                             {stageNames[stage]}
                           </Chip>
                         ) : (
-                          <Chip className="text-[17px]">No longer open</Chip>
+                          <Chip className="text-[17px]">Closed</Chip>
                         )}
                         <span className="text-ink2 text-[17px]">
                           {paymentWords(order)}
@@ -381,8 +381,7 @@ export function KitchenView() {
                         </Button>
                       ) : isUnpaid(order) ? (
                         <p className="text-ink2 text-[17px]">
-                          Waiting for the card payment. It can only wait or be
-                          cancelled.
+                          Awaiting payment
                         </p>
                       ) : null}
                     </div>
@@ -406,19 +405,19 @@ export function KitchenView() {
         >
           <DialogHeader>
             <DialogTitle className="font-heading text-[28px] leading-[1.1] font-extrabold tracking-[-0.025em]">
-              {asking?.step.label}: order #{asking?.order.orderNumber}?
+              Mark order #{asking?.order.orderNumber} as{" "}
+              {asking?.step.label.toLowerCase()}?
             </DialogTitle>
             <DialogDescription className="text-ink2 text-[19px]">
               {asking?.order.customerName || asking?.order.guestName
                 ? `${orderName(asking.order)}’s order`
                 : "This order"}{" "}
-              leaves this list. An order cannot be moved back, so check the
-              number first.
+              leaves this list. This can’t be undone.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
             <Button className="px-5" onClick={() => setAsking(undefined)}>
-              Not yet
+              Go back
             </Button>
             <Button
               variant="dark"
@@ -428,7 +427,7 @@ export function KitchenView() {
                 setAsking(undefined);
               }}
             >
-              Yes, {asking?.step.label.toLowerCase()}
+              Mark {asking?.step.label.toLowerCase()}
             </Button>
           </div>
         </DialogContent>

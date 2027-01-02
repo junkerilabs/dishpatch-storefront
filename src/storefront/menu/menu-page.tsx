@@ -65,7 +65,10 @@ export function MenuPage({
           )}
           {open && !open.open && !site.ordersOff && (
             <p className="mt-4 mb-0 rounded-panel bg-band px-4 py-3 font-semibold">
-              We are closed right now. You can still read the menu.
+              {location?.paused
+                ? "We're not taking online orders right now."
+                : "We're closed right now."}{" "}
+              You can still browse the menu.
             </p>
           )}
           <NoOrders location={site.details} className="mt-4" />
@@ -89,7 +92,7 @@ export function MenuPage({
           )}
           {categories.length === 0 ? (
             <p className="mt-10 mb-0 text-quiet">
-              The menu is not online yet. Please check back soon.
+              The menu isn't available yet. Please check back soon.
             </p>
           ) : (
             <MenuBrowser categories={categories} layout={layout} />

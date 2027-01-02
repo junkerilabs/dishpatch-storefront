@@ -19,17 +19,17 @@ test("an owner sees how today is going, each currency apart", async ({
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   const usd = page.getByRole("region", { name: "Sales in USD" });
   await expect(usd.getByText("$412.50")).toBeVisible();
-  await expect(usd.getByText("Before: $380.00")).toBeVisible();
+  await expect(usd.getByText("from $380.00")).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Sales in CAD" }).getByText("CA$95.00"),
   ).toBeVisible();
-  await expect(page.getByText(/the same weekday a week before/)).toBeVisible();
-  await expect(page.getByText("5 open orders right now")).toBeVisible();
+  await expect(page.getByText("Compared to last Friday")).toBeVisible();
+  await expect(page.getByText("5 active orders")).toBeVisible();
   await expect(
     usd.getByRole("rowheader", { name: "Chicken momo" }),
   ).toBeVisible();
   // The chart can be read as a table.
-  await usd.getByText("Read as a table").click();
+  await usd.getByText("View as table").click();
   await expect(
     usd.getByRole("table", { name: "Sales by hour" }).getByText("$214.00"),
   ).toBeVisible();
@@ -43,6 +43,37 @@ test("an owner sees how today is going, each currency apart", async ({
   await page.getByRole("button", { name: "7 days" }).click();
   await expect(page).toHaveURL(/period=7/);
   await expect(usd.getByText("$2,890.75")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("what waits for a person is on top, each with its one button", async ({
+  page,
+  request,
+}) => {
+  const problems = watch(page);
+  await request.post("http://localhost:4010/test/new-order", {
+    data: { downtown: true, minutesAgo: 12 },
+  });
+  await request.post("http://localhost:4010/test/printer-goes-offline");
+  await signIn(page, "owner");
+  const needs = page.getByRole("region", { name: "Action needed" });
+  const need = (title: string) =>
+    needs.getByRole("listitem").filter({ hasText: title });
+  await expect(need("1 order not started")).toContainText("12 min ago");
+  await expect(need("Kitchen printer is offline")).toContainText("Downtown");
+  await expect(need("sold out")).toContainText("Thukpa");
+  await expect(need("2 payments to review")).toContainText("$186.40");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await checkPage(page, "admin-dashboard-needs-you");
+  await need("Kitchen printer is offline").getByRole("link").click();
+  await expect(page).toHaveURL(/tab=printers/);
+  await page.goBack();
+  await need("1 order not started").getByRole("link").click();
+  await expect(page.getByText("Priya").first()).toBeVisible();
   expect(problems).toEqual([]);
 });
 

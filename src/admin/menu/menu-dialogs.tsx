@@ -51,7 +51,7 @@ export function CategoryDialog({
 }: {
   /** The category to change, or none to add one. */
   category?: CategoryResponse;
-  /** "every location" or "Downtown only" */
+  /** "all locations" or "Downtown only" */
   reach: string;
   onSave: (
     values: { name: string; description: string } & Mark,
@@ -66,14 +66,14 @@ export function CategoryDialog({
   return (
     <ConfirmDialog
       open
-      title={category ? `Edit ${category.name}` : "Add a category"}
-      action={category ? "Save category" : "Add category"}
+      title={category ? `Edit ${category.name}` : "Create category"}
+      action={category ? "Save category" : "Create category"}
       busyAction="Saving…"
       variant="dark"
       busy={busy}
       onClose={onClose}
       onConfirm={() => {
-        if (!name.trim()) return setNameError("Give the category a name.");
+        if (!name.trim()) return setNameError("Enter a name.");
         setNameError(undefined);
         void save(() =>
           onSave({
@@ -97,10 +97,7 @@ export function CategoryDialog({
               />
             )}
           </Field>
-          <Field
-            label="Description"
-            hint="Optional. Guests read it under the name."
-          >
+          <Field label="Description (optional)">
             {(props) => (
               <Textarea
                 {...props}
@@ -111,19 +108,13 @@ export function CategoryDialog({
             )}
           </Field>
           <section
-            aria-label="On kitchen tickets"
+            aria-label="Kitchen tickets"
             className="border-line grid gap-3 border-t pt-3"
           >
-            <div>
-              <h3 className="text-[15px] font-bold">On kitchen tickets</h3>
-              <p className="text-mut text-[13px]">
-                Every dish of this category follows this, unless the dish says
-                otherwise. Guests never see it.
-              </p>
-            </div>
+            <h3 className="text-[15px] font-bold">Kitchen tickets</h3>
             <TicketLine
-              name={name.trim() || "A dish"}
-              comment="Its comments"
+              name={name.trim() || "Item name"}
+              comment="Comments"
               mark={mark}
             />
             <MarkFields
@@ -136,8 +127,7 @@ export function CategoryDialog({
       }
     >
       <p>
-        {category ? "This changes" : "This adds"} the category for{" "}
-        <b>{reach}</b>, and guests see it straight away.
+        Shown at <b>{reach}</b>.
       </p>
     </ConfirmDialog>
   );

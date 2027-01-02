@@ -37,21 +37,21 @@ test("an owner reads how the last 30 days went at one location", async ({
   // 70 of 131 orders against 58 of 120.
   await expect(totals).toContainText("53%");
   await expect(totals).toContainText("5 pts up");
-  await expect(totals.getByText("vs the 30 days before").first()).toBeVisible();
+  await expect(totals.getByText("vs previous 30 days").first()).toBeVisible();
 
   // The chart can be read as a table, with a day's pickup and delivery added.
-  const perDay = page.getByRole("region", { name: "Food and drink per day" });
+  const perDay = page.getByRole("region", { name: "Food and drink by day" });
   await perDay.getByRole("button", { name: "View as table" }).click();
-  const days = perDay.getByRole("table", { name: "Food and drink per day" });
+  const days = perDay.getByRole("table", { name: "Food and drink by day" });
   await expect(days.getByRole("row")).toHaveCount(31);
   await expect(days.getByRole("row").last()).toContainText("21");
   await expect(days.getByRole("row").last()).toContainText("$420.20");
   await perDay.getByRole("button", { name: "View as chart" }).click();
 
-  const hours = page.getByRole("region", { name: "When orders come in" });
+  const hours = page.getByRole("region", { name: "Busy hours" });
   await expect(hours.getByTitle("Sun 6 pm: about 10 orders")).toBeVisible();
 
-  const best = page.getByRole("region", { name: "Best sellers" });
+  const best = page.getByRole("region", { name: "Item sales" });
   await expect(best.getByRole("rowheader").first()).toHaveText("Chicken momo");
   await best.getByRole("button", { name: "By sales" }).click();
   await expect(best.getByRole("rowheader").first()).toHaveText(
@@ -59,20 +59,20 @@ test("an owner reads how the last 30 days went at one location", async ({
   );
   await expect(best.getByText("41%")).toBeVisible();
 
-  const how = page.getByRole("region", { name: "How guests order" });
+  const how = page.getByRole("region", { name: "Order types" });
   await expect(
     how.getByRole("img", { name: /Pickup 67 percent of orders/ }),
   ).toBeVisible();
-  await expect(how).toContainText("Orders with a promo code");
+  await expect(how).toContainText("Orders with promo code");
   const channels = page.getByRole("region", { name: "Sales by channel" });
   await expect(channels.getByRole("rowheader")).toHaveText([
     "Website",
-    "Till",
+    "POS",
     "DoorDash",
   ]);
-  const ways = page.getByRole("region", { name: "Ways to pay" });
+  const ways = page.getByRole("region", { name: "Payment methods" });
   await expect(ways).toContainText("Cash at pickup");
-  await expect(ways).toContainText("Cash at the till");
+  await expect(ways).toContainText("Cash at the POS");
   await expect(ways).not.toContainText("Other");
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-reports");
@@ -103,21 +103,19 @@ test("the period is chosen, and a custom one is at most 366 days", async ({
 
   await page.getByRole("button", { name: "90 days" }).click();
   await expect(page).toHaveURL(/period=90/);
-  await expect(page.getByText("vs the 90 days before").first()).toBeVisible();
+  await expect(page.getByText("vs previous 90 days").first()).toBeVisible();
 
   await page.getByRole("button", { name: "Custom" }).click();
   await expect(page).toHaveURL(/period=custom/);
+  await expect(page.getByText("Up to 366 days")).toBeVisible();
+  await page.getByLabel("Start date").fill("2024-01-01");
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(
-    page.getByText("A period can be at most 366 days."),
-  ).toBeVisible();
-  await page.getByLabel("First day").fill("2024-01-01");
-  await page.getByRole("button", { name: "Show" }).click();
-  await expect(
-    page.getByRole("region", { name: "Custom period" }).getByRole("alert"),
-  ).toContainText(/A period can be at most 366 days\. This one is/);
-  await page.getByLabel("First day").fill("2026-12-01");
-  await page.getByLabel("Last day").fill("2026-12-07");
-  await page.getByRole("button", { name: "Show" }).click();
+    page.getByRole("region", { name: "Custom dates" }).getByRole("alert"),
+  ).toContainText(/Choose 366 days or fewer\. You chose/);
+  await page.getByLabel("Start date").fill("2026-12-01");
+  await page.getByLabel("End date").fill("2026-12-07");
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(page).toHaveURL(/from=2026-12-01&to=2026-12-07/);
   await expect(page.getByText(/^December 1 to December 7/)).toBeVisible();
   expect(await fits(page)).toBe(true);

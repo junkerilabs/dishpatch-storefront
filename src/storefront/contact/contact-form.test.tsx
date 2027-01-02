@@ -65,7 +65,7 @@ test("the message goes to the location picked, and nothing typed is kept", async
   await send();
   expect(
     await screen.findByRole("heading", {
-      name: "Namche Kitchen has your message",
+      name: "Message sent",
     }),
   ).toBeVisible();
   expect(to).toBe("loc-2");
@@ -112,7 +112,7 @@ test("too many messages are explained with when to try again, and every word sta
   await fill("Maple Avenue");
   await send();
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Too many messages were sent from here. You can send it again in 5 minutes.",
+    "Too many messages sent. Try again in 5 minutes.",
   );
   expect(screen.getByLabelText("Your message")).toHaveValue(
     "My order was missing a dish.",
@@ -193,7 +193,7 @@ test("a phone number that is too short is caught before the message is sent", as
   await userEvent.type(phone, "484753294");
   await send();
   expect(phone).toHaveAccessibleDescription(
-    "That number is too short. Enter the full number with its area code, such as (201) 555-0123.",
+    "That number is too short. Enter the full number with area code, such as (201) 555-0123.",
   );
   expect(phone).toHaveFocus();
   expect(calls).toBe(0);

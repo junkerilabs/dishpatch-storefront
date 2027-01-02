@@ -77,9 +77,7 @@ describe("the shared table", () => {
   it("keeps the rows it has when a refresh fails", () => {
     render(<DataTable {...base} rows={rows} error={refusal} />);
     expect(screen.getByRole("cell", { name: "Second example" })).toBeVisible();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "This list could not be refreshed",
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t refresh");
   });
 
   it("reports the header pressed and shows the server's sort", async () => {

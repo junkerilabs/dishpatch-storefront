@@ -7,7 +7,10 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import type { Stripe } from "@stripe/stripe-js";
+import type {
+  Stripe,
+  StripeExpressCheckoutElementOptions,
+} from "@stripe/stripe-js";
 // The "pure" entry adds Stripe's script only when loadStripe is called, so
 // the script loads on checkout and on no other page.
 import { loadStripe } from "@stripe/stripe-js/pure";
@@ -29,13 +32,22 @@ import {
 import type { PaymentResponse } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { formatMoney } from "@/lib/money";
+import { useCustomer } from "@/storefront/customer";
 import { appearanceFrom } from "./card-look";
 import {
+  cardFieldsOptions,
+  cardTypes,
+  stripeTools,
+  walletButtons,
+} from "./card-only";
+import {
   type CardSetup,
+  minorUnits,
   type PaymentPhase,
   paymentRefusal,
   phaseOf,
 } from "./payment-rules";
+import { cardFormEnded, useSavedCards } from "./saved-card-session";
 
 /** How often a payment the bank is still processing is asked about. */
 export const processingPollMs = 5000;
@@ -89,10 +101,13 @@ const note = "m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band px-3.5 py-2.5";
 export function CardPayment({
   orderId,
   guestToken,
+  locationId,
   helpPhone,
   onPaid,
   card,
 }: Payer & {
+  /** Where a signed-in customer's saved cards are: each location has its own. */
+  locationId?: string;
   /** The restaurant's number, for a guest whose card keeps being refused. */
   helpPhone?: string;
   onPaid?: () => void;
@@ -144,6 +159,7 @@ export function CardPayment({
             current ??
             loadStripe(data.publishableKey ?? "", {
               stripeAccount: data.stripeAccount,
+              developerTools: stripeTools,
             }),
         );
       return data;
@@ -269,12 +285,33 @@ export function CardPayment({
     amount: payment?.amount,
     currency: payment?.currency,
   });
-  const types = card?.setup.allowedPaymentMethodTypes;
   const clientSecret = payment?.clientSecret;
+  // The form is made for the amount to pay, before or after the order is
+  // placed. Made from the payment itself, it would offer whatever the
+  // restaurant's Stripe Dashboard has switched on.
+  const toPay =
+    card ??
+    (clientSecret
+      ? {
+          amount: minorUnits(payment?.amount, payment?.currency),
+          currency: payment?.currency?.toLowerCase(),
+          label: amount,
+          returnUrl: `${window.location.origin}${window.location.pathname}`,
+        }
+      : undefined);
+
+  const asking = phase === "pay" && !taking && !(held && !message);
+  const customer = useCustomer()?.id;
+  const cards = useSavedCards({
+    locationId,
+    // A guest's order is paid by its link, signed in or not.
+    customer: guestToken ? undefined : customer,
+    wait: !asking,
+  });
 
   return (
     <div ref={frame} className="grid w-full max-w-[520px] gap-4">
-      {phase === undefined && <p className="m-0">Getting the payment ready…</p>}
+      {phase === undefined && <p className="m-0">Loading payment…</p>}
       {phase === "paid" && (
         <p role="status" className={`${note} font-bold`}>
           Payment received{payment?.amount ? `: ${amount}` : ""}. Thank you.
@@ -282,8 +319,8 @@ export function CardPayment({
       )}
       {phase === "processing" && (
         <p role="status" className={note}>
-          <b>Your payment is being processed.</b> You do not need to pay again.
-          This page updates by itself when your bank answers.
+          <b>Your payment is being processed.</b> You don't need to pay again.
+          This page updates automatically.
         </p>
       )}
       {message && phase !== "paid" && phase !== "processing" && (
@@ -295,29 +332,25 @@ export function CardPayment({
             <p className="m-0 font-bold text-[19px]">Your card was declined</p>
           )}
           <p className="m-0 font-semibold">{message}</p>
-          {declined && (
-            <p className="m-0">Your order is saved, with every detail.</p>
-          )}
+          {declined && <p className="m-0">Your order is saved.</p>}
         </div>
       )}
       {phase === "bank" && (
         <div className="grid justify-items-start gap-3">
-          <p className="m-0">
-            Your bank asks for one more check before it approves this payment.
-          </p>
+          <p className="m-0">Your bank needs to verify this payment.</p>
           <button
             type="button"
             disabled={busy || !stripe}
             onClick={() => void finishWithBank(clientSecret)}
             className="sf-btn cursor-pointer border-0 bg-brand text-on-brand disabled:opacity-60"
           >
-            {busy ? "Waiting for your bank…" : "Finish with your bank"}
+            {busy ? "Waiting for your bank…" : "Verify with your bank"}
           </button>
         </div>
       )}
       {taking && phase === "pay" && (
         <p role="status" className="m-0">
-          Taking your payment…
+          Processing your payment…
         </p>
       )}
       {held && phase === "pay" && !message && (
@@ -336,43 +369,32 @@ export function CardPayment({
           {busy ? "Paying…" : `Pay ${card?.label ?? ""}`.trim()}
         </button>
       )}
-      {phase === "pay" &&
-        !taking &&
-        !(held && !message) &&
-        (card && stripe ? (
+      {asking &&
+        (stripe && toPay?.amount && toPay.currency && cards.form ? (
           <Elements
+            // A new try after a canceled one has a new secret, and so has a
+            // form that was open for too long.
+            key={`${card ? "" : clientSecret} ${cards.form.number}`}
             stripe={stripe}
             options={{
               mode: "payment",
-              amount: card.amount,
-              currency: card.currency,
-              ...(types ? { allowedPaymentMethodTypes: types } : {}),
+              amount: toPay.amount,
+              currency: toPay.currency,
+              allowedPaymentMethodTypes: cardTypes,
+              ...(cards.form.secret
+                ? { customerSessionClientSecret: cards.form.secret }
+                : {}),
               appearance: appearanceFrom(frame.current),
             }}
           >
             <PayForm
               again={declined}
-              amount={card.label || undefined}
+              amount={toPay.label || undefined}
               confirm={confirm}
               setMessage={setMessage}
-              returnUrl={card.returnUrl}
-            />
-          </Elements>
-        ) : stripe && clientSecret ? (
-          <Elements
-            // A new try after a cancelled one has a new secret.
-            key={clientSecret}
-            stripe={stripe}
-            options={{
-              clientSecret,
-              appearance: appearanceFrom(frame.current),
-            }}
-          >
-            <PayForm
-              again={declined}
-              amount={payment?.amount ? amount : undefined}
-              confirm={confirm}
-              setMessage={setMessage}
+              returnUrl={toPay.returnUrl}
+              wallets={walletButtons(frame.current)}
+              renewIfEnded={cards.renewIfEnded}
             />
           </Elements>
         ) : (
@@ -410,14 +432,20 @@ function PayForm({
   confirm,
   setMessage,
   returnUrl,
+  wallets,
+  renewIfEnded,
 }: {
   /** After a refused card: the button offers another try. */
   again: boolean;
   amount: string | undefined;
   confirm: (confirmationToken: string) => Promise<boolean>;
   setMessage: (message: string | undefined) => void;
-  /** Where the bank sends the guest back to, with the card form first. */
-  returnUrl?: string;
+  /** Where the bank sends the guest back to. */
+  returnUrl: string;
+  /** How Apple Pay and Google Pay are shown. */
+  wallets: StripeExpressCheckoutElementOptions;
+  /** Starts the form again when its saved cards can no longer be used. */
+  renewIfEnded: () => boolean;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -437,12 +465,12 @@ function PayForm({
       const { error, confirmationToken } = await stripe.createConfirmationToken(
         {
           elements,
-          ...(returnUrl ? { params: { return_url: returnUrl } } : {}),
+          params: { return_url: returnUrl },
         },
       );
       if (error || !confirmationToken) {
         setMessage(
-          error?.message ?? "We could not read the card. Please try again.",
+          error?.message ?? "Your card couldn't be read. Please try again.",
         );
         return false;
       }
@@ -456,19 +484,21 @@ function PayForm({
     <form
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
-        void pay();
+        if (renewIfEnded()) setMessage(cardFormEnded);
+        else void pay();
       }}
       aria-label="Card payment"
       className="grid gap-4"
     >
-      {/* Shows Apple Pay or Google Pay only where the device and the
-          domain allow them, and nothing otherwise. */}
+      {/* Shows Apple Pay and Google Pay where the browser and the domain
+          allow them, and nothing otherwise. */}
       <ExpressCheckoutElement
+        options={wallets}
         onConfirm={async (event) => {
           if (!(await pay())) event.paymentFailed({ reason: "fail" });
         }}
       />
-      <PaymentElement />
+      <PaymentElement options={cardFieldsOptions} />
       <button
         type="submit"
         disabled={!stripe || busy}

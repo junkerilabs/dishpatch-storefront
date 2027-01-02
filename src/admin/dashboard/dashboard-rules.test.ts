@@ -4,17 +4,23 @@ import {
   comparedWith,
   fulfillmentName,
   hourName,
+  minutesChange,
   withOrders,
 } from "./dashboard-rules";
 
 it("says what the numbers are compared with", () => {
-  expect(comparedWith("today", "2026-12-18", "2026-12-18")).toBe(
-    "Compared with Fri, Dec 18, the same weekday a week before, up to the same time of day.",
-  );
-  expect(comparedWith("7", "2026-12-12", "2026-12-18")).toBe(
-    "Compared with the 7 days before, Sat, Dec 12 to Fri, Dec 18, up to the same time of day.",
-  );
-  expect(comparedWith("7", undefined, "2026-12-18")).toBeUndefined();
+  expect(comparedWith("today", "2026-12-18")).toBe("Compared to last Friday");
+  expect(comparedWith("7", "2026-12-12")).toBe("Compared to previous 7 days");
+  expect(comparedWith("7", undefined)).toBeUndefined();
+});
+
+it("says how the wait moved, as both are shown", () => {
+  expect(minutesChange(17.6, 20.2)).toEqual({
+    direction: "down",
+    text: "2 min",
+  });
+  expect(minutesChange(18, 17.7)?.direction).toBe("same");
+  expect(minutesChange(18, undefined)).toBeUndefined();
 });
 
 it("keeps currencies apart and drops one with nothing in either period", () => {

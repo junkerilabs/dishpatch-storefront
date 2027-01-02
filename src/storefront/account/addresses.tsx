@@ -128,7 +128,7 @@ function AddressForm({
       <h3 id={`${id}-h`} className="sf-h m-0 text-[18px]">
         {address ? "Edit address" : "Add an address"}
       </h3>
-      {field("label", "Name for this address (optional)", { maxLength: 50 })}
+      {field("label", "Address name (optional)", { maxLength: 50 })}
       {field("line1", "Street address", {
         required: true,
         maxLength: 200,
@@ -144,12 +144,12 @@ function AddressForm({
           maxLength: 100,
           autoComplete: "address-level2",
         })}
-        {field("region", "State or region", {
+        {field("region", "State", {
           required: true,
           maxLength: 100,
           autoComplete: "address-level1",
         })}
-        {field("postalCode", "Postal code", {
+        {field("postalCode", "ZIP code", {
           required: true,
           maxLength: 20,
           autoComplete: "postal-code",
@@ -240,24 +240,20 @@ export function Addresses({ countryCode }: { countryCode: string }) {
   }
 
   return (
-    <section aria-labelledby={`${id}-h`} className={accountCard}>
+    <section aria-labelledby={`${id}-h`} className={`${accountCard} gap-2!`}>
       <h2 id={`${id}-h`} className={accountHeading}>
         Saved addresses
       </h2>
       {unread === "failed" && (
-        <Said text="We could not read your addresses. Reload the page to try again." />
+        <Said text="Your addresses couldn't be loaded. Reload the page to try again." />
       )}
       {unread === "unconfirmed" && (
         <p className="m-0 text-quiet">
-          Confirm your email address to save addresses here: use the link in the
-          email we sent you.
+          To save addresses, confirm your email with the link we sent you.
         </p>
       )}
       {addresses?.length === 0 && !editing && (
-        <p className="m-0 text-quiet">
-          No saved addresses yet. Add one to check out faster on delivery
-          orders.
-        </p>
+        <p className="m-0 text-quiet">No saved addresses yet.</p>
       )}
       {addresses && addresses.length > 0 && (
         <ul className="m-0 grid list-none p-0">
@@ -283,7 +279,7 @@ export function Addresses({ countryCode }: { countryCode: string }) {
                   <span className="flex flex-wrap items-center gap-2 font-bold">
                     {address.label ?? address.line1}
                     {address.isDefault && (
-                      <span className="rounded-full bg-band px-2.5 py-0.5 font-bold text-[11px] uppercase tracking-wider">
+                      <span className="rounded-full bg-band px-2.5 py-0.5 font-bold text-[12px] uppercase tracking-[0.04em]">
                         Default
                       </span>
                     )}
@@ -343,7 +339,7 @@ export function Addresses({ countryCode }: { countryCode: string }) {
       ) : unread === "unconfirmed" ? null : (
         <button
           type="button"
-          className={`${accountLink} justify-self-start`}
+          className={`${accountLink} justify-self-start [font-size:inherit]!`}
           onClick={() => {
             setSaid(undefined);
             setEditing({});

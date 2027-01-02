@@ -81,12 +81,9 @@ const typeAddress = async (user: ReturnType<typeof userEvent.setup>) => {
   const dialog = within(await screen.findByRole("dialog"));
   await user.type(dialog.getByLabelText("Street address"), address.line1);
   await user.type(dialog.getByLabelText("City"), address.city);
-  await user.type(dialog.getByLabelText("State or region"), address.region);
-  await user.type(
-    dialog.getByLabelText("ZIP or postal code"),
-    address.postalCode,
-  );
-  await user.click(dialog.getByRole("button", { name: "Check this address" }));
+  await user.type(dialog.getByLabelText("State"), address.region);
+  await user.type(dialog.getByLabelText("ZIP code"), address.postalCode);
+  await user.click(dialog.getByRole("button", { name: "Check address" }));
   return dialog;
 };
 const kept = () => readPlace(sessionStorage.getItem(placeKey("loc")));
@@ -156,9 +153,7 @@ describe("the order details pop-up", () => {
     const dialog = await typeAddress(user);
     expect(dialog.queryByRole("radio")).toBeNull();
     expect(
-      await dialog.findByText(
-        "That address is outside the area we deliver to.",
-      ),
+      await dialog.findByText("That address is outside the delivery area."),
     ).toBeVisible();
     expect(
       dialog.queryByRole("button", { name: "switch to pickup" }),
@@ -170,7 +165,7 @@ describe("the order details pop-up", () => {
     const user = show();
     const dialog = await typeAddress(user);
     expect(
-      await dialog.findByText("Delivery fee $3.99. Smallest order $10.00."),
+      await dialog.findByText("Delivery fee $3.99. Minimum order $10.00."),
     ).toBeVisible();
     expect(checks).toEqual([{ address }]);
     expect(kept()).toEqual({
@@ -183,7 +178,7 @@ describe("the order details pop-up", () => {
     // Above the menu, the guest still sees where it goes and what it costs.
     expect(screen.getByText("Delivering to 18 Linden Court.")).toBeVisible();
     expect(
-      screen.getByText(/Delivery fee \$3\.99\. Smallest order \$10\.00\./),
+      screen.getByText(/Delivery fee \$3\.99\. Minimum order \$10\.00\./),
     ).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Change address" }),
@@ -202,15 +197,13 @@ describe("the order details pop-up", () => {
     const user = show();
     const dialog = await typeAddress(user);
     expect(
-      await dialog.findByText(
-        "That address is outside the area we deliver to.",
-      ),
+      await dialog.findByText("That address is outside the delivery area."),
     ).toBeVisible();
     expect(kept()).toBeUndefined();
     // No delivery order starts without an address the location takes.
     await user.click(dialog.getByRole("button", { name: /Start order/ }));
     expect(dialog.getByRole("alert")).toHaveTextContent(
-      "Check your delivery address first, or switch to pickup.",
+      "Enter and check your delivery address, or switch to pickup.",
     );
     await user.click(dialog.getByRole("button", { name: "switch to pickup" }));
     expect(dialog.getByRole("radio", { name: "Pickup" })).toBeChecked();
@@ -226,7 +219,7 @@ describe("the order details pop-up", () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await user.click(screen.getByRole("button", { name: "Add your address" }));
+    await user.click(screen.getByRole("button", { name: "Add address" }));
     expect(await screen.findByRole("dialog")).toBeVisible();
   });
 
@@ -266,7 +259,7 @@ describe("the order details pop-up", () => {
     // The usual address is checked without a press.
     expect(await dialog.findByRole("radio", { name: /Home/ })).toBeChecked();
     expect(
-      await dialog.findByText("Delivery fee $3.99. Smallest order $10.00."),
+      await dialog.findByText("Delivery fee $3.99. Minimum order $10.00."),
     ).toBeVisible();
     await user.click(dialog.getByRole("radio", { name: /Work/ }));
     await waitFor(() =>
@@ -352,10 +345,10 @@ describe("address suggestions", () => {
     await user.keyboard("{Enter}");
     await waitFor(() => expect(street).toHaveValue("18 Linden Court"));
     expect(dialog.getByLabelText("City")).toHaveValue("Springfield");
-    expect(dialog.getByLabelText("State or region")).toHaveValue("IL");
-    expect(dialog.getByLabelText("ZIP or postal code")).toHaveValue("62704");
+    expect(dialog.getByLabelText("State")).toHaveValue("IL");
+    expect(dialog.getByLabelText("ZIP code")).toHaveValue("62704");
     expect(
-      await dialog.findByText("Delivery fee $3.99. Smallest order $10.00."),
+      await dialog.findByText("Delivery fee $3.99. Minimum order $10.00."),
     ).toBeVisible();
     expect(checks).toEqual([{ address }]);
     expect(dialog.queryByRole("option")).toBeNull();
@@ -373,7 +366,7 @@ describe("address suggestions", () => {
     const user = show({ mapsKey: "browser-key" });
     const dialog = await typeAddress(user);
     expect(
-      await dialog.findByText("Delivery fee $3.99. Smallest order $10.00."),
+      await dialog.findByText("Delivery fee $3.99. Minimum order $10.00."),
     ).toBeVisible();
     expect(dialog.queryByRole("option")).toBeNull();
   });
@@ -429,7 +422,7 @@ describe("when the order is wanted", () => {
     expect(start).toHaveTextContent("Pick a time");
     await user.click(start);
     expect(dialog.getByRole("alert")).toHaveTextContent(
-      "Pick a time first, or order for as soon as possible.",
+      "Pick a time, or order ASAP.",
     );
     await user.click(await when.findByRole("button", { name: /^[56]:30 pm$/ }));
     expect(kept().requestedTime).toMatch(/T23:30:00Z$/);

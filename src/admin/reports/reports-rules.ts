@@ -73,11 +73,11 @@ export function customProblem(
   to: string | undefined,
   today: string,
 ) {
-  if (!isDay(from) || !isDay(to)) return "Choose the first and the last day.";
-  if (to < from) return "The last day is before the first day.";
-  if (to > today) return "The last day cannot be after today.";
+  if (!isDay(from) || !isDay(to)) return "Choose a start and end date.";
+  if (to < from) return "The end date can’t be before the start date.";
+  if (to > today) return "The end date can’t be after today.";
   if (daysIn(from, to) > MOST_DAYS)
-    return `A period can be at most ${MOST_DAYS} days. This one is ${daysIn(from, to)}.`;
+    return `Choose ${MOST_DAYS} days or fewer. You chose ${daysIn(from, to)}.`;
   return undefined;
 }
 
@@ -112,7 +112,7 @@ export function beforeWords(
   previousFrom: string | undefined,
   previousTo: string | undefined,
 ) {
-  if (period !== "custom") return `vs the ${period} days before`;
+  if (period !== "custom") return `vs previous ${period} days`;
   if (!isDay(previousFrom) || !isDay(previousTo)) return undefined;
   return `vs ${short(previousFrom)} to ${short(previousTo)}`;
 }
@@ -281,9 +281,10 @@ const paymentNames: Readonly<Record<string, string>> = {
   ONLINE: "Card, online",
   CASH_ON_PICKUP: "Cash at pickup",
   CASH_ON_DELIVERY: "Cash on delivery",
-  CASH_AT_TILL: "Cash at the till",
-  CARD_AT_TILL: "Card at the till",
-  SPLIT: "Several payments at the till",
+  CASH_AT_TILL: "Cash at the POS",
+  CARD_AT_TILL: "Card at the POS",
+  GIFT_CARD: "Gift card",
+  SPLIT: "Split payment at the POS",
   ELSEWHERE: "Paid elsewhere",
 };
 export const paymentName = (method: string | undefined) =>
@@ -292,11 +293,11 @@ export const paymentName = (method: string | undefined) =>
 const channelNames: Readonly<Record<string, string>> = {
   WEBSITE: "Website",
   APP: "App",
-  TILL: "Till",
+  TILL: "POS",
   DOORDASH: "DoorDash",
   GRUBHUB: "Grubhub",
   OTHER_WEBSITE: "Other website",
-  OTHER_TILL: "Other till",
+  OTHER_TILL: "Other POS",
 };
 /** Where orders were placed (KAN-434). */
 export const channelName = (channel: string | undefined) =>
@@ -333,10 +334,12 @@ export const waysToPay = ({
 const tillPaymentNames: Readonly<Record<string, string>> = {
   CASH: "Cash",
   CARD: "Card",
+  CARD_READER: "Card reader",
+  GIFT_CARD: "Gift card",
 };
 
 /**
- * What the tills took, by the way each payment was made, to compare with the
+ * What the POSs took, by the way each payment was made, to compare with the
  * card machine's own total and the drawers. Of an order that was paid in
  * parts, each part counts. Nothing from an older backend.
  */
@@ -349,6 +352,14 @@ export const tillTakings = ({ tillPayments = [] }: SalesCurrencyResponse) =>
       serviceName(row.type) ??
       "Other",
   }));
+
+/**
+ * What staff took off at the POSs, by who did. Nothing from an older backend.
+ */
+export const staffDiscounts = ({
+  discountsByPerson = [],
+}: SalesCurrencyResponse) =>
+  discountsByPerson.map((row) => ({ ...row, name: row.name ?? "Unknown" }));
 
 /**
  * How much of the sales tax is on orders that a delivery service was paid for.
@@ -369,14 +380,36 @@ export function serviceTaxWords(
   const tax = serviceTax(totals);
   return (
     tax &&
-    `${money(tax)} is on Grubhub, DoorDash and Uber Eats orders. In most states these services pay it themselves.`
+    `Includes ${money(tax)} on Grubhub, DoorDash and Uber Eats orders. In most states, they pay it.`
   );
 }
+
+/** The most orders that the backend lists one by one (KAN-491). */
+const MOST_EXEMPT = 1000;
+
+/**
+ * The orders without sales tax because their buyer is exempt, with the day
+ * they were placed where the location is. Nothing from an older backend.
+ */
+export const taxExemptOrders = (
+  { taxExempt = [] }: SalesCurrencyResponse,
+  zone: string | undefined,
+) =>
+  taxExempt.map((order) => ({
+    ...order,
+    day: order.placedAt ? todayIn(zone, new Date(order.placedAt)) : "",
+  }));
+
+/** Says so when there are more of them than the list has. */
+export const moreExempt = ({ taxExempt = [] }: SalesCurrencyResponse) =>
+  taxExempt.length >= MOST_EXEMPT
+    ? "Showing the newest 1,000. Choose a shorter period to see the rest."
+    : undefined;
 
 /** A report range the backend refused, in words. */
 export const rangeRefused = (error: unknown) =>
   error instanceof ApiProblem && error.code === "REPORT_RANGE_INVALID"
-    ? `The backend did not take this period. A period ends on or after its first day and is at most ${MOST_DAYS} days.`
+    ? `Choose an end date on or after the start date, up to ${MOST_DAYS} days.`
     : undefined;
 
 const cell = (value: string | number | undefined) => {
@@ -396,8 +429,8 @@ export const SALES_MEANS = "With tax, tips and fees, before refunds";
 export const FOOD_WORDS = "Food and drink";
 export const FOOD_MEANS = "After discounts, before tax, tips and fees";
 export const TAX_WORDS = "Sales tax";
-export const TAX_MEANS = "Charged on these orders, before refunds";
-export const AVERAGE_MEANS = "Food and drink, before tax and tips";
+export const TAX_MEANS = "Before refunds";
+export const AVERAGE_MEANS = "Food and drink only";
 const salesColumn = "Sales (with tax, tips and fees, before refunds)";
 const foodColumn =
   "Food and drink (after discounts, before tax, tips and fees)";
@@ -412,6 +445,7 @@ export function reportCsv(
   where: string,
   currencies: readonly SalesCurrencyResponse[],
   days: readonly OrderDayResponse[] | undefined,
+  zone?: string,
 ) {
   const rows: (string | number | undefined)[][] = [
     ["Report", `${range.from} to ${range.to}`, where],
@@ -420,16 +454,26 @@ export function reportCsv(
     const { currency, totals, previous } = one;
     rows.push(
       [],
-      [`Totals (${currency})`, "This period", "The period before"],
+      [`Totals (${currency})`, "This period", "Previous period"],
       [salesColumn, totals?.sales, previous?.sales],
       [foodColumn, totals?.foodSales, previous?.foodSales],
       ["Sales tax (before refunds)", totals?.tax, previous?.tax],
       ...(serviceTax(totals) || serviceTax(previous)
         ? [
             [
-              "Part of it on delivery services' orders",
+              "Sales tax on delivery service orders",
               serviceTax(totals),
               serviceTax(previous),
+            ],
+          ]
+        : []),
+      ...(Number(totals?.taxExemptSales ?? 0) > 0 ||
+      Number(previous?.taxExemptSales ?? 0) > 0
+        ? [
+            [
+              "Tax-exempt food and drink",
+              totals?.taxExemptSales,
+              previous?.taxExemptSales,
             ],
           ]
         : []),
@@ -445,14 +489,14 @@ export function reportCsv(
       ],
       ["New guests", totals?.newGuests, previous?.newGuests],
       [
-        "Orders with a promo code",
+        "Orders with promo code",
         totals?.promoCodeOrders,
         previous?.promoCodeOrders,
       ],
       ["Refunded", totals?.refunded, previous?.refunded],
-      ["Cancelled orders", totals?.cancelledOrders, previous?.cancelledOrders],
+      ["Canceled orders", totals?.cancelledOrders, previous?.cancelledOrders],
       [],
-      [`Per day (${currency})`, "Orders", foodColumn],
+      [`By day (${currency})`, "Orders", foodColumn],
       ...salesPerDay(days, currency, range).map((day) => [
         day.date,
         day.orders,
@@ -473,7 +517,7 @@ export function reportCsv(
       ]),
       [],
       [
-        `Best sellers by number (${currency})`,
+        `Item sales by quantity (${currency})`,
         "Sold",
         foodColumn,
         "Share of food and drink",
@@ -486,7 +530,7 @@ export function reportCsv(
       ]),
       [],
       [
-        `Best sellers by sales (${currency})`,
+        `Item sales by sales (${currency})`,
         "Sold",
         foodColumn,
         "Share of food and drink",
@@ -498,7 +542,7 @@ export function reportCsv(
         item.shareOfSales,
       ]),
       [],
-      [`How guests order (${currency})`, "Orders", salesColumn, averageColumn],
+      [`Order types (${currency})`, "Orders", salesColumn, averageColumn],
       ...(one.byFulfillment ?? []).map((row) => [
         fulfillmentName(row.fulfillment),
         row.orders,
@@ -514,7 +558,7 @@ export function reportCsv(
         row.averageOrder,
       ]),
       [],
-      [`Ways to pay (${currency})`, "Orders", salesColumn, averageColumn],
+      [`Payment methods (${currency})`, "Orders", salesColumn, averageColumn],
       ...waysToPay(one).map((row) => [
         row.name,
         row.orders,
@@ -525,10 +569,10 @@ export function reportCsv(
         ? [
             [],
             [
-              `What tills took (${currency})`,
+              `POS payments (${currency})`,
               "Payments",
-              "Taken with tips, before refunds",
-              "Tips in it",
+              "Collected (with tips, before refunds)",
+              "Tips included",
               "Refunded",
             ],
             ...tillTakings(one).map((row) => [
@@ -538,6 +582,51 @@ export function reportCsv(
               row.tips,
               row.refunded,
             ]),
+          ]
+        : []),
+      ...(staffDiscounts(one).length > 0
+        ? [
+            [],
+            [
+              `Discounts by team member (${currency})`,
+              "Orders",
+              "Order discounts",
+              "Dish discounts",
+              "Free items",
+              "Value of free items",
+              "Total",
+            ],
+            ...staffDiscounts(one).map((row) => [
+              row.name,
+              row.orders,
+              row.wholeOrders,
+              row.dishes,
+              row.freeDishes,
+              row.freeAmount,
+              row.amount,
+            ]),
+          ]
+        : []),
+      ...(one.taxExempt?.length
+        ? [
+            [],
+            [
+              `Tax-exempt orders (${currency})`,
+              "Order",
+              "Buyer",
+              "Certificate number",
+              foodColumn,
+              "Refunded",
+            ],
+            ...taxExemptOrders(one, zone).map((order) => [
+              order.day,
+              order.orderNumber,
+              order.name,
+              order.number,
+              order.foodSales,
+              order.refunded,
+            ]),
+            ...(moreExempt(one) ? [[moreExempt(one)]] : []),
           ]
         : []),
     );

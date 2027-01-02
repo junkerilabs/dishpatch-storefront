@@ -53,7 +53,7 @@ describe("periods", () => {
     const today = "2026-12-22";
     expect(customProblem(undefined, "2026-12-01", today)).toMatch(/Choose/);
     expect(customProblem("2026-12-10", "2026-12-01", today)).toMatch(
-      /before the first/,
+      /before the start date/,
     );
     expect(customProblem("2026-12-01", "2026-12-23", today)).toMatch(
       /after today/,
@@ -61,7 +61,7 @@ describe("periods", () => {
     // 366 days are allowed, 367 are not.
     expect(customProblem("2025-12-22", "2026-12-22", today)).toBeUndefined();
     expect(customProblem("2025-12-21", "2026-12-22", today)).toBe(
-      "A period can be at most 366 days. This one is 367.",
+      "Choose 366 days or fewer. You chose 367.",
     );
     expect(customProblem("2026-12-01", "2026-12-01", today)).toBeUndefined();
   });
@@ -76,7 +76,7 @@ describe("periods", () => {
     expect(rangeWords("2026-12-22", "2026-12-22")).toBe("December 22, 2026");
     expect(rangeWords(undefined, "2026-12-22")).toBeUndefined();
     expect(beforeWords("30", "2026-10-24", "2026-11-22")).toBe(
-      "vs the 30 days before",
+      "vs previous 30 days",
     );
     expect(beforeWords("custom", "2026-10-24", "2026-11-22")).toBe(
       "vs Oct 24 to Nov 22",
@@ -89,7 +89,7 @@ describe("periods", () => {
       { code: "REPORT_RANGE_INVALID" },
       new Response(null, { status: 400 }),
     );
-    expect(rangeRefused(refused)).toMatch(/at most 366 days/);
+    expect(rangeRefused(refused)).toMatch(/up to 366 days/);
     expect(rangeRefused(new Error("offline"))).toBeUndefined();
   });
 });
@@ -292,11 +292,24 @@ describe("the CSV", () => {
               refunded: "1.00",
             },
           ],
+          discountsByPerson: [
+            {
+              userId: "u1",
+              name: "Asha Rai",
+              orders: 3,
+              amount: "25.50",
+              wholeOrders: "4.00",
+              dishes: "12.50",
+              freeDishes: 2,
+              freeAmount: "9.00",
+            },
+          ],
         },
       ],
       [{ date: "2026-12-22", currency: "USD", orders: 3, foodSales: "60.30" }],
     );
     const lines = csv.split("\r\n");
+    expect(csv).not.toContain("exempt");
     expect(lines).toContain("Uber Eats,2,40.10,");
     // The restaurant's own ways to pay have a line each, and none together.
     expect(lines).toContain("House voucher,2,21.00,");
@@ -304,12 +317,14 @@ describe("the CSV", () => {
     // And what to compare with the card machine and the drawers.
     expect(lines).toContain("Card,2,44.10,4.00,0.00");
     expect(lines).toContain("House voucher,2,21.00,0.00,1.00");
+    // Discounts by staff, by who did.
+    expect(lines).toContain("Asha Rai,3,4.00,12.50,2,9.00,25.50");
     expect(csv).not.toContain("31.00");
     // So do the places that orders were made and paid at.
     expect(lines).toContain("Paid on DoorDash,3,60.00,");
-    expect(lines).toContain("Paid at the other till,2,30.00,");
+    expect(lines).toContain("Paid at the other POS,2,30.00,");
     expect(csv).not.toContain("90.00");
-    expect(lines).toContain("Part of it on delivery services' orders,3.10,");
+    expect(lines).toContain("Sales tax on delivery service orders,3.10,");
     expect(lines[0]).toBe("Report,2026-12-21 to 2026-12-22,Downtown");
     // Each money column says whether tax and tips are in it. A name with
     // commas is quoted, as CSV asks.
@@ -337,7 +352,7 @@ describe("the CSV", () => {
     expect(lines).toContain('"Momo, ""steamed""",14,175.00,0.38');
     expect(lines).toContain("'=SUM(A1),1,1.00,");
     expect(lines).toContain('"Card, online",15,352.50,');
-    expect(lines).toContain("Cash at the till,4,71.20,");
+    expect(lines).toContain("Cash at the POS,4,71.20,");
     expect(csv.endsWith("\r\n")).toBe(true);
   });
 
@@ -347,4 +362,40 @@ describe("the CSV", () => {
     });
     expect(row).toMatchObject({ name: "Paid elsewhere", orders: 5 });
   });
+});
+
+it("lists the orders without sales tax for the accountant", () => {
+  const order = {
+    orderId: "o1",
+    orderNumber: "MAIN-7",
+    // Still the day before where the restaurant is.
+    placedAt: "2026-12-22T03:30:00Z",
+    name: "Lincoln School, PTA",
+    number: "E-123456",
+    foodSales: "28.00",
+    refunded: "0.00",
+  };
+  const csvOf = (taxExempt: (typeof order)[]) =>
+    reportCsv(
+      { from: "2026-12-21", to: "2026-12-22" },
+      "Downtown",
+      [
+        {
+          currency: "USD",
+          totals: { taxExemptSales: "28.00" },
+          previous: { taxExemptSales: "0.00" },
+          taxExempt,
+        },
+      ],
+      [],
+      "America/New_York",
+    );
+  expect(csvOf([order]).split("\r\n")).toEqual(
+    expect.arrayContaining([
+      "Tax-exempt food and drink,28.00,0.00",
+      '2026-12-21,MAIN-7,"Lincoln School, PTA",E-123456,28.00,0.00',
+    ]),
+  );
+  expect(csvOf([order])).not.toContain("Showing the newest");
+  expect(csvOf(Array(1000).fill(order))).toContain("Showing the newest 1,000");
 });

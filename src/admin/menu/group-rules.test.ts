@@ -27,18 +27,18 @@ describe("a group's rules in plain words", () => {
 });
 
 describe("rules that cannot be met are refused", () => {
-  it("choose 3 of 2 choices", () => {
+  it("choose 3 of 2 modifiers", () => {
     expect(rulesProblem(3, 3, 2)).toBe(
-      "Guests would have to choose 3, but the group has 2 choices. Add choices or lower the number.",
+      "The minimum is 3, but the set has 2 modifiers. Add modifiers or lower the minimum.",
     );
   });
-  it("up to 4 of 1 choice", () => {
+  it("up to 4 of 1 modifier", () => {
     expect(rulesProblem(0, 4, 1)).toBe(
-      "Guests could choose up to 4, but the group has 1 choice. Add choices or lower the number.",
+      "The maximum is 4, but the set has 1 modifier. Add modifiers, lower the maximum or allow multiple quantities.",
     );
   });
   it("the most below the fewest", () => {
-    expect(rulesProblem(2, 1, 5)).toContain("is less than the fewest");
+    expect(rulesProblem(2, 1, 5)).toContain("can’t be less than the minimum");
   });
   it("a most of zero", () => {
     expect(rulesProblem(0, 0, 5)).toContain("at least 1");
@@ -47,6 +47,10 @@ describe("rules that cannot be met are refused", () => {
     expect(rulesProblem(1, 1, 3)).toBeUndefined();
     expect(rulesProblem(0, undefined, 0)).toBeUndefined();
     expect(rulesProblem(2, 3, 3)).toBeUndefined();
+    expect(rulesProblem(0, 4, 2, true)).toBeUndefined();
+  });
+  it("the website's guests meet the fewest without choosing twice", () => {
+    expect(rulesProblem(3, 4, 2, true)).toContain("The minimum is 3");
   });
 });
 
@@ -73,14 +77,14 @@ describe("what is typed", () => {
   });
 });
 
-it("says why a group or choice was refused", () => {
+it("says why a group or modifier was refused", () => {
   const problem = (status: number, code: string) =>
     new ApiProblem({ code, title: code }, new Response(null, { status }));
   expect(groupProblem(problem(422, "MODIFIER_LIMITS_INVALID"))).toContain(
-    "could not meet the group's rules",
+    "too few modifiers",
   );
   expect(groupProblem(problem(422, "MODIFIER_GROUP_NOT_SHARED"))).toContain(
-    "every location shares",
+    "a modifier set for all locations",
   );
   expect(groupProblem(problem(412, "PRECONDITION_FAILED"))).toContain(
     "Someone else",

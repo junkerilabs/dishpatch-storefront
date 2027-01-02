@@ -49,19 +49,21 @@ describe("the week", () => {
     // Closing at 00:00 is the end of the same day, and 00:00 to 00:00 all of it.
     expect(pastMidnight({ opens: "17:00", closes: "00:00" })).toBe(false);
     expect(timesWords({ opens: "17:00", closes: "02:00" })).toBe(
-      "5:00 PM to 2:00 AM the next day",
+      "5:00 PM to 2:00 AM next day",
     );
     expect(timesWords({ opens: "17:00", closes: "00:00" })).toBe(
       "5:00 PM to midnight",
     );
-    expect(timesWords({ opens: "00:00", closes: "00:00" })).toBe("All day");
+    expect(timesWords({ opens: "00:00", closes: "00:00" })).toBe("24 hours");
     expect(clockWords("12:05:00")).toBe("12:05 PM");
   });
 
   it("refuses a time missing or one that opens and closes at once", () => {
-    expect(timesProblem({ opens: "", closes: "22:00" })).toMatch(/both/);
+    expect(timesProblem({ opens: "", closes: "22:00" })).toBe(
+      "Enter opening and closing times.",
+    );
     expect(timesProblem({ opens: "09:00", closes: "09:00" })).toMatch(
-      /same time/,
+      /^Opening and closing times can’t match\./,
     );
     expect(timesProblem({ opens: "00:00", closes: "00:00" })).toBeUndefined();
     expect(timesProblem({ opens: "17:00", closes: "02:00" })).toBeUndefined();
@@ -87,16 +89,16 @@ describe("the week", () => {
           ],
         }),
       ),
-    ).toEqual({ MONDAY: "Two opening times overlap." });
+    ).toEqual({ MONDAY: "These hours overlap." });
   });
 
-  it("refuses late hours that run into the next day’s opening", () => {
+  it("refuses late hours that run into next day’s opening", () => {
     const late = { opens: "17:00", closes: "02:00" };
     expect(
       checkWeek(
         week({ SUNDAY: [late], MONDAY: [{ opens: "01:00", closes: "09:00" }] }),
       ),
-    ).toEqual({ MONDAY: "Sunday’s late hours run past this day’s opening." });
+    ).toEqual({ MONDAY: "These hours overlap with Sunday’s late hours." });
     expect(
       checkWeek(
         week({ SUNDAY: [late], MONDAY: [{ opens: "02:00", closes: "09:00" }] }),
@@ -105,7 +107,7 @@ describe("the week", () => {
   });
 });
 
-describe("the location’s own clock", () => {
+describe("default own clock", () => {
   it("names today by the location, not by the browser", () => {
     // 03:30 UTC on the 26th is still the 25th in Chicago.
     expect(todayIn(chicago, new Date("2026-12-26T03:30:00Z"))).toBe(
@@ -117,7 +119,7 @@ describe("the location’s own clock", () => {
     expect(dayAfter("2026-12-31")).toBe("2027-01-01");
   });
 
-  it("ends late hours on the next day", () => {
+  it("ends late hours on next day", () => {
     const period = periodOf(
       "2026-12-31",
       { opens: "17:00", closes: "02:00" },
@@ -187,7 +189,7 @@ describe("special days", () => {
     expect(specialOf({})).toBeUndefined();
   });
 
-  it("keeps a day until it is over on the location’s own clock", () => {
+  it("keeps a day until it is over on default own clock", () => {
     // Still the 25th in Chicago.
     expect(
       specialIsOver(closed, chicago, new Date("2026-12-26T05:00:00Z")),
@@ -220,7 +222,7 @@ describe("special days", () => {
       THURSDAY: [{ opens: "11:30", closes: "22:00" }],
     });
     expect(specialWords(closed, usual)).toMatchObject({
-      text: "Closed all day",
+      text: "All day",
       label: "Closed",
     });
     expect(
@@ -228,20 +230,23 @@ describe("special days", () => {
         { date: "2026-12-24", times: { opens: "11:30", closes: "20:00" } },
         usual,
       ),
-    ).toMatchObject({ text: "Open 11:30 AM to 8:00 PM", label: "Short day" });
+    ).toMatchObject({
+      text: "Open 11:30 AM to 8:00 PM",
+      label: "Shorter hours",
+    });
     expect(specialWords(late, usual)).toMatchObject({
-      text: "Open 5:00 PM to 2:00 AM the next day",
-      label: "Short day",
+      text: "Open 5:00 PM to 2:00 AM next day",
+      label: "Shorter hours",
     });
     expect(
       specialWords(
         { date: "2026-12-31", times: { opens: "11:30", closes: "00:00" } },
         usual,
       ).label,
-    ).toBe("Long day");
+    ).toBe("Longer hours");
     // A Friday, which is closed in this week.
     expect(specialWords({ ...late, date: "2026-12-25" }, usual).label).toBe(
-      "Open specially",
+      "Open",
     );
   });
 
@@ -256,16 +261,16 @@ describe("special days", () => {
     const times = { opens: "11:00", closes: "15:00" };
     expect(
       specialProblem({ date: "", closed: true, times }, "2026-12-26"),
-    ).toBe("Choose the date.");
+    ).toBe("Choose a date.");
     expect(
       specialProblem({ date: "2026-12-25", closed: true, times }, "2026-12-26"),
-    ).toBe("That date has passed.");
+    ).toBe("Choose a future date.");
     expect(
       specialProblem(
         { date: "2026-12-26", closed: false, times: { ...times, closes: "" } },
         "2026-12-26",
       ),
-    ).toMatch(/both/);
+    ).toBe("Enter opening and closing times.");
     expect(
       specialProblem(
         { date: "2026-12-26", closed: false, times },
@@ -339,7 +344,7 @@ describe("small rules", () => {
     expect(tipsOf("1 2 3 4 5 6 7")).toBeUndefined();
   });
 
-  it("makes a web name from a name", () => {
+  it("makes a URL name from a name", () => {
     expect(slugFrom("Maple Avenue")).toBe("maple-avenue");
     expect(slugFrom("  Café #2 — East! ")).toBe("cafe-2-east");
   });
@@ -350,8 +355,10 @@ describe("small rules", () => {
         { code, title: code },
         new Response(null, { status: 409 }),
       );
-    expect(locationProblem(refusal("LOCATION_SLUG_TAKEN"))).toMatch(/web name/);
-    expect(locationProblem(refusal("ADDRESS_NOT_FOUND"))).toMatch(/map/);
+    expect(locationProblem(refusal("LOCATION_SLUG_TAKEN"))).toMatch(/URL name/);
+    expect(locationProblem(refusal("ADDRESS_NOT_FOUND"))).toMatch(
+      /^Address not found\./,
+    );
     expect(locationProblem(refusal("SOMETHING_ELSE"))).toBeUndefined();
     expect(locationProblem(new Error("offline"))).toBeUndefined();
   });

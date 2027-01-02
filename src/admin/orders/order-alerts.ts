@@ -134,10 +134,10 @@ export function untilWords(
 
 const printerProblems: Record<string, string> = {
   OUT_OF_PAPER: "is out of paper",
-  COVER_OPEN: "has its cover open",
-  CUTTER_ERROR: "has a cutter fault",
-  OVERHEATED: "is too hot and has stopped",
-  OTHER_ERROR: "reports a fault",
+  COVER_OPEN: "cover is open",
+  CUTTER_ERROR: "has a cutter error",
+  OVERHEATED: "has overheated",
+  OTHER_ERROR: "has an error",
 };
 
 /** Whether the location's settings print a kitchen ticket for every order. */
@@ -145,7 +145,12 @@ export const printsEachTicket = (
   settings: Pick<PrinterSettingsDocument, "autoPrint" | "kitchenCopies">,
 ) => settings.autoPrint !== "OFF" && settings.kitchenCopies > 0;
 
-export type PrinterLine = { text: string; trouble: boolean };
+export type PrinterLine = {
+  text: string;
+  trouble: boolean;
+  /** The printer in trouble. */
+  printer?: PrinterResponse;
+};
 
 /**
  * One line on the kitchen's printers: the first trouble with its cause, or
@@ -160,7 +165,7 @@ export function printerLine(
   const kitchen = printers.filter((printer) => printer.role === "KITCHEN");
   const watched = kitchen.length > 0 ? kitchen : printers;
   if (watched.length === 0)
-    return { text: "no kitchen printer is set up", trouble: false };
+    return { text: "no kitchen printer set up", trouble: false };
   const named = (printer: PrinterResponse) =>
     watched.length > 1 && printer.name
       ? `kitchen printer “${printer.name}”`
@@ -168,8 +173,9 @@ export function printerLine(
   const offline = watched.find((printer) => printer.online === false);
   if (offline)
     return {
-      text: `${named(offline)} is offline: check its power and network`,
+      text: `${named(offline)} is offline: check power and network`,
       trouble: true,
+      printer: offline,
     };
   const faulty = watched.find((printer) => (printer.problems ?? []).length > 0);
   if (faulty)
@@ -180,6 +186,7 @@ export function printerLine(
         )
         .join(" and ")}`,
       trouble: true,
+      printer: faulty,
     };
   // The backend sends a ticket to the kitchen's printers that are set up, or
   // to a location's only printer, whatever that one is for.
@@ -190,7 +197,7 @@ export function printerLine(
   );
   return {
     text: `kitchen ${watched.length > 1 ? "printers" : "printer"} online${
-      printsEach && takesTickets ? ", a ticket prints for each one" : ""
+      printsEach && takesTickets ? ", prints every order" : ""
     }`,
     trouble: false,
   };

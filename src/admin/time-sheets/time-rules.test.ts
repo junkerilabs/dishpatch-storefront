@@ -68,7 +68,7 @@ describe("words", () => {
       new ApiProblem({ code }, new Response(null, { status: 409 }));
     expect(timeRefusal(refused("TIMES_OVERLAP"))).toMatch(/another shift/);
     expect(timeRefusal(refused("SOMETHING"))).not.toBe("");
-    expect(timeRefusal(new Error("gone"))).toMatch(/could not reach/);
+    expect(timeRefusal(new Error("gone"))).toMatch(/Can’t reach the server/);
   });
 });
 
@@ -173,7 +173,7 @@ describe("a shift's times", () => {
     });
     const forgotten = { ...working, state: "NO_CLOCK_OUT" as const };
     expect(checkShift(shown, NEW_YORK, forgotten).errors.clockedOut).toBe(
-      "Enter when they left.",
+      "Enter a clock-out time.",
     );
   });
 
@@ -191,15 +191,19 @@ describe("a shift's times", () => {
     expect(errorsOf({ userId: "" }).userId).toBeTruthy();
     expect(errorsOf({ day: "" }).day).toBeTruthy();
     expect(errorsOf({ clockedIn: "", reason: "" })).toMatchObject({
-      clockedIn: "Enter when they began.",
-      reason: "Say why.",
+      clockedIn: "Enter a clock-in time.",
+      reason: "Enter a reason.",
     });
-    expect(errorsOf({ reason: " " }).reason).toBe("Say why.");
+    expect(errorsOf({ reason: " " }).reason).toBe("Enter a reason.");
     const broken = (from: string, to: string) =>
       errorsOf({ breaks: [{ key: "a", paid: true, from, to }] }).breaks.a;
-    expect(broken("", "12:00")).toBe("Enter when the break began.");
-    expect(broken("12:00", "")).toBe("Enter when the break ended.");
-    expect(broken("12:30", "12:00")).toBe("It has to end after it began.");
-    expect(broken("17:00", "18:00")).toBe("It has to be within the shift.");
+    expect(broken("", "12:00")).toBe("Enter a start time.");
+    expect(broken("12:00", "")).toBe("Enter an end time.");
+    expect(broken("12:30", "12:00")).toBe(
+      "The break must end after it starts.",
+    );
+    expect(broken("17:00", "18:00")).toBe(
+      "The break must be within the shift.",
+    );
   });
 });

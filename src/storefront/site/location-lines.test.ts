@@ -45,6 +45,14 @@ describe("the open or closed line", () => {
     ).toBe("Closed · opens Saturday 9 am");
   });
 
+  it("says that staff paused online orders, and not that it is closed", () => {
+    const paused = { ...chicago, openNow: false, paused: true };
+    expect(
+      openLine({ ...paused, nextOpening: "2026-12-24T19:30:00Z" }, now),
+    ).toEqual({ open: false, text: "Online ordering paused · back 1:30 pm" });
+    expect(openLine(paused, now)?.text).toBe("Online ordering paused");
+  });
+
   it("says a location that never closes is open 24 hours", () => {
     // The backend's rule: open, with no closing time, does not close.
     expect(openLine({ ...chicago, openNow: true }, now)).toEqual({

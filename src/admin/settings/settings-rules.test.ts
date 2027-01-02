@@ -23,15 +23,16 @@ describe("the parts of Settings", () => {
     const names = (role: string) =>
       settingsTabsFor(person(role)).map((tab) => tab.label);
     expect(names("OWNER")).toEqual([
-      "Location and hours",
+      "Locations",
       "Delivery zones",
       "Printers",
       "Stations",
       "Devices",
-      "Ways to pay",
-      "Order emails",
-      "Fees and tax",
-      "Plan",
+      "Floor plan",
+      "Payment methods",
+      "Emails",
+      "Taxes and fees",
+      "Subscriptions",
       "Team",
       "Security",
     ]);
@@ -47,6 +48,7 @@ describe("the parts of Settings", () => {
     expect(tabs).toContain("printers");
     expect(tabs).not.toContain("stations");
     expect(tabs).not.toContain("devices");
+    expect(tabs).not.toContain("tables");
     expect(tabs).not.toContain("ways-to-pay");
   });
 
@@ -61,9 +63,7 @@ describe("the parts of Settings", () => {
 
 describe("fees", () => {
   it("says who pays, and Other for a setting this build does not know", () => {
-    expect(feePayerWords("RESTAURANT").title).toBe(
-      "The restaurant pays the fees",
-    );
+    expect(feePayerWords("RESTAURANT").title).toBe("Restaurant pays the fees");
     expect(feePayerWords("CUSTOMER_PLATFORM_FEE").title).toBe(
       "Guests pay a service fee",
     );
@@ -107,7 +107,7 @@ describe("a plan", () => {
     });
     expect(planWords({ state: "TRIAL", daysLeft: 1 }).left).toBe("1 day left");
     expect(planWords({ state: "TRIAL_ENDING", daysLeft: 0 }).left).toBe(
-      "ends today",
+      "Ends today",
     );
     expect(planWords({ state: "PAST_DUE" }).tone).toBe("bad");
     expect(planWords({ state: "A_NEW_STATE" as never }).label).toBe("Other");
@@ -119,7 +119,7 @@ describe("the activity log", () => {
   it("reads in plain words", () => {
     expect(actionWords("SIGN_IN_SUCCEEDED")).toBe("Signed in");
     expect(actionWords("ORDER_EMAIL_SETTINGS_CHANGED")).toBe(
-      "Changed which order emails are sent",
+      "Updated order emails",
     );
     // An action added later still reads as words, not as a code.
     expect(actionWords("A_NEW_KIND_OF_EVENT")).toBe("A new kind of event");
@@ -142,22 +142,22 @@ describe("the activity log", () => {
       "Heyord",
     );
     expect(actorWords({ actorType: "USER", actorId: "gone" }, names)).toBe(
-      "Someone no longer on the team",
+      "Former team member",
     );
-    expect(actorWords({ actorType: "USER" }, names)).toBe("Nobody signed in");
+    expect(actorWords({ actorType: "USER" }, names)).toBe("Not signed in");
   });
 });
 
 describe("a refused password", () => {
   it("is explained under the field it is about", () => {
     expect(passwordProblem(problem(422, "CURRENT_PASSWORD_INCORRECT"))).toEqual(
-      { field: "current", text: "That is not your current password." },
+      { field: "current", text: "Incorrect password." },
     );
     expect(passwordProblem(problem(400, "PASSWORD_TOO_SHORT"))?.field).toBe(
       "new",
     );
     expect(passwordProblem(problem(400, "PASSWORD_COMPROMISED"))?.text).toMatch(
-      /known leak/,
+      /data leak/,
     );
     expect(
       passwordProblem(

@@ -13,10 +13,8 @@ const refused = (status: number, code: string) =>
 
 async function choose(password: string, again = password) {
   await userEvent.type(screen.getByLabelText("New password"), password);
-  await userEvent.type(screen.getByLabelText("New password again"), again);
-  await userEvent.click(
-    screen.getByRole("button", { name: "Save password and continue" }),
-  );
+  await userEvent.type(screen.getByLabelText("Confirm password"), again);
+  await userEvent.click(screen.getByRole("button", { name: "Save password" }));
 }
 
 test("an invited person chooses a password and goes on to the admin", async () => {
@@ -43,26 +41,23 @@ test("an invited person chooses a password and goes on to the admin", async () =
   expect(window.location.search).toBe("");
 
   await choose("a long password", "another one");
-  expect(
-    screen.getByText("The two passwords are not the same."),
-  ).toBeInTheDocument();
+  expect(screen.getByText("Passwords don’t match.")).toBeInTheDocument();
   expect(sent).toEqual([]);
 
-  await userEvent.clear(screen.getByLabelText("New password again"));
+  await userEvent.clear(screen.getByLabelText("Confirm password"));
   await userEvent.type(
-    screen.getByLabelText("New password again"),
+    screen.getByLabelText("Confirm password"),
     "a long password",
   );
-  await userEvent.click(
-    screen.getByRole("button", { name: "Save password and continue" }),
-  );
+  await userEvent.click(screen.getByRole("button", { name: "Save password" }));
   expect(
-    await screen.findByRole("heading", { name: "You are all set" }),
+    await screen.findByRole("heading", { name: "Password saved" }),
   ).toBeInTheDocument();
   expect(sent).toEqual([{ token: "invite-1", password: "a long password" }]);
-  expect(
-    screen.getByRole("link", { name: "Sign in to the admin" }),
-  ).toHaveAttribute("href", "/admin");
+  expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    "href",
+    "/admin",
+  );
 });
 
 test("a used or old invitation says so", async () => {
@@ -82,7 +77,7 @@ test("a used or old invitation says so", async () => {
     }),
   ).toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "Ask the person who invited you to send a new one.",
+    "ask for a new invitation",
   );
 });
 
@@ -102,15 +97,15 @@ test("a password the backend refuses is explained beside the field", async () =>
   );
   render(<ResetPassword purpose="invite" token="t" />);
   await choose("password1");
-  expect(await screen.findByText(/known leak/)).toBeInTheDocument();
+  expect(await screen.findByText(/known data leak/)).toBeInTheDocument();
 });
 
 test("a reset link keeps its own words", () => {
   render(<ResetPassword token="t" />);
   expect(
-    screen.getByRole("heading", { name: "Choose a new password" }),
+    screen.getByRole("heading", { name: "Create new password" }),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("button", { name: "Save the new password" }),
+    screen.getByRole("button", { name: "Save password" }),
   ).toBeInTheDocument();
 });

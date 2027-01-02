@@ -154,6 +154,7 @@ export function resetLocations() {
   places = new Map();
   special = new Map();
   archived = new Set();
+  ownTakeOffs.clear();
   made = 0;
   zones = new Map();
   zonesMade = 0;
@@ -243,6 +244,9 @@ export const openedLocations = (slug: string) =>
       timeZone: place.timeZone,
       openNow: false,
     }));
+
+/** Where staff take sent dishes off without a manager, by location. */
+const ownTakeOffs = new Map<string, boolean>();
 
 const timeShape = /^([01]\d|2[0-3]):[0-5]\d(:00)?$/;
 
@@ -397,6 +401,17 @@ export function locationRoutes(
       return true;
     }
     return false;
+  }
+
+  if (part === "take-off-approval") {
+    if (role !== "OWNER") {
+      refuse(403, "FORBIDDEN");
+      return true;
+    }
+    const key = `${slug}:${id}`;
+    if (method === "PUT") ownTakeOffs.set(key, !asked().needed);
+    send(200, { needed: !ownTakeOffs.get(key) });
+    return true;
   }
 
   if (part === "hours" && method === "PUT") {

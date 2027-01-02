@@ -180,6 +180,7 @@ beforeEach(() => {
         content: [{ id: "maple", name: "Maple Avenue", timeZone: NEW_YORK }],
       }),
     ),
+    http.get(at, () => HttpResponse.json({ id: "maple", currency: "USD" })),
     http.get(`${at}/time-sheet`, ({ request }) => {
       asked.push(new URL(request.url));
       return HttpResponse.json(sheet);
@@ -245,7 +246,7 @@ describe("the time sheet", () => {
     const now = screen.getByRole("region", { name: "On the clock now" });
     expect(now).toHaveTextContent("Paid break since 11:00 AM");
     expect(now).toHaveTextContent("2 h 05 min");
-    const look = screen.getByRole("region", { name: "Needs a look" });
+    const look = screen.getByRole("region", { name: "Needs review" });
     expect(look).toHaveTextContent("Maya R., Mon, Dec 28");
     expect(look).toHaveTextContent("No clock-out");
   });
@@ -255,10 +256,10 @@ describe("the time sheet", () => {
     const shifts = await table("Shifts");
     const late = within(shifts).getByRole("row", { name: /^Tue, Dec 29/ });
     expect(late).toHaveTextContent("2:15 AM, Wed, Dec 30");
-    expect(late).toHaveTextContent("Corrected");
+    expect(late).toHaveTextContent("Edited");
     const open = within(shifts).getByRole("row", { name: /^Mon, Dec 28/ });
     expect(open).toHaveTextContent(/Missing.*Not counted/);
-    expect(open).toHaveTextContent("Sent later");
+    expect(open).toHaveTextContent("Recorded offline");
   });
 
   it("has breaks only where the restaurant has them", async () => {
@@ -267,8 +268,8 @@ describe("the time sheet", () => {
     expect(
       within(without).queryByRole("columnheader", { name: "Breaks" }),
     ).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Add a shift" }));
-    expect(screen.queryByRole("button", { name: "Add a break" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Add shift" }));
+    expect(screen.queryByRole("button", { name: "Add break" })).toBeNull();
     cleanup();
 
     settings = { ...settings, unpaidBreaks: true };
@@ -285,6 +286,54 @@ describe("the time sheet", () => {
     ).toBeVisible();
   });
 
+  it("has the cash tips, unless the owner doesn't ask for them", async () => {
+    const [dev] = sheet.people ?? [];
+    for (const [index, entry] of (dev?.weeks?.[0]?.entries ?? []).entries())
+      if (index === 0) entry.cashTips = "24.50";
+    show();
+    const hours = await table("Hours by person");
+    expect(
+      await within(hours).findByRole("columnheader", { name: "Cash tips" }),
+    ).toBeVisible();
+    expect(within(hours).getByRole("row", { name: /^Dev/ })).toHaveTextContent(
+      "$24.50",
+    );
+    expect(within(await table("Shifts")).getByText("$24.50")).toBeVisible();
+    cleanup();
+
+    settings = { ...settings, asksCashTips: false };
+    show();
+    await table("Shifts");
+    await screen.findByText("Not asked");
+    expect(
+      screen.queryByRole("columnheader", { name: "Cash tips" }),
+    ).toBeNull();
+  });
+
+  it("puts the cash tips of a shift right", async () => {
+    detail = {
+      ...detail,
+      entry: {
+        ...detail.entry,
+        clockedOutAt: "2026-12-28T22:00:00Z",
+        state: "FINISHED",
+        cashTips: "24.50",
+      },
+    };
+    show();
+    await fix();
+    const tips = await screen.findByLabelText("Cash tips");
+    expect(tips).toHaveValue("24.50");
+    await userEvent.type(screen.getByLabelText("Reason"), "Typed it wrong");
+    await userEvent.clear(tips);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByText("Enter an amount, or 0 for none.")).toBeVisible();
+    await userEvent.type(tips, "42.5");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Saved.")).toBeVisible();
+    expect(sent[0]?.body).toMatchObject({ times: { cashTips: "42.5" } });
+  });
+
   it("has no overtime where the owner turned it off", async () => {
     sheet.overtimeAfterHours = undefined;
     show();
@@ -298,12 +347,12 @@ describe("the time sheet", () => {
     show();
     await table("Shifts");
     await userEvent.click(
-      screen.getByRole("button", { name: "The week before" }),
+      screen.getByRole("button", { name: "Previous week" }),
     );
     expect(push).toHaveBeenLastCalledWith("/admin/time-sheets?week=2026-12-21");
     await userEvent.click(screen.getByRole("button", { name: "2 weeks" }));
     expect(push.mock.lastCall?.[0]).toContain("weeks=2");
-    await userEvent.selectOptions(screen.getByLabelText("Whose shifts"), [
+    await userEvent.selectOptions(screen.getByLabelText("Filter by employee"), [
       "maya",
     ]);
     expect(push.mock.lastCall?.[0]).toContain("person=maya");
@@ -324,7 +373,7 @@ describe("the time sheet", () => {
     expect(asked[0].searchParams.get("from")).toBe("2026-12-21");
     expect(asked[0].searchParams.get("weeks")).toBe("2");
     expect(
-      within(hours).getByRole("columnheader", { name: "From Dec 21" }),
+      within(hours).getByRole("columnheader", { name: "Week of Dec 21" }),
     ).toBeVisible();
     expect(within(hours).getByRole("row", { name: /^Maya/ })).toHaveTextContent(
       "17 h 45 min",
@@ -349,14 +398,14 @@ describe("the time sheet", () => {
     show();
     await table("Hours by person");
     await userEvent.click(
-      screen.getByRole("button", { name: "Hours for payroll (CSV)" }),
+      screen.getByRole("button", { name: "Export hours (CSV)" }),
     );
     await waitFor(() =>
       expect(names).toEqual(["hours-2026-12-28-to-2027-01-03.csv"]),
     );
     expect(asked.at(-1)?.searchParams.get("rows")).toBe("WEEKS");
     await userEvent.click(
-      screen.getByRole("button", { name: "Every shift (CSV)" }),
+      screen.getByRole("button", { name: "Export shifts (CSV)" }),
     );
     await waitFor(() => expect(names).toHaveLength(2));
     expect(asked.at(-1)?.searchParams.get("rows")).toBe("SHIFTS");
@@ -368,27 +417,23 @@ describe("a correction", () => {
     settings = { ...settings, unpaidBreaks: true };
     show();
     const dialog = await fix();
-    expect(dialog).toHaveTextContent(/They never clocked out/);
+    expect(dialog).toHaveTextContent(/Add a clock-out time/);
     expect(dialog).toHaveTextContent(
-      /Clocked in, 9:00 AM ?without internet, sent 10:10 AM/,
+      /Clocked in, 9:00 AM ?offline, sent 10:10 AM/,
     );
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Save the times" }),
-    );
-    expect(dialog).toHaveTextContent("Enter when they left.");
-    expect(dialog).toHaveTextContent("Say why.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(dialog).toHaveTextContent("Enter a clock-out time.");
+    expect(dialog).toHaveTextContent("Enter a reason.");
     expect(sent).toEqual([]);
     await userEvent.type(screen.getByLabelText("Clocked out"), "17:30");
     await userEvent.click(
-      await within(dialog).findByRole("button", { name: "Add a break" }),
+      await within(dialog).findByRole("button", { name: "Add break" }),
     );
-    await userEvent.type(screen.getByLabelText("Break 1 began"), "12:00");
-    await userEvent.type(screen.getByLabelText("Break 1 ended"), "12:30");
-    await userEvent.type(screen.getByLabelText("Why?"), "She told me");
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Save the times" }),
-    );
-    expect(await screen.findByText("The times were corrected.")).toBeVisible();
+    await userEvent.type(screen.getByLabelText("Break 1 start"), "12:00");
+    await userEvent.type(screen.getByLabelText("Break 1 end"), "12:30");
+    await userEvent.type(screen.getByLabelText("Reason"), "She told me");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Saved.")).toBeVisible();
     expect(sent).toEqual([
       {
         path: "PUT /time-entries/forgotten",
@@ -416,12 +461,10 @@ describe("a correction", () => {
     show();
     const dialog = await fix();
     await userEvent.type(screen.getByLabelText("Clocked out"), "17:30");
-    await userEvent.type(screen.getByLabelText("Why?"), "She told me");
-    await userEvent.click(
-      within(dialog).getByRole("button", { name: "Save the times" }),
-    );
+    await userEvent.type(screen.getByLabelText("Reason"), "She told me");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "They worked another shift at that time.",
+      "This overlaps another shift.",
     );
     expect(screen.getByLabelText("Clocked out")).toHaveValue("17:30");
   });
@@ -430,20 +473,17 @@ describe("a correction", () => {
     show();
     const dialog = await fix();
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Remove the shift" }),
+      within(dialog).getByRole("button", { name: "Remove shift" }),
     );
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Remove it" }),
+      within(dialog).getByRole("button", { name: "Remove shift" }),
     );
-    expect(dialog).toHaveTextContent("Say why it is removed.");
-    await userEvent.type(
-      screen.getByLabelText("Why is it removed?"),
-      "Pressed by mistake",
-    );
+    expect(dialog).toHaveTextContent("Enter a reason.");
+    await userEvent.type(screen.getByLabelText("Reason"), "Pressed by mistake");
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Remove it" }),
+      within(dialog).getByRole("button", { name: "Remove shift" }),
     );
-    expect(await screen.findByText("The shift was removed.")).toBeVisible();
+    expect(await screen.findByText("Shift removed.")).toBeVisible();
     expect(sent).toEqual([
       {
         path: "POST /time-entries/forgotten/removal",
@@ -456,20 +496,20 @@ describe("a correction", () => {
   it("adds a shift that nobody clocked", async () => {
     show();
     await table("Shifts");
-    await userEvent.click(screen.getByRole("button", { name: "Add a shift" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add shift" }));
     const dialog = await screen.findByRole("dialog");
-    await userEvent.selectOptions(screen.getByLabelText("Who worked"), "maya");
+    await userEvent.selectOptions(screen.getByLabelText("Employee"), "maya");
     const day = screen.getByLabelText("Day");
     await userEvent.clear(day);
     await userEvent.type(day, "2026-12-29");
     await userEvent.type(screen.getByLabelText("Clocked in"), "20:00");
     await userEvent.type(screen.getByLabelText("Clocked out"), "01:00");
     expect(dialog).toHaveTextContent("On Wed, Dec 30");
-    await userEvent.type(screen.getByLabelText("Why?"), "The till was off");
+    await userEvent.type(screen.getByLabelText("Reason"), "The till was off");
     await userEvent.click(
-      within(dialog).getByRole("button", { name: "Add the shift" }),
+      within(dialog).getByRole("button", { name: "Add shift" }),
     );
-    expect(await screen.findByText("The shift was added.")).toBeVisible();
+    expect(await screen.findByText("Shift added.")).toBeVisible();
     expect(sent[0]).toMatchObject({
       path: "POST /locations/maple/time-entries",
       body: {
@@ -503,8 +543,8 @@ describe("a correction", () => {
     };
     show();
     await userEvent.click(await screen.findByRole("button", { name: /^Fix/ }));
-    const history = await screen.findByRole("region", { name: "Corrections" });
-    expect(history).toHaveTextContent("Corrected by Priya S., 10:00 AM, Wed");
+    const history = await screen.findByRole("region", { name: "Edit history" });
+    expect(history).toHaveTextContent("Edited by Priya S., 10:00 AM, Wed");
     expect(history).toHaveTextContent("“Left earlier”");
     expect(history).toHaveTextContent(
       "Before: 6:00 PM to 3:00 AM, Wed, Dec 30, unpaid break 9:00 PM to 9:30 PM",
@@ -521,7 +561,9 @@ describe("a correction", () => {
     };
     show();
     await userEvent.click(await screen.findByRole("button", { name: /^Fix/ }));
-    expect(await screen.findByText(/These are your own hours/)).toBeVisible();
+    expect(
+      await screen.findByText(/You can’t edit your own hours/),
+    ).toBeVisible();
     expect(screen.queryByLabelText("Clocked in")).toBeNull();
   });
 });
@@ -530,26 +572,28 @@ describe("how hours are counted", () => {
   it("is the owner's to change, overtime off included", async () => {
     show();
     const card = await screen.findByRole("region", {
-      name: "How hours are counted",
+      name: "Time sheet settings",
     });
     expect(
-      await within(card).findByText("After 40 hours in a week"),
+      await within(card).findByText("After 40 hours a week"),
     ).toBeVisible();
-    await userEvent.click(within(card).getByRole("button", { name: "Change" }));
+    await userEvent.click(within(card).getByRole("button", { name: "Edit" }));
     const hours = await screen.findByLabelText(
-      "Overtime after this many hours in a week",
+      "Overtime after (hours per week)",
     );
     await userEvent.clear(hours);
     await userEvent.type(hours, "200");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByText("Enter whole hours, from 1 to 168.")).toBeVisible();
+    expect(
+      screen.getByText("Enter a whole number from 1 to 168."),
+    ).toBeVisible();
     await userEvent.click(screen.getByLabelText("Count overtime"));
     await userEvent.selectOptions(
       screen.getByLabelText("Week starts on"),
       "SUNDAY",
     );
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("The settings were saved.")).toBeVisible();
+    expect(await screen.findByText("Saved.")).toBeVisible();
     expect(sent).toEqual([
       {
         path: "PUT /locations/maple/time-clock-settings",
@@ -572,10 +616,10 @@ describe("how hours are counted", () => {
     settings = { ...settings, overtimeAfterHours: undefined };
     show();
     const card = await screen.findByRole("region", {
-      name: "How hours are counted",
+      name: "Time sheet settings",
     });
-    expect(await within(card).findByText("Only the owner.")).toBeVisible();
+    expect(await within(card).findByText("Owner only")).toBeVisible();
     expect(within(card).getByText("Off")).toBeVisible();
-    expect(within(card).queryByRole("button", { name: "Change" })).toBeNull();
+    expect(within(card).queryByRole("button", { name: "Edit" })).toBeNull();
   });
 });

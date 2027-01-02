@@ -35,48 +35,48 @@ export function accountWords(
     case "ACTIVE":
       if (account.payoutsEnabled === false)
         return {
-          chip: "Payouts are paused",
+          chip: "Payouts paused",
           tone: "warn",
           notice: "warn",
-          title: "Cards work, but payouts are paused",
-          next: "Guests can pay by card. Stripe is holding the money until it has what it asks for below. Finish it in Stripe and payouts start again.",
+          title: "Stripe paused your payouts",
+          next: "Guests can still pay by card. Submit the details below to Stripe to resume payouts.",
         };
-      return { chip: "Payouts are on", tone: "ok" };
+      return { chip: "Payouts on", tone: "ok" };
     case "RESTRICTED":
       return {
         chip: "Needs attention",
         tone: "warn",
         notice: "warn",
         title: account.chargesEnabled
-          ? "Stripe needs more from you"
-          : "Card payments are off until Stripe has more from you",
+          ? "Stripe needs more details"
+          : "Card payments are off",
         next: account.chargesEnabled
-          ? "Guests can still pay by card for now. Give Stripe what it asks for below, or it may stop card payments and payouts."
-          : "Guests cannot pay by card at this location. Give Stripe what it asks for below to turn card payments back on.",
+          ? "Submit the details below to Stripe to keep card payments and payouts on."
+          : "Submit the details below to Stripe to turn them back on.",
       };
     case "ONBOARDING":
       return {
-        chip: "Set-up not finished",
+        chip: "Setup not finished",
         tone: "info",
         notice: "info",
-        title: "Stripe set-up is not finished",
-        next: "Guests cannot pay by card at this location yet. Continue the set-up on Stripe’s pages: it asks who runs the business and which bank gets the money.",
+        title: "Finish Stripe setup",
+        next: "Guests can’t pay by card until setup is done.",
       };
     case "DISCONNECTED":
       return {
         chip: "Disconnected",
         tone: "bad",
         notice: "bad",
-        title: "The Stripe account was disconnected",
-        next: "Guests cannot pay by card at this location. Connect a Stripe account again to take cards and get payouts.",
+        title: "Stripe account disconnected",
+        next: "Guests can’t pay by card. Connect Stripe again to take cards and get payouts.",
       };
     case "NOT_STARTED":
       return {
         chip: "Not set up",
         tone: "plain",
         notice: "info",
-        title: "Card payments are not set up",
-        next: "Guests cannot pay by card at this location yet. Set up a Stripe account for it: Stripe asks who runs the business and which bank gets the money, and that takes about ten minutes.",
+        title: "Set up card payments",
+        next: "Guests can’t pay by card yet. Setup takes about 10 minutes. Have your business and bank details ready.",
       };
     default:
       return { chip: "Unknown", tone: "plain" };
@@ -84,23 +84,21 @@ export function accountWords(
 }
 
 const requirementNames: Record<string, string> = {
-  external_account: "A bank account for payouts",
-  "tos_acceptance.date": "Accepting Stripe’s terms",
-  "tos_acceptance.ip": "Accepting Stripe’s terms",
-  "business_profile.url": "The business’s website",
-  "business_profile.mcc": "The kind of business",
-  "business_profile.product_description": "What the business sells",
-  business_type: "The type of business",
-  "company.tax_id": "The company’s tax number",
-  "company.name": "The company’s legal name",
-  "company.phone": "The company’s phone number",
-  "company.verification.document": "A document that proves the company",
-  "individual.verification.document": "A photo of your identity document",
-  "individual.verification.additional_document":
-    "A second document that proves your address",
-  "individual.id_number": "Your identity number",
-  "individual.ssn_last_4":
-    "The last four digits of your Social Security number",
+  external_account: "Bank account for payouts",
+  "tos_acceptance.date": "Accept Stripe’s terms",
+  "tos_acceptance.ip": "Accept Stripe’s terms",
+  "business_profile.url": "Business website",
+  "business_profile.mcc": "Business category",
+  "business_profile.product_description": "Description of what you sell",
+  business_type: "Business type",
+  "company.tax_id": "Business tax ID",
+  "company.name": "Legal business name",
+  "company.phone": "Business phone number",
+  "company.verification.document": "Business verification document",
+  "individual.verification.document": "Photo of your ID",
+  "individual.verification.additional_document": "Proof of address",
+  "individual.id_number": "Your ID number",
+  "individual.ssn_last_4": "Last 4 digits of your Social Security number",
   "individual.dob.day": "Your date of birth",
   "individual.dob.month": "Your date of birth",
   "individual.dob.year": "Your date of birth",
@@ -111,15 +109,15 @@ const requirementNames: Record<string, string> = {
 };
 const requirementStarts: [string, string][] = [
   ["individual.address", "Your home address"],
-  ["company.address", "The company’s address"],
-  ["company.owners", "Who owns the company"],
-  ["company.directors", "The company’s directors"],
-  ["company.executives", "The company’s executives"],
-  ["owners.", "Details of the company’s owners"],
-  ["directors.", "Details of the company’s directors"],
-  ["representative.", "Details of the person who represents the company"],
-  ["person_", "Details of a person in the company"],
-  ["documents.", "A document Stripe asks for"],
+  ["company.address", "Business address"],
+  ["company.owners", "Business owners"],
+  ["company.directors", "Business directors"],
+  ["company.executives", "Business executives"],
+  ["owners.", "Owner details"],
+  ["directors.", "Director details"],
+  ["representative.", "Business representative details"],
+  ["person_", "Details for a person in the business"],
+  ["documents.", "Document requested by Stripe"],
 ];
 
 /**
@@ -132,7 +130,7 @@ export function requirementWords(due: readonly string[] | undefined) {
       requirementNames[name] ??
       requirementStarts.find(([start]) => name.startsWith(start))?.[1] ??
       // Stripe's own name, made readable: "company.registration_number".
-      `Stripe asks for: ${name.replaceAll(/[._]/g, " ")}`,
+      `Other: ${name.replaceAll(/[._]/g, " ")}`,
   );
   return [...new Set(words)];
 }
@@ -149,10 +147,10 @@ export const payoutStatus: Record<
   { label: string; tone: ChipTone }
 > = {
   PENDING: { label: "Scheduled", tone: "info" },
-  IN_TRANSIT: { label: "On its way", tone: "ink" },
+  IN_TRANSIT: { label: "In transit", tone: "ink" },
   PAID: { label: "Paid", tone: "ok" },
   FAILED: { label: "Failed", tone: "bad" },
-  CANCELED: { label: "Cancelled", tone: "warn" },
+  CANCELED: { label: "Canceled", tone: "warn" },
 };
 export const payoutStatusOf = (payout: PayoutResponse | undefined) =>
   (payout?.status && payoutStatus[payout.status]) || {
@@ -187,9 +185,9 @@ export function arrivalWords(payout: PayoutResponse | undefined) {
     case "PAID":
       return day ? `Arrived ${day}` : "Arrived";
     case "FAILED":
-      return "The bank refused it";
+      return "Rejected by bank";
     case "CANCELED":
-      return "Cancelled";
+      return "Canceled";
     default:
       return day ? `Expected ${day}` : "No date yet";
   }
@@ -210,7 +208,7 @@ export const refundStatus: Record<
   NonNullable<RecentRefundResponse["status"]>,
   { label: string; tone: ChipTone }
 > = {
-  PENDING: { label: "On its way", tone: "info" },
+  PENDING: { label: "Pending", tone: "info" },
   SUCCEEDED: { label: "Refunded", tone: "ok" },
   FAILED: { label: "Failed", tone: "bad" },
 };
@@ -221,7 +219,7 @@ export const refundStatus: Record<
  */
 export function flagWords(flag: FlaggedPaymentResponse) {
   const reason = flag.flagReason?.trim() ?? "";
-  if (!reason) return "This payment needs a look.";
+  if (!reason) return "This payment needs review.";
   return /^[A-Z0-9_]+$/.test(reason)
     ? `${reason[0]}${reason.slice(1).toLowerCase().replaceAll("_", " ")}.`
     : reason;
@@ -260,27 +258,27 @@ export const FLAG_NOTE_MAX = 500;
 
 // Stripe's reason codes for a dispute, as a restaurant would say them.
 const disputeReasons: Record<string, string> = {
-  bank_cannot_process: "The guest's bank could not process the payment",
+  bank_cannot_process: "The bank couldn’t process the payment",
   check_returned: "A check was returned",
-  credit_not_processed: "The guest says a promised refund never came",
-  customer_initiated: "The guest opened it with their bank",
-  debit_not_authorized: "The guest says they did not allow this payment",
-  duplicate: "The guest says they were charged twice",
-  fraudulent: "The guest says they did not make this payment",
-  general: "The bank gave no particular reason",
-  incorrect_account_details: "The account details were wrong",
-  insufficient_funds: "The guest's account did not have the money",
-  noncompliant: "The bank says card rules were not followed",
-  product_not_received: "The guest says the order never arrived",
-  product_unacceptable: "The guest says the order was not as it should be",
-  subscription_canceled: "The guest says they had cancelled",
-  unrecognized: "The guest does not recognize this payment",
+  credit_not_processed: "Guest says a refund never came",
+  customer_initiated: "Guest disputed it with their bank",
+  debit_not_authorized: "Guest says they didn’t authorize this payment",
+  duplicate: "Guest says they were charged twice",
+  fraudulent: "Guest says they didn’t make this payment",
+  general: "No reason given",
+  incorrect_account_details: "Wrong account details",
+  insufficient_funds: "Not enough money in guest’s account",
+  noncompliant: "Bank says card rules weren’t followed",
+  product_not_received: "Guest says the order never arrived",
+  product_unacceptable: "Guest says the order was wrong",
+  subscription_canceled: "Guest says they canceled",
+  unrecognized: "Guest doesn’t recognize this payment",
 };
 
 /** Why the guest's bank opened a dispute. An unknown code is put in words. */
 export function disputeReason(code: string | undefined) {
   const reason = code?.trim() ?? "";
-  if (!reason) return "The bank gave no reason";
+  if (!reason) return "No reason given";
   return (
     disputeReasons[reason.toLowerCase()] ??
     `${reason[0].toUpperCase()}${reason.slice(1).toLowerCase().replaceAll("_", " ")}`
@@ -291,10 +289,13 @@ const disputeStates: Record<
   NonNullable<DisputeResponse["status"]>,
   { label: string; tone: ChipTone }
 > = {
-  NEEDS_RESPONSE: { label: "Needs your answer", tone: "bad" },
-  WARNING_NEEDS_RESPONSE: { label: "Early warning: answer it", tone: "bad" },
-  UNDER_REVIEW: { label: "The bank is deciding", tone: "info" },
-  WARNING_UNDER_REVIEW: { label: "Early warning: bank deciding", tone: "info" },
+  NEEDS_RESPONSE: { label: "Needs response", tone: "bad" },
+  WARNING_NEEDS_RESPONSE: {
+    label: "Early warning: needs response",
+    tone: "bad",
+  },
+  UNDER_REVIEW: { label: "Under review", tone: "info" },
+  WARNING_UNDER_REVIEW: { label: "Early warning: under review", tone: "info" },
   WARNING_CLOSED: { label: "Early warning closed", tone: "plain" },
   WON: { label: "Won", tone: "ok" },
   LOST: { label: "Lost", tone: "plain" },
@@ -334,7 +335,7 @@ export function answerBy(
   if (!disputeWaits(dispute)) return undefined;
   const due = new Date(dispute.evidenceDueBy ?? "");
   if (Number.isNaN(due.getTime()))
-    return { day: "", left: "Stripe has not said by when", late: false };
+    return { day: "", left: "See date in Stripe", late: false };
   const day = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "long",
@@ -343,8 +344,7 @@ export function answerBy(
     timeZone,
   }).format(due);
   const hours = (due.getTime() - now) / 3_600_000;
-  if (hours < 0)
-    return { day, left: "The time to answer has passed", late: true };
+  if (hours < 0) return { day, left: "Deadline passed", late: true };
   const days = Math.floor(hours / 24);
   return {
     day,

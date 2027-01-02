@@ -117,6 +117,13 @@ export function printerTestRoutes(
     return true;
   }
   // The test pages asked for since the last reset, by printer name.
+  // Not in the contract: the first location's kitchen printer loses its power.
+  if (route === "POST /test/printer-goes-offline") {
+    const kitchen = printers.get(uuid(9))?.[0];
+    if (kitchen) Object.assign(kitchen, { online: false, lastSeenAt: ago(40) });
+    send(204);
+    return true;
+  }
   if (route === "GET /test/printer-test-pages") {
     send(200, { printers: testPages });
     return true;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   atLocation,
+  fromGuestMenu,
   instantAt,
   nextOpeningAfter,
   soldOutRequest,
@@ -214,5 +215,36 @@ describe("what a location's guests get", () => {
       soldOutUntil: undefined,
       ownStock: true,
     });
+  });
+});
+
+describe("stock read from the guests' menu", () => {
+  const guests = new Map([
+    ["in", { id: "in", available: true, price: "12.50" }],
+    ["out", { id: "out", available: false, price: "15.00" }],
+  ]);
+  it("tells in stock, sold out and hidden apart", () => {
+    expect(fromGuestMenu({ id: "in", price: "12.5" }, guests)).toMatchObject({
+      availability: "AVAILABLE",
+      ownPrice: false,
+      ownStock: false,
+    });
+    expect(fromGuestMenu({ id: "out", price: "14.00" }, guests)).toMatchObject({
+      availability: "SOLD_OUT",
+      price: "15.00",
+      ownPrice: true,
+      ownStock: true,
+    });
+    expect(fromGuestMenu({ id: "gone" }, guests).availability).toBe("HIDDEN");
+  });
+  it("goes by the item itself where that menu cannot tell", () => {
+    expect(
+      fromGuestMenu({ id: "gone", offeredFor: "CATERING" }, guests)
+        .availability,
+    ).toBe("AVAILABLE");
+    expect(
+      fromGuestMenu({ id: "in", availability: "SOLD_OUT" }, undefined)
+        .availability,
+    ).toBe("SOLD_OUT");
   });
 });

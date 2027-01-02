@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { besideBoard, boardsDir } from "./boards";
 import { checkPage, watch } from "./check-page";
+import { standInForStripe } from "./stripe-stand-in";
 
 const mock = "http://localhost:4010";
 test.beforeEach(async ({ request }) => {
@@ -46,7 +47,7 @@ test("the account's cards stand in two stacks on a wide screen", async ({
   await expect(page.getByRole("switch")).toBeEnabled();
   const stacks = [
     ["Personal details", "Change email", "Change password"],
-    ["Saved addresses", "Notifications"],
+    ["Saved addresses", "Payment methods", "Notifications"],
   ];
   const tops: number[] = [];
   const lefts: number[] = [];
@@ -78,20 +79,18 @@ test("a customer saves an address, changes their details and signs out", async (
   ).toBeVisible();
   // Not offered, because the backend has none of them.
   await expect(
-    page.getByText(
-      /Payment methods|text message|Download my data|Delete my account/i,
-    ),
+    page.getByText(/text message|Download my data|Delete my account/i),
   ).toHaveCount(0);
 
   // An address: add, see it, make another the default, remove.
   const addresses = page.getByRole("region", { name: "Saved addresses" });
   await addresses.getByRole("button", { name: "Add an address" }).click();
   let form = addresses.getByRole("form", { name: "Add an address" });
-  await form.getByLabel(/Name for this address/).fill("Home");
+  await form.getByLabel(/Address name/).fill("Home");
   await form.getByLabel("Street address").fill("12 Hill Road");
   await form.getByLabel("City").fill("Denver");
-  await form.getByLabel("State or region").fill("CO");
-  await form.getByLabel("Postal code").fill("80202");
+  await form.getByLabel("State").fill("CO");
+  await form.getByLabel("ZIP code").fill("80202");
   await form.getByLabel("Use as my default address").check();
   await form.getByRole("button", { name: "Save address" }).click();
   await expect(addresses.getByRole("status")).toHaveText("Address added.");
@@ -103,15 +102,15 @@ test("a customer saves an address, changes their details and signs out", async (
   form = addresses.getByRole("form", { name: "Add an address" });
   await form.getByLabel("Street address").fill("40 Lake Street");
   await form.getByLabel("City").fill("Denver");
-  await form.getByLabel("State or region").fill("CO");
-  await form.getByLabel("Postal code").fill("80203");
+  await form.getByLabel("State").fill("CO");
+  await form.getByLabel("ZIP code").fill("80203");
   await form.getByRole("button", { name: "Save address" }).click();
   await expect(addresses.locator("[data-address]")).toHaveCount(2);
 
   await addresses.getByRole("button", { name: "Edit 40 Lake Street" }).click();
   form = addresses.getByRole("form", { name: "Edit address" });
   await expect(form.getByLabel("Street address")).toHaveValue("40 Lake Street");
-  await form.getByLabel(/Name for this address/).fill("Work");
+  await form.getByLabel(/Address name/).fill("Work");
   await form.getByLabel("Use as my default address").check();
   await form.getByRole("button", { name: "Save address" }).click();
   await expect(addresses.getByRole("status")).toHaveText("Address saved.");
@@ -146,22 +145,20 @@ test("a customer saves an address, changes their details and signs out", async (
   const emails = page.getByRole("region", { name: "Notifications" });
   await expect(emails.getByLabel(/Order updates by email/)).toBeChecked();
   await emails.getByLabel(/Order updates by email/).uncheck();
-  await expect(emails.getByRole("status")).toHaveText(
-    "Order update emails are off.",
-  );
+  await expect(emails.getByRole("status")).toHaveText("Saved.");
 
   // A new email address waits for its link.
   const email = page.getByRole("region", { name: "Change email" });
   await email.getByLabel("New email address").fill("asha@new.example");
   await email.getByLabel("Current password").fill("wrong");
-  await email.getByRole("button", { name: "Send the link" }).click();
+  await email.getByRole("button", { name: "Send link" }).click();
   await expect(email.getByRole("alert")).toHaveText(
-    "The current password is not right.",
+    "Your current password is incorrect.",
   );
   await email.getByLabel("Current password").fill("right");
-  await email.getByRole("button", { name: "Send the link" }).click();
+  await email.getByRole("button", { name: "Send link" }).click();
   await expect(email.getByRole("status")).toContainText(
-    "Your email changes only once that link is opened",
+    "Until then, sign in with your current email",
   );
 
   // The password: says what happens to other devices, and keeps this one in.
@@ -172,9 +169,7 @@ test("a customer saves an address, changes their details and signs out", async (
   await password.getByLabel("Current password").fill("right");
   await password.getByLabel("New password").fill("a new long one");
   await password.getByRole("button", { name: "Change password" }).click();
-  await expect(password.getByRole("status")).toContainText(
-    "Your password is changed",
-  );
+  await expect(password.getByRole("status")).toContainText("Password changed");
   await page.reload();
   await expect(details.getByLabel("Full name")).toHaveValue("Asha Rai");
   await expect(details.getByLabel(/Mobile number/)).toHaveValue(
@@ -225,9 +220,66 @@ for (const role of ["owner", "staff"])
           .getByRole("link"),
       ).toHaveText(["Profile"]);
       await page.waitForLoadState("networkidle");
-      await expect(page.getByText(/We could not/)).toHaveCount(0);
+      await expect(page.getByText(/couldn't be/)).toHaveCount(0);
     }
     expect(refused).toEqual([]);
     await checkPage(page, `account-${role}`);
     expect(problems).toEqual([]);
   });
+
+test("a customer sees the cards Stripe keeps for them, chooses the default and removes one", async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "/account");
+  const panel = page.getByRole("region", { name: "Payment methods" });
+  await expect(panel.getByText("Visa ending 4242").first()).toBeVisible();
+  await expect(panel.getByText("Expires 08/34")).toBeVisible();
+  await expect(panel.getByText("Expired 01/24")).toBeVisible();
+  await expect(panel.getByText("Saved at Downtown").first()).toBeVisible();
+  await checkPage(page, "account-cards");
+  if (boardsDir())
+    await besideBoard(browser, page, "ThemeHimalAccount", "account-cards");
+  await panel
+    .getByRole("button", { name: "Edit American Express ending 0005" })
+    .click();
+  const visa = panel.getByRole("listitem").filter({ hasText: "Visa" });
+  const amex = panel.getByRole("listitem").filter({ hasText: "American" });
+  await expect(visa.getByText("Default", { exact: true })).toBeVisible();
+  await amex.getByRole("button", { name: "Make default" }).click();
+  await expect(amex.getByText("Default", { exact: true })).toBeVisible();
+  await expect(visa.getByText("Default", { exact: true })).toHaveCount(0);
+  await panel
+    .getByRole("button", { name: "Edit American Express ending 0005" })
+    .click();
+  await panel
+    .getByRole("button", { name: "Remove American Express ending 0005" })
+    .click();
+  await expect(panel.getByText("Card removed.")).toBeVisible();
+  await expect(panel.getByRole("listitem")).toHaveCount(1);
+  expect(problems).toEqual([]);
+});
+
+test("a customer adds a card in Stripe's own form, without an order", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  const asked = await standInForStripe(page);
+  await signIn(page, "/account");
+  const panel = page.getByRole("region", { name: "Payment methods" });
+  await expect(panel.getByRole("listitem")).toHaveCount(2);
+  // Stripe's script is not on the account page until it is needed.
+  expect(asked).toEqual([]);
+  await panel.getByRole("button", { name: "Add a card" }).click();
+  await panel.getByRole("button", { name: "Save card" }).click();
+  await expect(
+    panel.getByText("Your card number is incomplete."),
+  ).toBeVisible();
+  await checkPage(page, "account-add-card");
+  await panel.getByLabel("Card number").fill("ok");
+  await panel.getByRole("button", { name: "Save card" }).click();
+  await expect(panel.getByText("Card added.")).toBeVisible();
+  await expect(panel.getByText("Mastercard ending 4444").first()).toBeVisible();
+  expect(problems).toEqual([]);
+});

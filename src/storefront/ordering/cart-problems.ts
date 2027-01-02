@@ -57,63 +57,62 @@ export function cartProblem(
     case "LOCATION_CLOSED":
       return {
         message:
-          "We are closed right now, so this order cannot be placed yet. Your order is saved for when we open.",
+          "This location isn't taking orders right now. Your order is saved for later.",
       };
     case "BELOW_MINIMUM_ORDER": {
       const amount = text(problem.extra.minOrderAmount);
       return {
         message: amount
-          ? `The smallest order we take is ${minimum(amount)}. Add a little more to go on.`
-          : "This order is under the smallest order we take. Add a little more to go on.",
+          ? `The minimum order is ${minimum(amount)}. Add more items to continue.`
+          : "Your order is below the minimum. Add more items to continue.",
         toMenu: true,
       };
     }
     case "ABOVE_MAXIMUM_ORDER":
       return {
         message:
-          "This order is larger than we can take online. Please remove something, or call us.",
+          "This order is too large to place online. Remove an item, or call the restaurant.",
       };
     case "OUTSIDE_DELIVERY_ZONES":
       return {
         message:
-          "That address is outside the area we deliver to. You can change the address, or switch to pickup.",
+          "That address is outside the delivery area. Change the address, or switch to pickup.",
       };
     case "DELIVERY_PLACE_MISSING":
-      return { message: "Add your delivery address to see the full price." };
+      return { message: "Enter your delivery address to see the total." };
     case "DELIVERY_ADDRESS_MISSING":
-      return { message: "Add the street address to deliver to." };
+      return { message: "Enter a street address for delivery." };
     case "REQUESTED_TIME_TOO_SOON":
     case "REQUESTED_TIME_NOT_AVAILABLE":
     case "REQUESTED_TIME_TOO_FAR_AHEAD":
       return {
-        message:
-          "That time is no longer open. Choose another time for your order.",
+        message: "That time is no longer available. Choose another time.",
       };
     case "SCHEDULED_ORDERS_NOT_OFFERED":
       return {
         message:
-          "This location is not taking orders for a later time. Order for as soon as possible instead.",
+          "This location isn't taking scheduled orders. Order ASAP instead.",
       };
     case "PAYMENT_METHOD_NOT_ACCEPTED":
       return {
         message:
-          "That way to pay is not taken for this order. Choose another one.",
+          "That payment method isn't accepted for this order. Choose another.",
       };
     case "PICKUP_NOT_OFFERED":
-      return { message: "This location does not offer pickup right now." };
+      return { message: "This location doesn't offer pickup right now." };
     case "DELIVERY_NOT_OFFERED":
-      return { message: "This location does not deliver right now." };
+      return { message: "This location doesn't deliver right now." };
     case "ACCESS_DENIED":
       return {
         message:
-          "We could not check your sign-in for this order. Please reload this page and try again, or call us.",
+          "Your sign-in couldn't be checked. Reload this page and try again, or call the restaurant.",
         notTheOrder: true,
       };
     default:
       // A code this page does not know says nothing about the dishes.
       return {
         message:
-          "We could not take this order just now. Please try again in a moment, or call us.",
+          "This order can't be placed right now. Try again in a moment, or call the restaurant.",
         notTheOrder: true,
       };
   }

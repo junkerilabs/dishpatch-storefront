@@ -87,7 +87,7 @@ describe("order times", () => {
   it("says how long as soon as possible takes, from the location's minutes", () => {
     expect(soonLine(location, "PICKUP")).toBe("Ready in about 20 minutes");
     expect(soonLine(location, "DELIVERY")).toBe(
-      "Leaves the kitchen in about 25 minutes",
+      "On its way in about 25 minutes",
     );
     expect(soonLine({}, "PICKUP")).toBeUndefined();
   });

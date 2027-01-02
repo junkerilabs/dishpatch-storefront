@@ -64,7 +64,11 @@ test("a guest pays by card on the restaurant's own Stripe account", async ({
   await expect(page.getByRole("button", { name: "Pay $13.50" })).toBeVisible();
   expect(asked).toHaveLength(1);
   expect(await page.evaluate("window.__stripeStartedWith")).toEqual([
-    { key: "pk_test_e2e", stripeAccount: "acct_e2e" },
+    {
+      key: "pk_test_e2e",
+      stripeAccount: "acct_e2e",
+      developerTools: { assistant: { enabled: false } },
+    },
   ]);
   await expect(
     page.getByText("Credit cards add a 3% surcharge. Debit cards do not."),
@@ -106,7 +110,7 @@ test("a payment still processing says so, takes no second card, then shows the a
   await expect(
     page.getByText("Your payment is being processed."),
   ).toBeVisible();
-  await expect(page.getByText("You do not need to pay again.")).toBeVisible();
+  await expect(page.getByText("You don't need to pay again.")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Pay/ })).toHaveCount(0);
   await expect(page.getByLabel("Card number")).toHaveCount(0);
   // The page asks again by itself, and the bank has answered.
@@ -120,13 +124,9 @@ test("a refused card keeps the order and takes another card", async ({
   await standInForStripe(page);
   await toPayment(page);
   await payWith(page, "declined");
-  await expect(
-    page.getByText("Your card was not accepted, and nothing was charged."),
-  ).toBeVisible();
+  await expect(page.getByText("You weren't charged.")).toBeVisible();
   await expect(page.getByText("Your card was declined")).toBeVisible();
-  await expect(
-    page.getByText("Your order is saved, with every detail."),
-  ).toBeVisible();
+  await expect(page.getByText("Your order is saved.")).toBeVisible();
   await expect(
     page.getByText(/Nothing has been charged. Still stuck\? Call/),
   ).toBeVisible();

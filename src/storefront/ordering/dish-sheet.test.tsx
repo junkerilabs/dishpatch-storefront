@@ -22,7 +22,7 @@ const curry: OptionGroup = {
 };
 const extras: OptionGroup = {
   id: "extras",
-  name: "Extras",
+  name: "Add-ons",
   min: 0,
   max: 2,
   choices: [
@@ -119,7 +119,7 @@ describe("the dish sheet", () => {
     const required = within(sheet).getByRole("group", { name: /Curry/ });
     expect(required).toHaveTextContent("Required");
     expect(within(required).getAllByRole("radio")).toHaveLength(3);
-    const optional = within(sheet).getByRole("group", { name: /Extras/ });
+    const optional = within(sheet).getByRole("group", { name: /Add-ons/ });
     expect(optional).toHaveTextContent("Optional");
     expect(optional).toHaveTextContent("Extra roti+$2.00");
   });
@@ -225,9 +225,9 @@ describe("the dish sheet", () => {
 });
 
 it("with nothing to order, the pop-up shows the reason in place of the add button", () => {
-  show({ closed: <p>This location is not taking online orders right now.</p> });
+  show({ closed: <p>This location isn't taking online orders right now.</p> });
   expect(
-    screen.getByText("This location is not taking online orders right now."),
+    screen.getByText("This location isn't taking online orders right now."),
   ).toBeVisible();
   expect(screen.queryByRole("button", { name: /Add to order/ })).toBeNull();
   // The dish can still be read.

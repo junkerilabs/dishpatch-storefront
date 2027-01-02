@@ -40,9 +40,9 @@ export const distanceOf = (meters: number, unit: Unit) =>
 const unitWords = (amount: string, unit: Unit) =>
   unit === "km" ? "km" : amount === "1" ? "mile" : "miles";
 
-/** "Up to 2 miles", or "A drawn area". */
+/** "Up to 2 miles", or "Drawn area". */
 export function reachWords(zone: DeliveryZoneResponse, unit: Unit) {
-  if (zone.kind === "AREA") return "A drawn area";
+  if (zone.kind === "AREA") return "Drawn area";
   if (!zone.radiusMeters) return "Other";
   const amount = distanceOf(zone.radiusMeters, unit);
   return `Up to ${amount} ${unitWords(amount, unit)}`;
@@ -69,7 +69,7 @@ export function termsOf(zone: DeliveryZoneResponse, place: AdminLocation) {
 }
 
 export const OVERLAP_RULE =
-  "Where zones overlap, a guest gets the one with the lowest delivery fee. If their order is below that zone’s smallest order, checkout uses the next cheapest zone whose smallest order they meet.";
+  "If zones overlap, guests pay the lowest delivery fee whose minimum order they meet.";
 
 /**
  * What the overlap rule does to zones set by distance, which all start at
@@ -93,7 +93,7 @@ export function overlapNotes(
       )[0];
     if (cheaper)
       notes.push(
-        `${cheaper.name} reaches further than ${inner.name} and costs less, so guests inside ${inner.name} pay ${cheaper.name}’s ${termsOf(cheaper, place).feeWords} unless their order is below its smallest order.`,
+        `${cheaper.name} covers ${inner.name} and costs less, so guests in ${inner.name} pay ${termsOf(cheaper, place).feeWords}.`,
       );
   }
   return notes;
@@ -144,27 +144,27 @@ export function checkZone(
 ): ZoneErrors {
   const errors: ZoneErrors = {};
   const name = form.name.trim();
-  if (!name) errors.name = "Give the zone a name, such as Zone A.";
+  if (!name) errors.name = "Enter a name, such as Zone A.";
   else if (name.length > NAME_MAX)
     errors.name = `Use ${NAME_MAX} characters or fewer.`;
   else if (
     others.some((zone) => zone.name?.toLowerCase() === name.toLowerCase())
   )
-    errors.name = "Another zone already has this name.";
+    errors.name = "Another zone has this name.";
   if (form.kind === "RADIUS") {
     const meters = metersOf(form.distance, unit);
     if (meters === undefined)
-      errors.distance = `Enter the distance in ${unit}, such as 2 or 2.5.`;
+      errors.distance = `Enter a distance in ${unit}, such as 2.5.`;
     else if (meters > MAX_RADIUS_METERS)
-      errors.distance = `A zone reaches ${distanceOf(MAX_RADIUS_METERS, unit)} ${unit} at most.`;
+      errors.distance = `Enter ${distanceOf(MAX_RADIUS_METERS, unit)} ${unit} or less.`;
   } else if (form.boundary.length < 3)
-    errors.boundary = "An area needs at least three corners.";
+    errors.boundary = "Add at least 3 corners.";
   else if (form.boundary.length > MOST_CORNERS)
-    errors.boundary = `An area has ${MOST_CORNERS} corners at most.`;
+    errors.boundary = `Use ${MOST_CORNERS} corners or fewer.`;
   if (form.fee.trim() && !money.test(form.fee.trim()))
-    errors.fee = "Enter an amount, such as 3.99, or leave this empty.";
+    errors.fee = "Enter an amount, such as 3.99, or leave this blank.";
   if (form.minimum.trim() && !money.test(form.minimum.trim()))
-    errors.minimum = "Enter an amount, such as 15, or leave this empty.";
+    errors.minimum = "Enter an amount, such as 15, or leave this blank.";
   return errors;
 }
 
@@ -245,13 +245,13 @@ export function checkWords(answer: DeliveryCheckResponse): {
     return answer.reason === "DELIVERY_NOT_OFFERED"
       ? {
           tone: "warn",
-          title: "No delivery",
-          text: "Delivery is switched off at this location, so no address gets it.",
+          title: "Delivery is off",
+          text: "Turn on delivery in Locations.",
         }
       : {
           tone: "warn",
-          title: "Outside every zone",
-          text: "A guest at this address can order pickup, and cannot order delivery.",
+          title: "Outside delivery zones",
+          text: "Pickup only.",
         };
   const fee = answer.deliveryFee ? formatMoney(answer.deliveryFee) : "";
   const minimum = answer.minOrderAmount
@@ -259,8 +259,8 @@ export function checkWords(answer: DeliveryCheckResponse): {
     : "";
   return {
     tone: "ok",
-    title: answer.zone?.name ?? "Delivers here",
-    text: `A guest at this address pays a ${fee} delivery fee, with a smallest order of ${minimum}.`,
+    title: answer.zone?.name ?? "Delivery available",
+    text: `Delivery fee ${fee}, minimum order ${minimum}`,
   };
 }
 
@@ -269,11 +269,11 @@ export function zoneProblem(error: unknown): string | undefined {
   if (!(error instanceof ApiProblem)) return undefined;
   switch (error.code) {
     case "DELIVERY_ZONE_NAME_TAKEN":
-      return "Another zone already has this name. Choose another.";
+      return "Another zone has this name. Choose a different one.";
     case "DELIVERY_ZONE_LIMIT_REACHED":
-      return `A location has ${MOST_ZONES} delivery zones at most. Remove one first.`;
+      return `You’ve reached the limit of ${MOST_ZONES} zones. Remove one first.`;
     case "INVALID_DELIVERY_ZONE":
-      return "The area’s edges cross, or it has too few corners. Drag the corners so no edge crosses another.";
+      return "The edges of the area cross. Drag the corners apart.";
     default:
       return undefined;
   }

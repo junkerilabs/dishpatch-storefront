@@ -56,7 +56,7 @@ code{font:inherit;font-weight:600;color:#1c1917;overflow-wrap:anywhere}
 </head>
 <body><main><h1>${safe(title)}</h1><p>${safe(text)}</p>${
     options.reference
-      ? `<p>If you contact us about this, give this reference: <code>${safe(options.reference)}</code></p>`
+      ? `<p>Reference: <code>${safe(options.reference)}</code></p>`
       : ""
   }</main></body>
 </html>`;
@@ -134,7 +134,7 @@ ${tel ? `<a class="btn btn-o" href="tel:${safe(look.phone ?? "")}">Call ${safe(l
 </div>
 ${
   page.reference
-    ? `<p class="ref">If you call us about this, give this reference: <code>${safe(page.reference)}</code></p>`
+    ? `<p class="ref">Reference: <code>${safe(page.reference)}</code></p>`
     : ""
 }
 </div></main>
@@ -171,8 +171,7 @@ export const recalledLook = (host: string | null) =>
 /** The three pages a guest may meet, in the theme when it is known. */
 export function notFoundPage(look: SiteLook | undefined) {
   const title = "We can’t find that page";
-  const text =
-    "The address may be mistyped, or the page may have moved. The menu is a good place to start again.";
+  const text = "The address may be mistyped, or the page may have moved.";
   return look
     ? themedSystemPage(404, look, { title, text })
     : systemPage(404, title, text);
@@ -184,8 +183,7 @@ export function errorPage(
   retryHref: string,
 ) {
   const title = "Something went wrong";
-  const text =
-    "This is a problem on our side, not with anything you did. Please try again in a moment.";
+  const text = "Please try again in a moment.";
   return look
     ? themedSystemPage(500, look, { title, text, reference, retryHref })
     : systemPage(500, title, text, { reference });
@@ -195,10 +193,10 @@ export function notAnsweringPage(
   look: SiteLook | undefined,
   retryHref: string,
 ) {
-  const title = "Online ordering is not answering right now";
+  const title = "Online ordering is unavailable right now";
   const text = look?.phone
-    ? "We cannot take orders online at the moment. Please try again in a few minutes, or call us to order."
-    : "We cannot take orders online at the moment. Please try again in a few minutes.";
+    ? "Please try again in a few minutes, or call us to order."
+    : "Please try again in a few minutes.";
   const headers = { "Retry-After": "60" };
   return look
     ? themedSystemPage(503, look, { title, text, retryHref, headers })

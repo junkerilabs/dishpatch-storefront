@@ -21,6 +21,7 @@ export const pages: {
   /** Choosing which location to order from. */
   locate?: string;
   reserve?: string;
+  giftCards?: string;
 } = {
   home: "/",
   menu: "/menu",
@@ -33,6 +34,7 @@ export const pages: {
   contact: "/contact",
   locate: "/locations",
   reserve: "/reserve",
+  giftCards: "/gift-cards",
   orders: "/account/orders",
   rewards: "/account/rewards",
 };
@@ -48,7 +50,7 @@ export type NavLink = { label: string; href: string };
 
 /**
  * The main links. A section's link shows only while the owner has that
- * section switched on. Catering, gift cards, careers and press have no page.
+ * section switched on. Catering, careers and press have no page.
  */
 export function navLinks(site: Site): NavLink[] {
   const on = (type: keyof typeof sectionAnchors) =>
@@ -65,6 +67,9 @@ export function navLinks(site: Site): NavLink[] {
     },
     site.reservations && pages.reserve
       ? { label: "Reserve", href: pages.reserve }
+      : undefined,
+    site.giftCards && pages.giftCards
+      ? { label: "Gift cards", href: pages.giftCards }
       : undefined,
     pages.contact ? { label: "Contact", href: pages.contact } : undefined,
   ];

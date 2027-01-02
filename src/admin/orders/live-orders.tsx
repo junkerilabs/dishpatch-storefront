@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  MonitorIcon,
   ShoppingBagIcon,
   SmartphoneIcon,
   StoreIcon,
@@ -10,7 +9,7 @@ import {
 import Link from "next/link";
 import { Fragment } from "react";
 import type { OrderSummaryResponse } from "@/api/generated/model";
-import { Button, buttonClass } from "@/components/admin/button";
+import { Button } from "@/components/admin/button";
 import { Card, Mono } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { Notice } from "@/components/admin/notice";
@@ -36,6 +35,7 @@ import {
   stageTones,
 } from "./order-rules";
 import { OrdersBar } from "./orders-bar";
+import { OrdersViews } from "./orders-views";
 import {
   type Filter,
   filterNames,
@@ -75,7 +75,7 @@ function Items({ order }: { order: OrderSummaryResponse }) {
   );
 }
 
-function Kind({ order }: { order: OrderSummaryResponse }) {
+export function Kind({ order }: { order: OrderSummaryResponse }) {
   const Icon = order.fulfillment === "DELIVERY" ? TruckIcon : ShoppingBagIcon;
   return (
     <span className="inline-flex items-center gap-1 whitespace-nowrap">
@@ -88,12 +88,12 @@ function Kind({ order }: { order: OrderSummaryResponse }) {
 function StageChip({ order }: { order: OrderSummaryResponse }) {
   const stage = stageOf(order);
   // An order that left the open list while a finger held the rows still.
-  if (!stage) return <Chip>No longer open</Chip>;
+  if (!stage) return <Chip>Closed</Chip>;
   return <Chip tone={stageTones[stage]}>{stageNames[stage]}</Chip>;
 }
 
 /** "From the app": only on an order that did not come from the website. */
-function Source({ order }: { order: OrderSummaryResponse }) {
+export function Source({ order }: { order: OrderSummaryResponse }) {
   const words = sourceWords(order);
   if (!words) return null;
   return (
@@ -116,7 +116,7 @@ function AskedFor({ words }: { words: string | undefined }) {
   );
 }
 
-const laterHeading = "For later · not to start yet";
+const laterHeading = "Scheduled for later";
 
 /** The row's one button, or why it has none. */
 function Next({
@@ -146,9 +146,7 @@ function Next({
     );
   if (isUnpaid(order))
     return (
-      <p className="text-mut max-w-[22ch] text-[13px]">
-        Waiting for the card payment. It can only wait or be cancelled.
-      </p>
+      <p className="text-mut max-w-[22ch] text-[13px]">Awaiting payment</p>
     );
   return null;
 }
@@ -179,36 +177,22 @@ export function LiveOrders() {
       <PageHeader
         title="Orders"
         sub={
-          loading ? (
-            "Loading…"
-          ) : (
-            <>
-              {count} open {count === 1 ? "order" : "orders"}
-              <LiveState live={list.live} lost={list.lost} />
-            </>
-          )
+          loading ? "Loading…" : <LiveState live={list.live} lost={list.lost} />
         }
       >
-        <Link
-          href={adminHref("/orders/kitchen", keptLocation)}
-          className={buttonClass("outline", false, "max-md:hidden")}
-        >
-          <MonitorIcon aria-hidden="true" className="size-[18px]" />
-          Kitchen view
-        </Link>
+        <OrdersViews view="open" open={loading ? undefined : count} />
       </PageHeader>
       {list.lost ? (
         <Notice tone="warn" title="Connection lost">
           <p>
-            This list may be out of date
-            {list.updatedAt ? `: it was last updated at ${list.updatedAt}` : ""}
-            . It will catch up by itself when the connection is back.
+            Orders may be out of date.
+            {list.updatedAt ? ` Last updated at ${list.updatedAt}.` : ""}
           </p>
         </Notice>
       ) : null}
       {failure ? (
         <ProblemNotice
-          title="The order was not changed"
+          title="Order not updated"
           error={failure}
           onRetry={list.clearFailure}
         />
@@ -225,7 +209,7 @@ export function LiveOrders() {
         loaded={list.loaded}
       />
       <Card
-        aria-label="Open orders"
+        aria-label="Active orders"
         onPointerDown={touch}
         onPointerMove={touch}
         onKeyDown={touch}
@@ -233,7 +217,7 @@ export function LiveOrders() {
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <fieldset className="m-0 flex min-w-0 flex-wrap gap-1.5 border-0 p-0">
-            <legend className="sr-only">Which orders to list</legend>
+            <legend className="sr-only">Filter orders</legend>
             {filters.map((filter) => (
               <label key={filter} className="relative block cursor-pointer">
                 <input
@@ -255,26 +239,23 @@ export function LiveOrders() {
               </label>
             ))}
           </fieldset>
-          <span className="text-mut hidden text-sm md:inline">
-            New first, then the longest wait
-          </span>
         </div>
 
         {list.waiting > 0 ? (
           <p role="status" className="bg-soft px-4 py-2 text-sm font-semibold">
-            {list.waiting} new {list.waiting === 1 ? "order" : "orders"} will
-            show in a moment.
+            {list.waiting} new {list.waiting === 1 ? "order" : "orders"}{" "}
+            loading…
           </p>
         ) : null}
 
         {loading ? (
           <p role="status" className="text-mut px-4 py-8 text-center">
-            Loading open orders…
+            Loading active orders…
           </p>
         ) : list.loadError ? (
           <div className="px-4 pb-4">
             <ProblemNotice
-              title="The orders could not be loaded"
+              title="Orders could not be loaded"
               error={list.loadError}
               onRetry={list.retry}
             />
@@ -282,12 +263,15 @@ export function LiveOrders() {
         ) : rows.length === 0 ? (
           <p role="status" className="text-mut px-4 py-8 text-center">
             {show === "all"
-              ? "No open orders. New ones show here by themselves."
-              : `No orders are ${filterNames[show].toLowerCase()}.`}
+              ? "No active orders."
+              : "No orders with this status."}
           </p>
         ) : (
           <>
-            <table className="dp-table max-md:hidden" aria-label="Open orders">
+            <table
+              className="dp-table max-md:hidden"
+              aria-label="Active orders"
+            >
               <thead>
                 <tr>
                   <th scope="col">Order</th>
@@ -373,7 +357,7 @@ export function LiveOrders() {
             </table>
 
             <ul
-              aria-label="Open orders"
+              aria-label="Active orders"
               className="m-0 list-none p-0 text-sm md:hidden"
             >
               {grouped.rows.map((order, index) => (

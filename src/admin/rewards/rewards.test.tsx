@@ -259,17 +259,17 @@ const did = (what: string) => calls.find((call) => call.what === what);
 
 it("sums up the program, its rewards and its tiers", async () => {
   summary();
-  const band = await screen.findByLabelText("The rewards program this month");
+  const band = await screen.findByLabelText("Loyalty program this month");
   expect(band).toHaveTextContent("Members with points1,052");
-  expect(band).toHaveTextContent("worth $4,820.00 if all were spent");
+  expect(band).toHaveTextContent("worth $4,820.00");
   expect(
     calls.some((call) => /^stats \?from=\d{4}-\d\d-01&to=/.test(call.what)),
   ).toBe(true);
 
-  const card = screen.getByRole("region", { name: "Rewards program" });
-  expect(card).toHaveTextContent("Runs at every location.");
-  expect(card).toHaveTextContent("Earning1 pointfor every $1 spent");
-  expect(card).toHaveTextContent("Spending100 pointstake $5.00 off an order");
+  const card = screen.getByRole("region", { name: "Loyalty program" });
+  expect(card).toHaveTextContent("All locations");
+  expect(card).toHaveTextContent("Earning1 pointper $1 spent");
+  expect(card).toHaveTextContent("Spending100 pointsfor $5.00 off");
 
   const first = (
     await screen.findByText("Free sel roti", { selector: ".font-bold" })
@@ -280,13 +280,13 @@ it("sums up the program, its rewards and its tiers", async () => {
   const paused = screen
     .getByText("$5 off", { selector: ".font-bold" })
     .closest("li");
-  expect(paused).toHaveTextContent("Switched off");
+  expect(paused).toHaveTextContent("Off");
   expect(screen.queryByText("Dashain plate")).not.toBeInTheDocument();
 
   const gold = screen
     .getByText("Gold", { selector: ".font-bold" })
     .closest("li");
-  expect(gold).toHaveTextContent("58 guests");
+  expect(gold).toHaveTextContent("58 members");
   expect(gold).toHaveTextContent(
     "500 points in the last 12 months · earns 1.5× points",
   );
@@ -301,7 +301,7 @@ it("lets a manager read the program and change nothing", async () => {
   summary(false);
   await screen.findAllByText("Free sel roti");
   expect(screen.queryByRole("link", { name: "Edit program" })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Add reward" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Create reward" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Add tier" })).toBeNull();
   expect(screen.queryByRole("button", { name: /Archive/ })).toBeNull();
 });
@@ -310,7 +310,7 @@ it("says so when the program is off", async () => {
   program.enabled = false;
   summary();
   expect(
-    await screen.findByText(/The program is off: guests do not earn points/),
+    await screen.findByText(/The program is off. Members keep their points/),
   ).toBeVisible();
 });
 
@@ -321,7 +321,7 @@ it("archives a reward and brings one back", async () => {
     await screen.findByRole("button", { name: /Archive\s*Free sel roti/ }),
   );
   const dialog = screen.getByRole("dialog", { name: "Archive Free sel roti?" });
-  expect(dialog).toHaveTextContent("Rewards already claimed stay as they are");
+  expect(dialog).toHaveTextContent("Claimed rewards aren’t affected");
   await user.click(
     within(dialog).getByRole("button", { name: "Archive reward" }),
   );
@@ -334,7 +334,7 @@ it("archives a reward and brings one back", async () => {
     screen.getByRole("button", { name: "Show archived rewards" }),
   );
   await user.click(
-    await screen.findByRole("button", { name: /Bring back\s*Dashain plate/ }),
+    await screen.findByRole("button", { name: /Restore\s*Dashain plate/ }),
   );
   await waitFor(() => expect(did("restore reward r3")?.ifMatch).toBe('"5"'));
 });
@@ -343,24 +343,16 @@ it("adds a tier, and says a tier cannot be brought back", async () => {
   const user = userEvent.setup();
   summary();
   await user.click(await screen.findByRole("button", { name: "Add tier" }));
-  const dialog = screen.getByRole("dialog", { name: "Add a tier" });
+  const dialog = screen.getByRole("dialog", { name: "Add tier" });
   await user.click(within(dialog).getByRole("button", { name: "Save tier" }));
   expect(within(dialog).getByLabelText("Name")).toBeInvalid();
   await user.type(within(dialog).getByLabelText("Name"), "Platinum");
-  await user.clear(within(dialog).getByLabelText("Points that reach it"));
-  await user.type(
-    within(dialog).getByLabelText("Points that reach it"),
-    "1000",
-  );
-  await user.clear(
-    within(dialog).getByLabelText("Points earned are multiplied by"),
-  );
-  await user.type(
-    within(dialog).getByLabelText("Points earned are multiplied by"),
-    "2",
-  );
+  await user.clear(within(dialog).getByLabelText("Points required"));
+  await user.type(within(dialog).getByLabelText("Points required"), "1000");
+  await user.clear(within(dialog).getByLabelText("Points multiplier"));
+  await user.type(within(dialog).getByLabelText("Points multiplier"), "2");
   expect(dialog).toHaveTextContent(
-    "Platinum: 1,000 points in the last 12 months. A $40.00 order earns 80 points, not 40.",
+    "Platinum: 1,000 points in the last 12 months. A $40.00 order earns 80 points instead of 40.",
   );
   refuse = { status: 409, code: "LOYALTY_TIER_NAME_TAKEN" };
   await user.click(within(dialog).getByRole("button", { name: "Save tier" }));
@@ -384,13 +376,13 @@ it("adds a tier, and says a tier cannot be brought back", async () => {
   ).toBeVisible();
 
   await user.click(screen.getByRole("button", { name: /Archive\s*Gold/ }));
-  const ask = screen.getByRole("dialog", { name: "Archive the Gold tier?" });
-  expect(ask).toHaveTextContent("58 guests fall to the tier below");
-  expect(ask).toHaveTextContent("A tier cannot be brought back");
+  const ask = screen.getByRole("dialog", { name: "Archive Gold tier?" });
+  expect(ask).toHaveTextContent("58 members will move to the tier below");
+  expect(ask).toHaveTextContent("This can’t be undone.");
   refuse = { status: 409, code: "LOYALTY_TIER_IN_USE" };
   await user.click(within(ask).getByRole("button", { name: "Archive tier" }));
   expect(
-    await within(ask).findByText(/still needs this tier as its smallest tier/),
+    await within(ask).findByText(/uses this as its minimum tier/),
   ).toBeVisible();
   refuse = undefined;
   await user.click(within(ask).getByRole("button", { name: "Archive tier" }));
@@ -407,32 +399,27 @@ const editProgram = () =>
 it("warns before points lose worth, and saves the program", async () => {
   const user = userEvent.setup();
   editProgram();
-  const value = await screen.findByLabelText("What one block takes off");
+  const value = await screen.findByLabelText("Discount amount");
   await waitFor(() => expect(value).toHaveValue("5.00"));
   await waitFor(() =>
-    expect(
-      screen.getByRole("region", { name: "What this means" }),
-    ).toHaveTextContent(
-      "A $40.00 order earns 40 points. 200 points take $10.00 off, and points pay at most $20.00 of this order.",
+    expect(screen.getByRole("region", { name: "Example" })).toHaveTextContent(
+      "A $40.00 order earns 40 points. 200 points take $10.00 off. Points can cover up to $20.00 of this order.",
     ),
   );
   await user.clear(value);
   await user.type(value, "2.50");
   expect(
     await screen.findByText(
-      "This makes points worth less. 1,052 members hold 96,400 points, worth $4,820.00 now and $2,410.00 after this change.",
+      "1,052 members have 96,400 points, worth $4,820.00 now and $2,410.00 after you save.",
     ),
   ).toBeVisible();
 
-  await user.clear(screen.getByLabelText("Fewest points a member can use"));
-  await user.type(screen.getByLabelText("Fewest points a member can use"), "5");
+  await user.clear(screen.getByLabelText("Minimum points per order"));
+  await user.type(screen.getByLabelText("Minimum points per order"), "5");
   await user.click(screen.getByRole("button", { name: "Save program" }));
-  expect(screen.getByLabelText("Fewest points a member can use")).toBeInvalid();
+  expect(screen.getByLabelText("Minimum points per order")).toBeInvalid();
   expect(did("program")).toBeUndefined();
-  await user.type(
-    screen.getByLabelText("Fewest points a member can use"),
-    "00",
-  );
+  await user.type(screen.getByLabelText("Minimum points per order"), "00");
   await user.click(screen.getByRole("checkbox", { name: "Riverside" }));
   await user.click(screen.getByRole("button", { name: "Save program" }));
   await waitFor(() =>
@@ -456,30 +443,26 @@ it("warns before points lose worth, and saves the program", async () => {
       },
     }),
   );
-  expect(
-    await screen.findByText("Saved. Orders from now on follow the new rules."),
-  ).toBeVisible();
+  expect(await screen.findByText("Saved.")).toBeVisible();
 });
 
 it("says members keep their points when the program is turned off", async () => {
   const user = userEvent.setup();
   editProgram();
   const on = await screen.findByRole("checkbox", {
-    name: "The rewards program is on",
+    name: "Loyalty program on",
   });
   await waitFor(() => expect(on).toBeChecked());
   await user.click(on);
   expect(
-    await screen.findByText(/Members keep their 96,400 points/),
+    await screen.findByText(/They keep their 96,400 points/),
   ).toBeVisible();
 });
 
 it("offers a newer program when someone else saved first", async () => {
   const user = userEvent.setup();
   editProgram();
-  const bonus = await screen.findByLabelText(
-    "Points with a member’s first order",
-  );
+  const bonus = await screen.findByLabelText("First-order bonus points");
   await waitFor(() => expect(bonus).toHaveValue("50"));
   program.version = 4;
   await user.clear(bonus);
@@ -494,7 +477,7 @@ it("keeps the program's rules from a manager", async () => {
   roles = ["MANAGER"];
   editProgram();
   expect(
-    await screen.findByText("The program’s rules are an owner’s to set"),
+    await screen.findByText("Only an owner can edit the loyalty program"),
   ).toBeVisible();
   expect(screen.queryByRole("button", { name: "Save program" })).toBeNull();
 });
@@ -509,28 +492,26 @@ const editReward = (rewardId?: string) =>
 it("makes a reward with only its kind's fields", async () => {
   const user = userEvent.setup();
   editReward();
-  const pick = await screen.findByLabelText("Item that is free");
-  expect(screen.queryByLabelText("Amount to take off")).toBeNull();
+  const pick = await screen.findByLabelText("Menu item");
+  expect(screen.queryByLabelText("Discount amount")).toBeNull();
   await user.click(screen.getByRole("button", { name: "Save reward" }));
   expect(screen.getByLabelText("Name")).toBeInvalid();
   expect(pick).toBeInvalid();
   expect(did("create reward")).toBeUndefined();
 
   await user.type(screen.getByLabelText("Name"), "10% off");
-  await user.type(screen.getByLabelText("Cost in points"), "250");
+  await user.type(screen.getByLabelText("Points cost"), "250");
   await user.click(screen.getByRole("radio", { name: "Percent off" }));
-  expect(screen.queryByLabelText("Item that is free")).toBeNull();
-  await user.type(screen.getByLabelText("Percent to take off"), "10");
-  await user.type(screen.getByLabelText("Most it can take off"), "8");
+  expect(screen.queryByLabelText("Menu item")).toBeNull();
+  await user.type(screen.getByLabelText("Discount percentage"), "10");
+  await user.type(screen.getByLabelText("Maximum discount"), "8");
   await user.selectOptions(
-    await screen.findByLabelText("Smallest tier"),
+    await screen.findByLabelText("Minimum tier"),
     await screen.findByRole("option", { name: "Gold" }),
   );
-  await user.type(screen.getByLabelText("Times one member can claim it"), "1");
-  expect(
-    screen.getByRole("region", { name: "In one sentence" }),
-  ).toHaveTextContent(
-    "Gold members with 250 points can claim 10% off an order, up to $8.00, at every location, with no end date. Once per member.",
+  await user.type(screen.getByLabelText("Claims per member"), "1");
+  expect(screen.getByRole("region", { name: "Summary" })).toHaveTextContent(
+    "Gold members with 250 points can claim 10% off an order, up to $8.00, at all locations, with no end date. Once per member.",
   );
   await user.click(screen.getByRole("button", { name: "Save reward" }));
   await waitFor(() =>
@@ -558,14 +539,14 @@ it("changes a saved reward with the version it read", async () => {
   const name = await screen.findByLabelText("Name");
   await waitFor(() => expect(name).toHaveValue("Free sel roti"));
   await waitFor(() =>
-    expect(screen.getByLabelText("Item that is free")).toHaveValue("i2"),
+    expect(screen.getByLabelText("Menu item")).toHaveValue("i2"),
   );
-  await user.clear(screen.getByLabelText("Cost in points"));
-  await user.type(screen.getByLabelText("Cost in points"), "120");
+  await user.clear(screen.getByLabelText("Points cost"));
+  await user.type(screen.getByLabelText("Points cost"), "120");
   refuse = { status: 409, code: "LOYALTY_MENU_ITEM_UNKNOWN" };
   await user.click(screen.getByRole("button", { name: "Save reward" }));
   expect(
-    await screen.findByText(/The menu item this names no longer exists/),
+    await screen.findByText(/This menu item is no longer available/),
   ).toBeVisible();
   refuse = undefined;
   await user.click(screen.getByRole("button", { name: "Save reward" }));
@@ -577,9 +558,7 @@ it("changes a saved reward with the version it read", async () => {
       body: { name: "Free sel roti", pointsCost: 120, menuItemId: "i2" },
     }),
   );
-  expect(
-    await screen.findByText("Saved. Claims from now on follow the new terms."),
-  ).toBeVisible();
+  expect(await screen.findByText("Saved.")).toBeVisible();
 });
 
 it("says an archived reward is archived", async () => {

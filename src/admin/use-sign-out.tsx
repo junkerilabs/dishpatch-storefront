@@ -23,8 +23,6 @@ export function useSignOut() {
 
 export const SignOutFailed = () => (
   <Notice>
-    <p className="font-semibold">
-      Could not sign out. You are still signed in. Try again.
-    </p>
+    <p className="font-semibold">Couldn’t sign out. Try again.</p>
   </Notice>
 );

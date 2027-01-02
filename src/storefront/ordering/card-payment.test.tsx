@@ -14,18 +14,40 @@ const stripe = {
 };
 const elements = { submit: vi.fn() };
 const loadStripe = vi.fn((..._asked: unknown[]) => Promise.resolve(stripe));
+/** The options of Stripe's fields, of its card form and of its buttons. */
+const asked: Record<string, unknown> = {};
+let customer: { id: string } | undefined;
+vi.mock("@/storefront/customer", () => ({ useCustomer: () => customer }));
 vi.mock("@stripe/stripe-js/pure", () => ({
   loadStripe: (...asked: unknown[]) => loadStripe(...asked),
 }));
 vi.mock("@stripe/react-stripe-js", () => ({
-  Elements: ({ children }: { children: ReactNode }) => children,
-  PaymentElement: () => <p>Card fields</p>,
-  ExpressCheckoutElement: () => null,
+  Elements: ({
+    children,
+    options,
+  }: {
+    children: ReactNode;
+    options?: unknown;
+  }) => {
+    asked.fields = options;
+    return children;
+  },
+  PaymentElement: ({ options }: { options?: unknown }) => {
+    asked.card = options;
+    return <p>Card fields</p>;
+  },
+  ExpressCheckoutElement: ({ options }: { options?: unknown }) => {
+    asked.wallets = options;
+    return null;
+  },
   useStripe: () => stripe,
   useElements: () => elements,
 }));
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  customer = undefined;
+});
 
 const started = {
   paymentId: "pay-1",
@@ -104,11 +126,46 @@ test("a good card is paid on the restaurant's own Stripe account", async () => {
   );
   expect(loadStripe).toHaveBeenCalledWith("pk_test_location", {
     stripeAccount: "acct_location",
+    developerTools: { assistant: { enabled: false } },
   });
   expect(seen.tokens).toEqual(["ctoken_1"]);
   // The thanks can be on screen a moment before the page is told.
   await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
   expect(screen.queryByRole("button", { name: /Pay/ })).toBeNull();
+});
+
+test("an order paid later offers a card, Apple Pay and Google Pay alone", async () => {
+  backend({
+    confirms: [() => HttpResponse.json({ ...started, status: "SUCCEEDED" })],
+  });
+  goodCard();
+  show();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Pay $13.53" }),
+  );
+  // Made for the amount and not from the payment, which would offer all that
+  // the restaurant's Stripe Dashboard has switched on.
+  expect(asked.fields).toEqual({
+    mode: "payment",
+    amount: 1353,
+    currency: "usd",
+    allowedPaymentMethodTypes: ["card"],
+    appearance: expect.anything(),
+  });
+  expect(asked.card).toMatchObject({ wallets: { link: "never" } });
+  expect(asked.wallets).toMatchObject({
+    paymentMethods: {
+      applePay: "always",
+      googlePay: "always",
+      link: "never",
+      klarna: "never",
+    },
+  });
+  // The bank sends the guest back to this page, without the order's link.
+  expect(stripe.createConfirmationToken).toHaveBeenCalledWith({
+    elements,
+    params: { return_url: `${location.origin}${location.pathname}` },
+  });
 });
 
 test("the bank's extra check finishes the payment", async () => {
@@ -162,7 +219,7 @@ test("a payment still processing says so and never asks for a second one", async
   const onPaid = show();
   await userEvent.click(await screen.findByRole("button", { name: /^Pay/ }));
   expect(await screen.findByRole("status")).toHaveTextContent(
-    "Your payment is being processed. You do not need to pay again.",
+    "Your payment is being processed. You don't need to pay again.",
   );
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByText("Card fields")).toBeNull();
@@ -212,10 +269,8 @@ test("a refused card keeps the form and says nothing was charged", async () => {
   await userEvent.click(await screen.findByRole("button", { name: /^Pay/ }));
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("Your card was declined");
-  expect(alert).toHaveTextContent(
-    "Your card was not accepted, and nothing was charged.",
-  );
-  expect(alert).toHaveTextContent("Your order is saved, with every detail.");
+  expect(alert).toHaveTextContent("You weren't charged.");
+  expect(alert).toHaveTextContent("Your order is saved.");
   // The same card, another card or a wallet: the fields are still here.
   expect(screen.getByText("Card fields")).toBeVisible();
   expect(screen.getByRole("link", { name: "(555) 010-0142" })).toHaveAttribute(
@@ -252,7 +307,7 @@ test("a location that cannot take cards says so, with a way to try again", async
   backend({ starts: [() => problem(422, "PAYMENTS_NOT_CONFIGURED")] });
   show();
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "cannot take card payments right now",
+    "can't take card payments right now",
   );
   expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   expect(loadStripe).not.toHaveBeenCalled();
@@ -303,7 +358,9 @@ test("a token made before the order pays for it at once, with no payment call fi
     confirms: [() => HttpResponse.json({ ...started, status: "SUCCEEDED" })],
   });
   const onPaid = showFirst(cardFirst());
-  expect(screen.getByRole("status")).toHaveTextContent("Taking your payment…");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Processing your payment…",
+  );
   expect(screen.queryByText("Card fields")).toBeNull();
   await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
   expect(seen.tokens).toEqual(["ctoken_first"]);
@@ -320,7 +377,7 @@ test("a refused first card asks for a new one, and pays for the same order", asy
   goodCard();
   const onPaid = showFirst(cardFirst());
   expect(await screen.findByText("Your card was declined")).toBeVisible();
-  expect(screen.getByText("Card fields")).toBeVisible();
+  expect(await screen.findByText("Card fields")).toBeVisible();
   await userEvent.click(
     screen.getByRole("button", { name: "Try payment again · $13.53" }),
   );
@@ -386,7 +443,7 @@ test("a bank check that fails asks for the card again, with nothing charged", as
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "We could not verify your card. Nothing was charged.",
   );
-  expect(screen.getByText("Card fields")).toBeVisible();
+  expect(await screen.findByText("Card fields")).toBeVisible();
   expect(seen.starts).toBe(0);
 });
 
@@ -401,4 +458,33 @@ test("after a changed total, the token is used only when the guest presses", asy
   await userEvent.click(pay);
   await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
   expect(seen.tokens).toEqual(["ctoken_first"]);
+});
+
+test.each([
+  ["their own order", undefined, "secret-1"],
+  ["an order opened by its link", "link-1", undefined],
+])("a signed-in customer paying %s", async (_order, guestToken, secret) => {
+  customer = { id: "u1" };
+  backend({});
+  const opened = vi.fn();
+  server.use(
+    http.post("*/api/v1/orders/order-1/payment", () =>
+      HttpResponse.json(started),
+    ),
+    http.post("*/api/v1/locations/loc/saved-cards/session", () => {
+      opened();
+      return HttpResponse.json({ customerSessionClientSecret: "secret-1" });
+    }),
+  );
+  render(
+    <CardPayment orderId="order-1" guestToken={guestToken} locationId="loc" />,
+  );
+  expect(await screen.findByText("Card fields")).toBeVisible();
+  // Their saved cards open for their own order only, never for a guest's.
+  expect(asked.fields).toHaveProperty("allowedPaymentMethodTypes", ["card"]);
+  expect(
+    (asked.fields as { customerSessionClientSecret?: string })
+      .customerSessionClientSecret,
+  ).toBe(secret);
+  expect(opened).toHaveBeenCalledTimes(secret ? 1 : 0);
 });

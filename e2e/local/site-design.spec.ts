@@ -77,9 +77,16 @@ test("the home page shows dishes from the backend's live menu", async ({
     currency: location.currency,
   }).format(first.price);
   await expect(dishes.nth(1)).toContainText(price);
-  await expect(
-    page.getByRole("link", { name: "Add to my order" }),
-  ).toHaveAttribute("href", "/menu?coupon=TESTCODE");
+  // The button carries the code, or only opens the menu while the restaurant
+  // takes no online orders.
+  const offer = page
+    .locator("section", { hasText: "An offer for the test" })
+    .getByRole("link");
+  const off = (await offer.textContent())?.trim() === "View the menu";
+  await expect(offer).toHaveAttribute(
+    "href",
+    off ? "/menu" : "/menu?coupon=TESTCODE",
+  );
   await checkPage(page, "home-dishes");
   expect(problems).toEqual([]);
 });
