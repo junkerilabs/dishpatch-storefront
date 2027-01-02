@@ -7,6 +7,6 @@ export default defineConfig({
   testDir: ".",
   globalSetup: undefined,
   reporter: "list",
-  use: { ...local.use, trace: "off", acceptDownloads: true },
+  use: { ...local.use, trace: "off", acceptDownloads: true, actionTimeout: 20_000 },
   projects: local.projects?.filter(({ name }) => name === "desktop"),
 });
