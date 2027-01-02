@@ -168,8 +168,7 @@ export function FloorPlan({
         Drag the table to place it, or move it with the arrow keys.
       </p>
       <p id="table-size-help" className="sr-only">
-        Drag the corner, or make the table larger and smaller with the arrow
-        keys.
+        Drag the corner, or press the arrow keys.
       </p>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot hold what stands anywhere in it */}
       <div

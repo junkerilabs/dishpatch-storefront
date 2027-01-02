@@ -437,8 +437,7 @@ function Layout({
                       role="alert"
                       className="text-badtx w-full text-sm font-semibold"
                     >
-                      {stuck} stands there. Move it in, then make the room
-                      smaller.
+                      {stuck} is in the way. Move it first.
                     </p>
                   ) : null}
                 </div>
@@ -776,7 +775,6 @@ function TableForm({
       </Field>
       <p className="text-mut text-sm">
         Drag the table to place it, or move it with the arrow keys.
-        {sizes ? " Drag its corner to make it larger or smaller." : null}
       </p>
       <div className="flex gap-2">
         <Button onClick={onCopy}>Copy</Button>
