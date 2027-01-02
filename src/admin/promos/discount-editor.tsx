@@ -114,7 +114,9 @@ export function DiscountEditor({ discountId: id }: { discountId?: string }) {
     }
   }
 
-  const title = id ? (discount?.name ?? "Automatic discount") : "New discount";
+  const title = id
+    ? (discount?.name ?? "Automatic discount")
+    : "Create discount";
   if (signedIn && !owner)
     return (
       <PageMain>
@@ -165,8 +167,12 @@ export function DiscountEditor({ discountId: id }: { discountId?: string }) {
       </Field>
     );
   };
-  const amountOff = line("amountOff", "Amount off", { placeholder: "5.00" });
-  const percentOff = line("percentOff", "Percent off", { placeholder: "10" });
+  const amountOff = line("amountOff", "Discount amount", {
+    placeholder: "5.00",
+  });
+  const percentOff = line("percentOff", "Discount percentage", {
+    placeholder: "10",
+  });
   const pair = "grid items-start gap-4 sm:grid-cols-2";
 
   return (
@@ -430,7 +436,7 @@ export function DiscountEditor({ discountId: id }: { discountId?: string }) {
                     }
                   />
                   <Check
-                    label="Till"
+                    label="POS"
                     checked={form.onTill}
                     onChange={(event) =>
                       change({ onTill: event.target.checked })

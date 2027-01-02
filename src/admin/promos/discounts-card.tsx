@@ -145,7 +145,7 @@ export function DiscountsCard({
             className={buttonClass("outline", true)}
           >
             <PlusIcon aria-hidden="true" className="size-4" />
-            New discount
+            Create discount
           </Link>
         </span>
       </CardHead>

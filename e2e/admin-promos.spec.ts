@@ -222,9 +222,9 @@ test("an owner makes an automatic discount and switches it off", async ({
   await signIn(page);
   const card = page.getByRole("region", { name: "Automatic discounts" });
   await expect(card.getByText("No automatic discounts yet.")).toBeVisible();
-  await card.getByRole("link", { name: "New discount" }).click();
+  await card.getByRole("link", { name: "Create discount" }).click();
   await expect(
-    page.getByRole("heading", { name: "New discount" }),
+    page.getByRole("heading", { name: "Create discount" }),
   ).toBeVisible();
   await page.getByLabel("Name").fill("Momo for two");
   await page.getByRole("radio", { name: "Buy one, get one" }).check();

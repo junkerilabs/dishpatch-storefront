@@ -218,7 +218,7 @@ export function checkDiscount(form: DiscountForm): {
   if (form.startsOn && form.endsOn && form.endsOn < form.startsOn)
     errors.endsOn = "Choose a day after the start.";
   if (!form.onWebsite && !form.onTill)
-    errors.onTill = "Choose the website, the till or both.";
+    errors.onTill = "Choose the website, the POS or both.";
 
   if (Object.keys(errors).length > 0) return { errors };
   return {
@@ -330,7 +330,7 @@ export function whereWords(terms: Terms, words: Words): string[] {
   return [
     ...(terms.onWebsite && terms.onTill
       ? []
-      : [terms.onWebsite ? "Website only" : "Till only"]),
+      : [terms.onWebsite ? "Website only" : "POS only"]),
     ...(terms.locationIds?.length
       ? [`At ${named(terms.locationIds, words.locationName, "location")}`]
       : []),

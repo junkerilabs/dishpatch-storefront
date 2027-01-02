@@ -196,10 +196,7 @@ it("a whole category takes the place of its items", async () => {
   const user = userEvent.setup();
   show(<DiscountEditor />);
   await user.type(await screen.findByLabelText("Name"), "Lunch");
-  await user.type(
-    screen.getByLabelText("Percent off", { selector: "input[type=text]" }),
-    "20",
-  );
+  await user.type(screen.getByLabelText("Discount percentage"), "20");
   await user.click(screen.getByLabelText("Chosen items"));
   await user.click(await screen.findByLabelText("Sel roti"));
   await user.click(screen.getByLabelText("All Mains"));
