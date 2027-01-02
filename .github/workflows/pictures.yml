@@ -96,3 +96,29 @@ jobs:
             base64 -w 4000 "$one"
           done
           echo "@@end"
+  specs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, phone]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:e2e
+      - run: npx playwright install --with-deps chromium
+      - run: >-
+          npx playwright test --project=${{ matrix.project }} admin-automatic-emails guest-offers guest-account
+          admin-menu admin-promos card-first card-payment checkout keyboard scheduled-order track stack.spec guest-orders
+          admin-shell admin-operator.spec guest-rewards
+      - run: npx playwright test --project=${{ matrix.project }} theme-boards -g "(checkout|track|account) page"
+        if: ${{ !cancelled() }}
