@@ -171,7 +171,7 @@ export function FloorPlan({
         Drag to move, or use the arrow keys.
       </p>
       <p id="table-size-help" className="sr-only">
-        Drag the corner, or press the arrow keys.
+        Drag the corner to resize, or use the arrow keys.
       </p>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot hold what stands anywhere in it */}
       <div

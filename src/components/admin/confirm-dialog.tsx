@@ -33,7 +33,7 @@ export function ConfirmDialog({
 }: {
   open: boolean;
   title: string;
-  /** What happens, in plain words, where the title doesn't say it. */
+  /** What happens, in plain words, where the title does not say it all. */
   children?: ReactNode;
   /** Anything to fill in before confirming, below the words. */
   fields?: ReactNode;

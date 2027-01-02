@@ -349,7 +349,7 @@ it("tells a manager what they see, and offers no export or account action", asyn
   show();
   expect(
     await screen.findByText(
-      "Only an owner can see full contact details and export guests.",
+      "You only see guests from your assigned locations. Only an owner can see full contact details and export guests.",
     ),
   ).toBeVisible();
   expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();

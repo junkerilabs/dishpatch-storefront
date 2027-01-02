@@ -113,7 +113,7 @@ it("changes a table and adds one, and saves both at once", async () => {
   );
   // The shape of table 1, and not a new table.
   expect(saves).toEqual([]);
-  const add = screen.getByText("Add a table").parentElement as HTMLElement;
+  const add = screen.getByText("Add table").parentElement as HTMLElement;
   await user.click(within(add).getByRole("button", { name: "Round" }));
   expect(
     screen.getByRole("button", { name: "Table 3, 4 seats" }),

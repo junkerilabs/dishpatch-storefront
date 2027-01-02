@@ -176,7 +176,7 @@ export function orderWords(
 
 /** What a manager is told about what they see. */
 export const managerNote =
-  "Only an owner can see full contact details and export guests.";
+  "You only see guests from your assigned locations. Only an owner can see full contact details and export guests.";
 
 /** The export holds at most this many rows. */
 export const exportRows = 50_000;

@@ -387,7 +387,7 @@ function Layout({
                 }
               />
               <div className="border-line flex flex-wrap items-center gap-2 border-t px-4 py-3">
-                <b className="pr-1 text-[15px]">Add a table</b>
+                <b className="pr-1 text-[15px]">Add table</b>
                 {shapes.map(({ value, label }) => (
                   <Button
                     key={value}

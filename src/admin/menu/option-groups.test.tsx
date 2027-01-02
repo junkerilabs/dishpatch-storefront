@@ -361,7 +361,7 @@ it("adds, changes and removes a modifier, and says what the backend refuses", as
   await waitFor(() => expect(spice()).not.toHaveTextContent("Mild"));
 });
 
-it("sets how many chilis a KDS ticket shows for a choice", async () => {
+it("sets how many chilis a KDS ticket shows for a modifier", async () => {
   groups[0].choices[0].spiceLevel = 0;
   groups[0].choices[1].spiceLevel = 3;
   await show();
