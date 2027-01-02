@@ -11,6 +11,7 @@ import type { FeePayerChangeTo } from './feePayerChangeTo';
 export interface FeePayerChange {
   at?: string;
   changedBy?: string;
+  changedByName?: string;
   from?: FeePayerChangeFrom;
   to?: FeePayerChangeTo;
 }

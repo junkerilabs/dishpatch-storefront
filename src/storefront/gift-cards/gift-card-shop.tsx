@@ -4,6 +4,7 @@ import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { buyGiftCard } from "@/api/generated/endpoints/gift-card-shop-controller/gift-card-shop-controller";
 import type { GiftCardPaymentResponse } from "@/api/generated/model";
+import { useIdempotencyKey } from "@/api/idempotency";
 import { BotCheck } from "@/components/bot-check";
 import { formatMoney } from "@/lib/money";
 import { area, input } from "@/storefront/fields";
@@ -62,6 +63,7 @@ export function GiftCardShop({
   const [busy, setBusy] = useState(false);
   const [botToken, setBotToken] = useState<string>();
   const botCheck = useRef<TurnstileInstance | null>(null);
+  const attempt = useIdempotencyKey();
 
   if (bought)
     return (
@@ -73,6 +75,7 @@ export function GiftCardShop({
           (() => {
             setBought(undefined);
             setPayment(undefined);
+            attempt.done();
             setCard({ ...empty, amount: usual[1] ?? "other" });
             // A page that is loaded again doesn't show the old purchase.
             window.history.replaceState(null, "", window.location.pathname);
@@ -116,24 +119,25 @@ export function GiftCardShop({
     setProblem(undefined);
     try {
       const message = card.message.trim();
-      const { data } = await buyGiftCard(
-        locationId,
-        {
-          amount: read.amount,
-          name: card.name.trim(),
-          email: card.email.trim(),
-          ...(card.gift
-            ? {
-                recipient: {
-                  name: card.toName.trim(),
-                  email: card.toEmail.trim(),
-                  ...(message ? { message } : {}),
-                },
-              }
-            : {}),
-        },
-        botToken ? { "X-Turnstile-Token": botToken } : undefined,
-      );
+      const wanted = {
+        amount: read.amount,
+        name: card.name.trim(),
+        email: card.email.trim(),
+        ...(card.gift
+          ? {
+              recipient: {
+                name: card.toName.trim(),
+                email: card.toEmail.trim(),
+                ...(message ? { message } : {}),
+              },
+            }
+          : {}),
+      };
+      const { data } = await buyGiftCard(locationId, wanted, {
+        // Sent again as it was, a purchase gets the payment it started.
+        "Idempotency-Key": attempt.keyFor({ locationId, ...wanted }),
+        ...(botToken ? { "X-Turnstile-Token": botToken } : {}),
+      });
       setPayment(data);
     } catch (error) {
       setProblem(giftCardProblem(error));

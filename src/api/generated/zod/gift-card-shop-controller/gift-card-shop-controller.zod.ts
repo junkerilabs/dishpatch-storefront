@@ -58,11 +58,17 @@ export const BuyGiftCardParams = zod.object({
   "locationId": zod.uuid()
 })
 
+export const buyGiftCardHeaderIdempotencyKeyMin = 16;
+export const buyGiftCardHeaderIdempotencyKeyMax = 255;
+
+
+export const buyGiftCardHeaderIdempotencyKeyRegExp = new RegExp('[\\x21-\\x7E]+');
 export const buyGiftCardHeaderXTurnstileTokenMax = 2048;
 
 
 
 export const BuyGiftCardHeader = zod.object({
+  "Idempotency-Key": zod.string().min(buyGiftCardHeaderIdempotencyKeyMin).max(buyGiftCardHeaderIdempotencyKeyMax).regex(buyGiftCardHeaderIdempotencyKeyRegExp).optional().describe('The website\'s own key for this purchase, such as a UUID. Sent again with the same purchase after a lost answer, it gives the payment that was started first'),
   "X-Turnstile-Token": zod.string().max(buyGiftCardHeaderXTurnstileTokenMax).optional().describe('The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry, contact-message, gift-card or gift-card-balance')
 })
 

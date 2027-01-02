@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { DaySalesDish } from './daySalesDish';
+import type { DaySalesNotSent } from './daySalesNotSent';
 import type { DaySalesPart } from './daySalesPart';
 import type { DaySalesPayment } from './daySalesPayment';
 import type { DaySalesSeller } from './daySalesSeller';
@@ -17,6 +18,8 @@ export interface DaySalesResponse {
   currency?: string;
   date?: string;
   dishes?: DaySalesDish[];
+  /** What tills took without a connection that day, that was refused when it was sent, and that someone took off the till's list. It is in none of the sums */
+  notSent?: DaySalesNotSent[];
   payments?: DaySalesPayment[];
   /** Whose sales these are; absent when they are everyone's */
   person?: string;

@@ -246,14 +246,18 @@ export type CreditTotal = {
  * The server's total with the server's surcharge on it, which is what it
  * charges a credit card. Both are whole numbers of the currency's smallest
  * unit here, so nothing is rounded. Nothing where no surcharge is added.
+ * `tried` is the surcharge of a credit card tried before, which the total of
+ * an unpaid order then still has in it.
  */
 export function creditTotal(
   total: string | undefined,
   surcharge: string | undefined,
   currency: string | undefined,
+  tried = "0",
 ): CreditTotal | undefined {
-  const base = minorUnits(total, currency);
+  const all = minorUnits(total, currency);
   const surchargeUnits = minorUnits(surcharge, currency);
+  const base = all && all - (minorUnits(tried, currency) ?? 0);
   if (!currency || !base || !surchargeUnits) return undefined;
   const units = base + surchargeUnits;
   const places = currencyPlaces(currency) ?? 0;

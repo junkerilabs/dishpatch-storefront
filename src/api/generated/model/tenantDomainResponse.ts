@@ -11,6 +11,8 @@ export interface TenantDomainResponse {
   createdAt?: string;
   domain?: string;
   id?: string;
+  recordMissingSince?: string;
+  recordSeenAt?: string;
   verificationRecord?: VerificationRecord;
   verified?: boolean;
   verifiedAt?: string;

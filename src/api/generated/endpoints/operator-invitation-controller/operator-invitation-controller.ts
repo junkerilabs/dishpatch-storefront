@@ -19,6 +19,7 @@ import type {
   AcceptOperatorInvitationRequest,
   InviteOperatorRequest,
   OperatorResponse,
+  OperatorSignInResetRequest,
   Problem
 } from '../../model';
 
@@ -349,4 +350,103 @@ export const useResendOperatorInvitation = <TError = Problem,
         TContext
       > => {
       return useMutation(getResendOperatorInvitationMutationOptions(options), queryClient);
+    }
+    export type resetOperatorSignInResponse204 = {
+  data: void
+  status: 204
+}
+
+export type resetOperatorSignInResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type resetOperatorSignInResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type resetOperatorSignInResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 409 | 500>
+}
+
+export type resetOperatorSignInResponseSuccess = (resetOperatorSignInResponse204) & {
+  headers: Headers;
+};
+export type resetOperatorSignInResponseError = (resetOperatorSignInResponse409 | resetOperatorSignInResponse500 | resetOperatorSignInResponseDefault) & {
+  headers: Headers;
+};
+
+export const getResetOperatorSignInUrl = (operatorId: string,) => {
+
+
+
+
+  return `/api/v1/platform/operators/${operatorId}/sign-in-reset`
+}
+
+/**
+ * @summary Email another operator a link to choose a new password
+ */
+export const resetOperatorSignIn = async (operatorId: string,
+    operatorSignInResetRequest: OperatorSignInResetRequest, options?: Parameters<typeof apiFetch>[1]): Promise<resetOperatorSignInResponseSuccess> => {
+
+  return apiFetch<resetOperatorSignInResponseSuccess>(getResetOperatorSignInUrl(operatorId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(operatorSignInResetRequest)
+  }
+);}
+
+
+
+
+
+export const getResetOperatorSignInMutationKey = () => ['resetOperatorSignIn'] as const;
+
+export const getResetOperatorSignInMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetOperatorSignIn>>, TError,ResetOperatorSignInMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetOperatorSignIn>>, TError,ResetOperatorSignInMutationVariables, TContext> => {
+
+const mutationKey = getResetOperatorSignInMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetOperatorSignIn>>, ResetOperatorSignInMutationVariables> = (props) => {
+          const {operatorId,data} = props ?? {};
+
+          return  resetOperatorSignIn(operatorId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetOperatorSignInMutationResult = NonNullable<Awaited<ReturnType<typeof resetOperatorSignIn>>>
+    export type ResetOperatorSignInMutationBody = OperatorSignInResetRequest
+    export type ResetOperatorSignInMutationError = Problem
+    export type ResetOperatorSignInMutationVariables = {operatorId: string;data: OperatorSignInResetRequest}
+
+    /** @summary Email another operator a link to choose a new password */
+export const useResetOperatorSignIn = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetOperatorSignIn>>, TError,ResetOperatorSignInMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetOperatorSignIn>>,
+        TError,
+        ResetOperatorSignInMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetOperatorSignInMutationOptions(options), queryClient);
     }

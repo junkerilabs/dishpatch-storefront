@@ -20,6 +20,7 @@ import { midSentence } from "@/storefront/account/rewards-rules";
 import { CardPayment } from "@/storefront/ordering/card-payment";
 import { Fact } from "@/storefront/ordering/checkout-frame";
 import { linkOnReturn } from "@/storefront/ordering/order-attempt";
+import { creditTotal } from "@/storefront/ordering/payment-rules";
 import { Icon } from "@/storefront/sections/icons";
 import { phoneLabel } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
@@ -250,6 +251,7 @@ export function TrackOrder({
   const placed = time(order.placedAt);
   const toPay =
     order.payment === "AWAITING_CARD_PAYMENT" && !tracking.cancelled;
+  const surcharge = totals?.creditCardWouldAdd;
 
   const count = (order.lines ?? []).reduce(
     (sum, line) => sum + (line.quantity ?? 0),
@@ -309,12 +311,25 @@ export function TrackOrder({
           {toPay && (
             <section aria-label="Payment" className={card}>
               <h2 className={panelTitle}>Pay for your order</h2>
+              {surcharge?.disclosure && (
+                // Before the guest pays, in the backend's own words.
+                <p className="m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band px-3.5 py-2.5 text-[14px]">
+                  {surcharge.disclosure}
+                  {charged(surcharge.amount) && ` (${money(surcharge.amount)})`}
+                </p>
+              )}
               {paying ? (
                 <CardPayment
                   orderId={order.id}
                   guestToken={token}
                   locationId={order.locationId}
                   onPaid={() => void found.refetch()}
+                  credit={creditTotal(
+                    totals?.total,
+                    surcharge?.amount,
+                    totals?.currency,
+                    totals?.creditCardSurcharge,
+                  )}
                 />
               ) : (
                 <>

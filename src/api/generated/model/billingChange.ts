@@ -10,6 +10,7 @@ import type { BillingChangeToStatus } from './billingChangeToStatus';
 
 export interface BillingChange {
   at?: string;
+  by?: string;
   fromPlan?: string;
   fromStatus?: BillingChangeFromStatus;
   note?: string;

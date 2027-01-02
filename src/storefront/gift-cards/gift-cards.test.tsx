@@ -49,12 +49,17 @@ const standing = (status: string) => ({
 
 /** What the backend is asked, and its answers about the payment in turn. */
 function backend(...answers: string[]) {
-  const seen: { sent: unknown[]; asked: number } = { sent: [], asked: 0 };
+  const seen: { sent: unknown[]; keys: (string | null)[]; asked: number } = {
+    sent: [],
+    keys: [],
+    asked: 0,
+  };
   server.use(
     http.post(
       "*/api/v1/locations/loc-1/gift-card-purchases",
       async ({ request }) => {
         seen.sent.push(await request.json());
+        seen.keys.push(request.headers.get("Idempotency-Key"));
         return HttpResponse.json(started, { status: 201 });
       },
     ),
@@ -172,7 +177,7 @@ test("a card for somebody else is paid, and the page says where it went", async 
 }, 15_000);
 
 test("a refused card says so, and what was typed is there after Change", async () => {
-  backend();
+  const { keys } = backend();
   stripe.confirmPayment.mockResolvedValue({
     error: { type: "card_error", message: "Your card was declined." },
   });
@@ -188,6 +193,16 @@ test("a refused card says so, and what was typed is there after Change", async (
   );
   await press("Change");
   expect(screen.getByLabelText("Your email")).toHaveValue("sam@example.test");
+
+  // The same purchase again is the same payment, and a changed one is not.
+  await press("Continue to payment");
+  await userEvent.click(await screen.findByRole("button", { name: "Change" }));
+  await type("Your name", "my");
+  await press("Continue to payment");
+  await screen.findByRole("button", { name: "Change" });
+  expect(keys[0]).toMatch(/^[\w-]{16,}$/);
+  expect(keys[1]).toBe(keys[0]);
+  expect(keys[2]).not.toBe(keys[0]);
 });
 
 test("an amount of one's own is checked before anything is sent", async () => {

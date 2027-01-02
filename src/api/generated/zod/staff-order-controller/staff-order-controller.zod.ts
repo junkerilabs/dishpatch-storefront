@@ -9,6 +9,39 @@ import * as zod from 'zod';
 
 
 /**
+ * For an order that a paired till took without a connection, that was refused when the till sent it, and that a manager then took off its list. The day's sales name it with its cash, and so does the activity log. However often it is sent, it is noted once; an order that arrived after all is not noted. The till forgets the order once it got the answer.
+ * @summary Report an offline order that was taken off a till's list
+ */
+export const ReportRemovedOfflineOrderParams = zod.object({
+  "locationId": zod.uuid(),
+  "tillOrderId": zod.uuid()
+})
+
+export const reportRemovedOfflineOrderBodyNumberMin = 0;
+export const reportRemovedOfflineOrderBodyNumberMax = 20;
+
+
+export const reportRemovedOfflineOrderBodyNumberRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const reportRemovedOfflineOrderBodyRefusalMin = 0;
+export const reportRemovedOfflineOrderBodyRefusalMax = 200;
+
+
+export const reportRemovedOfflineOrderBodyRefusalRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+
+
+export const ReportRemovedOfflineOrderBody = zod.object({
+  "cashTaken": zod.string().describe('The cash that the till kept for it; 0.00 for none'),
+  "number": zod.string().min(reportRemovedOfflineOrderBodyNumberMin).max(reportRemovedOfflineOrderBodyNumberMax).regex(reportRemovedOfflineOrderBodyNumberRegExp).describe('The number the till gave it and told the guest'),
+  "refusal": zod.string().min(reportRemovedOfflineOrderBodyRefusalMin).max(reportRemovedOfflineOrderBodyRefusalMax).regex(reportRemovedOfflineOrderBodyRefusalRegExp).describe('Why it was refused, such as the code of the last answer'),
+  "removedAt": zod.iso.datetime({"offset":true}),
+  "removedBy": zod.uuid().describe('The staff member who removed it, by their PIN'),
+  "takenAt": zod.iso.datetime({"offset":true}).describe('When the till took it'),
+  "total": zod.string()
+})
+
+export const ReportRemovedOfflineOrderResponse = zod.void()
+
+/**
  * Takes the body that placing the order takes, and refuses what placing it would refuse. Nothing is saved.
  * @summary Show the full price of an order that staff take, before it is placed
  */

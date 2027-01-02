@@ -22,6 +22,7 @@ import type {
   OrderResponse,
   PlaceStaffOrderHeaders,
   Problem,
+  RemovedOfflineOrderRequest,
   StaffOrderChangeRequest,
   StaffOrderRequest
 } from '../../model';
@@ -60,7 +61,112 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
 };
 
 
-export type quoteStaffOrderResponse200 = {
+export type reportRemovedOfflineOrderResponse204 = {
+  data: void
+  status: 204
+}
+
+export type reportRemovedOfflineOrderResponse422 = {
+  data: Problem
+  status: 422
+}
+
+export type reportRemovedOfflineOrderResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type reportRemovedOfflineOrderResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 422 | 500>
+}
+
+export type reportRemovedOfflineOrderResponseSuccess = (reportRemovedOfflineOrderResponse204) & {
+  headers: Headers;
+};
+export type reportRemovedOfflineOrderResponseError = (reportRemovedOfflineOrderResponse422 | reportRemovedOfflineOrderResponse500 | reportRemovedOfflineOrderResponseDefault) & {
+  headers: Headers;
+};
+
+export const getReportRemovedOfflineOrderUrl = (locationId: string,
+    tillOrderId: string,) => {
+
+
+
+
+  return `/api/v1/locations/${locationId}/removed-offline-orders/${tillOrderId}`
+}
+
+/**
+ * For an order that a paired till took without a connection, that was refused when the till sent it, and that a manager then took off its list. The day's sales name it with its cash, and so does the activity log. However often it is sent, it is noted once; an order that arrived after all is not noted. The till forgets the order once it got the answer.
+ * @summary Report an offline order that was taken off a till's list
+ */
+export const reportRemovedOfflineOrder = async (locationId: string,
+    tillOrderId: string,
+    removedOfflineOrderRequest: RemovedOfflineOrderRequest, options?: Parameters<typeof apiFetch>[1]): Promise<reportRemovedOfflineOrderResponseSuccess> => {
+
+  return apiFetch<reportRemovedOfflineOrderResponseSuccess>(getReportRemovedOfflineOrderUrl(locationId,tillOrderId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(removedOfflineOrderRequest)
+  }
+);}
+
+
+
+
+
+export const getReportRemovedOfflineOrderMutationKey = () => ['reportRemovedOfflineOrder'] as const;
+
+export const getReportRemovedOfflineOrderMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportRemovedOfflineOrder>>, TError,ReportRemovedOfflineOrderMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reportRemovedOfflineOrder>>, TError,ReportRemovedOfflineOrderMutationVariables, TContext> => {
+
+const mutationKey = getReportRemovedOfflineOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reportRemovedOfflineOrder>>, ReportRemovedOfflineOrderMutationVariables> = (props) => {
+          const {locationId,tillOrderId,data} = props ?? {};
+
+          return  reportRemovedOfflineOrder(locationId,tillOrderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReportRemovedOfflineOrderMutationResult = NonNullable<Awaited<ReturnType<typeof reportRemovedOfflineOrder>>>
+    export type ReportRemovedOfflineOrderMutationBody = RemovedOfflineOrderRequest
+    export type ReportRemovedOfflineOrderMutationError = Problem
+    export type ReportRemovedOfflineOrderMutationVariables = {locationId: string;tillOrderId: string;data: RemovedOfflineOrderRequest}
+
+    /**
+ * For an order that a paired till took without a connection, that was refused when the till sent it, and that a manager then took off its list. The day's sales name it with its cash, and so does the activity log. However often it is sent, it is noted once; an order that arrived after all is not noted. The till forgets the order once it got the answer.
+ * @summary Report an offline order that was taken off a till's list
+ */
+export const useReportRemovedOfflineOrder = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportRemovedOfflineOrder>>, TError,ReportRemovedOfflineOrderMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reportRemovedOfflineOrder>>,
+        TError,
+        ReportRemovedOfflineOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReportRemovedOfflineOrderMutationOptions(options), queryClient);
+    }
+    export type quoteStaffOrderResponse200 = {
   data: OrderQuoteResponse
   status: 200
 }

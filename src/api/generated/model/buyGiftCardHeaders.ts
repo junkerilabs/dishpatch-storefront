@@ -8,6 +8,13 @@
 
 export type BuyGiftCardHeaders = {
   /**
+   * The website's own key for this purchase, such as a UUID. Sent again with the same purchase after a lost answer, it gives the payment that was started first
+   * @minLength 16
+   * @maxLength 255
+   * @pattern [\x21-\x7E]+
+   */
+  'Idempotency-Key'?: string;
+  /**
    * The Cloudflare Turnstile widget token, when the endpoint asks for one. A widget that sets an action must use the one of its form: sign-up, sign-in, operator-sign-in, password-forgot, guest-order, guest-order-lookup, reservation, catering-inquiry, contact-message, gift-card or gift-card-balance
    * @maxLength 2048
    */

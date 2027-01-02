@@ -22,7 +22,8 @@ import type {
 import type {
   AcceptOperatorInvitationRequest,
   InviteOperatorRequest,
-  OperatorResponse
+  OperatorResponse,
+  OperatorSignInResetRequest
 } from '../../model';
 
 
@@ -60,8 +61,19 @@ export const getResendOperatorInvitationMockHandler = (overrideResponse?: void |
       })
   }, options)
 }
+
+export const getResetOperatorSignInMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ operatorId: string }, OperatorSignInResetRequest>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<{ operatorId: string }, OperatorSignInResetRequest>('*/api/v1/platform/operators/:operatorId/sign-in-reset', async (info: Parameters<HttpResponseResolver<{ operatorId: string }, OperatorSignInResetRequest>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
 export const getOperatorInvitationControllerMock = () => [
   getAcceptOperatorInvitationMockHandler(),
   getInviteOperatorMockHandler(),
-  getResendOperatorInvitationMockHandler()
+  getResendOperatorInvitationMockHandler(),
+  getResetOperatorSignInMockHandler()
 ]

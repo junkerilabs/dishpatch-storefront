@@ -192,6 +192,8 @@ test("what a credit card pays is the server's total and surcharge, to the cent",
     units: 1391,
     surchargeUnits: 41,
   });
+  // A credit card tried before left its surcharge in the order's total.
+  expect(creditTotal("13.91", "0.41", "USD", "0.41")?.amount).toBe("13.91");
   expect(creditTotal("0.10", "0.05", "USD")?.amount).toBe("0.15");
   expect(creditTotal("1200", "36", "JPY")?.amount).toBe("1236");
   for (const none of [undefined, "", "0.00", "-0.41"])

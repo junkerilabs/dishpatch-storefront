@@ -56,3 +56,16 @@ export const ResendOperatorInvitationParams = zod.object({
 
 export const ResendOperatorInvitationResponse = zod.void()
 
+/**
+ * @summary Email another operator a link to choose a new password
+ */
+export const ResetOperatorSignInParams = zod.object({
+  "operatorId": zod.uuid()
+})
+
+export const ResetOperatorSignInBody = zod.object({
+  "authenticatorToo": zod.boolean()
+})
+
+export const ResetOperatorSignInResponse = zod.void()
+
