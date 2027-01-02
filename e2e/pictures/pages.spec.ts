@@ -83,7 +83,6 @@ for (const [name, path] of [
   ["code-new", "/admin/promos/codes/new"],
   ["campaign-new", "/admin/promos/campaigns/new"],
   ["members", "/admin/promos/members"],
-  ["gift-cards", "/admin/gift-cards"],
   ["payments", "/admin/payments"],
   ["reports", "/admin/reports"],
   ["customers", "/admin/customers"],
@@ -141,7 +140,55 @@ test("one order", async ({ page }) => {
   await signIn(page, "/admin/orders");
   await page.waitForTimeout(800);
   const link = page.locator('a[href*="/admin/orders/"]:not([href*="kitchen"])');
-  await link.first().click();
-  await page.waitForURL(/orders\/[0-9a-f-]{8,}/);
+  const to = await link.first().getAttribute("href");
+  await page.goto(to ?? "/admin/orders");
+  await page.getByText(/^Order #/).first().waitFor();
   await shot(page, "order");
+});
+
+test("gift cards", async ({ page }) => {
+  const sum = (amount: string, count: number) => ({ amount, count });
+  const card = {
+    id: "00000000-0000-4000-8000-0000000000a1",
+    lastFour: "D6ZL",
+    balance: "4.00",
+    currency: "USD",
+    blocked: false,
+    recipient: "Anna",
+    locationId: downtown,
+    soldAt: "2026-12-30T18:00:00Z",
+  };
+  const answers: [RegExp, unknown][] = [
+    [/gift-cards\/settings/, { soldAtTills: true, takenAtTills: true }],
+    [
+      /gift-cards\/report/,
+      {
+        currency: "USD",
+        sold: sum("75.00", 2),
+        added: sum("10.00", 1),
+        spent: sum("46.00", 3),
+        putBack: sum("21.00", 1),
+        paidOut: sum("5.00", 1),
+        open: sum("1250.00", 31),
+      },
+    ],
+    [
+      /gift-cards(\?|$)/,
+      {
+        content: [card, { ...card, id: card.id.replace("a1", "a2"), lastFour: "9KTM", balance: "25.00", recipient: "Ben" }],
+        page: { number: 0, size: 25, totalElements: 2, totalPages: 1 },
+      },
+    ],
+  ];
+  for (const [address, json] of answers)
+    await page.route(
+      (url) => url.pathname.includes("/api/") && address.test(url.href),
+      async (route) => {
+        if (route.request().method() === "OPTIONS") return route.continue();
+        const response = await route.fetch();
+        await route.fulfill({ response, status: 200, json });
+      },
+    );
+  await signIn(page, "/admin/gift-cards");
+  await shot(page, "gift-cards");
 });
