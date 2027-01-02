@@ -220,6 +220,16 @@ test("the owner sets the emails up", async ({ page }) => {
     page.frameLocator("iframe").getByText("15% off your next order"),
   ).toBeVisible();
   await both(page, "2-admin-we-miss-you");
+  await page.setViewportSize(sizes.phone);
+  await page.locator("iframe").scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(1200);
+  await page.screenshot({
+    path: "pictures/2-admin-we-miss-you-preview-phone.jpg",
+    type: "jpeg",
+    quality: 74,
+  });
+  await page.setViewportSize(sizes.computer);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Saved. The email is on/)).toBeVisible();
 
@@ -341,7 +351,8 @@ test("guests order, the emails go out, and a code works for its guest alone", as
   const code = link?.[1] ?? "";
   console.log(`== code ${code.length} letters, link ${link?.[0].slice(0, 40)}`);
   await page.goto(`/menu?coupon=${code}`);
-  await page.waitForTimeout(800);
+  await expect(page.getByText(`${code} is on your order`)).toBeVisible();
+  await both(page, "12b-menu-from-the-email");
   await toCheckout(page);
   await expect(page.getByText(`${code} applied`)).toBeVisible();
   await fill(page, "Somebody Else", "someone.else@example.test");
