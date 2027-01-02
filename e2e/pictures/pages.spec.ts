@@ -45,6 +45,12 @@ for (const tab of tabs)
   test(`settings ${tab}`, async ({ page }) => {
     await signIn(page, `/admin/settings?location=${downtown}&tab=${tab}`);
     await shot(page, `settings-${tab}`);
+    if (tab === "devices") {
+      await page
+        .getByRole("button", { name: /^(Pair a device|Create device code)$/ })
+        .click();
+      await shot(page, "pair");
+    }
     if (tab === "emails") {
       for (const mode of ["Test", "On", "Test only", "Live", "List only"]) {
         const one = page
@@ -88,6 +94,22 @@ for (const [name, path] of [
     await signIn(page, path);
     await shot(page, name);
   });
+test("email orders on, then pair", async ({ page }) => {
+  await signIn(page, `/admin/settings?location=${downtown}&tab=emails`);
+  const group = page.getByRole("group", { name: "DoorDash" });
+  await group.getByRole("button", { name: /^(Live|On)$/ }).click();
+  await page.waitForTimeout(800);
+  await page.goto(`/admin/settings?location=${downtown}&tab=devices`);
+  await page
+    .getByRole("button", { name: /^(Pair a device|Create device code)$/ })
+    .click();
+  await shot(page, "pair-email-orders");
+});
+test("integrations", async ({ page }) => {
+  test.skip(side === "before");
+  await signIn(page, `/admin/settings/integrations?location=${downtown}`);
+  await shot(page, "integrations");
+});
 test("one order", async ({ page }) => {
   await signIn(page, "/admin/orders");
   await page.waitForTimeout(800);
