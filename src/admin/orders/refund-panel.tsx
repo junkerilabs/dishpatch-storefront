@@ -309,7 +309,7 @@ export function RefundPanel({
           <p>
             {order.payment === "CASH_DUE"
               ? "No cash recorded yet. Nothing to refund."
-              : "Paid in cash. Give the money back by hand and record it in your till."}
+              : "Paid in cash. Refund the cash manually and record it in your till."}
           </p>
         ) : can === "elsewhere" ? (
           <p>Paid {paidWhere(order.channel)}. Refund it there.</p>
@@ -376,7 +376,7 @@ export function RefundPanel({
                           ? ""
                           : ` · ${formatDate(refund.requestedAt, timeZone)}`}
                         {refund.source === "STRIPE_DASHBOARD"
-                          ? " · made in Stripe"
+                          ? " · issued in Stripe"
                           : ""}
                       </span>
                       {refund.reason ? (
@@ -426,7 +426,7 @@ export function RefundPanel({
                     : "Send it again. The guest won’t be refunded twice."}
                 </p>
                 <p className="mt-1">
-                  You can’t make another refund until this is settled.
+                  You can’t issue another refund until this one is complete.
                   {listIsNewer
                     ? " Dismiss it if it’s in the list above or no longer needed."
                     : " You can dismiss it in a minute."}
@@ -452,9 +452,9 @@ export function RefundPanel({
             ) : nothingLeft ? (
               <p className="text-mut">Fully refunded</p>
             ) : can === "till" ? (
-              <p>A manager or owner must give the cash back at the till.</p>
+              <p>A manager or owner must refund the cash at the till.</p>
             ) : can === "parts" ? (
-              <p>A manager or owner must give each payment back at the till.</p>
+              <p>A manager or owner must refund each payment at the till.</p>
             ) : !open ? (
               <div>
                 <Button
@@ -668,7 +668,7 @@ export function RefundPanel({
                 {needsOwner ? (
                   <Notice
                     tone="warn"
-                    title="Only an owner can make this refund"
+                    title="Only an owner can issue this refund"
                   >
                     <p>
                       It’s over the manager limit. Ask an owner or refund a
@@ -678,7 +678,7 @@ export function RefundPanel({
                 ) : null}
                 {failure && provesNotMade(failure) ? (
                   <Notice
-                    title="Refund not made"
+                    title="Refund not issued"
                     requestId={
                       failure instanceof ApiProblem
                         ? failure.requestId

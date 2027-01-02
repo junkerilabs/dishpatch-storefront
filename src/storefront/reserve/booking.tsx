@@ -18,7 +18,7 @@ const card =
 
 /**
  * A booking, for the guest who holds its emailed link: what was booked, and
- * cancelling while the backend still allows it.
+ * canceling while the backend still allows it.
  */
 export function Booking() {
   // Only a token of the backend's shape is sent on.
@@ -89,7 +89,7 @@ export function Booking() {
       setAsking(false);
     } catch (error) {
       setProblem(reserveProblem(error, phoneLabel(phone)).text);
-      // It may have been cancelled or its time may have come meanwhile.
+      // It may have been canceled or its time may have come meanwhile.
       await getReservationByLink(token).then(
         ({ data }) => setBooking(data),
         () => {},
@@ -104,7 +104,7 @@ export function Booking() {
     <section aria-labelledby="booking-title" className={card}>
       <div aria-live="polite">
         <h1 id="booking-title" className="sf-h m-0 text-[32px]">
-          {cancelled ? "This booking is cancelled" : "Your table is booked"}
+          {cancelled ? "This booking is canceled" : "Your table is booked"}
         </h1>
       </div>
       <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
@@ -150,7 +150,7 @@ export function Booking() {
                 className="sf-btn cursor-pointer border-0 bg-brand text-on-brand disabled:opacity-60"
                 onClick={() => void cancel()}
               >
-                {busy ? "Cancelling…" : "Yes, cancel it"}
+                {busy ? "Canceling…" : "Yes, cancel it"}
               </button>
               <button
                 type="button"
@@ -177,8 +177,8 @@ export function Booking() {
         )
       ) : (
         <p className="m-0">
-          This booking can't be cancelled online anymore. To change or cancel
-          it, {call}.
+          This booking can't be canceled online anymore. To change or cancel it,{" "}
+          {call}.
         </p>
       )}
     </section>

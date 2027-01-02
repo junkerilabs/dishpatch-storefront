@@ -139,7 +139,7 @@ beforeEach(() => {
 });
 
 const open = () =>
-  render(<Stations locationId="loc" locationName="Maple Avenue" />, {
+  render(<Stations locationId="loc" />, {
     wrapper: Providers,
   });
 const row = async (name: string) =>
@@ -451,14 +451,9 @@ describe("the stations", () => {
 
 describe("the devices", () => {
   const list = () =>
-    render(
-      <Devices
-        locationId="loc"
-        locationName="Maple Avenue"
-        timeZone="America/New_York"
-      />,
-      { wrapper: Providers },
-    );
+    render(<Devices locationId="loc" timeZone="America/New_York" />, {
+      wrapper: Providers,
+    });
 
   it("unlocks a till that wrong PINs locked", async () => {
     devices[0].pinLockedAt = "2026-12-29T23:00:00Z";

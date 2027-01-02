@@ -293,7 +293,7 @@ export function Orders({
                   <div className="grid min-w-0 flex-[1_1_240px] [overflow-wrap:anywhere]">
                     <span className="font-bold">
                       {dayInWords(order.placedAt, timeZone)}
-                      {order.status === "CANCELLED" && " · Cancelled"}
+                      {order.status === "CANCELLED" && " · Canceled"}
                     </span>
                     <span className="text-[15px] text-quiet">
                       {linesInWords(order.lines)}

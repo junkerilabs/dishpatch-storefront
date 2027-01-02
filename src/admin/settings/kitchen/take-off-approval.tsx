@@ -12,7 +12,7 @@ import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Switch } from "@/components/admin/switch";
 import { useSave } from "../location/use-save";
 
-const label = "A manager’s PIN to take off a dish that was sent";
+const label = "Require a manager PIN to remove sent items";
 
 /**
  * Whether staff need a manager to take a dish off an order that the kitchen
@@ -27,7 +27,7 @@ export function TakeOffApproval({ locationId }: { locationId: string }) {
   if (!setting.data)
     return (
       <ProblemNotice
-        title="Who may take dishes off could not be loaded"
+        title="Manager PIN setting could not be loaded"
         error={setting.error}
         onRetry={() => void setting.refetch()}
       />
@@ -42,13 +42,13 @@ export function TakeOffApproval({ locationId }: { locationId: string }) {
       ),
     );
   return (
-    <Card aria-label="Dishes taken off" className="px-4 py-3">
+    <Card aria-label="Removed items" className="px-4 py-3">
       <div className="flex items-center justify-between gap-4">
         <div>
           <b className="block">{label}</b>
           <span className="text-mut text-sm">
-            Until the kitchen has a dish, staff take it off by themselves. After
-            that they always say why, and the day’s sales on the till list it.
+            {" "}
+            Applies after an order is sent to the kitchen.
           </span>
         </div>
         <Switch
@@ -64,8 +64,8 @@ export function TakeOffApproval({ locationId }: { locationId: string }) {
           <Notice tone="ok" className="py-2">
             <p>
               {needed
-                ? "Staff need a manager’s PIN for it now."
-                : "Staff take sent dishes off by themselves now, and say why."}
+                ? "A manager PIN is now required."
+                : "A manager PIN is no longer required."}
             </p>
           </Notice>
         ) : null}

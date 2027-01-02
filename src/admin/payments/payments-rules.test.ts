@@ -100,7 +100,7 @@ describe("a payout", () => {
     expect(arrivalWords({ status: "FAILED", arrivalDate })).toBe(
       "Rejected by bank",
     );
-    expect(arrivalWords({ status: "CANCELED" })).toBe("Cancelled");
+    expect(arrivalWords({ status: "CANCELED" })).toBe("Canceled");
     expect(arrivalWords({ status: "PENDING" })).toBe("No date yet");
   });
 
@@ -116,9 +116,9 @@ describe("a flagged payment", () => {
   it("shows the backend's sentence as written", () => {
     expect(
       flagWords({
-        flagReason: "The order was cancelled before this payment arrived.",
+        flagReason: "The order was canceled before this payment arrived.",
       }),
-    ).toBe("The order was cancelled before this payment arrived.");
+    ).toBe("The order was canceled before this payment arrived.");
   });
 
   it("puts a bare code in words, and says something when there is no reason", () => {

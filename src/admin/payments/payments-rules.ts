@@ -39,7 +39,7 @@ export function accountWords(
           tone: "warn",
           notice: "warn",
           title: "Stripe paused your payouts",
-          next: "Guests can still pay by card. Give Stripe the details below to restart payouts.",
+          next: "Guests can still pay by card. Submit the details below to Stripe to resume payouts.",
         };
       return { chip: "Payouts on", tone: "ok" };
     case "RESTRICTED":
@@ -51,8 +51,8 @@ export function accountWords(
           ? "Stripe needs more details"
           : "Card payments are off",
         next: account.chargesEnabled
-          ? "Give Stripe the details below, or card payments and payouts may stop."
-          : "Give Stripe the details below to turn them back on.",
+          ? "Submit the details below to Stripe to keep card payments and payouts on."
+          : "Submit the details below to Stripe to turn them back on.",
       };
     case "ONBOARDING":
       return {
@@ -150,7 +150,7 @@ export const payoutStatus: Record<
   IN_TRANSIT: { label: "In transit", tone: "ink" },
   PAID: { label: "Paid", tone: "ok" },
   FAILED: { label: "Failed", tone: "bad" },
-  CANCELED: { label: "Cancelled", tone: "warn" },
+  CANCELED: { label: "Canceled", tone: "warn" },
 };
 export const payoutStatusOf = (payout: PayoutResponse | undefined) =>
   (payout?.status && payoutStatus[payout.status]) || {
@@ -187,7 +187,7 @@ export function arrivalWords(payout: PayoutResponse | undefined) {
     case "FAILED":
       return "Rejected by bank";
     case "CANCELED":
-      return "Cancelled";
+      return "Canceled";
     default:
       return day ? `Expected ${day}` : "No date yet";
   }
@@ -271,7 +271,7 @@ const disputeReasons: Record<string, string> = {
   noncompliant: "Bank says card rules weren’t followed",
   product_not_received: "Guest says the order never arrived",
   product_unacceptable: "Guest says the order was wrong",
-  subscription_canceled: "Guest says they cancelled",
+  subscription_canceled: "Guest says they canceled",
   unrecognized: "Guest doesn’t recognize this payment",
 };
 

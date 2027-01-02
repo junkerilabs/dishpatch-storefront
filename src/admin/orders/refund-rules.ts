@@ -230,9 +230,9 @@ export function refundProblem(error: unknown): string {
   const code = error instanceof ApiProblem ? error.code : undefined;
   switch (code) {
     case "REFUND_NEEDS_OWNER":
-      return "This refund is over the manager limit. Ask an owner to make it.";
+      return "This refund is over the manager limit. Ask an owner to issue it.";
     case "REFUND_NOT_REFUNDABLE":
-      return "Only card payments can be refunded here. Give cash back by hand.";
+      return "Only card payments can be refunded here. Refund cash manually.";
     case "REFUND_EXCEEDS_REMAINING":
       return "That’s more than the amount available to refund.";
     case "REFUND_ALREADY_REFUNDED":
@@ -263,7 +263,8 @@ export function refundStatus(refund: RefundResponse): {
   switch (refund.status) {
     case "SUCCEEDED":
       return {
-        words: refund.kind === "DIFFERENCE" ? "Given back" : "Refunded",
+        words:
+          refund.kind === "DIFFERENCE" ? "Difference refunded" : "Refunded",
         tone: "ok",
       };
     case "FAILED":

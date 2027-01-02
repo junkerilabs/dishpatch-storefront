@@ -89,7 +89,7 @@ const show = async () => {
   const user = userEvent.setup();
   render(
     <Providers>
-      <Tables locationId="loc" locationName="Downtown" />
+      <Tables locationId="loc" />
     </Providers>,
   );
   await screen.findByRole("button", { name: "Table 1, 2 seats" });

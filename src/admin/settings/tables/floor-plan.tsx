@@ -88,7 +88,7 @@ export function FloorPlan({
   return (
     <div className="overflow-x-auto">
       <p id="table-move-help" className="sr-only">
-        Drag the table to place it, or move it with the arrow keys.
+        Drag to move, or use the arrow keys.
       </p>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot hold what stands anywhere in it */}
       <div

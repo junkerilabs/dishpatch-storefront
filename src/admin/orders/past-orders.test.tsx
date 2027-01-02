@@ -101,7 +101,7 @@ it("lists finished orders of the chosen location, and more on a press", async ()
   await userEvent.click(screen.getByRole("button", { name: "Show more" }));
   expect(
     await within(list).findByRole("row", { name: /#90/ }),
-  ).toHaveTextContent("Cancelled");
+  ).toHaveTextContent("Canceled");
   expect(asked.at(-1)?.get("cursor")).toBe("next");
   expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
 });

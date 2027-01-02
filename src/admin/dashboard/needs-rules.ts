@@ -133,9 +133,9 @@ export function dishesNeed(
       id: "dishes",
       kind: "dishes",
       urgent: false,
-      title: `${dishes.length} ${dishes.length === 1 ? "dish" : "dishes"} sold out`,
+      title: `${dishes.length} ${dishes.length === 1 ? "item" : "items"} sold out`,
       line: few(dishes.map(({ name }) => name)),
-      act: dishes.length === 1 ? "View dish" : "View dishes",
+      act: dishes.length === 1 ? "View item" : "View items",
       href: `${adminHref("/menu", at)}${at ? "&" : "?"}view=sold-out`,
     },
   ];

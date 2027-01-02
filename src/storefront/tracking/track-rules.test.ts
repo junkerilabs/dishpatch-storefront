@@ -173,7 +173,7 @@ it("skipped steps read as done", () => {
   expect(found.steps.at(-1)?.at).toBe("2026-12-25T18:40:00Z");
 });
 
-describe("a cancelled order", () => {
+describe("a canceled order", () => {
   const cancelled = (over: Partial<OrderResponse> = {}) =>
     trackingOf(
       order({
@@ -193,10 +193,10 @@ describe("a cancelled order", () => {
       }),
     );
 
-  it("says who cancelled it, when and why, and stops asking", () => {
+  it("says who canceled it, when and why, and stops asking", () => {
     const found = cancelled();
     expect(found).toMatchObject({
-      headline: "This order was cancelled",
+      headline: "This order was canceled",
       finished: true,
       cancelled: true,
       cancellation: {
@@ -209,7 +209,7 @@ describe("a cancelled order", () => {
     expect(found.steps.map((step) => step.label)).toEqual([
       "Order received",
       "Confirmed",
-      "Cancelled by the restaurant",
+      "Canceled by the restaurant",
     ]);
   });
 
@@ -218,7 +218,7 @@ describe("a cancelled order", () => {
       history: [{ to: "CANCELLED", changedBy: "customer-1" }],
     });
     expect(own.cancellation?.by).toBe("customer");
-    expect(own.steps.at(-1)?.label).toBe("Cancelled by you");
+    expect(own.steps.at(-1)?.label).toBe("Canceled by you");
   });
 
   it("names nobody when the server names nobody, and gives no reason it was not given", () => {
@@ -227,9 +227,9 @@ describe("a cancelled order", () => {
     expect(found.cancellation?.reason).toBeUndefined();
     expect(found.steps.map((step) => step.label)).toEqual([
       "Order received",
-      "Cancelled",
+      "Canceled",
     ]);
-    // No history at all still reads as cancelled.
+    // No history at all still reads as canceled.
     expect(cancelled({ history: undefined }).cancelled).toBe(true);
   });
 

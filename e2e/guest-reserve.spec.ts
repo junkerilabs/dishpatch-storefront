@@ -152,11 +152,11 @@ test("a guest books a table, opens the link and cancels", async ({
   await booking.getByRole("button", { name: "Cancel booking" }).click();
   await booking.getByRole("button", { name: "Yes, cancel it" }).click();
   await expect(
-    page.getByRole("heading", { name: "This booking is cancelled" }),
+    page.getByRole("heading", { name: "This booking is canceled" }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "This booking is cancelled" }),
+    page.getByRole("heading", { name: "This booking is canceled" }),
   ).toBeVisible();
   expect(problems).toEqual([]);
 });

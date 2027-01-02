@@ -157,7 +157,7 @@ export function reserveProblem(error: unknown, phone?: string): ReserveProblem {
       };
     case "RESERVATION_NOT_CANCELLABLE":
       return {
-        text: `This booking can't be cancelled online anymore.${call}`,
+        text: `This booking can't be canceled online anymore.${call}`,
       };
     default:
       break;

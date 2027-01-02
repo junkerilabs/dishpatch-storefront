@@ -27,7 +27,7 @@ export type Tracking = {
   /** No more changes will come: the page can stop asking. */
   finished: boolean;
   cancelled: boolean;
-  /** Who cancelled it, why, and what happens to the money. */
+  /** Who canceled it, why, and what happens to the money. */
   cancellation?: Cancellation;
 };
 export type Cancellation = {
@@ -42,7 +42,7 @@ export type Cancellation = {
   money: CancelledMoney;
 };
 /**
- * What a cancelled order means for the guest's money, from what the server
+ * What a canceled order means for the guest's money, from what the server
  * reports: a refund of an amount, nothing paid, or paid with no refund yet.
  */
 export type CancelledMoney =
@@ -120,17 +120,17 @@ export function trackingOf(order: OrderResponse): Tracking {
         ? ("customer" as const)
         : ("restaurant" as const);
     return {
-      headline: "This order was cancelled",
+      headline: "This order was canceled",
       steps: [
         ...before,
         {
-          key: "cancelled",
+          key: "canceled",
           label:
             by === "restaurant"
-              ? "Cancelled by the restaurant"
+              ? "Canceled by the restaurant"
               : by === "customer"
-                ? "Cancelled by you"
-                : "Cancelled",
+                ? "Canceled by you"
+                : "Canceled",
           state: "now",
           at: end?.changedAt,
         },

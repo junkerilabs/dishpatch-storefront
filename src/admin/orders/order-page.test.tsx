@@ -431,7 +431,7 @@ describe("an order paid in cash at the till", () => {
     ).toBeVisible();
   });
 
-  it("can be cancelled once all the cash went back", async () => {
+  it("can be canceled once all the cash went back", async () => {
     who = { ...till, payment: "REFUNDED" };
     show();
     const next = await screen.findByRole("region", { name: "Next step" });
@@ -487,7 +487,7 @@ it("says what a coupon and points took off an order from a till", async () => {
   expect(screen.getByText("$5.00 of the discount")).toBeVisible();
 });
 
-describe("cancelling an order that is paid by card", () => {
+describe("canceling an order that is paid by card", () => {
   const nextStep = async () =>
     within(await screen.findByRole("region", { name: "Next step" }));
   const paidByCard = { status: "CONFIRMED", paymentMethod: "ONLINE" };
@@ -510,7 +510,7 @@ describe("cancelling an order that is paid by card", () => {
     expect(card.queryByRole("button", { name: "Cancel order" })).toBeNull();
   });
 
-  it("does not stop staff from cancelling an order paid at pickup", async () => {
+  it("does not stop staff from canceling an order paid at pickup", async () => {
     roles = ["STAFF"];
     who = {
       status: "CONFIRMED",

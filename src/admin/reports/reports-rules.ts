@@ -494,7 +494,7 @@ export function reportCsv(
         previous?.promoCodeOrders,
       ],
       ["Refunded", totals?.refunded, previous?.refunded],
-      ["Cancelled orders", totals?.cancelledOrders, previous?.cancelledOrders],
+      ["Canceled orders", totals?.cancelledOrders, previous?.cancelledOrders],
       [],
       [`By day (${currency})`, "Orders", foodColumn],
       ...salesPerDay(days, currency, range).map((day) => [
@@ -592,8 +592,8 @@ export function reportCsv(
               "Orders",
               "Order discounts",
               "Dish discounts",
-              "Free dishes",
-              "Value of free dishes",
+              "Free items",
+              "Value of free items",
               "Total",
             ],
             ...staffDiscounts(one).map((row) => [

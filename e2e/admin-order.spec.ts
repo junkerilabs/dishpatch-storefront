@@ -120,7 +120,7 @@ test("one page answers every question about an order", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test("cancelling says what happens to the money, and needs a reason", async ({
+test("canceling says what happens to the money, and needs a reason", async ({
   page,
 }) => {
   await signIn(page);
@@ -134,15 +134,15 @@ test("cancelling says what happens to the money, and needs a reason", async ({
   await confirm.click();
   await expect(dialog).toBeHidden();
   await expect(card(page, "History")).toContainText(
-    "Confirmed → Cancelled · by you",
+    "Confirmed → Canceled · by you",
   );
   await expect(card(page, "History")).toContainText("Reason: Out of momo");
-  // A cancelled order cannot be cancelled again, and the page says why.
+  // A canceled order cannot be canceled again, and the page says why.
   await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(
     0,
   );
   await expect(card(page, "Next step")).toContainText(
-    "This order is cancelled.",
+    "This order is canceled.",
   );
   // It has left the open list.
   await page.getByRole("link", { name: "← All orders" }).click();
@@ -402,7 +402,7 @@ test("cash that a till took goes back at the till, and no card is offered", asyn
     0,
   );
 
-  // All of it did: now the order can be cancelled.
+  // All of it did: now the order can be canceled.
   await till("12.50");
   await page.reload();
   await expect(refundCard(page)).toContainText("Fully refunded");

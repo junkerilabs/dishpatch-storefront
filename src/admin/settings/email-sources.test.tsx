@@ -50,11 +50,7 @@ beforeEach(() => {
 const show = () =>
   render(
     <Providers>
-      <EmailSources
-        locationId="loc"
-        locationName="Downtown"
-        timeZone="America/New_York"
-      />
+      <EmailSources locationId="loc" timeZone="America/New_York" />
     </Providers>,
   );
 const place = (name: string) => screen.findByRole("group", { name });

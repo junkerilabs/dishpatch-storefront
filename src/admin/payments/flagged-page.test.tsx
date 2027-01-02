@@ -32,7 +32,7 @@ const flag = (paymentId: string, more: object = {}) => ({
   locationId: "loc-maple",
   amount: "186.40",
   currency: "USD",
-  flagReason: "The order was cancelled before this payment arrived.",
+  flagReason: "The order was canceled before this payment arrived.",
   flaggedAt: "2026-12-22T18:02:00Z",
   ageSeconds: 5400,
   ...more,
@@ -117,7 +117,7 @@ describe("the flagged payments of a location", () => {
     const [first, second] = flags();
     expect(flags()).toHaveLength(2);
     expect(first).toHaveTextContent(
-      "The order was cancelled before this payment arrived.",
+      "The order was canceled before this payment arrived.",
     );
     expect(first).toHaveTextContent("Dec 22, 2026, 12:02 PM · Waiting 1 hour");
     expect(

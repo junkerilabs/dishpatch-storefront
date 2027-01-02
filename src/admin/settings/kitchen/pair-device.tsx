@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatDate } from "@/lib/format";
+import { platformName } from "@/lib/platform";
 import { deviceKinds } from "./kitchen-rules";
 
 type Kind = NonNullable<DeviceResponse["kind"]>;
@@ -49,7 +50,7 @@ export function PairDevice({
 
   async function make() {
     const device = { name: name.trim(), kind };
-    setNameError(device.name ? undefined : "Give the device a name.");
+    setNameError(device.name ? undefined : "Enter a name.");
     if (!device.name) return;
     setBusy(true);
     setFailure(undefined);
@@ -72,15 +73,15 @@ export function PairDevice({
         >
           <DialogHeader>
             <DialogTitle className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em]">
-              Type this on {name.trim()}
+              Enter this code on {name.trim()}
             </DialogTitle>
             <DialogDescription className="text-ink2 text-sm">
-              It works once, until{" "}
+              Expires at{" "}
               {formatDate(made.expiresAt, timeZone, {
                 hour: "numeric",
                 minute: "2-digit",
               })}
-              . It is not shown again.
+              . It won’t be shown again.
             </DialogDescription>
           </DialogHeader>
           <dl className="m-0 grid gap-3">
@@ -92,7 +93,7 @@ export function PairDevice({
             </div>
             <div>
               <dt className="text-mut text-[13px] font-bold">
-                Web address, only if the device asks for it
+                Web address, if asked
               </dt>
               <dd className="m-0 font-mono text-lg font-bold break-all">
                 {window.location.host}
@@ -111,9 +112,9 @@ export function PairDevice({
   return (
     <ConfirmDialog
       open
-      title="Pair a device"
+      title="Pair device"
       action="Generate code"
-      busyAction="Generating the code…"
+      busyAction="Generating…"
       variant="dark"
       busy={busy}
       error={failure}
@@ -135,7 +136,7 @@ export function PairDevice({
             )}
           </Field>
           <Pick
-            label="Kind"
+            label="Type"
             value={kind}
             onChange={setKind}
             options={kinds.map((value) => ({
@@ -146,19 +147,16 @@ export function PairDevice({
         </>
       }
     >
-      <p>You get a code to type on the device. Nobody signs in there.</p>
       {kind === "TILL_LINK" ? (
         <p>
-          The link is a small program on the other till’s computer that passes
-          its orders on to here. A location has one, and it does not count
-          toward its devices.
+          Sends orders from your other till to {platformName}. Doesn’t count
+          toward your device limit.
         </p>
       ) : null}
       {kind === "ORDER_READER" ? (
         <p>
-          The reader turns the order emails of your website, DoorDash and
-          Grubhub into orders here. Choose which ones under Order emails. A
-          location has one, and it does not count toward its devices.
+          Turns order emails into orders. Choose which ones in Order emails.
+          Doesn’t count toward your device limit.
         </p>
       ) : null}
     </ConfirmDialog>

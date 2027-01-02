@@ -89,9 +89,9 @@ function endOf(times: Times) {
 /** Why one opening time cannot be saved, or nothing. */
 export function timesProblem(times: Times): string | undefined {
   if (!timeShape.test(times.opens) || !timeShape.test(times.closes))
-    return "Enter both the opening and the closing time.";
+    return "Enter opening and closing times.";
   if (times.opens === times.closes && !allDay(times))
-    return "It opens and closes at the same time. For the whole day, use 12:00 AM for both.";
+    return "Opening and closing times can’t match. For 24 hours, enter 12:00 AM for both.";
   return undefined;
 }
 
@@ -113,7 +113,7 @@ export function checkWeek(week: Week): Partial<Record<Day, string>> {
       const before = sorted[i - 1];
       const after = sorted[i];
       if (before && after && minutes(after.opens) < endOf(before))
-        problems[day] = "Two opening times overlap.";
+        problems[day] = "These hours overlap.";
     }
     // Yesterday's late hours must end before today's first opening.
     const yesterday = days[(index + 6) % 7];
@@ -127,7 +127,7 @@ export function checkWeek(week: Week): Partial<Record<Day, string>> {
       );
       if (spill > minutes(first.opens))
         problems[day] =
-          `${dayName(yesterday)}’s late hours run past this day’s opening.`;
+          `These hours overlap with ${dayName(yesterday)}’s late hours.`;
     }
   }
   return problems;
@@ -142,12 +142,12 @@ export function clockWords(time: string | undefined) {
   return `${hour % 12 === 0 ? 12 : hour % 12}:${value.slice(3)} ${half}`;
 }
 
-/** "11:30 AM to 10:00 PM", "5:00 PM to 2:00 AM the next day", "All day". */
+/** "11:30 AM to 10:00 PM", "5:00 PM to 2:00 AM the next day", "24 hours". */
 export function timesWords(times: Times) {
-  if (allDay(times)) return "All day";
+  if (allDay(times)) return "24 hours";
   const closes =
     times.closes === "00:00" ? "midnight" : clockWords(times.closes);
-  return `${clockWords(times.opens)} to ${closes}${pastMidnight(times) ? " the next day" : ""}`;
+  return `${clockWords(times.opens)} to ${closes}${pastMidnight(times) ? " next day" : ""}`;
 }
 
 /** Today's date on a location's own calendar. */
@@ -241,18 +241,17 @@ export function specialWords(
   day: SpecialDay,
   week: Week,
 ): { text: string; label: string; tone: "bad" | "warn" | "info" | "plain" } {
-  if (!day.times)
-    return { text: "Closed all day", label: "Closed", tone: "bad" };
+  if (!day.times) return { text: "Closed", label: "Closed", tone: "bad" };
   const usual = week[weekdayOf(day.date)].reduce(
     (sum, times) => sum + (timesProblem(times) ? 0 : length(times)),
     0,
   );
   const now = length(day.times);
   const text = `Open ${timesWords(day.times)}`;
-  if (usual === 0) return { text, label: "Open specially", tone: "info" };
-  if (now < usual) return { text, label: "Short day", tone: "warn" };
-  if (now > usual) return { text, label: "Long day", tone: "info" };
-  return { text, label: "Other hours", tone: "plain" };
+  if (usual === 0) return { text, label: "Open", tone: "info" };
+  if (now < usual) return { text, label: "Shorter hours", tone: "warn" };
+  if (now > usual) return { text, label: "Longer hours", tone: "info" };
+  return { text, label: "Different hours", tone: "plain" };
 }
 
 export const NOTE_MAX = 200;
@@ -262,8 +261,8 @@ export function specialProblem(
   day: { date: string; closed: boolean; times: Times },
   today: string,
 ): string | undefined {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day.date)) return "Choose the date.";
-  if (day.date < today) return "That date has passed.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day.date)) return "Choose a date.";
+  if (day.date < today) return "Choose a future date.";
   return day.closed ? undefined : timesProblem(day.times);
 }
 
@@ -381,23 +380,23 @@ export function locationProblem(error: unknown): string | undefined {
   if (!(error instanceof ApiProblem)) return undefined;
   switch (error.code) {
     case "LOCATION_SLUG_TAKEN":
-      return "Another of your locations, open or archived, already uses that web name. Choose another.";
+      return "Another location uses this URL name. Choose a different one.";
     case "INVALID_TIME_ZONE":
-      return "That time zone is not known. Choose one from the list.";
+      return "Choose a time zone from the list.";
     case "INVALID_CURRENCY":
-      return "That currency cannot be used. Use one with two decimals, such as USD.";
+      return "Choose a currency with two decimals, such as USD.";
     case "OWNERS_ONLY":
-      return "This location’s tax or legal text changed while you were here, and only an owner changes those. Reload the page and save again.";
+      return "An owner changed this location’s tax or legal text. Reload the page and save again.";
     case "INVALID_CLOSURE":
-      return "A pause must end after now and within a week.";
+      return "Choose an end time within the next 7 days.";
     case "ADDRESS_NOT_FOUND":
-      return "The map did not find this address. Check the address, save it, and try again.";
+      return "Address not found. Check it, save, and try again.";
     case "MAPS_NOT_CONFIGURED":
-      return `Maps are not set up on this site yet. Ask ${platformName}.`;
+      return `Maps aren’t set up yet. Contact ${platformName} support.`;
     case "MAPS_BUDGET_EXHAUSTED":
-      return "Address lookups are used up for today. Try again tomorrow.";
+      return "Daily address lookup limit reached. Try again tomorrow.";
     case "MAPS_UNAVAILABLE":
-      return "The map service could not be reached. Try again in a little while.";
+      return "Maps are unavailable. Try again in a few minutes.";
     default:
       return undefined;
   }

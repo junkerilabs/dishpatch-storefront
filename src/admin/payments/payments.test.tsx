@@ -161,7 +161,7 @@ beforeEach(() => {
             locationId: "loc-maple",
             amount: "186.40",
             currency: "USD",
-            flagReason: "The order was cancelled before this payment arrived.",
+            flagReason: "The order was canceled before this payment arrived.",
           },
           {
             paymentId: "p2",
@@ -253,7 +253,7 @@ describe("an owner with a working account", () => {
     ["IN_TRANSIT", "In transit"],
     ["PAID", "Paid"],
     ["FAILED", "Failed"],
-    ["CANCELED", "Cancelled"],
+    ["CANCELED", "Canceled"],
   ])("shows a %s payout as %s", async (status, label) => {
     payouts = [payout("po_1", status)];
     show();
@@ -310,7 +310,7 @@ describe("an owner with a working account", () => {
     ).toBeVisible();
     expect(
       within(card).getByText(
-        "The order was cancelled before this payment arrived.",
+        "The order was canceled before this payment arrived.",
       ),
     ).toBeVisible();
     expect(within(card).queryByText("Somewhere else.")).toBeNull();

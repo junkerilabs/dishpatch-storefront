@@ -86,7 +86,7 @@ export function TrackOrder({
   openText?: string;
   /** Where a guest makes an account. */
   registerHref?: string;
-  /** The restaurant's name, for "… cancelled it". */
+  /** The restaurant's name, for "… canceled it". */
   restaurant?: string;
   turnstileSiteKey?: string;
 }) {
@@ -343,7 +343,7 @@ export function TrackOrder({
               {tracking.cancellation.reason && (
                 <section aria-labelledby="track-why" className={card}>
                   <h2 id="track-why" className={panelTitle}>
-                    Why it was cancelled
+                    Why it was canceled
                   </h2>
                   <blockquote className="m-0 border-brand border-l-4 pl-3.5">
                     <p className="m-0">{tracking.cancellation.reason}</p>
@@ -402,7 +402,7 @@ export function TrackOrder({
                         >
                           {step.label}
                           <span className="sr-only">
-                            {step.key === "cancelled"
+                            {step.key === "canceled"
                               ? ""
                               : step.state === "done"
                                 ? ", done"
@@ -555,7 +555,7 @@ export function TrackOrder({
               </p>
             )}
             <div className="flex flex-wrap gap-2.5 print:hidden">
-              {/* A cancelled order has "Order something else" beside it. */}
+              {/* A canceled order has "Order something else" beside it. */}
               {!tracking.cancelled && (
                 <Link
                   className="sf-btn sf-btn-p min-h-12 flex-[1_1_auto] justify-center"
@@ -624,7 +624,7 @@ function Missing({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** "Namche Kitchen cancelled it at 6:31 pm." Only what the server says. */
+/** "Namche Kitchen canceled it at 6:31 pm." Only what the server says. */
 function cancelledLine(
   cancellation: Cancellation,
   restaurant: string | undefined,
@@ -633,9 +633,9 @@ function cancelledLine(
   const at = time(cancellation.at);
   const when = at ? ` at ${at}` : "";
   if (cancellation.by === "restaurant")
-    return `${restaurant || "The restaurant"} cancelled it${when}.`;
-  if (cancellation.by === "customer") return `You cancelled it${when}.`;
-  return at ? `It was cancelled${when}.` : "";
+    return `${restaurant || "The restaurant"} canceled it${when}.`;
+  if (cancellation.by === "customer") return `You canceled it${when}.`;
+  return at ? `It was canceled${when}.` : "";
 }
 
 /** What the cancellation means for the guest's money, as the server reports it. */

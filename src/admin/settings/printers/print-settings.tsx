@@ -101,13 +101,13 @@ export function PrintSettings({
   if (settings.isPending)
     return (
       <p role="status" className="text-mut">
-        Loading the print settings…
+        Loading print settings…
       </p>
     );
   if (settings.isError)
     return (
       <ProblemNotice
-        title="The print settings could not be loaded"
+        title="Print settings could not be loaded"
         error={settings.error}
         onRetry={() => void settings.refetch()}
       />
@@ -148,12 +148,9 @@ export function PrintSettings({
       {failure ? <ProblemNotice title="Not saved" error={failure} /> : null}
 
       <Card>
-        <CardHead
-          title="When a ticket prints"
-          sub="For every printer at this location."
-        />
+        <CardHead title="Automatic printing" />
         <fieldset className="m-0 min-w-0 border-0 px-4 pb-4">
-          <legend className="sr-only">When a ticket prints</legend>
+          <legend className="sr-only">Automatic printing</legend>
           <div className="grid gap-1">
             {autoPrintChoices.map((choice) => (
               <label
@@ -167,10 +164,7 @@ export function PrintSettings({
                   checked={values.autoPrint === choice.value}
                   onChange={() => set("autoPrint", choice.value)}
                 />
-                <span>
-                  <b className="block">{choice.label}</b>
-                  <span className="text-mut text-sm">{choice.means}</span>
-                </span>
+                <b>{choice.label}</b>
               </label>
             ))}
           </div>
@@ -183,16 +177,10 @@ export function PrintSettings({
       </Card>
 
       <Card>
-        <CardHead
-          title="Copies and text"
-          sub="How many of each print for one order, and how large the items are."
-        />
+        <CardHead title="Copies and text size" />
         <div className="grid gap-4 px-4 pb-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Kitchen tickets per order"
-              hint="On the printers that print kitchen tickets."
-            >
+            <Field label="Kitchen tickets per order">
               {(field) => (
                 <Select
                   {...field}
@@ -209,10 +197,7 @@ export function PrintSettings({
                 </Select>
               )}
             </Field>
-            <Field
-              label="Customer receipts per order"
-              hint="On the printers that print customer receipts."
-            >
+            <Field label="Customer receipts per order">
               {(field) => (
                 <Select
                   {...field}
@@ -236,15 +221,9 @@ export function PrintSettings({
             </Notice>
           ) : null}
           <div className="flex items-center justify-between gap-4">
-            <div>
-              <b className="block">Large text for items</b>
-              <span className="text-mut text-sm">
-                Item lines print at double height, easier to read from across
-                the kitchen. Each order uses more paper.
-              </span>
-            </div>
+            <b>Large item text</b>
             <Switch
-              label="Large text for items"
+              label="Large item text"
               checked={values.largeItems}
               onClick={() => set("largeItems", !values.largeItems)}
             />
@@ -253,29 +232,22 @@ export function PrintSettings({
       </Card>
 
       <Card>
-        <CardHead
-          title="The customer receipt"
-          sub="What the receipt says and what it leaves out. Kitchen tickets are not changed by this."
-        />
+        <CardHead title="Customer receipt" />
         <div className="grid gap-4 px-4 pb-4">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <b className="block">Print the guest’s full name</b>
+              <b className="block">Show guest’s full name</b>
               <span className="text-mut text-sm">
-                Off prints “James D.” On prints “James Doe”.
+                “James Doe” instead of “James D.”
               </span>
             </div>
             <Switch
-              label="Print the guest’s full name"
+              label="Show guest’s full name"
               checked={values.fullCustomerName}
               onClick={() => set("fullCustomerName", !values.fullCustomerName)}
             />
           </div>
-          <Field
-            label="Extra line at the top"
-            hint="Under the restaurant’s details, such as “Order online at …”. Leave it empty for none."
-            error={errors.headerText?.message}
-          >
+          <Field label="Header (optional)" error={errors.headerText?.message}>
             {(field) => (
               <Input
                 {...field}
@@ -287,8 +259,8 @@ export function PrintSettings({
             )}
           </Field>
           <Field
-            label="Line at the bottom"
-            hint="Replaces the usual thank-you line. Leave it empty to keep that."
+            label="Footer (optional)"
+            hint="Replaces the thank-you line"
             error={errors.footerText?.message}
           >
             {(field) => (
@@ -303,11 +275,9 @@ export function PrintSettings({
           </Field>
           <fieldset className="m-0 min-w-0 border-0 p-0">
             <legend className="p-0 text-[13px] font-bold">
-              Leave off the receipt
+              Hide on receipt
             </legend>
-            <p className="text-mut text-[13px]">
-              Everything prints unless it is ticked here.
-            </p>
+
             <div className="mt-1 grid sm:grid-cols-2 sm:gap-x-4">
               {receiptSections.map((section) => (
                 <Check
@@ -333,11 +303,11 @@ export function PrintSettings({
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="dark" busy={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? "Saving…" : "Save print settings"}
+          {form.formState.isSubmitting ? "Saving…" : "Save"}
         </Button>
         {saved ? (
           <Notice tone="ok" className="py-2">
-            <p>Saved. It counts for orders printed from now on.</p>
+            <p>Saved.</p>
           </Notice>
         ) : null}
       </div>

@@ -36,19 +36,19 @@ const link = z.union([
   z
     .string()
     .max(500)
-    .regex(/^https:\/\/\S+$/, "Start with https:// and leave out spaces."),
+    .regex(/^https:\/\/\S+$/, "Enter a link that starts with https://."),
 ]);
 
 export const addressShape = {
   line1: z.string().trim().min(1, "Enter the street address.").max(200),
   line2: z.string().trim().max(200),
   city: z.string().trim().min(1, "Enter the city.").max(100),
-  region: z.string().trim().min(1, "Enter the state or region.").max(100),
-  postalCode: z.string().trim().min(1, "Enter the postal code.").max(20),
+  region: z.string().trim().min(1, "Enter the state.").max(100),
+  postalCode: z.string().trim().min(1, "Enter the ZIP code.").max(20),
   countryCode: z
     .string()
     .trim()
-    .regex(/^[A-Z]{2}$/, "Two capital letters, such as US."),
+    .regex(/^[A-Z]{2}$/, "Enter two capital letters, such as US."),
 };
 export const nameShape = z
   .string()
@@ -60,7 +60,7 @@ export const phoneField = z
   .trim()
   .regex(
     phoneShape,
-    "With the country code and no spaces, such as +12125550123.",
+    "Enter the number with country code, such as +12125550123.",
   );
 
 const schema = z.object({
@@ -69,10 +69,10 @@ const schema = z.object({
   phone: phoneField,
   email: z.union([
     z.literal(""),
-    z.email("Enter an email address, or leave this empty.").max(254),
+    z.email("Enter an email address, or leave this blank.").max(254),
   ]),
   ...addressShape,
-  timeZone: z.string().min(1, "Choose the time zone."),
+  timeZone: z.string().min(1, "Choose a time zone."),
   website: link,
   facebook: link,
   instagram: link,
@@ -210,7 +210,7 @@ export function Details({
       <CardHead
         id="details-title"
         title="Details"
-        sub="What guests see on your site and in their order emails."
+        sub="Shown on your site and in guest emails"
       />
       <div className="grid gap-4 px-4 pb-4">
         <Photo place={place} shared={shared} uploadOrigin={uploadOrigin} />
@@ -220,12 +220,11 @@ export function Details({
             {text("name", "Name")}
             {text("phone", "Phone", {
               type: "tel",
-              hint: "With the country code, such as +12125550123.",
+              hint: "For example, +12125550123",
             })}
           </div>
           <Field
             label="About this location (optional)"
-            hint="A few lines for the location’s page on your site."
             error={errors.description?.message}
           >
             {(field) => (
@@ -236,22 +235,18 @@ export function Details({
               />
             )}
           </Field>
-          {text("email", "Email for guests (optional)", { type: "email" })}
+          {text("email", "Contact email (optional)", { type: "email" })}
           <div className="grid items-start gap-3 sm:grid-cols-2">
             {text("line1", "Street address")}
-            {text("line2", "Suite or floor (optional)")}
+            {text("line2", "Suite or unit (optional)")}
             {text("city", "City")}
-            {text("region", "State or region")}
-            {text("postalCode", "Postal code")}
+            {text("region", "State")}
+            {text("postalCode", "ZIP code")}
             {text("countryCode", "Country code", {
-              hint: "Two capital letters, such as US.",
+              hint: "Enter two capital letters, such as US.",
             })}
           </div>
-          <Field
-            label="Time zone"
-            hint="Opening hours and order times follow this clock."
-            error={errors.timeZone?.message}
-          >
+          <Field label="Time zone" error={errors.timeZone?.message}>
             {(field) => (
               <Select
                 {...field}
@@ -267,10 +262,10 @@ export function Details({
             )}
           </Field>
           <div className="grid items-start gap-3 sm:grid-cols-2">
-            {text("website", "Website link (optional)", { type: "url" })}
-            {text("instagram", "Instagram link (optional)", { type: "url" })}
-            {text("facebook", "Facebook link (optional)", { type: "url" })}
-            {text("x", "X link (optional)", { type: "url" })}
+            {text("website", "Website (optional)", { type: "url" })}
+            {text("instagram", "Instagram (optional)", { type: "url" })}
+            {text("facebook", "Facebook (optional)", { type: "url" })}
+            {text("x", "X (optional)", { type: "url" })}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variant="dark" busy={save.busy}>
@@ -278,7 +273,7 @@ export function Details({
             </Button>
             {save.saved && !isDirty ? (
               <Notice tone="ok" className="py-2">
-                <p>Saved. Your site shows the new details.</p>
+                <p>Saved.</p>
               </Notice>
             ) : null}
           </div>
@@ -345,7 +340,7 @@ function Photo({
           // biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize
           <img
             src={place.imageUrl}
-            alt={`${place.name ?? "The location"} as guests see it`}
+            alt={place.name ?? "The location"}
             width={168}
             height={112}
             decoding="async"
@@ -356,10 +351,7 @@ function Photo({
         )}
       </span>
       <div className="grid min-w-0 flex-[1_1_240px] gap-2">
-        <p className="text-mut text-sm">
-          The photo on the location’s page and in your list of locations. JPG,
-          PNG or WebP, up to 10 MB.
-        </p>
+        <p className="text-mut text-sm">JPG, PNG or WebP, up to 10 MB</p>
         <input
           ref={picker}
           type="file"
@@ -382,10 +374,10 @@ function Photo({
           >
             <CameraIcon aria-hidden="true" className="size-4" />
             {busy === "send"
-              ? "Sending…"
+              ? "Uploading…"
               : place.imageUrl
                 ? "Change photo"
-                : "Add a photo"}
+                : "Add photo"}
           </Button>
           {place.imageUrl ? (
             <Button
@@ -400,7 +392,7 @@ function Photo({
           ) : null}
         </div>
         {problem ? (
-          <Notice title="The photo was not saved">
+          <Notice title="Photo not saved">
             <p>{problem}</p>
           </Notice>
         ) : null}
@@ -438,12 +430,14 @@ function OnTheMap({
 
   return (
     <div className="border-line grid gap-2 border-t pt-3">
-      <h3 className="text-[15px] font-bold">On the map</h3>
-      {failure ? <Refusal title="Not placed" error={failure} /> : null}
+      <h3 className="text-[15px] font-bold">Map location</h3>
+      {failure ? (
+        <Refusal title="Not added to the map" error={failure} />
+      ) : null}
       <p className="text-mut text-sm">
         {placed
-          ? "This location is on the map. Guests see it there, and delivery distances are measured from it. Changing the address takes it off until it is placed again."
-          : "This location is not on the map yet, so guests see no map for it and delivery distances cannot be measured."}
+          ? "On the map. Update it after you change the address."
+          : "Not on the map. Radius delivery zones won’t work until it’s added."}
       </p>
       <Button
         small
@@ -452,15 +446,9 @@ function OnTheMap({
         disabled={moved}
         onClick={() => void find()}
       >
-        {busy
-          ? "Looking up the address…"
-          : placed
-            ? "Place it again from the address"
-            : "Place it from the address"}
+        {busy ? "Finding address…" : placed ? "Update map" : "Add to map"}
       </Button>
-      {moved ? (
-        <p className="text-mut text-sm">Save the details first.</p>
-      ) : null}
+      {moved ? <p className="text-mut text-sm">Save details first.</p> : null}
     </div>
   );
 }

@@ -103,13 +103,7 @@ export const sectionSchema = z.object({
   imageUrl: mediaUrl.optional().meta(ask("Photo", "picture")),
   couponCode: line(50)
     .optional()
-    .meta(
-      ask(
-        "Promo code",
-        "line",
-        "The code an offer names. Make the code itself under Rewards and promos.",
-      ),
-    ),
+    .meta(ask("Promo code", "line", "Create the code in Rewards and promos.")),
   items: z
     .array(itemSchema)
     .max(30)

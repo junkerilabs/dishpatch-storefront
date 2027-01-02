@@ -244,7 +244,7 @@ const wrongWords = (field: FormField | undefined, code: string) => {
     return "Enter a page, such as /menu, or a full https:// URL.";
   if (field?.control === "video" || field?.control === "picture")
     return "Enter a URL that starts with https://";
-  if (field?.control === "dish") return "Choose a dish from the menu.";
+  if (field?.control === "dish") return "Choose an item from the menu.";
   return "Check this field.";
 };
 

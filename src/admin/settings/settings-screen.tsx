@@ -89,22 +89,14 @@ export function SettingsScreen({
           </TabPanel>
           <TabPanel value="printers">
             {locationId ? (
-              <Printers
-                key={locationId}
-                locationId={locationId}
-                locationName={location?.name ?? "this location"}
-              />
+              <Printers key={locationId} locationId={locationId} />
             ) : (
               <NoLocation ready={ready} />
             )}
           </TabPanel>
           <TabPanel value="stations">
             {locationId ? (
-              <Stations
-                key={locationId}
-                locationId={locationId}
-                locationName={location?.name ?? "this location"}
-              />
+              <Stations key={locationId} locationId={locationId} />
             ) : (
               <NoLocation ready={ready} />
             )}
@@ -114,7 +106,6 @@ export function SettingsScreen({
               <div key={locationId} className="grid gap-4">
                 <Devices
                   locationId={locationId}
-                  locationName={location?.name ?? "this location"}
                   timeZone={location?.timeZone}
                 />
                 {owner ? <TakeOffApproval locationId={locationId} /> : null}
@@ -125,11 +116,7 @@ export function SettingsScreen({
           </TabPanel>
           <TabPanel value="tables">
             {locationId ? (
-              <Tables
-                key={locationId}
-                locationId={locationId}
-                locationName={location?.name ?? "this location"}
-              />
+              <Tables key={locationId} locationId={locationId} />
             ) : (
               <NoLocation ready={ready} />
             )}

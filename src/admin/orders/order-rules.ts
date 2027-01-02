@@ -68,7 +68,7 @@ export type Step = { label: string; to: OrderStatusRequestStatus };
 
 /**
  * The one button a row offers. An unpaid online order has none: it can only
- * wait or be cancelled.
+ * wait or be canceled.
  */
 export function nextStep(order: OrderSummaryResponse): Step | undefined {
   if (isUnpaid(order)) return undefined;
@@ -118,7 +118,7 @@ export function timeRefusal(
   switch (error.code) {
     case "ORDER_RESCHEDULE_TOO_LATE":
       return {
-        text: "The time can’t be changed. This order was started or cancelled.",
+        text: "The time can’t be changed. This order was started or canceled.",
         final: true,
       };
     case "ORDER_NOT_SCHEDULED":
@@ -263,7 +263,7 @@ export function paymentWords(order: OrderSummaryResponse) {
   const { balance, currency } = order;
   // Only until staff settle it at a till.
   if (some(balance?.giveBack))
-    return `Paid, ${formatMoney({ amount: balance?.giveBack, currency })} to give back`;
+    return `Paid, ${formatMoney({ amount: balance?.giveBack, currency })} refund due`;
   if (order.payment === "CASH_DUE" && some(balance?.paid))
     return `Partly paid, ${formatMoney({ amount: balance?.due, currency })} left`;
   switch (order.payment) {
@@ -311,7 +311,7 @@ export function tenderName(
     [
       entry.kind === "REFUND"
         ? entry.difference
-          ? "Given back, "
+          ? "Refunded, "
           : "Refund, "
         : "",
       entry.tenderName ?? named(type),
@@ -419,7 +419,7 @@ export function statusWords(status: string | undefined) {
     case "SERVED":
       return "Served";
     case "CANCELLED":
-      return "Cancelled";
+      return "Canceled";
     default:
       return "Other";
   }
@@ -432,7 +432,7 @@ export const isFinished = (status: string | undefined) =>
   status === "CANCELLED";
 
 /**
- * An order whose card payment went through. Cancelling it gives money back,
+ * An order whose card payment went through. Canceling it gives money back,
  * so the backend leaves that to managers and owners.
  */
 export const holdsCardPayment = (
@@ -442,7 +442,7 @@ export const holdsCardPayment = (
   (order.payment === "PAID" || order.payment === "PARTIALLY_REFUNDED");
 
 /**
- * Why an order can't be cancelled yet: a till still has its cash, or several
+ * Why an order can't be canceled yet: a till still has its cash, or several
  * payments for it, all or part of them. The backend cancels it only once all
  * of that went back.
  */
@@ -450,14 +450,14 @@ export function tillMoneyFirst(order: Paid) {
   const paid =
     order.payment === "PAID" || order.payment === "PARTIALLY_REFUNDED";
   if (some(order.balance?.paid) || (paid && howPaid(order) === "parts"))
-    return "To cancel, a manager or owner must first give each payment back at the till.";
+    return "To cancel, a manager or owner must first refund each payment at the till.";
   return paid && howPaid(order) === "till"
-    ? "To cancel, a manager or owner must first give the cash back at the till."
+    ? "To cancel, a manager or owner must first refund the cash at the till."
     : undefined;
 }
 
 /**
- * What cancelling does to the money, said before the order is cancelled.
+ * What canceling does to the money, said before the order is canceled.
  * The backend closes an open card payment and refunds one that arrived.
  */
 export function cancelMoneyWords(order: Paid, total: string) {
@@ -494,9 +494,9 @@ const ifPaidOnline =
 export function cannotCancelWords(
   order: Pick<OrderSummaryResponse, "status"> & Omit<Paid, "payment">,
 ) {
-  if (order.status === "CANCELLED") return "This order is cancelled.";
+  if (order.status === "CANCELLED") return "This order is canceled.";
   const paid = howPaid(order);
-  return `Finished orders can’t be cancelled.${
+  return `Finished orders can’t be canceled.${
     paid === "elsewhere"
       ? ` This one was paid ${paidWhere(order.channel)}, so refund it there.`
       : giveBackWords[paid]
@@ -504,9 +504,9 @@ export function cannotCancelWords(
 }
 const giveBackWords = {
   card: " Refund it instead.",
-  cash: " Give the cash back by hand.",
-  till: " Give the cash back at the till.",
-  parts: " Give each payment back at the till.",
+  cash: " Refund the cash manually.",
+  till: " Refund the cash at the till.",
+  parts: " Refund each payment at the till.",
   other: "",
 } as const;
 

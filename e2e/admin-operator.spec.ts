@@ -185,7 +185,7 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   const problems = watch(admin);
   await openOrder(admin, "A-102");
 
-  // Cancelling asks the order's own question first, as it does for staff.
+  // Canceling asks the order's own question first, as it does for staff.
   await admin.getByRole("button", { name: "Cancel order" }).click();
   const cancel = admin.getByRole("dialog", { name: "Cancel order #A-102?" });
   await cancel.getByLabel("Reason").fill("Out of momo");
@@ -216,7 +216,7 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   await ask.getByRole("button", { name: "Continue" }).click();
   await expect(ask).toBeHidden();
   await expect(admin.getByRole("region", { name: "History" })).toContainText(
-    "Confirmed → Cancelled",
+    "Confirmed → Canceled",
   );
   // The reason reached the backend whole, percent-encoded on the way.
   const { changes } = await seen(page);

@@ -20,7 +20,7 @@ import { platformName } from "@/lib/platform";
 import { cardWords, feePayerWords, percent } from "./settings-rules";
 import { TaxRate } from "./tax-rate";
 
-const askPlatform = `Only ${platformName} changes this. Ask ${platformName} if it should be different.`;
+const askPlatform = `To change this, contact ${platformName} support.`;
 
 /** The surcharge on a $40.00 order by credit and by debit card, from the server. */
 function Gap({
@@ -35,11 +35,11 @@ function Gap({
   const rows = fees.surchargeGap ?? [];
   if (rows.length === 0) return null;
   return (
-    <ScrollSideways label="A $40.00 order, by card">
-      <table className="dp-table" aria-label="A $40.00 order, by card">
+    <ScrollSideways label="Example: $40.00 card order">
+      <table className="dp-table" aria-label="Example: $40.00 card order">
         <thead>
           <tr>
-            <th scope="col">Paid with</th>
+            <th scope="col">Card</th>
             <th scope="col" className="num">
               Guest pays
             </th>
@@ -47,10 +47,10 @@ function Gap({
               Surcharge
             </th>
             <th scope="col" className="num">
-              Processing fee, about
+              Processing fee (est.)
             </th>
             <th scope="col" className="num">
-              Restaurant keeps
+              You keep
             </th>
           </tr>
         </thead>
@@ -94,13 +94,13 @@ function Fees({
   if (fees.isPending)
     return (
       <p role="status" className="text-mut">
-        Loading the fees…
+        Loading fees…
       </p>
     );
   if (fees.isError)
     return (
       <ProblemNotice
-        title="The fees could not be loaded"
+        title="Fees could not be loaded"
         error={fees.error}
         onRetry={() => void fees.refetch()}
       />
@@ -130,7 +130,7 @@ function Fees({
   return (
     <>
       <Card>
-        <CardHead title="Who pays the fees" sub={askPlatform} />
+        <CardHead title="Who pays card fees" sub={askPlatform} />
         <div className="grid gap-2 px-4 pb-4">
           <p>
             <b>{set.title}.</b> {set.text}
@@ -139,9 +139,8 @@ function Fees({
           data.effectiveFeePayer !== data.feePayer ? (
             <Notice tone="warn" quiet>
               <p>
-                On orders placed now: <b>{now.title.toLowerCase()}</b>. A credit
-                card surcharge is not allowed where this location is, so it is
-                left off.
+                Currently: <b>{now.title.toLowerCase()}</b>. Credit card
+                surcharges aren’t allowed in this location.
               </p>
             </Notice>
           ) : null}
@@ -150,20 +149,20 @@ function Fees({
 
       <Card>
         <CardHead
-          title={`The ${platformName} fee`}
+          title={`${platformName} fee`}
           sub={
             data.dishpatchFeeTiers?.locationOwn
-              ? `This location has its own fee, set by ${platformName}.`
-              : "The standard fee, by the size of the order’s food total."
+              ? "Custom fee for this location"
+              : undefined
           }
         />
         {tiers.length === 0 ? (
-          <p className="text-mut px-4 pb-4">No fee is set.</p>
+          <p className="text-mut px-4 pb-4">No fee.</p>
         ) : (
-          <table className="dp-table" aria-label={`The ${platformName} fee`}>
+          <table className="dp-table" aria-label={`${platformName} fee`}>
             <thead>
               <tr>
-                <th scope="col">Food total from</th>
+                <th scope="col">Order subtotal from</th>
                 <th scope="col" className="num">
                   Fee per order
                 </th>
@@ -189,29 +188,22 @@ function Fees({
       </Card>
 
       <Card>
-        <CardHead
-          title="Credit card surcharge notice"
-          sub="What the surcharge option leaves the restaurant to pay."
-        />
+        <CardHead title="Credit card surcharge" />
         <div className="grid gap-3 px-4 pb-4">
           {surcharge?.allowedHere === false ? (
             <Notice tone="info" quiet>
-              <p>
-                A credit card surcharge is not allowed where this location is,
-                so this option cannot be used here.
-              </p>
+              <p>Credit card surcharges aren’t allowed in this location.</p>
             </Notice>
           ) : (
             <>
               <p>
-                With “guests pay a service fee and a credit card surcharge”, a
-                guest paying by credit card pays a surcharge
+                Guests who pay by credit card pay a surcharge
                 {percent(surcharge?.creditCardRate)
                   ? ` of ${percent(surcharge?.creditCardRate)}`
                   : ""}{" "}
-                on the food total. It may not cover the whole card processing
-                fee, and a debit or prepaid card is never surcharged, so the
-                restaurant pays the processing fee on those in full.
+                on the food total. It may not cover the full processing fee.
+                Debit and prepaid cards are never surcharged, so you pay the
+                full processing fee on those.
               </p>
               <Gap fees={data} currency={currency} />
               {failure ? (
@@ -224,18 +216,16 @@ function Fees({
                     {formatDate(surcharge.acknowledgedAt, zone, {
                       dateStyle: "long",
                     })}
-                    . {platformName} can now set this option when you ask for
-                    it.
+                    . To turn it on, contact {platformName} support.
                   </p>
                 </Notice>
               ) : (
                 <div className="flex flex-wrap items-center gap-3">
                   <Button variant="dark" busy={busy} onClick={accept}>
-                    {busy ? "Saving…" : "I have read this and accept it"}
+                    {busy ? "Saving…" : "I have read and accept this"}
                   </Button>
                   <span className="text-mut text-sm">
-                    Accepting changes nothing by itself. {platformName} can set
-                    the option only after you accept.
+                    Accepting doesn’t turn the surcharge on.
                   </span>
                 </div>
               )}
@@ -271,7 +261,7 @@ export function FeesAndTax({
         />
       ) : (
         <Notice tone="info" quiet>
-          <p>Only an owner sees who pays the fees.</p>
+          <p>Only owners can see fees.</p>
         </Notice>
       )}
     </div>

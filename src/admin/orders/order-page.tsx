@@ -85,7 +85,7 @@ export function OrderPage() {
   const back = listHref("/admin/orders", params);
   const session = useSession();
   const me = session.status === "signedIn" ? session.profile.id : undefined;
-  // Refunds are a manager's or an owner's to make, and so is cancelling an
+  // Refunds are a manager's or an owner's to make, and so is canceling an
   // order that is paid by card.
   const manager =
     session.status === "signedIn" && atLeast(session.profile, "MANAGER");
@@ -675,7 +675,7 @@ export function OrderPage() {
         open={cancelling}
         title={`Cancel order #${order.orderNumber}?`}
         action="Cancel order"
-        busyAction="Cancelling…"
+        busyAction="Canceling…"
         busy={busy === "CANCELLED"}
         disabled={reason.trim() === ""}
         error={cancelFailure}

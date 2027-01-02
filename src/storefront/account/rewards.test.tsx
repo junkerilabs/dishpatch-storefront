@@ -99,7 +99,7 @@ test("a member sees the server's balance, value, tier and what is left to the ne
   const history = screen.getByRole("region", { name: "Points history" });
   expect(
     await within(history).findByText(
-      "Points taken back: the order was cancelled or refunded",
+      "Points taken back: the order was canceled or refunded",
     ),
   ).toBeInTheDocument();
   expect(within(history).getByText("−22")).toBeInTheDocument();

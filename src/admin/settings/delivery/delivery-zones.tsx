@@ -115,13 +115,13 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
   if (admin.isPending || list.isPending)
     return (
       <p role="status" className="text-mut">
-        Loading the delivery zones…
+        Loading delivery zones…
       </p>
     );
   if (admin.isError || list.isError)
     return (
       <ProblemNotice
-        title="The delivery zones could not be loaded"
+        title="Delivery zones could not be loaded"
         error={admin.error ?? list.error}
         onRetry={() => {
           void admin.refetch();
@@ -194,7 +194,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
       const tag = etagOf(saved);
       if (saved.data.id && tag) versions.set(saved.data.id, tag);
       setConflict(false);
-      setDone(`${saved.data.name ?? "The zone"} is saved.`);
+      setDone(`${saved.data.name ?? "The zone"} saved.`);
       setEditing(undefined);
       await refreshed();
     } catch (error) {
@@ -218,9 +218,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
       if (!now) {
         setEditing(undefined);
         setDone(undefined);
-        setFailure(
-          new Error("This zone was removed while you were changing it."),
-        );
+        setFailure(new Error("Someone else removed this zone."));
       } else setEditing({ ...editing, zone: now });
       setConflict(false);
       await refreshed();
@@ -238,7 +236,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
       await deleteDeliveryZone(locationId, zone.id ?? "");
       versions.delete(zone.id ?? "");
       setRemoving(undefined);
-      setDone(`${zone.name ?? "The zone"} is removed.`);
+      setDone(`${zone.name ?? "The zone"} removed.`);
       await refreshed();
     } catch (error) {
       setRemoveFailure(error);
@@ -255,7 +253,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
     },
     {
       id: "reach",
-      header: "Reach",
+      header: "Area",
       cell: (zone) => reachWords(zone, unit),
     },
     {
@@ -267,7 +265,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
           <>
             {terms.feeWords}
             {terms.ownFee ? null : (
-              <span className="text-mut block text-xs">the location’s</span>
+              <span className="text-mut block text-xs">default</span>
             )}
           </>
         );
@@ -275,14 +273,14 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
     },
     {
       id: "minimum",
-      header: "Smallest order",
+      header: "Minimum order",
       cell: (zone) => {
         const terms = termsOf(zone, place);
         return (
           <>
             {terms.minimumWords}
             {terms.ownMinimum ? null : (
-              <span className="text-mut block text-xs">the location’s</span>
+              <span className="text-mut block text-xs">default</span>
             )}
           </>
         );
@@ -297,10 +295,10 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
           <Button
             small
             variant="ghost"
-            aria-label={`Change ${zone.name}`}
+            aria-label={`Edit ${zone.name}`}
             onClick={() => open(zone)}
           >
-            Change
+            Edit
           </Button>
           <Button
             small
@@ -331,13 +329,12 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
       {place.acceptsDelivery ? null : (
         <Notice tone="warn" quiet>
           <p>
-            Delivery is switched off at {place.name}, so these zones wait until
-            it is on.{" "}
+            Delivery is off at this location.{" "}
             <Link
               href={`/admin/settings?location=${encodeURIComponent(locationId)}`}
               className={linkClass}
             >
-              Open the ordering settings
+              Turn on delivery
             </Link>
           </p>
         </Notice>
@@ -355,11 +352,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
       )}
 
       <Card aria-labelledby="zones-title">
-        <CardHead
-          id="zones-title"
-          title={`Delivery zones · ${place.name ?? ""}`}
-          sub="Guests outside every zone can still order pickup."
-        >
+        <CardHead id="zones-title" title="Delivery zones">
           {editing ? null : (
             <Button
               small
@@ -367,7 +360,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
               disabled={zones.length >= MOST_ZONES}
               onClick={() => open()}
             >
-              Add a zone
+              Add zone
             </Button>
           )}
         </CardHead>
@@ -383,8 +376,8 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
           {zones.length >= MOST_ZONES ? (
             <Notice tone="info" quiet>
               <p>
-                This location has {MOST_ZONES} zones, the most it may. Remove
-                one to add another.
+                You’ve reached the limit of {MOST_ZONES} zones. Remove one to
+                add another.
               </p>
             </Notice>
           ) : null}
@@ -410,10 +403,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
             <div className="grid min-w-0 gap-3">
               {zones.length === 0 ? (
                 <Notice tone={place.acceptsDelivery ? "warn" : "info"} quiet>
-                  <p>
-                    There are no delivery zones yet, so no address can get
-                    delivery. Add one to start delivering.
-                  </p>
+                  <p>No delivery zones yet. Add one to start delivering.</p>
                 </Notice>
               ) : (
                 <DataTable
@@ -436,8 +426,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
               ) : null}
               {key ? null : (
                 <p className="text-mut text-sm">
-                  The map is not set up on this site, so zones are set by
-                  distance, with numbers.
+                  The map isn’t available. You can still add zones by radius.
                 </p>
               )}
             </div>
@@ -448,12 +437,12 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
               onSubmit={save}
               noValidate
               aria-label={
-                editing.zone ? `Change ${editing.zone.name}` : "Add a zone"
+                editing.zone ? `Edit ${editing.zone.name}` : "Add zone"
               }
               className="border-line bg-soft grid gap-3 rounded-md border p-3"
             >
               <h3 className="text-[15px] font-bold">
-                {editing.zone ? `Change ${editing.zone.name}` : "Add a zone"}
+                {editing.zone ? `Edit ${editing.zone.name}` : "Add zone"}
               </h3>
               {conflict ? (
                 <EditConflict loading={busy} onLoadNewer={loadNewer} />
@@ -472,7 +461,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
                   )}
                 </Field>
                 <Pick
-                  label="Set by"
+                  label="Zone type"
                   value={form.kind}
                   onChange={(kind) =>
                     change({
@@ -483,10 +472,10 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
                     })
                   }
                   options={[
-                    { value: "RADIUS", label: "Distance" },
+                    { value: "RADIUS", label: "Radius" },
                     {
                       value: "AREA",
-                      label: "An area on the map",
+                      label: "Drawn area",
                       disabled: !mapShown && form.kind !== "AREA",
                     },
                   ]}
@@ -495,13 +484,11 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
               </div>
               {form.kind === "RADIUS" ? (
                 <Field
-                  label={`Distance from the location (${unit})`}
+                  label={`Radius (${unit})`}
                   hint={
-                    center
-                      ? mapShown
-                        ? "As the crow flies. Type it, or drag the circle’s edge on the map."
-                        : "As the crow flies."
-                      : "As the crow flies. It is measured once the location is on the map."
+                    center && mapShown
+                      ? "Or drag the edge of the circle on the map."
+                      : undefined
                   }
                   error={errors.distance}
                   className="max-w-xs"
@@ -522,8 +509,8 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
                 <div className="grid gap-2 text-sm">
                   <p>
                     {mapShown
-                      ? `The area has ${form.boundary.length} corners. Drag a corner to move it, and drag the dot in the middle of an edge to add a corner. No edge may cross another.`
-                      : `The area has ${form.boundary.length} corners. Its shape can only be changed on the map, which is not available here; its name, fee and smallest order can.`}
+                      ? "Drag a corner to move it. Drag the middle of an edge to add a corner."
+                      : "The map isn’t available, so the shape can’t be edited."}
                   </p>
                   {mapShown && center ? (
                     <Button
@@ -532,7 +519,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
                       className="justify-self-start"
                       onClick={() => change({ boundary: startingArea(center) })}
                     >
-                      Start the area again
+                      Reset area
                     </Button>
                   ) : null}
                 </div>
@@ -540,7 +527,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
               <div className="grid items-start gap-3 sm:grid-cols-2">
                 <Field
                   label={`Delivery fee (${place.currency ?? "USD"})`}
-                  hint={`Leave empty to use the location’s, ${termsOf({}, place).feeWords}.`}
+                  hint={`Default: ${termsOf({}, place).feeWords}`}
                   error={errors.fee}
                 >
                   {(field) => (
@@ -554,8 +541,8 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
                   )}
                 </Field>
                 <Field
-                  label={`Smallest order (${place.currency ?? "USD"})`}
-                  hint={`Leave empty to use the location’s, ${termsOf({}, place).minimumWords}.`}
+                  label={`Minimum order (${place.currency ?? "USD"})`}
+                  hint={`Default: ${termsOf({}, place).minimumWords}`}
                   error={errors.minimum}
                 >
                   {(field) => (
@@ -573,7 +560,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" variant="dark" busy={busy}>
-                  {busy ? "Saving…" : "Save the zone"}
+                  {busy ? "Saving…" : "Save"}
                 </Button>
                 <Button variant="ghost" onClick={() => setEditing(undefined)}>
                   Cancel
@@ -589,7 +576,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
       <ConfirmDialog
         open={removing !== undefined}
         title={`Remove ${removing?.name ?? "this zone"}?`}
-        action="Remove the zone"
+        action="Remove zone"
         busyAction="Removing…"
         busy={busy}
         error={removeFailure}
@@ -598,8 +585,8 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
         onClose={() => setRemoving(undefined)}
       >
         <p>
-          Guests there can no longer order delivery, unless another zone covers
-          them. Orders already placed are not changed.
+          Guests in this zone won’t be able to order delivery. Existing orders
+          don’t change.
         </p>
       </ConfirmDialog>
     </div>
@@ -617,11 +604,8 @@ function NotPlaced({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   return (
-    <Notice tone="warn" quiet title={`${place.name} is not on the map yet`}>
-      <p>
-        Distances are measured from the location, so a zone set by distance
-        covers nobody until it is placed.
-      </p>
+    <Notice tone="warn" quiet title="This location isn’t on the map">
+      <p>Radius zones won’t work until it’s added.</p>
       {failure ? (
         <p role="alert" className="mt-1 font-semibold">
           {locationProblem(failure) ?? problemText(failure)}
@@ -643,7 +627,7 @@ function NotPlaced({
           }
         }}
       >
-        {busy ? "Looking up the address…" : "Place it from its address"}
+        {busy ? "Finding address…" : "Add to map"}
       </Button>
     </Notice>
   );
@@ -705,21 +689,17 @@ function TryAddress({ place }: { place: AdminLocation }) {
 
   return (
     <Card aria-labelledby="try-title">
-      <CardHead
-        id="try-title"
-        title="Try an address"
-        sub="See what a guest at an address would get, with the zones as they are saved."
-      />
+      <CardHead id="try-title" title="Check an address" />
       <form onSubmit={check} noValidate className="grid gap-3 px-4 pb-4">
         <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {part("line1", "Street address")}
           {part("city", "City")}
-          {part("region", "State or region")}
-          {part("postalCode", "Postal code")}
+          {part("region", "State")}
+          {part("postalCode", "ZIP code")}
         </div>
         {missing ? (
           <p role="alert" className="text-badtx text-sm font-semibold">
-            Enter the whole address.
+            Enter the full address.
           </p>
         ) : null}
         <Button
@@ -728,9 +708,11 @@ function TryAddress({ place }: { place: AdminLocation }) {
           className="justify-self-start"
           busy={busy}
         >
-          {busy ? "Checking…" : "Check the address"}
+          {busy ? "Checking…" : "Check address"}
         </Button>
-        {failure ? <Refusal title="Not checked" error={failure} /> : null}
+        {failure ? (
+          <Refusal title="Address not checked" error={failure} />
+        ) : null}
         {words ? (
           <Notice tone={words.tone} title={words.title}>
             <p>{words.text}</p>

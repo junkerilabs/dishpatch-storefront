@@ -151,7 +151,7 @@ beforeEach(() => {
 const show = () =>
   render(
     <Providers>
-      <Printers locationId="loc" locationName="Maple Avenue" />
+      <Printers locationId="loc" />
     </Providers>,
   );
 const row = async (name: string) => {

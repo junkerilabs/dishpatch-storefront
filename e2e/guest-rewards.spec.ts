@@ -58,14 +58,14 @@ test("a customer joins, sees their points and rewards, and leaves", async ({
   await expect(rows.nth(1)).toContainText("25 points to go");
   await expect(rows.nth(2)).toContainText("For Gold members");
 
-  // A cancelled order's points read clearly, and older rows load.
+  // A canceled order's points read clearly, and older rows load.
   const history = page.getByRole("region", { name: "Points history" });
   await expect(history.locator("[data-points]")).toHaveCount(4);
   await expect(history).toContainText(
-    "Points taken back: the order was cancelled or refunded",
+    "Points taken back: the order was canceled or refunded",
   );
   await expect(history).toContainText(
-    "Points returned: the order was cancelled or refunded",
+    "Points returned: the order was canceled or refunded",
   );
   await history.getByRole("button", { name: "Show older points" }).click();
   await expect(history.locator("[data-points]")).toHaveCount(5);

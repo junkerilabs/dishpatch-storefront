@@ -148,7 +148,7 @@ describe("the button that changes an order's time", () => {
 
   it.each([
     ["the kitchen has started", { status: "PREPARING" }],
-    ["was cancelled", { status: "CANCELLED" }],
+    ["was canceled", { status: "CANCELLED" }],
     ["waits for its card payment", { payment: "AWAITING_CARD_PAYMENT" }],
   ])("is not there for an order that %s", async (_, change) => {
     order = { ...order, ...change };
@@ -292,7 +292,7 @@ describe("a time the backend refuses", () => {
       "the kitchen started it",
       422,
       "ORDER_RESCHEDULE_TOO_LATE",
-      /was started or cancelled/,
+      /was started or canceled/,
     ],
     ["someone changed it first", 412, "PRECONDITION_FAILED", /Someone else/],
   ])("closes the dialog and says so when %s", async (_, status, code, why) => {

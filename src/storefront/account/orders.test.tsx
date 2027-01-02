@@ -73,7 +73,7 @@ test("an order in progress links to its tracking page, and has no Order again", 
   expect(screen.queryByRole("button", { name: /Order again/ })).toBeNull();
 });
 
-test("a past order shows its day, dishes, place and total; a cancelled one says so", async () => {
+test("a past order shows its day, dishes, place and total; a canceled one says so", async () => {
   server.use(
     http.get("*/api/v1/orders", () =>
       HttpResponse.json({
@@ -94,7 +94,7 @@ test("a past order shows its day, dishes, place and total; a cancelled one says 
     "href",
     expect.stringContaining("/orders/lookup?order="),
   );
-  expect(second).toHaveTextContent("Cancelled");
+  expect(second).toHaveTextContent("Canceled");
 });
 
 test("ordering again fills the cart and names what is left out", async () => {

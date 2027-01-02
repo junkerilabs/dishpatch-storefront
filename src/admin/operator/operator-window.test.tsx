@@ -390,7 +390,7 @@ describe("an operator's window", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("sends nothing when the question is cancelled", async () => {
+  it("sends nothing when the question is canceled", async () => {
     const world = backend();
     const send = openedByConsole();
     sessionStorage.setItem("dishpatch-operator-window", "1");

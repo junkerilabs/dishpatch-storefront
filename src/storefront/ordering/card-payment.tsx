@@ -372,7 +372,7 @@ export function CardPayment({
       {asking &&
         (stripe && toPay?.amount && toPay.currency && cards.form ? (
           <Elements
-            // A new try after a cancelled one has a new secret, and so has a
+            // A new try after a canceled one has a new secret, and so has a
             // form that was open for too long.
             key={`${card ? "" : clientSecret} ${cards.form.number}`}
             stripe={stripe}

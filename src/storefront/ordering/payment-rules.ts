@@ -24,7 +24,7 @@ export function phaseOf(
     case "REQUIRES_ACTION":
       return "bank";
     default:
-      // Nothing entered yet, a cancelled try, or a status added later.
+      // Nothing entered yet, a canceled try, or a status added later.
       return "pay";
   }
 }

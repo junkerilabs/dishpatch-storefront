@@ -3,7 +3,7 @@ import type { Step } from "./track-rules";
 
 /** One step's mark: done, now, still to come, or the cancellation. */
 export function StepDot({ step }: { step: Step }) {
-  if (step.key === "cancelled")
+  if (step.key === "canceled")
     return (
       <span className="grid size-[30px] place-items-center rounded-full bg-ink font-bold text-[20px] text-page leading-none">
         ×

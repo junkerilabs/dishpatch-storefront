@@ -60,20 +60,17 @@ export function TestPrint({
         onClick={() => void print()}
         className={guided ? "justify-self-start" : undefined}
       >
-        {busy ? "Sending…" : guided ? "Print a test page" : "Test print"}
+        {busy ? "Sending…" : guided ? "Print test page" : "Test print"}
       </Button>
       {result?.sent && result.troubles.length === 0 ? (
         <Notice tone="ok" className={guided ? undefined : "basis-full"}>
-          <p>
-            A test page was sent to {name}. It should come out within a few
-            seconds.
-          </p>
+          <p>Test page sent to {name}.</p>
         </Notice>
       ) : null}
       {result?.sent && result.troubles.length > 0 ? (
         <Notice
           tone="warn"
-          title={`The test page was sent, but ${name} may not print it`}
+          title={`${name} may not be able to print`}
           className={guided ? undefined : "basis-full"}
         >
           <ul className="m-0 list-none p-0">
@@ -87,7 +84,7 @@ export function TestPrint({
       ) : null}
       {result && !result.sent ? (
         <Notice
-          title="The test page was not sent"
+          title="Test page not sent"
           requestId={
             result.error instanceof ApiProblem
               ? result.error.requestId

@@ -327,7 +327,7 @@ describe("an order paid in cash at the till", () => {
       cannotCancelWords({ status: "PICKED_UP", paymentMethod });
     expect(words(till)).toMatch(/Give the cash back at the till/);
     expect(words(till)).not.toMatch(/refund/);
-    expect(words(later)).toBe("Finished orders can’t be cancelled.");
+    expect(words(later)).toBe("Finished orders can’t be canceled.");
   });
 });
 
@@ -351,7 +351,7 @@ describe("an order paid in parts at the till", () => {
     );
   });
 
-  it("can be cancelled once each payment went back", () => {
+  it("can be canceled once each payment went back", () => {
     const part = { payment: "CASH_DUE", balance: { paid: "5.25" } } as const;
     expect(tillMoneyFirst(part)).toMatch(
       /first give each payment back at the till/,
@@ -446,7 +446,7 @@ describe("one order's page", () => {
       "Out for delivery",
       "Picked up",
       "Delivered",
-      "Cancelled",
+      "Canceled",
       "Other",
       "Other",
     ]);
@@ -458,7 +458,7 @@ describe("one order's page", () => {
     );
     expect(["PENDING", "PREPARING", "READY"].some(isFinished)).toBe(false);
     expect(cannotCancelWords({ status: "CANCELLED" })).toBe(
-      "This order is cancelled.",
+      "This order is canceled.",
     );
     expect(cannotCancelWords({ status: "PICKED_UP" })).toMatch(
       /Refund it instead/,
@@ -482,7 +482,7 @@ describe("one order's page", () => {
         status: "CANCELLED",
         paymentMethod: "CASH_ON_PICKUP",
       }),
-    ).toBe("This order is cancelled.");
+    ).toBe("This order is canceled.");
   });
 
   it("says what a cancel does to the money for each way of paying", () => {

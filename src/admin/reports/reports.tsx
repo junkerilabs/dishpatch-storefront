@@ -765,7 +765,7 @@ function CurrencyReport({
                 <CardHead
                   id={id("till")}
                   title="Till payments"
-                  sub="Before refunds. Includes cancelled orders."
+                  sub="Before refunds. Includes canceled orders."
                 />
                 <div
                   className="overflow-x-auto pb-2"
@@ -828,7 +828,7 @@ function CurrencyReport({
                           "Orders",
                           "Order discounts",
                           "Dish discounts",
-                          "Free dishes",
+                          "Free items",
                           "Total",
                         ].map((head) => (
                           <th key={head} scope="col" className="text-right">

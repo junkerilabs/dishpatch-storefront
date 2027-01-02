@@ -67,7 +67,7 @@ const no = (why: string): Allowed => ({ ok: false, why });
 const yes: Allowed = { ok: true };
 
 export const LAST_OWNER_TEXT =
-  "This is the only active owner. Make someone else an owner first.";
+  "This is the only active owner. Assign another owner first.";
 
 /** Whether the signed-in person may change this person's role, and why not. */
 export function mayChangeRole(
@@ -191,7 +191,7 @@ export function teamProblem(error: unknown): string | undefined {
     case "LAST_OWNER":
       return LAST_OWNER_TEXT;
     case "ROLE_CHANGE_NOT_ALLOWED":
-      return "Only an owner can make someone a manager or owner, and you can’t change your own role.";
+      return "Only owners can assign manager and owner roles. You can’t change your own role.";
     case "LOCATION_NOT_ASSIGNED":
       return "This person also works at another location, so only an owner can change them.";
     case "SECOND_FACTOR_NOT_SET_UP":

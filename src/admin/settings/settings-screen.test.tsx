@@ -248,7 +248,7 @@ describe("order emails", () => {
     expect(screen.getByLabelText("Reply-to address")).toHaveValue(
       "hello@example.test",
     );
-    expect(screen.getByText("Order placed, and order cancelled")).toBeVisible();
+    expect(screen.getByText("Order placed, and order canceled")).toBeVisible();
     expect(screen.getByText("Always on")).toBeVisible();
     // The location is named, since the settings are one location's.
     expect(screen.getByText("Maple Avenue")).toBeVisible();
@@ -632,13 +632,13 @@ describe("the plan", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("shows an owner the extras, what they cost and how long a cancelled one works", async () => {
+  it("shows an owner the extras, what they cost and how long a canceled one works", async () => {
     open("plan");
     const table = await screen.findByRole("table", { name: "Extras" });
     const app = await within(table).findByRole("row", { name: /Your own app/ });
     for (const text of [
       "Every location",
-      "Cancelled",
+      "Canceled",
       "works until Jan 31, 2027",
       "$149.00",
       "$199.00",

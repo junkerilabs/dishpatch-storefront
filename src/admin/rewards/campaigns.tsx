@@ -102,7 +102,7 @@ export function Campaigns({
         ifMatch(versionTag(campaign)),
       );
       setSaid(
-        `${campaign.name} restored and paused. Edit it to make it active.`,
+        `${campaign.name} restored and paused. Edit it to reactivate it.`,
       );
     } catch (error) {
       setProblem(campaignProblem(error));

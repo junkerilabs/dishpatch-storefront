@@ -46,7 +46,7 @@ export async function asOwner(request: APIRequestContext) {
 }
 
 /**
- * Orders cannot be deleted, so a test cancels what it placed. A cancelled
+ * Orders cannot be deleted, so a test cancels what it placed. A canceled
  * order leaves the open orders list.
  */
 export async function cancelOrder(request: APIRequestContext, id: string) {

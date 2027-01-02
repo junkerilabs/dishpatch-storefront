@@ -70,7 +70,7 @@ const refunds = Array.from({ length: 8 }, (_, index) => ({
   reason: [
     "An item was missing",
     "Order arrived late",
-    "Cancelled by the kitchen",
+    "Canceled by the kitchen",
     "",
   ][index % 4],
   requestedAt: `2026-12-${22 - index}T19:1${index}:00Z`,
@@ -87,7 +87,7 @@ const flags = [
     currency: "USD",
     status: "SUCCEEDED",
     flagReason:
-      "The order was cancelled before this payment arrived; refund the customer.",
+      "The order was canceled before this payment arrived; refund the customer.",
     flaggedAt: "2026-12-22T18:02:00Z",
     ageSeconds: 5400,
   },

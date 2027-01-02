@@ -459,7 +459,7 @@ function Refunds({
                   <span className="text-ink2 [overflow-wrap:anywhere]">
                     {refund.reason || "No reason given"}
                     {refund.source === "STRIPE_DASHBOARD"
-                      ? " · made in Stripe"
+                      ? " · issued in Stripe"
                       : ""}
                   </span>
                   <b className="text-right tabular-nums">

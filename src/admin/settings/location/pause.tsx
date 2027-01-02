@@ -66,18 +66,14 @@ export function Pause({
 
   return (
     <Card aria-labelledby="pause-title">
-      <CardHead
-        id="pause-title"
-        title="Pause online orders"
-        sub="For when the kitchen is slammed. Guests see the location as closed, and when it opens again."
-      />
+      <CardHead id="pause-title" title="Pause online ordering" />
       <div className="grid gap-3 px-4 pb-4">
         {failure ? (
           <Refusal
             title={
               until
-                ? "Online orders are still paused"
-                : "Online orders were not paused"
+                ? "Online ordering is still paused"
+                : "Online ordering was not paused"
             }
             error={failure}
           />
@@ -87,10 +83,9 @@ export function Pause({
             <Notice tone="warn">
               <p>
                 <b>
-                  Online orders are paused until{" "}
+                  Online ordering is paused until{" "}
                   {untilWords(until, now, place.timeZone)}.
-                </b>{" "}
-                They start again by themselves then.
+                </b>
               </p>
             </Notice>
             <Button
@@ -99,12 +94,12 @@ export function Pause({
               busy={busy === "open"}
               onClick={() => void change("open")}
             >
-              Open again
+              Resume online ordering
             </Button>
           </>
         ) : (
           <fieldset className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
-            <legend className="sr-only">Pause online orders for</legend>
+            <legend className="sr-only">Pause online ordering for</legend>
             {pauseChoices.map(([choice, label]) => (
               <Button
                 key={choice}
@@ -118,9 +113,6 @@ export function Pause({
             ))}
           </fieldset>
         )}
-        <p className="text-mut text-sm">
-          The order list has the same pause, for the middle of a shift.
-        </p>
       </div>
     </Card>
   );

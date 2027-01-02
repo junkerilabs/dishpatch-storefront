@@ -32,11 +32,9 @@ const everyMs = 30_000;
  */
 export function Devices({
   locationId,
-  locationName,
   timeZone,
 }: {
   locationId: string;
-  locationName: string;
   timeZone: string | undefined;
 }) {
   const list = useListDevices(
@@ -89,7 +87,7 @@ export function Devices({
     setUnlocked(undefined);
     try {
       await unlockDevicePins(locationId, device.id ?? "");
-      setUnlocked({ words: `People can enter PINs on ${name(device)} again.` });
+      setUnlocked({ words: `${name(device)} unlocked.` });
       // Its button goes with the lock.
       heading.current?.focus();
     } catch (error) {
@@ -111,9 +109,7 @@ export function Devices({
           >
             Devices
           </h2>
-          <p className="text-mut mt-1">
-            Tills and kitchen screens paired to {locationName}
-          </p>
+
           {limit === undefined || paired === undefined ? null : (
             <p className="mt-1 text-sm">
               <b>
@@ -121,7 +117,7 @@ export function Devices({
               </b>
               {paired < limit
                 ? null
-                : ` · To add another, unpair one or ask ${platformName} for more.`}
+                : ` · To add more, contact ${platformName} support.`}
             </p>
           )}
         </div>
@@ -130,13 +126,13 @@ export function Devices({
           variant="dark"
           onClick={() => setPairing(true)}
         >
-          Pair a device
+          Pair device
         </Button>
       </div>
       {unlocked ? (
         <Notice
           tone={unlocked.bad ? "bad" : "ok"}
-          title={unlocked.bad ? "Not unlocked" : undefined}
+          title={unlocked.bad ? "Device still locked" : undefined}
         >
           <p>{unlocked.words}</p>
         </Notice>
@@ -149,7 +145,7 @@ export function Devices({
           loading={list.isPending}
           error={list.error}
           onRetry={() => void list.refetch()}
-          empty={`No till or kitchen screen is paired to ${locationName} yet.`}
+          empty="No devices yet."
           columns={[
             {
               id: "name",
@@ -159,7 +155,7 @@ export function Devices({
                   <b>{name(device)}</b>
                   {device.pinLockedAt ? (
                     <Chip tone="bad">
-                      Locked after wrong PINs,{" "}
+                      Locked: too many wrong PINs,{" "}
                       {deviceDay(device.pinLockedAt, now, timeZone, true)}
                     </Chip>
                   ) : null}
@@ -168,7 +164,7 @@ export function Devices({
             },
             {
               id: "kind",
-              header: "Kind",
+              header: "Type",
               cell: (device) => enumLabel(device.kind, deviceKinds),
             },
             {
@@ -227,12 +223,7 @@ export function Devices({
           ]}
         />
       </Card>
-      <p className="text-mut max-w-[70ch] text-sm">
-        Pairing gives you a code to type on the device. Unpairing signs it out
-        at once; orders a till has not sent yet stay on that till until it is
-        paired again. Five wrong PINs lock a till until a manager or an owner
-        unlocks it here.
-      </p>
+
       <CallerId locationId={locationId} />
       {pairing ? (
         <PairDevice
@@ -260,13 +251,12 @@ export function Devices({
       >
         <p>
           {unpairing?.kind === "TILL"
-            ? "It is signed out at once. Orders it has not sent yet stay on it until it is paired again."
+            ? "It will be signed out. Unsent orders stay on it until you pair it again."
             : unpairing?.kind === "TILL_LINK"
-              ? "It is signed out at once, and orders from the other till stop coming here."
+              ? "Orders from the other till will stop."
               : unpairing?.kind === "ORDER_READER"
-                ? "It is signed out at once, and orders that come by email stop coming here."
-                : "It is signed out at once and shows no more orders."}{" "}
-          To use it again, pair it with a new code.
+                ? "Email orders will stop."
+                : "It will be signed out and stop showing orders."}
         </p>
       </ConfirmDialog>
     </div>

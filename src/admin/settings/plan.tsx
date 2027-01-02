@@ -40,7 +40,7 @@ export function Plan({
       <Card>
         <CardHead
           title="Plan"
-          sub={`Only ${platformName} changes a plan. Ask ${platformName} if it should be different.`}
+          sub={`To change your plan, contact ${platformName} support.`}
         />
         <DataTable<LocationPlanStatus>
           label="Plans"
@@ -49,7 +49,7 @@ export function Plan({
           loading={plans.isPending}
           error={plans.error ?? undefined}
           onRetry={() => void plans.refetch()}
-          empty="No location has a plan yet."
+          empty="No plan yet."
           rowClassName={(row) =>
             row.locationId === locationId ? "bg-soft/60" : undefined
           }
@@ -100,7 +100,7 @@ function Extras({ locations }: { locations: LocationPlanStatus[] }) {
     extra.locationId
       ? (locations.find((row) => row.locationId === extra.locationId)?.name ??
         "One location")
-      : "Every location";
+      : "All locations";
   const name = (extra: RestaurantExtra) =>
     extraNames[extra.extra ?? ""] ?? "Other";
   const warned = (rows ?? []).filter((extra) => extra.warning);
@@ -120,7 +120,7 @@ function Extras({ locations }: { locations: LocationPlanStatus[] }) {
       <Card>
         <CardHead
           title="Extras"
-          sub={`Paid beside the plan. Ask ${platformName} to add one or to stop one.`}
+          sub={`To add or remove extras, contact ${platformName} support.`}
         />
         <DataTable<RestaurantExtra>
           label="Extras"
@@ -134,7 +134,7 @@ function Extras({ locations }: { locations: LocationPlanStatus[] }) {
           empty="No extras yet."
           columns={[
             { id: "extra", header: "Extra", cell: (row) => <b>{name(row)}</b> },
-            { id: "where", header: "For", cell: where },
+            { id: "where", header: "Location", cell: where },
             {
               id: "state",
               header: "Status",
@@ -145,7 +145,7 @@ function Extras({ locations }: { locations: LocationPlanStatus[] }) {
                     <Chip tone={words.tone}>{words.label}</Chip>
                     {row.state === "CANCELED" && row.on ? (
                       <span className="text-mut ml-2 text-[13px]">
-                        works until{" "}
+                        Ends{" "}
                         {formatDate(row.paidThrough, undefined, {
                           dateStyle: "medium",
                         })}
@@ -161,13 +161,13 @@ function Extras({ locations }: { locations: LocationPlanStatus[] }) {
             },
             {
               id: "price",
-              header: "A month",
+              header: "Monthly",
               numeric: true,
               cell: (row) => price(row.monthlyPrice, row.currency),
             },
             {
               id: "setup",
-              header: "Setup, once",
+              header: "One-time setup",
               numeric: true,
               cell: (row) => price(row.setupFee, row.currency),
             },
