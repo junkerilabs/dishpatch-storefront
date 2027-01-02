@@ -427,6 +427,11 @@ export type changeEmailPreferencesResponse200 = {
   status: 200
 }
 
+export type changeEmailPreferencesResponse403 = {
+  data: Problem
+  status: 403
+}
+
 export type changeEmailPreferencesResponse500 = {
   data: Problem
   status: 500
@@ -434,13 +439,13 @@ export type changeEmailPreferencesResponse500 = {
 
 export type changeEmailPreferencesResponseDefault = {
   data: Problem
-  status: Exclude<HTTPStatusCodes, 200 | 500>
+  status: Exclude<HTTPStatusCodes, 200 | 403 | 500>
 }
 
 export type changeEmailPreferencesResponseSuccess = (changeEmailPreferencesResponse200) & {
   headers: Headers;
 };
-export type changeEmailPreferencesResponseError = (changeEmailPreferencesResponse500 | changeEmailPreferencesResponseDefault) & {
+export type changeEmailPreferencesResponseError = (changeEmailPreferencesResponse403 | changeEmailPreferencesResponse500 | changeEmailPreferencesResponseDefault) & {
   headers: Headers;
 };
 
