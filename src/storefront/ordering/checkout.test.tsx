@@ -1837,7 +1837,7 @@ describe("checkout with the card form on the page", () => {
       expect(event.resolve).toHaveBeenCalledWith({
         lineItems: [
           { name: "Your order", amount: 1353 },
-          { name: "Surcharge, credit cards only", amount: 41 },
+          { name: "Credit card surcharge", amount: 41 },
         ],
       });
     });

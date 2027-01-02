@@ -547,7 +547,7 @@ function NeedsYou({
           />
         ) : !here && !worksHere ? (
           <p className="text-ink2">
-            Flagged payments are for the restaurant’s own people.
+            Only restaurant staff can see flagged payments.
           </p>
         ) : !here ? (
           <p className="text-mut" aria-busy>

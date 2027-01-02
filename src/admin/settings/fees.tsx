@@ -232,10 +232,7 @@ function Fees({
                 </Notice>
               ) : !worksHere ? (
                 <Notice tone="info" quiet>
-                  <p>
-                    Not accepted yet. Only an owner of the restaurant accepts
-                    it, signed in as themselves.
-                  </p>
+                  <p>Only an owner can accept this.</p>
                 </Notice>
               ) : (
                 <div className="flex flex-wrap items-center gap-3">

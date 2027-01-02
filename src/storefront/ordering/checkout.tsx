@@ -236,7 +236,6 @@ function Placed({
       {toPay && more && (
         // Only when asked for: the order that waits may be the one they want.
         <p className="m-0 text-[14px] text-quiet">
-          Not your order, or want another one?{" "}
           <button type="button" className={coLink} onClick={onAnother}>
             Check out your cart instead
           </button>
@@ -1109,7 +1108,7 @@ export function Checkout({
                                   amount: credit.units - credit.surchargeUnits,
                                 },
                                 {
-                                  name: "Surcharge, credit cards only",
+                                  name: "Credit card surcharge",
                                   amount: credit.surchargeUnits,
                                 },
                               ],

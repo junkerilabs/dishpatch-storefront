@@ -249,11 +249,9 @@ test.each(["REQUIRES_ACTION", "SOMETHING_NEW"])(
       ).toBeVisible();
       await vi.advanceTimersByTimeAsync(purchasePatienceMs + 10_000);
       expect(
-        await screen.findByRole("heading", { name: /We can't tell yet/ }),
+        await screen.findByRole("heading", { name: /not confirmed yet/ }),
       ).toBeVisible();
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "Please don't pay again.",
-      );
+      expect(screen.getByRole("status")).toHaveTextContent("Don't pay again.");
       expect(screen.getByRole("status")).toHaveTextContent("(217) 555-0100");
       expect(screen.queryByText(/Nothing was charged/)).toBeNull();
       expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
@@ -278,7 +276,7 @@ test("a purchase that is not found is not said to be uncharged", async () => {
   );
   shop({ purchase: "gone" });
   expect(
-    await screen.findByRole("heading", { name: "We can't find this purchase" }),
+    await screen.findByRole("heading", { name: "Purchase not found" }),
   ).toBeVisible();
   expect(screen.queryByText(/Nothing was charged/)).toBeNull();
   await press("Buy a gift card");

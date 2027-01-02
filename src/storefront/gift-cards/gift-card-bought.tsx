@@ -66,12 +66,12 @@ export function GiftCardBought({
       text: "You don't need to pay again. This page updates by itself.",
     },
     waited: {
-      title: "We can't tell yet if your payment went through",
-      text: `Please don't pay again. If it did, the card and your receipt come by email. You can check again here, or call ${restaurant}.`,
+      title: "Payment not confirmed yet",
+      text: `Don't pay again. If it went through, your receipt comes by email. Questions? Call ${restaurant}.`,
     },
     unknown: {
-      title: "We can't find this purchase",
-      text: `If you paid for a card, look for the receipt in your email, or call ${restaurant} before you pay again.`,
+      title: "Purchase not found",
+      text: `Already paid? Check your email for a receipt, or call ${restaurant}.`,
     },
     paid: {
       title: "Thank you",
