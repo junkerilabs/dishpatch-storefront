@@ -33,28 +33,16 @@ const schema = z.object({
   // Empty means replies go to the sender's own address.
   replyTo: z.union([
     z.literal(""),
-    z.email("Enter an email address, or leave this empty.").max(254),
+    z.email("Enter an email address, or leave this blank.").max(254),
   ]),
 });
 type Values = z.infer<typeof schema>;
 type Email = "orderConfirmed" | "orderReady" | "orderOutForDelivery";
 
-const emails: readonly { name: Email; label: string; when: string }[] = [
-  {
-    name: "orderConfirmed",
-    label: "Order accepted",
-    when: "Sent when the order is accepted.",
-  },
-  {
-    name: "orderReady",
-    label: "Ready for pickup",
-    when: "Sent when a pickup order is marked ready.",
-  },
-  {
-    name: "orderOutForDelivery",
-    label: "Out for delivery",
-    when: "Sent when a delivery order is sent out.",
-  },
+const emails: readonly { name: Email; label: string }[] = [
+  { name: "orderConfirmed", label: "Order accepted" },
+  { name: "orderReady", label: "Ready for pickup" },
+  { name: "orderOutForDelivery", label: "Out for delivery" },
 ];
 
 /**
@@ -62,13 +50,7 @@ const emails: readonly { name: Email; label: string; when: string }[] = [
  * switch stops them all. While it is on, the confirmation when an order is
  * placed, and the email when it is cancelled, are always sent.
  */
-export function OrderEmails({
-  locationId,
-  locationName,
-}: {
-  locationId: string;
-  locationName: string;
-}) {
+export function OrderEmails({ locationId }: { locationId: string }) {
   const settings = useGetLocationEmailSettings(locationId);
   const { admin, place, shared } = useLocation(locationId);
   const all = useSave(shared.refresh);
@@ -131,7 +113,7 @@ export function OrderEmails({
   if (settings.isPending || admin.isPending)
     return (
       <p role="status" className="text-mut">
-        Loading the order emails…
+        Loading order emails…
       </p>
     );
   if (settings.isError)
@@ -186,20 +168,11 @@ export function OrderEmails({
       {failure ? <ProblemNotice title="Not saved" error={failure} /> : null}
 
       <Card>
-        <CardHead
-          title="Emails to guests"
-          sub={`What ${locationName} sends as an order moves along.`}
-        />
+        <CardHead title="Guest emails" />
         <ul className="m-0 list-none p-0">
           <li className="border-line border-t px-4 py-3">
             <div className="flex items-center justify-between gap-4">
-              <div>
-                <b className="block">Send emails to guests</b>
-                <span className="text-mut text-sm">
-                  Saved as soon as you switch it. While it’s off, guests won’t
-                  hear about a cancellation or a refund by email.
-                </span>
-              </div>
+              <b>Send emails to guests</b>
               <Switch
                 label="Send emails to guests"
                 checked={on}
@@ -213,21 +186,15 @@ export function OrderEmails({
                 <Notice tone="ok" className="py-2">
                   <p>
                     {on
-                      ? "Emails to guests are on, for what happens from now on."
-                      : "Emails to guests are off. Staff can still send a guest their receipt."}
+                      ? "Emails to guests are on."
+                      : "Emails to guests are off."}
                   </p>
                 </Notice>
               ) : null}
             </div>
           </li>
           <li className="border-line flex items-center justify-between gap-4 border-t px-4 py-3">
-            <div>
-              <b className="block">Order placed, and order cancelled</b>
-              <span className="text-mut text-sm">
-                A guest needs both, so they are sent whenever emails to guests
-                are on.
-              </span>
-            </div>
+            <b>Order confirmation and cancellation</b>
             <span className="text-mut text-sm font-semibold whitespace-nowrap">
               {on ? "Always on" : "Off"}
             </span>
@@ -239,13 +206,12 @@ export function OrderEmails({
             >
               <div>
                 <b className="block">{email.label}</b>
-                <span className="text-mut text-sm">{email.when}</span>
                 {email.name === "orderConfirmed" &&
                 on &&
                 place.autoAcceptOrders ? (
-                  <span className="text-ink2 mt-1 block text-sm">
-                    Orders are accepted by themselves at this location, so this
-                    email arrives right beside the “order placed” one.
+                  <span className="text-mut text-sm">
+                    Orders are auto-accepted, so guests get this with their
+                    confirmation.
                   </span>
                 ) : null}
               </div>
@@ -269,8 +235,8 @@ export function OrderEmails({
         <CardHead title="Replies" />
         <div className="px-4 pb-4">
           <Field
-            label="Reply-to address"
-            hint="When a guest answers an order email, the answer goes here. Leave it empty and replies go to the address the emails are sent from."
+            label="Reply-to email"
+            hint="Leave blank to use the sender address."
             error={form.formState.errors.replyTo?.message}
           >
             {(field) => (
@@ -291,11 +257,11 @@ export function OrderEmails({
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="dark" busy={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? "Saving…" : "Save order emails"}
+          {form.formState.isSubmitting ? "Saving…" : "Save"}
         </Button>
         {saved ? (
           <Notice tone="ok" className="py-2">
-            <p>Saved. It counts for emails sent from now on.</p>
+            <p>Saved.</p>
           </Notice>
         ) : null}
       </div>
