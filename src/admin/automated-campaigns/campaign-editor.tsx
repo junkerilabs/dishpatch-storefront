@@ -35,24 +35,24 @@ import { operatorOf } from "../permissions";
 import { isEditConflict } from "../problems";
 import { usePromoSetting } from "../promos/use-promo-setting";
 import { useUnsavedChanges } from "../use-unsaved-changes";
+import { Subscribers } from "./automated-campaigns";
 import {
+  automatedCampaigns,
+  type CampaignForm,
+  campaignProblem,
   checkForm,
-  type EmailForm,
-  emailKinds,
-  emailProblem,
   type FormErrors,
   formOf,
   offers,
   salesLine,
-} from "./email-rules";
-import { Readers } from "./emails-screen";
+} from "./campaign-rules";
 
 /** The preview waits until the owner stops typing. */
 export const previewSettleMs = 500;
 
-/** One automatic email: when it goes, what it gives, its words and how it looks. */
-export function EmailEditor({ slug }: { slug: string }) {
-  const about = emailKinds.find((one) => one.slug === slug);
+/** One automated campaign: when it goes, what it gives, its words and how it looks. */
+export function CampaignEditor({ slug }: { slug: string }) {
+  const about = automatedCampaigns.find((one) => one.slug === slug);
   const { owner, signedIn, items, menuLoading } = usePromoSetting();
   const session = useSession();
   const operator =
@@ -64,7 +64,7 @@ export function EmailEditor({ slug }: { slug: string }) {
   // The switch on the list leads here when something is still to be chosen.
   const switchOn = useSearchParams().get("on") === "1";
 
-  const [typed, setTyped] = useState<EmailForm>();
+  const [typed, setTyped] = useState<CampaignForm>();
   const [errors, setErrors] = useState<FormErrors>({});
   const [problem, setProblem] = useState<string>();
   const [conflict, setConflict] = useState(false);
@@ -88,15 +88,18 @@ export function EmailEditor({ slug }: { slug: string }) {
   if (!about || (signedIn && !owner))
     return (
       <PageMain>
-        <PageHeader title="Automatic emails" />
-        <Notice tone="info" title="Only owners can edit these emails">
-          <p>Ask an owner if one needs changing.</p>
+        <PageHeader title="Automated campaigns" />
+        <Notice tone="info" title="Only owners can edit campaigns">
+          <p>Ask an owner to change one.</p>
         </Notice>
       </PageMain>
     );
   const kind = about.kind;
 
-  const set = <K extends keyof EmailForm>(field: K, value: EmailForm[K]) => {
+  const set = <K extends keyof CampaignForm>(
+    field: K,
+    value: CampaignForm[K],
+  ) => {
     if (form) setTyped({ ...form, [field]: value });
     setErrors((before) => ({ ...before, [field]: undefined }));
     setDone(undefined);
@@ -120,12 +123,10 @@ export function EmailEditor({ slug }: { slug: string }) {
       await refresh();
       setTyped(undefined);
       setConflict(false);
-      setDone(
-        enabled ? "Saved. This email is on." : "Saved. This email is off.",
-      );
+      setDone(enabled ? "Saved. Campaign is on." : "Saved. Campaign is off.");
     } catch (error) {
       if (isEditConflict(error)) setConflict(true);
-      else setProblem(emailProblem(error));
+      else setProblem(campaignProblem(error));
     } finally {
       setBusy(undefined);
     }
@@ -141,7 +142,7 @@ export function EmailEditor({ slug }: { slug: string }) {
       const { data } = await sendAutomaticEmailTest(kind, checked.request);
       setDone(`Test sent to ${data.sentTo}.`);
     } catch (error) {
-      setProblem(emailProblem(error));
+      setProblem(campaignProblem(error));
     } finally {
       setBusy(undefined);
     }
@@ -174,10 +175,10 @@ export function EmailEditor({ slug }: { slug: string }) {
       </PageHeader>
       <nav aria-label="Breadcrumb" className="text-sm">
         <Link
-          href="/admin/automatic-emails"
+          href="/admin/promos#automated-campaigns"
           className="font-semibold underline underline-offset-[3px]"
         >
-          Automatic emails
+          Automated campaigns
         </Link>
         <span className="text-mut"> / {about.title}</span>
       </nav>
@@ -204,18 +205,18 @@ export function EmailEditor({ slug }: { slug: string }) {
       ) : null}
       {list.isError ? (
         <ProblemNotice
-          title="The email could not be loaded"
+          title="Couldn’t load this campaign"
           error={list.error}
           onRetry={() => void list.refetch()}
         />
       ) : null}
-      <Readers
+      <Subscribers
         readers={overview?.readers}
         guestEmailsOff={overview?.guestEmailsOff}
       />
       {email?.dishGone ? (
         <Notice tone="warn">
-          <p>This dish is off the menu. Choose another.</p>
+          <p>This item is off the menu. Choose another.</p>
         </Notice>
       ) : null}
 
@@ -249,12 +250,10 @@ export function EmailEditor({ slug }: { slug: string }) {
                           label: String(days),
                         }))}
                       />
-                      <p className="text-mut text-[13px]">{about.count.hint}</p>
                     </div>
                   ) : about.count ? (
                     <Field
                       label={about.count.label}
-                      hint={about.count.hint}
                       error={errors.afterCount}
                       className="max-w-sm"
                     >
@@ -303,7 +302,7 @@ export function EmailEditor({ slug }: { slug: string }) {
                   {form.offer === "NONE" ? null : (
                     <div className="grid items-start gap-4 sm:grid-cols-2">
                       {form.offer === "PERCENT_OFF" ? (
-                        <Field label="Percent" error={errors.percentOff}>
+                        <Field label="Percent off" error={errors.percentOff}>
                           {(props) => (
                             <Input
                               {...props}
@@ -317,8 +316,9 @@ export function EmailEditor({ slug }: { slug: string }) {
                           )}
                         </Field>
                       ) : null}
-                      {form.offer === "AMOUNT_OFF" ? (
-                        <Field label="Amount" error={errors.amountOff}>
+                      {form.offer === "AMOUNT_OFF" ||
+                      form.offer === "SPEND_AND_SAVE" ? (
+                        <Field label="Amount off" error={errors.amountOff}>
                           {(props) => (
                             <Input
                               {...props}
@@ -334,7 +334,7 @@ export function EmailEditor({ slug }: { slug: string }) {
                         </Field>
                       ) : null}
                       {form.offer === "FREE_DISH" ? (
-                        <Field label="Dish" error={errors.freeItemId}>
+                        <Field label="Item" error={errors.freeItemId}>
                           {(props) => (
                             <Select
                               {...props}
@@ -346,7 +346,7 @@ export function EmailEditor({ slug }: { slug: string }) {
                               <option value="">
                                 {menuLoading
                                   ? "Loading the menu…"
-                                  : "Choose a dish"}
+                                  : "Choose an item"}
                               </option>
                               {items.map((item) => (
                                 <option key={item.id} value={item.id}>
@@ -357,30 +357,34 @@ export function EmailEditor({ slug }: { slug: string }) {
                           )}
                         </Field>
                       ) : null}
-                      <Field
-                        label="Minimum order"
-                        hint="Optional"
-                        error={errors.minimumOrder}
-                      >
-                        {(props) => (
-                          <Input
-                            {...props}
-                            inputMode="decimal"
-                            maxLength={8}
-                            value={form.minimumOrder}
-                            onChange={(event) =>
-                              set("minimumOrder", event.target.value)
-                            }
-                          />
-                        )}
-                      </Field>
+                      {form.offer === "AMOUNT_OFF" ? null : (
+                        <Field
+                          label={
+                            form.offer === "SPEND_AND_SAVE"
+                              ? "Minimum spend"
+                              : "Minimum order (optional)"
+                          }
+                          error={errors.minimumOrder}
+                        >
+                          {(props) => (
+                            <Input
+                              {...props}
+                              inputMode="decimal"
+                              maxLength={8}
+                              value={form.minimumOrder}
+                              onChange={(event) =>
+                                set("minimumOrder", event.target.value)
+                              }
+                            />
+                          )}
+                        </Field>
+                      )}
                       <Field
                         label={
                           kind === "BIRTHDAY"
                             ? "Days valid after birthday"
                             : "Days valid"
                         }
-                        hint="Each guest gets a one-time code."
                         error={errors.validDays}
                       >
                         {(props) => (
@@ -480,20 +484,19 @@ export function EmailEditor({ slug }: { slug: string }) {
                 value: (email.sent ?? 0).toLocaleString("en-US"),
               },
               {
-                label: "Codes used",
+                label: "Redeemed",
                 value: (email.codesUsed ?? 0).toLocaleString("en-US"),
               },
               {
                 label: "Sales",
                 value: salesLine(email),
-                note: "After refunds",
               },
             ]}
           />
         </>
       ) : list.isError ? null : (
         <p role="status" className="text-mut">
-          Loading the email…
+          Loading…
         </p>
       )}
     </PageMain>
@@ -517,7 +520,7 @@ function usePreview(kind: string | undefined, request: string | undefined) {
         setEmail(data);
         setProblem(undefined);
       } catch (error) {
-        if (current) setProblem(emailProblem(error));
+        if (current) setProblem(campaignProblem(error));
       }
     }, previewSettleMs);
     return () => {

@@ -162,6 +162,7 @@ export function RewardsProgram({
   if (read.error)
     return (
       <>
+        {null}
         {children}
         <Card className="p-4">
           <ProblemNotice
@@ -172,7 +173,15 @@ export function RewardsProgram({
         </Card>
       </>
     );
-  if (!settings) return <>{children}</>;
+  // At the same place in each answer, so the codes stay as they are while the
+  // program loads.
+  if (!settings)
+    return (
+      <>
+        {null}
+        {children}
+      </>
+    );
 
   const number = (value: number | undefined) =>
     (value ?? 0).toLocaleString("en-US");

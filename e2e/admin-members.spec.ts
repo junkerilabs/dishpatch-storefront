@@ -119,7 +119,9 @@ test("campaigns say what they give, when, and how many members they reached", as
 }) => {
   const problems = watch(page);
   await signIn(page, "owner@lotus.example");
-  const campaigns = shown(page.getByRole("region", { name: "Campaigns" }));
+  const campaigns = shown(
+    page.getByRole("region", { name: "Points campaigns" }),
+  );
   const row = campaigns.getByRole("listitem").first();
   await expect(row).toContainText("Double points Tuesday · On");
   await expect(row).toContainText("2× points on Tuesdays");
@@ -144,7 +146,7 @@ test("campaigns say what they give, when, and how many members they reached", as
   // A manager reads them and changes nothing.
   await page.goto(`${lotus}/admin/promos`);
   await expect(
-    shown(page.getByRole("region", { name: "Campaigns" })),
+    shown(page.getByRole("region", { name: "Points campaigns" })),
   ).toContainText("Weekend double");
   expect(problems).toEqual([]);
 });

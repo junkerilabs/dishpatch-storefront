@@ -9,21 +9,29 @@ import { formatMoney } from "@/lib/money";
 import { problemText } from "../problems";
 
 export type Kind = AutomaticEmailResponseKind;
-export type Offer = AutomaticEmailResponseOffer;
+/** "Spend and save" is an amount off with a minimum order, as the backend has it. */
+export type Offer = AutomaticEmailResponseOffer | "SPEND_AND_SAVE";
 
-/** What each email is for, in the order the admin lists them. */
-export const emailKinds: readonly {
+export type OfferWords = {
+  currency?: string;
+  itemName: (id: string) => string | undefined;
+};
+
+export type CampaignAbout = {
   kind: Kind;
-  /** In the address: /admin/automatic-emails/win-back. */
+  /** In the address: /admin/promos/automated/win-back. */
   slug: string;
   title: string;
-  /** Who gets it, for the card: a whole sentence. */
+  /** Who gets it, under its name. */
   who: (count: number) => string;
   /** What the number asks, and the numbers to pick from. */
-  count?: { label: string; picks?: readonly number[]; hint?: string };
+  count?: { label: string; picks?: readonly number[] };
   /** An email without an offer makes sense. */
   mayBeWords: boolean;
-}[] = [
+};
+
+/** The campaigns, in the order the admin lists them. */
+export const automatedCampaigns: readonly CampaignAbout[] = [
   {
     kind: "WIN_BACK",
     slug: "win-back",
@@ -32,14 +40,13 @@ export const emailKinds: readonly {
     count: {
       label: "Days since the last order",
       picks: [30, 45, 60, 90],
-      hint: "Once every 90 days per guest.",
     },
     mayBeWords: false,
   },
   {
     kind: "BIRTHDAY",
     slug: "birthday",
-    title: "Birthday treat",
+    title: "Birthday",
     who: (days) =>
       `${days === 1 ? "1 day" : `${days} days`} before their birthday`,
     count: {
@@ -56,8 +63,8 @@ export const emailKinds: readonly {
   },
   {
     kind: "THANK_YOU",
-    slug: "thank-you",
-    title: "Thank you",
+    slug: "frequent-guest",
+    title: "Frequent guest",
     who: (orders) => `After every ${nth(orders)} order`,
     count: {
       label: "Number of orders",
@@ -67,7 +74,7 @@ export const emailKinds: readonly {
 ];
 
 export const kindOf = (kind: Kind | undefined) =>
-  emailKinds.find((one) => one.kind === kind);
+  automatedCampaigns.find((one) => one.kind === kind);
 
 /** 2nd, 5th, 21st. */
 function nth(count: number) {
@@ -82,12 +89,13 @@ function nth(count: number) {
 export const offers: readonly { value: Offer; label: string }[] = [
   { value: "PERCENT_OFF", label: "Percent off" },
   { value: "AMOUNT_OFF", label: "Amount off" },
-  { value: "FREE_DISH", label: "Free dish" },
+  { value: "SPEND_AND_SAVE", label: "Spend and save" },
+  { value: "FREE_DISH", label: "Free item" },
   { value: "NONE", label: "No offer" },
 ];
 
 /** The editor's fields, as they are typed. */
-export type EmailForm = {
+export type CampaignForm = {
   enabled: boolean;
   subject: string;
   message: string;
@@ -102,11 +110,14 @@ export type EmailForm = {
   includePast: boolean;
 };
 
-export const formOf = (email: AutomaticEmailResponse): EmailForm => ({
+export const formOf = (email: AutomaticEmailResponse): CampaignForm => ({
   enabled: email.enabled ?? false,
   subject: email.subject ?? "",
   message: email.message ?? "",
-  offer: email.offer ?? "NONE",
+  offer:
+    email.offer === "AMOUNT_OFF" && email.minimumOrder
+      ? "SPEND_AND_SAVE"
+      : (email.offer ?? "NONE"),
   percentOff: plain(email.percentOff),
   amountOff: email.amountOff ?? "",
   freeItemId: email.freeItemId ?? "",
@@ -121,7 +132,7 @@ export const formOf = (email: AutomaticEmailResponse): EmailForm => ({
 const plain = (amount: string | undefined) =>
   amount?.replace(/\.0+$/, "") ?? "";
 
-export type FormErrors = Partial<Record<keyof EmailForm, string>>;
+export type FormErrors = Partial<Record<keyof CampaignForm, string>>;
 
 const amount = /^\d{1,5}(\.\d{1,2})?$/;
 const whole = (typed: string, least: number, most: number) =>
@@ -135,7 +146,7 @@ const whole = (typed: string, least: number, most: number) =>
  */
 export function checkForm(
   kind: Kind,
-  form: EmailForm,
+  form: CampaignForm,
 ): { errors: FormErrors; request?: AutomaticEmailRequest } {
   const errors: FormErrors = {};
   if (!form.subject.trim()) errors.subject = "Enter a subject.";
@@ -143,24 +154,30 @@ export function checkForm(
   const percent = form.percentOff.trim();
   const off = form.amountOff.trim();
   const least = form.minimumOrder.trim();
+  const spend = form.offer === "SPEND_AND_SAVE";
+  const anAmount = spend || form.offer === "AMOUNT_OFF";
   if (
     form.offer === "PERCENT_OFF" &&
     !(amount.test(percent) && Number(percent) > 0 && Number(percent) <= 100)
   )
     errors.percentOff = "Enter a percentage from 1 to 100.";
-  if (form.offer === "AMOUNT_OFF" && !(amount.test(off) && Number(off) > 0))
+  if (anAmount && !(amount.test(off) && Number(off) > 0))
     errors.amountOff = "Enter an amount, such as 5.00.";
-  // While the email is off, the dish can still be chosen later.
+  if (spend && !(amount.test(least) && Number(least) > 0))
+    errors.minimumOrder = "Enter an amount, such as 30.00.";
+  else if (spend && !errors.amountOff && Number(off) > Number(least))
+    errors.amountOff = "Enter less than the spend.";
+  // While the email is off, the item can still be chosen later.
   if (form.offer === "FREE_DISH" && form.enabled && !form.freeItemId)
-    errors.freeItemId = "Choose a dish.";
+    errors.freeItemId = "Choose an item.";
   if (form.offer === "NONE" && form.enabled && !kindOf(kind)?.mayBeWords)
-    errors.offer = "This email needs an offer.";
+    errors.offer = "Choose an offer.";
   if (
-    form.offer !== "NONE" &&
+    (form.offer === "PERCENT_OFF" || form.offer === "FREE_DISH") &&
     least &&
     !(amount.test(least) && Number(least) > 0)
   )
-    errors.minimumOrder = "Enter an amount, or leave it empty.";
+    errors.minimumOrder = "Enter an amount, or leave blank.";
   if (form.offer !== "NONE" && !whole(form.validDays, 1, 365))
     errors.validDays = "Enter a number of days from 1 to 365.";
   const [from, to] =
@@ -174,13 +191,15 @@ export function checkForm(
       enabled: form.enabled,
       subject: form.subject.trim(),
       message: form.message.trim(),
-      offer: form.offer,
+      offer: form.offer === "SPEND_AND_SAVE" ? "AMOUNT_OFF" : form.offer,
       ...(form.offer === "PERCENT_OFF" ? { percentOff: percent } : {}),
-      ...(form.offer === "AMOUNT_OFF" ? { amountOff: off } : {}),
+      ...(anAmount ? { amountOff: off } : {}),
       ...(form.offer === "FREE_DISH" && form.freeItemId
         ? { freeItemId: form.freeItemId }
         : {}),
-      ...(form.offer !== "NONE" && least ? { minimumOrder: least } : {}),
+      ...(form.offer !== "NONE" && form.offer !== "AMOUNT_OFF" && least
+        ? { minimumOrder: least }
+        : {}),
       validDays: whole(form.validDays, 1, 365) ? Number(form.validDays) : 14,
       afterCount: Number(form.afterCount),
       remind: form.offer !== "NONE" && form.remind,
@@ -189,28 +208,28 @@ export function checkForm(
   };
 }
 
-/** "15% off", "A free Gulab Jamun": what guests get, for the card. */
+/** "15% off", "Free Gulab Jamun": what guests get, for the list. */
 export function offerLine(
   email: AutomaticEmailResponse,
-  words: {
-    currency?: string;
-    itemName: (id: string) => string | undefined;
-  },
+  words: OfferWords,
 ): string {
-  const gives =
-    email.offer === "PERCENT_OFF"
-      ? `${plain(email.percentOff)}% off`
-      : email.offer === "AMOUNT_OFF"
-        ? `${formatMoney({ amount: email.amountOff, currency: words.currency })} off`
-        : email.offer === "FREE_DISH"
-          ? email.freeItemId
-            ? `A free ${words.itemName(email.freeItemId) ?? "dish"}`
-            : "Free dish (not chosen)"
-          : "No offer";
-  const least = email.minimumOrder
-    ? ` on orders of ${formatMoney({ amount: email.minimumOrder, currency: words.currency })} or more`
-    : "";
-  return gives + least;
+  const money = (sum: string | undefined) =>
+    plain(formatMoney({ amount: sum, currency: words.currency }));
+  const least = email.minimumOrder && money(email.minimumOrder);
+  switch (email.offer) {
+    case "PERCENT_OFF":
+      return `${plain(email.percentOff)}% off${least ? ` orders of ${least} or more` : ""}`;
+    case "AMOUNT_OFF":
+      return least
+        ? `Spend ${least}, get ${money(email.amountOff)} off`
+        : `${money(email.amountOff)} off`;
+    case "FREE_DISH":
+      return email.freeItemId
+        ? `Free ${words.itemName(email.freeItemId) ?? "item"}${least ? ` on orders of ${least} or more` : ""}`
+        : "Free item, not chosen";
+    default:
+      return "No offer";
+  }
 }
 
 /** What came back, added up by the backend: "$1,204.50". */
@@ -219,13 +238,13 @@ export const salesLine = (email: AutomaticEmailResponse) =>
     ? email.sales.map((one) => formatMoney(one)).join(" + ")
     : "–";
 
-/** What to tell the owner when the backend refuses an email. */
-export function emailProblem(error: unknown): string {
+/** What to tell the owner when the backend refuses a campaign. */
+export function campaignProblem(error: unknown): string {
   if (error instanceof ApiProblem) {
     if (error.code === "AUTOMATIC_EMAIL_NEEDS_OFFER")
       return "Choose an offer first.";
     if (error.code === "AUTOMATIC_EMAIL_DISH_NOT_FOUND")
-      return "This dish isn’t available. Choose another.";
+      return "This item isn’t available. Choose another.";
     if (error.code === "AUTOMATIC_EMAIL_INVALID")
       return "Check the days and amounts.";
     if (error.code === "AUTOMATIC_EMAIL_NEEDS_LOCATION")

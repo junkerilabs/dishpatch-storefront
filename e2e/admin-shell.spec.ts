@@ -47,7 +47,6 @@ const menus = {
     "Menu",
     "Customers",
     "Rewards and promos",
-    "Automatic emails",
     "Gift cards",
     "Reviews",
     "Reports",
