@@ -222,6 +222,7 @@ describe("one automatic email", () => {
 
     await screen.findByRole("option", { name: "Gulab Jamun" });
     await userEvent.selectOptions(dish, "Gulab Jamun");
+    expect(screen.queryByText("Choose the dish.")).toBeNull();
     const shown = await screen.findByTitle("Preview of Birthday treat");
     expect(shown).toHaveAttribute("sandbox", "");
     expect(shown).toHaveAttribute("srcdoc", "<p>Come back soon.</p>");
