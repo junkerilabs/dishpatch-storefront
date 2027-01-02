@@ -1,0 +1,45 @@
+name: pictures
+on:
+  push:
+    branches: [pictures/KAN-513-labor-cost]
+permissions: {}
+concurrency:
+  group: pictures-KAN-513
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: junkerilabs/dishpatch, ref: feat/KAN-513-labor-cost, path: backend, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21", cache: maven, cache-dependency-path: backend/pom.xml }
+      - name: Server and admin, side by side
+        run: |
+          mkdir -p out; mv backend /tmp/backend
+          (cd /tmp/backend && python3 $GITHUB_WORKSPACE/e2e/pictures/env.py && docker compose up -d --wait postgres mailpit && ./mvnw -q -B -DskipTests package
+           nohup java -Xmx2g -jar target/dishpatch-0.1.0-SNAPSHOT.jar --spring.profiles.active=local,seed > /tmp/backend.log 2>&1 &) > /tmp/mvn.txt 2>&1 &
+          npm ci > /tmp/npm.txt 2>&1 && npx next build > /tmp/build.txt 2>&1
+          npx playwright install --with-deps chromium > /tmp/pw.txt 2>&1
+          wait; timeout 400 bash -c 'until grep -q "Created demo CUSTOMER" /tmp/backend.log; do sleep 1; done'
+          cd /tmp/backend && docker compose exec -T postgres psql -U dishpatch -d dishpatch -v ON_ERROR_STOP=1 < $GITHUB_WORKSPACE/e2e/pictures/people.sql
+      - name: Practice data and pictures
+        run: |
+          export E2E_SEED_PASSWORD=$(grep ^DISHPATCH_SEED_PASSWORD= /tmp/backend/.env | cut -d= -f2-)
+          export SEED_PASSWORD=$E2E_SEED_PASSWORD BACKEND=/tmp/backend PSQL="compose exec -T postgres psql -U dishpatch -d dishpatch"
+          node e2e/pictures/practice.mjs > out/practice.txt 2>&1
+          npx playwright test -c e2e/pictures/playwright.config.ts 2>&1 | tee out/result.txt
+      - if: always()
+        run: |
+          find test-results -name error-context.md | head -4 | while read f; do echo "== $f"; head -c 9000 "$f"; done > out/contexts.txt || true
+          tail -c 20000 /tmp/backend.log > out/backend.txt || true; tail -c 3000 /tmp/mvn.txt /tmp/build.txt > out/builds.txt || true
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: pictures, path: out/, retention-days: 7 }
