@@ -537,6 +537,11 @@ describe("the devices", () => {
     expect(screen.getByText("Give the device a name.")).toBeVisible();
     expect(codesFor).toEqual([]);
 
+    // A till comes first, and a kitchen screen is one press away.
+    expect(screen.getByRole("radio", { name: "Till" })).toBeChecked();
+    await userEvent.click(
+      screen.getByRole("radio", { name: "Kitchen screen" }),
+    );
     await userEvent.type(screen.getByLabelText("Name"), " Wok line ");
     await userEvent.click(make);
     const shown = within(

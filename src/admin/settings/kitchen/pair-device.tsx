@@ -21,7 +21,7 @@ import { formatDate } from "@/lib/format";
 import { deviceKinds } from "./kitchen-rules";
 
 type Kind = NonNullable<DeviceResponse["kind"]>;
-const kinds: Kind[] = ["KITCHEN", "TILL", "TILL_LINK", "ORDER_READER"];
+const kinds: Kind[] = ["TILL", "KITCHEN", "TILL_LINK", "ORDER_READER"];
 const nameMax = 60;
 
 /**
@@ -41,7 +41,7 @@ export function PairDevice({
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
-  const [kind, setKind] = useState<Kind>("KITCHEN");
+  const [kind, setKind] = useState<Kind>("TILL");
   const [nameError, setNameError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();

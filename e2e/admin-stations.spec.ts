@@ -138,6 +138,7 @@ test("a manager makes a code to pair a kitchen screen with", async ({
   const problems = watch(page);
   await signIn(page, "manager", "devices");
   await page.getByRole("button", { name: "Pair a device" }).click();
+  await page.getByRole("radio", { name: "Kitchen screen" }).check();
   await page.getByLabel("Name").fill("Wok line");
   await checkPage(page, "admin-devices-pair");
   await page.getByRole("button", { name: "Generate code" }).click();

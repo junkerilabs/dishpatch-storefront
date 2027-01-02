@@ -322,6 +322,7 @@ test("a manager sees the paired devices and unpairs one", async ({
   await pair("Front counter", "TILL");
   // As a manager does it: a code from this page, typed on the screen itself.
   await page.getByRole("button", { name: "Pair a device" }).click();
+  await page.getByRole("radio", { name: "Kitchen screen" }).check();
   await page.getByLabel("Name").fill("Pass");
   await checkPage(page, "kitchen-pair");
   await page.getByRole("button", { name: "Generate code" }).click();
