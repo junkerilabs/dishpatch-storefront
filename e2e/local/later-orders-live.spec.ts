@@ -310,7 +310,9 @@ for (const way of ["pickup", "delivery"] as const)
     } else await guest.getByRole("radio", { name: "Pay at pickup" }).check();
     const name = `Later ${Date.now()}`;
     await guest.getByLabel("Full name").fill(name);
-    await guest.getByLabel("Email").fill("e2e-later@example.test");
+    await guest
+      .getByLabel("Email", { exact: true })
+      .fill("e2e-later@example.test");
     await guest.getByLabel("Mobile number").fill("+12175550142");
     const placing = guest.waitForResponse(
       (response) =>

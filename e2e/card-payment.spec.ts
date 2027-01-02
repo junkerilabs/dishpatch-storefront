@@ -19,7 +19,7 @@ async function toPayment(page: Page) {
   await expect(sheet).toBeHidden();
   await page.goto(`${site}/checkout`);
   await page.getByLabel("Full name").fill("Asha Rai");
-  await page.getByLabel("Email").fill("asha@example.test");
+  await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
   await page.getByLabel("Mobile number").fill("+12175550123");
   await expect(
     page.getByRole("radio", { name: "Credit or debit card" }),

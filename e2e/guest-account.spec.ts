@@ -44,7 +44,9 @@ test("the account's cards stand in two stacks on a wide screen", async ({
     if (!found) throw new Error(`${name} is not drawn`);
     return found;
   };
-  await expect(page.getByRole("switch")).toBeEnabled();
+  await expect(
+    page.getByRole("switch", { name: /Order updates by email/ }),
+  ).toBeEnabled();
   const stacks = [
     ["Personal details", "Change email", "Change password"],
     ["Saved addresses", "Payment methods", "Notifications"],

@@ -338,7 +338,7 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
   await expect(guest.getByText("$6.50").first()).toBeVisible();
   await guest.getByRole("link", { name: "Go to checkout" }).click();
   await guest.getByLabel("Full name").fill("Asha Rai");
-  await guest.getByLabel("Email").fill("asha@example.test");
+  await guest.getByLabel("Email", { exact: true }).fill("asha@example.test");
   await guest.getByLabel("Mobile number").fill("+12175550123");
   const placed = async () =>
     (

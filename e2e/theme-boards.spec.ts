@@ -167,7 +167,7 @@ const pages: {
       await addDish(page, site(theme), dishOf(theme));
       await page.goto(`${site(theme)}/checkout`);
       await page.getByLabel("Full name").fill("Asha Rai");
-      await page.getByLabel("Email").fill("asha@example.test");
+      await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
       await page.getByLabel("Mobile number").fill("+12175550123");
     },
   },
@@ -178,7 +178,7 @@ const pages: {
       await addDish(page, site(theme), dishOf(theme));
       await page.goto(`${site(theme)}/checkout`);
       await page.getByLabel("Full name").fill("Asha Rai");
-      await page.getByLabel("Email").fill("asha@example.test");
+      await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
       await page.getByLabel("Mobile number").fill("+12175550123");
       await page.getByRole("button", { name: /Place pickup order/ }).click();
       await title(page, "Your order is confirmed");

@@ -179,7 +179,9 @@ test("a new printer goes from its box to a kitchen ticket", async ({
   await guest.goto("/checkout");
   await guest.getByRole("radio", { name: "Pay at pickup" }).check();
   await guest.getByLabel("Full name").fill(`E2E ${cpuId}`);
-  await guest.getByLabel("Email").fill("e2e-guest@example.test");
+  await guest
+    .getByLabel("Email", { exact: true })
+    .fill("e2e-guest@example.test");
   await guest.getByLabel("Mobile number").fill("+12175550142");
   const placing = guest.waitForResponse(
     (response) =>
