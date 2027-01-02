@@ -1,0 +1,47 @@
+name: room sizes, tried
+on:
+  push:
+    branches: [pictures/room-sizes]
+permissions: {}
+concurrency:
+  group: pictures-room-sizes
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: 35b8c1fbe2fb90761f33166107b7b3011f39e8e7, path: website-before, persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: junkerilabs/dishpatch, ref: feat/room-and-table-sizes, path: server-after, persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: junkerilabs/dishpatch, ref: 6a184f6a8dbc62d205d9feccd132a47c400c8313, path: server-before, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21", cache: maven, cache-dependency-path: server-after/pom.xml }
+      - name: Build both servers and both websites
+        run: |
+          mkdir -p out; mv website-before server-after server-before /tmp/
+          (for s in after before; do cd /tmp/server-$s && ./mvnw -q -B -DskipTests -Dspotless.check.skip -Dcheckstyle.skip package && cp target/dishpatch-0.1.0-SNAPSHOT.jar /tmp/$s.jar; done) > /tmp/mvn.txt 2>&1 &
+          (cd /tmp/website-before && npm ci && npx next build) > /tmp/build-before.txt 2>&1 &
+          (npm ci && npx next build && npx playwright install --with-deps chromium) > /tmp/build-after.txt 2>&1
+          wait; ls -la /tmp/*.jar
+          cd /tmp/server-after && python3 $GITHUB_WORKSPACE/e2e/pictures/env.py && docker compose up -d --wait postgres mailpit
+      - name: Before, the change of server, and after
+        run: bash e2e/pictures/run.sh
+      - if: always()
+        run: |
+          find test-results -name error-context.md | head -3 | while read f; do echo "== $f"; head -c 7000 "$f"; done > out/contexts.txt || true
+          tail -c 3000 /tmp/mvn.txt /tmp/build-before.txt /tmp/build-after.txt > out/builds.txt || true
+          grep -hE '"level":"(ERROR|WARN)"' /tmp/server-*.log | cut -c1-600 | tail -20 > out/server.txt || true
+      - if: always()
+        env: { TOKEN: "${{ github.token }}" }
+        run: |
+          cd out && git init -q -b pictures/room-sizes-out && git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm "run ${{ github.run_id }}"
+          git push -qf "https://x-access-token:$TOKEN@github.com/${{ github.repository }}" pictures/room-sizes-out
