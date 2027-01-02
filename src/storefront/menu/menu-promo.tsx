@@ -95,7 +95,7 @@ export function MenuPromo({
           {linked} is on your order
         </p>
         <p className="mt-0.5 mb-0 text-[15px] text-quiet">
-          Add your dishes, and it comes off at checkout.
+          Discount applied at checkout.
         </p>
       </section>
     );

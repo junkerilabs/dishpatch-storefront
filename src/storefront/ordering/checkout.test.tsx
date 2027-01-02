@@ -1518,14 +1518,12 @@ describe("offers by email", () => {
     expect(await screen.findByText("Discount")).toBeVisible();
     await fill(user);
     expect(
-      await screen.findByText(/That code belongs to another email address/),
+      await screen.findByText(/This code is for a different email address/),
     ).toBeVisible();
     expect(pay()).toBeDisabled();
     expect(screen.queryByText("Discount")).toBeNull();
     // Someone else's code is no dead end.
-    await user.click(
-      screen.getByRole("button", { name: "Go on without K7QX2MPA" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Remove K7QX2MPA" }));
     await waitFor(() => expect(pay()).toBeEnabled());
     expect(quotes.at(-1)).not.toHaveProperty("couponCode");
   });

@@ -4,7 +4,7 @@ import { StopOffersPage } from "@/storefront/offers/stop-offers-page";
 import { getSite } from "@/storefront/site/get-site";
 
 export const metadata: Metadata = {
-  title: "Stop offers by email",
+  title: "Unsubscribe from offers",
   robots: { index: false },
   // The link's address holds a token: keep it out of the Referer header.
   referrer: "no-referrer",

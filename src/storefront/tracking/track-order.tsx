@@ -639,11 +639,10 @@ export function TrackOrder({
               className="grid gap-2.5 rounded-panel bg-band p-[clamp(18px,2.2cqi,26px)] print:hidden"
             >
               <h2 id="track-birthday" className={panelTitle}>
-                Add your birthday and get a treat
+                Get a birthday treat
               </h2>
               <p className="m-0 text-[15px]">
-                {restaurant ?? "The restaurant"} emails you {midSentence(treat)}
-                .
+                Add your birthday and get {midSentence(treat)} by email.
               </p>
               <div className="mt-1">
                 <Link

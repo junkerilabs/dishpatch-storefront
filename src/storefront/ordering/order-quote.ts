@@ -107,10 +107,10 @@ export function couponMessage(code: string | undefined): string | undefined {
     case "COUPON_MINIMUM_ORDER":
       return "This order is too small for that code. Add a little more.";
     case "COUPON_NOT_FOR_GUEST":
-      return "That code belongs to another email address. It works with the one it was sent to.";
+      return "This code is for a different email address.";
     case "COUPON_NO_ELIGIBLE_ITEMS":
     case "COUPON_NO_DISCOUNT":
-      return "That code does not apply to anything in this order. If it is for a free dish, add the dish first.";
+      return "That code does not apply to anything in this order. For a free dish, add it first.";
     default:
       return undefined;
   }

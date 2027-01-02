@@ -28,11 +28,11 @@ export const emailKinds: readonly {
     kind: "WIN_BACK",
     slug: "win-back",
     title: "We miss you",
-    who: (days) => `Goes to guests ${days} days after their last order.`,
+    who: (days) => `${days} days after their last order`,
     count: {
       label: "Days since the last order",
       picks: [30, 45, 60, 90],
-      hint: "A guest gets it once in 90 days at most.",
+      hint: "Once every 90 days per guest.",
     },
     mayBeWords: false,
   },
@@ -41,10 +41,9 @@ export const emailKinds: readonly {
     slug: "birthday",
     title: "Birthday treat",
     who: (days) =>
-      `Goes to guests ${days === 1 ? "a day" : `${days} days`} before their birthday.`,
+      `${days === 1 ? "1 day" : `${days} days`} before their birthday`,
     count: {
       label: "Days before the birthday",
-      hint: "From 1 to 30. Guests add their birthday in their account, and get one treat a year.",
     },
     mayBeWords: false,
   },
@@ -52,17 +51,16 @@ export const emailKinds: readonly {
     kind: "WELCOME",
     slug: "welcome",
     title: "Welcome",
-    who: () => "Goes to guests the day after their first order.",
+    who: () => "The day after their first order",
     mayBeWords: true,
   },
   {
     kind: "THANK_YOU",
     slug: "thank-you",
     title: "Thank you",
-    who: (orders) => `Goes to guests after every ${nth(orders)} order.`,
+    who: (orders) => `After every ${nth(orders)} order`,
     count: {
-      label: "After every how many orders",
-      hint: "From 2 to 50. With 5, it goes out after the 5th order, the 10th and so on.",
+      label: "Number of orders",
     },
     mayBeWords: true,
   },
@@ -154,7 +152,7 @@ export function checkForm(
     errors.amountOff = "Enter an amount, such as 5.00.";
   // While the email is off, the dish can still be chosen later.
   if (form.offer === "FREE_DISH" && form.enabled && !form.freeItemId)
-    errors.freeItemId = "Choose the dish.";
+    errors.freeItemId = "Choose a dish.";
   if (form.offer === "NONE" && form.enabled && !kindOf(kind)?.mayBeWords)
     errors.offer = "This email needs an offer.";
   if (
@@ -207,8 +205,8 @@ export function offerLine(
         : email.offer === "FREE_DISH"
           ? email.freeItemId
             ? `A free ${words.itemName(email.freeItemId) ?? "dish"}`
-            : "A free dish, not chosen yet"
-          : "Words only, no offer";
+            : "Free dish (not chosen)"
+          : "No offer";
   const least = email.minimumOrder
     ? ` on orders of ${formatMoney({ amount: email.minimumOrder, currency: words.currency })} or more`
     : "";
@@ -225,15 +223,15 @@ export const salesLine = (email: AutomaticEmailResponse) =>
 export function emailProblem(error: unknown): string {
   if (error instanceof ApiProblem) {
     if (error.code === "AUTOMATIC_EMAIL_NEEDS_OFFER")
-      return "Choose what guests get before you switch this email on.";
+      return "Choose an offer first.";
     if (error.code === "AUTOMATIC_EMAIL_DISH_NOT_FOUND")
-      return "Guests cannot order that dish now. Choose another one.";
+      return "This dish isn’t available. Choose another.";
     if (error.code === "AUTOMATIC_EMAIL_INVALID")
-      return "These days or amounts do not fit together. Check them and try again.";
+      return "Check the days and amounts.";
     if (error.code === "AUTOMATIC_EMAIL_NEEDS_LOCATION")
-      return "Open a location first. Every offer shows its postal address.";
+      return "Add an open location first.";
     if (error.code?.startsWith("MAIL_"))
-      return "The email could not be sent. Check your email account under Settings.";
+      return "Couldn’t send. Check your email settings.";
   }
   return problemText(error);
 }

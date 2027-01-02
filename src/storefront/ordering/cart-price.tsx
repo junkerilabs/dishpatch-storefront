@@ -189,7 +189,7 @@ export function RefusedCode({
       className={`${coLink} justify-self-start`}
       onClick={onRemove}
     >
-      Go on without {code}
+      Remove <span className="sr-only">{code}</span>
     </button>
   );
 }

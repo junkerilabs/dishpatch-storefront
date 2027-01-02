@@ -40,7 +40,7 @@ test("the link in an offer stops them without signing in, and can be undone", as
   const problems = watch(page);
   await page.goto("/offers/stop?token=good-token");
   await expect(
-    page.getByRole("heading", { name: "You won’t get our offers any more" }),
+    page.getByRole("heading", { name: "You’re unsubscribed" }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/offers\/stop$/);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
@@ -48,14 +48,14 @@ test("the link in an offer stops them without signing in, and can be undone", as
     /noindex/,
   );
   await checkPage(page, "guest-offers-stopped");
-  await page.getByRole("button", { name: "Send me offers again" }).click();
+  await page.getByRole("button", { name: "Resubscribe" }).click();
   await expect(
-    page.getByRole("heading", { name: "You get our offers again" }),
+    page.getByRole("heading", { name: "You’re subscribed" }),
   ).toBeVisible();
 
   await page.goto("/offers/stop?token=unknown");
   await expect(
-    page.getByRole("heading", { name: "We don’t know this link" }),
+    page.getByRole("heading", { name: "This link doesn’t work" }),
   ).toBeVisible();
   expect(problems).toEqual([]);
 });

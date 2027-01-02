@@ -173,7 +173,7 @@ describe("the list of automatic emails", () => {
   it("opens the email when something is still to be chosen", async () => {
     list();
     const card = await screen.findByRole("region", { name: "Birthday treat" });
-    expect(card).toHaveTextContent("A free dish, not chosen yet");
+    expect(card).toHaveTextContent("Free dish (not chosen)");
     await userEvent.click(within(card).getByRole("switch"));
     expect(push).toHaveBeenCalledWith("/admin/automatic-emails/birthday?on=1");
     expect(saved()).toEqual([]);
@@ -184,11 +184,9 @@ describe("the list of automatic emails", () => {
     guestEmailsOff = true;
     emails = [{ ...birthday, dishGone: true }];
     list();
-    expect(
-      await screen.findByText(/No guest has asked for offers yet/),
-    ).toBeVisible();
+    expect(await screen.findByText(/No subscribers yet/)).toBeVisible();
     expect(screen.getByText(/Nothing goes out until/)).toBeVisible();
-    expect(screen.getByText(/The free dish left the menu/)).toBeVisible();
+    expect(screen.getByText(/This dish is off the menu/)).toBeVisible();
   });
 
   it("says what went wrong when a switch is refused", async () => {
@@ -196,16 +194,14 @@ describe("the list of automatic emails", () => {
     list();
     const card = await screen.findByRole("region", { name: "We miss you" });
     await userEvent.click(within(card).getByRole("switch"));
-    expect(
-      await screen.findByText(/Guests cannot order that dish now/),
-    ).toBeVisible();
+    expect(await screen.findByText(/This dish isn’t available/)).toBeVisible();
   });
 
   it("is the owner's", async () => {
     roles = ["MANAGER"];
     list();
     expect(
-      await screen.findByText("These emails are an owner’s to set up"),
+      await screen.findByText("Only owners can edit these emails"),
     ).toBeVisible();
   });
 });
@@ -214,24 +210,26 @@ describe("one automatic email", () => {
   it("is switched on with its dish, previewed, tested and saved", async () => {
     address.search = "on=1";
     edit("birthday");
-    const dish = await screen.findByLabelText("Dish that is free");
+    const dish = await screen.findByLabelText("Dish");
     expect(screen.getByRole("switch")).toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Choose the dish.")).toBeVisible();
+    expect(await screen.findByText("Choose a dish.")).toBeVisible();
     expect(saved()).toEqual([]);
 
     await screen.findByRole("option", { name: "Gulab Jamun" });
     await userEvent.selectOptions(dish, "Gulab Jamun");
-    expect(screen.queryByText("Choose the dish.")).toBeNull();
+    expect(screen.queryByText("Choose a dish.")).toBeNull();
     const shown = await screen.findByTitle("Preview of Birthday treat");
     expect(shown).toHaveAttribute("sandbox", "");
     expect(shown).toHaveAttribute("srcdoc", "<p>Come back soon.</p>");
     await userEvent.click(
       screen.getByRole("button", { name: "Send me a test" }),
     );
-    expect(await screen.findByText(/Sent to owner@example.test/)).toBeVisible();
+    expect(
+      await screen.findByText(/Test sent to owner@example.test/),
+    ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(/The email is on/)).toBeVisible();
+    expect(await screen.findByText(/This email is on/)).toBeVisible();
     expect(saved()[0]).toMatchObject({
       what: "save BIRTHDAY",
       ifMatch: '"0"',
@@ -253,7 +251,7 @@ describe("one automatic email", () => {
     );
     expect(subject).toHaveValue("Hello again");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(/The email is off/)).toBeVisible();
+    expect(await screen.findByText(/This email is off/)).toBeVisible();
   });
 });
 
@@ -300,7 +298,7 @@ describe("the rules of the form", () => {
   it("says each email's days and orders in words", () => {
     const who = (slug: string, count: number) =>
       emailKinds.find((one) => one.slug === slug)?.who(count);
-    expect(who("birthday", 1)).toContain("a day before");
+    expect(who("birthday", 1)).toContain("1 day before");
     expect(who("thank-you", 2)).toContain("every 2nd order");
     expect(who("thank-you", 3)).toContain("every 3rd order");
     expect(who("thank-you", 11)).toContain("every 11th order");
@@ -312,7 +310,7 @@ describe("the rules of the form", () => {
     expect(offerLine({ offer: "AMOUNT_OFF", amountOff: "5.00" }, words)).toBe(
       "$5.00 off",
     );
-    expect(offerLine({ offer: "NONE" }, words)).toBe("Words only, no offer");
+    expect(offerLine({ offer: "NONE" }, words)).toBe("No offer");
     expect(offerLine({ offer: "FREE_DISH", freeItemId: "gone" }, words)).toBe(
       "A free dish",
     );
@@ -320,10 +318,10 @@ describe("the rules of the form", () => {
   });
 
   it.each([
-    ["AUTOMATIC_EMAIL_NEEDS_OFFER", /Choose what guests get/],
-    ["AUTOMATIC_EMAIL_INVALID", /do not fit together/],
-    ["AUTOMATIC_EMAIL_NEEDS_LOCATION", /Open a location first/],
-    ["MAIL_SERVER_REFUSED", /Check your email account/],
+    ["AUTOMATIC_EMAIL_NEEDS_OFFER", /Choose an offer first/],
+    ["AUTOMATIC_EMAIL_INVALID", /Check the days and amounts/],
+    ["AUTOMATIC_EMAIL_NEEDS_LOCATION", /Add an open location first/],
+    ["MAIL_SERVER_REFUSED", /Check your email settings/],
   ])("%s has its own words", (code, words) => {
     expect(
       emailProblem(

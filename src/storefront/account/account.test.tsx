@@ -176,8 +176,10 @@ describe("the account page", () => {
     );
     show();
     const card = await screen.findByRole("region", { name: "Your birthday" });
-    expect(card).toHaveTextContent("we email you a treat: a free Cola.");
-    expect(card).toHaveTextContent("Switch those on to get it.");
+    expect(card).toHaveTextContent(
+      "Get a free Cola. Add it at least a week ahead.",
+    );
+    expect(card).toHaveTextContent("Turn on offers by email to get it.");
     await userEvent.selectOptions(within(card).getByLabelText("Month"), "May");
     await userEvent.selectOptions(within(card).getByLabelText("Day"), "17");
     await userEvent.click(
