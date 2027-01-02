@@ -40,14 +40,14 @@ test("a new address is sent with the restaurant's country and no empty fields", 
   await screen.findByText(/No saved addresses yet/);
   await userEvent.click(screen.getByRole("button", { name: "Add an address" }));
   const form = screen.getByRole("form", { name: "Add an address" });
-  await userEvent.type(within(form).getByLabelText(/Name for this/), "Home");
+  await userEvent.type(within(form).getByLabelText(/Address name/), "Home");
   await userEvent.type(
     within(form).getByLabelText("Street address"),
     "12 Hill Road",
   );
   await userEvent.type(within(form).getByLabelText("City"), "Denver");
-  await userEvent.type(within(form).getByLabelText("State or region"), "CO");
-  await userEvent.type(within(form).getByLabelText("Postal code"), "80202");
+  await userEvent.type(within(form).getByLabelText("State"), "CO");
+  await userEvent.type(within(form).getByLabelText("ZIP code"), "80202");
   await userEvent.click(screen.getByRole("button", { name: "Save address" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Address added.");
   expect(sent).toEqual({
@@ -98,7 +98,7 @@ test("an address changed somewhere else is shown again, not overwritten", async 
     within(form).getByRole("button", { name: "Save address" }),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    /changed somewhere else/,
+    /changed elsewhere/,
   );
   // The form now holds the latest, and saving it again goes through.
   const again = await screen.findByRole("form", { name: "Edit address" });
@@ -123,7 +123,7 @@ test("a customer whose email is not confirmed is told why there is no form", asy
   );
   render(<Addresses countryCode="US" />);
   expect(
-    await screen.findByText(/Confirm your email address to save addresses/),
+    await screen.findByText(/To save addresses, confirm your email/),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Add an address/ })).toBeNull();
 });

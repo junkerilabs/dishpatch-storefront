@@ -118,21 +118,19 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
     }
   }
 
-  const title = id ? (reward?.name ?? "Reward") : "New reward";
+  const title = id ? (reward?.name ?? "Reward") : "Create reward";
   if (signedIn && !owner)
     return (
       <PageMain>
         <PageHeader title="Reward" />
-        <Notice tone="info" title="Rewards are an owner’s to set up">
-          <p>Ask an owner if a reward needs changing.</p>
-        </Notice>
+        <Notice tone="info" title="Only an owner can manage rewards" />
       </PageMain>
     );
   if (id && read.error && !reward)
     return (
       <PageMain>
         <PageHeader title="Reward" />
-        <Notice tone="bad" title="This reward could not be loaded">
+        <Notice tone="bad" title="Reward could not be loaded">
           <p>{rewardProblem(read.error)}</p>
           <Button small className="mt-2" onClick={() => read.refetch()}>
             Try again
@@ -142,7 +140,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
     );
 
   const loading = !ready || (Boolean(id) && !reward);
-  const clock = `Days are on ${clockOf ? `${clockOf}’s` : "the restaurant’s"} clock (${timeZone.replaceAll("_", " ")}).`;
+  const clock = `Dates are in ${clockOf ? `${clockOf}’s` : "the restaurant’s"} time zone.`;
   const text = (
     field:
       | "pointsCost"
@@ -170,14 +168,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
 
   return (
     <PageMain>
-      <PageHeader
-        title={title}
-        sub={
-          id
-            ? "Rewards already claimed stay as they are"
-            : "Something members claim with their points"
-        }
-      >
+      <PageHeader title={title}>
         <Button
           disabled={!dirty || busy}
           onClick={() => {
@@ -186,7 +177,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
             setProblem(undefined);
           }}
         >
-          Discard changes
+          Discard
         </Button>
         <Button
           variant="primary"
@@ -202,21 +193,17 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
           href="/admin/promos"
           className="font-semibold underline underline-offset-[3px]"
         >
-          Rewards and promos
+          Loyalty and promos
         </Link>
         <span className="text-mut"> / {title}</span>
       </nav>
       {(done || (justMade && id)) && !dirty ? (
         <Notice tone="ok">
-          <p>
-            {done
-              ? "Saved. Claims from now on follow the new terms."
-              : "Saved. Members can claim it now."}
-          </p>
+          <p>Saved.</p>
         </Notice>
       ) : null}
       {problem ? (
-        <Notice tone="bad" title="The reward was not saved">
+        <Notice tone="bad" title="Not saved">
           <p>{problem}</p>
         </Notice>
       ) : null}
@@ -232,10 +219,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
       ) : null}
       {reward?.archivedAt ? (
         <Notice tone="warn" quiet title="This reward is archived">
-          <p>
-            Nobody can claim it. Bring it back from “Show archived rewards” on
-            Rewards and promos.
-          </p>
+          <p>Restore it from the archived rewards in Loyalty and promos.</p>
         </Notice>
       ) : null}
 
@@ -245,7 +229,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
       >
         <div className="grid min-w-0 gap-[clamp(14px,1.8vw,20px)]">
           <Card aria-labelledby="reward-what">
-            <CardHead id="reward-what" title="The reward" />
+            <CardHead id="reward-what" title="Details" />
             <div className="grid gap-4 px-4 pb-4">
               <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <Field label="Name" error={errors.name}>
@@ -258,18 +242,18 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
                     />
                   )}
                 </Field>
-                {text("pointsCost", "Cost in points")}
+                {text("pointsCost", "Points cost")}
               </div>
               <Pick
-                label="What the member gets"
+                label="Reward type"
                 value={form.kind}
                 onChange={(next) => set("kind", next)}
                 options={rewardKinds}
               />
               {form.kind === "FREE_ITEM" ? (
                 <Field
-                  label="Item that is free"
-                  hint="It is free when the member has it in the order."
+                  label="Menu item"
+                  hint="Members must add it to their order."
                   error={errors.menuItemId}
                 >
                   {(props) => (
@@ -281,9 +265,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
                       }
                     >
                       <option value="">
-                        {setting.menuLoading
-                          ? "Loading the menu…"
-                          : "Choose an item"}
+                        {setting.menuLoading ? "Loading…" : "Choose an item"}
                       </option>
                       {setting.items.map((item) => (
                         <option key={item.id} value={item.id}>
@@ -295,24 +277,20 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
                 </Field>
               ) : null}
               {form.kind === "AMOUNT_OFF"
-                ? text("amountOff", "Amount to take off", undefined, true)
+                ? text("amountOff", "Discount amount", undefined, true)
                 : null}
               {form.kind === "PERCENT_OFF" ? (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {text("percentOff", "Percent to take off")}
+                  {text("percentOff", "Discount percentage")}
                   {text(
                     "maxDiscount",
-                    "Most it can take off",
-                    "Leave empty for no cap.",
+                    "Maximum discount",
+                    "Leave blank for no limit.",
                     true,
                   )}
                 </div>
               ) : null}
-              <Field
-                label="Description"
-                hint="Optional. Members read it under the name."
-                error={errors.description}
-              >
+              <Field label="Description (optional)" error={errors.description}>
                 {(props) => (
                   <Textarea
                     {...props}
@@ -330,22 +308,19 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
             <CardHead
               id="reward-limits"
               title="Limits"
-              sub="Leave a limit empty and it does not apply."
+              sub="Leave blank for no limit."
             />
             <div className="grid gap-4 px-4 pb-4">
               <div className="grid gap-4 sm:grid-cols-2">
-                {text("minSubtotal", "Smallest order", undefined, true)}
-                <Field
-                  label="Smallest tier"
-                  hint="Members of this tier and above can claim it."
-                >
+                {text("minSubtotal", "Minimum order", undefined, true)}
+                <Field label="Minimum tier">
                   {(props) => (
                     <Select
                       {...props}
                       value={form.minTierId}
                       onChange={(event) => set("minTierId", event.target.value)}
                     >
-                      <option value="">Every member</option>
+                      <option value="">All members</option>
                       {tiers.map((tier) => (
                         <option key={tier.id} value={tier.id}>
                           {tier.name}
@@ -354,9 +329,9 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
                     </Select>
                   )}
                 </Field>
-                {text("maxRedemptions", "Times it can be claimed in all")}
-                {text("maxPerMember", "Times one member can claim it")}
-                <Field label="Starts on" error={errors.startDate}>
+                {text("maxRedemptions", "Total claims")}
+                {text("maxPerMember", "Claims per member")}
+                <Field label="Start date" error={errors.startDate}>
                   {(props) => (
                     <Input
                       {...props}
@@ -366,7 +341,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
                     />
                   )}
                 </Field>
-                <Field label="Ends on" error={errors.endDate}>
+                <Field label="End date" error={errors.endDate}>
                   {(props) => (
                     <Input
                       {...props}
@@ -380,7 +355,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
               <p className="text-mut text-[13px]">{clock}</p>
               <fieldset className="m-0 min-w-0 border-0 p-0">
                 <legend className="p-0 text-[13px] font-bold">
-                  Only at these locations
+                  Limit to locations
                 </legend>
                 <div className="flex flex-wrap gap-x-6">
                   {setting.locations.map((location) => (
@@ -408,7 +383,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
 
         <div className="grid min-w-0 gap-[clamp(14px,1.8vw,20px)]">
           <Card aria-labelledby="reward-summary">
-            <CardHead id="reward-summary" title="In one sentence" />
+            <CardHead id="reward-summary" title="Summary" />
             <div className="grid gap-3 px-4 pb-4">
               <p className="text-[15px]" aria-live="polite">
                 {checked.request
@@ -417,10 +392,10 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
                       tierName: (tierId) =>
                         tiers.find((tier) => tier.id === tierId)?.name,
                     })
-                  : "Fill in the reward to see what members will get."}
+                  : "Enter the details to see the summary."}
               </p>
               <Check
-                label="Members can claim it (untick to pause it)"
+                label="Active"
                 checked={form.active}
                 onChange={(event) => set("active", event.target.checked)}
               />

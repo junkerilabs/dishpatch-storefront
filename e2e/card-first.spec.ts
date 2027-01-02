@@ -149,7 +149,7 @@ test("Apple Pay and Google Pay stand side by side, and one press of either pays 
   await expect(
     page.getByRole("radio", { name: "Credit or debit card" }),
   ).toBeChecked();
-  await expect(form.getByText(/Press the button once more/)).toBeVisible();
+  await expect(form.getByText(/Press the button again/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Place pickup order/ }),
   ).toBeEnabled();
@@ -192,9 +192,7 @@ test("a refused card keeps the order, and a new card pays for the same one", asy
   await page.getByLabel("Card number").fill("declined");
   await place(page);
   await expect(page.getByText("Your card was declined")).toBeVisible();
-  await expect(
-    page.getByText("Your card was not accepted, and nothing was charged."),
-  ).toBeVisible();
+  await expect(page.getByText("You weren't charged.")).toBeVisible();
   await expect(page.getByText("Order A-200 is ready to pay")).toBeVisible();
   await checkPage(page, "card-first-declined");
   await page.getByLabel("Card number").fill("ok");

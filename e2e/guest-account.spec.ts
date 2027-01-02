@@ -88,11 +88,11 @@ test("a customer saves an address, changes their details and signs out", async (
   const addresses = page.getByRole("region", { name: "Saved addresses" });
   await addresses.getByRole("button", { name: "Add an address" }).click();
   let form = addresses.getByRole("form", { name: "Add an address" });
-  await form.getByLabel(/Name for this address/).fill("Home");
+  await form.getByLabel(/Address name/).fill("Home");
   await form.getByLabel("Street address").fill("12 Hill Road");
   await form.getByLabel("City").fill("Denver");
-  await form.getByLabel("State or region").fill("CO");
-  await form.getByLabel("Postal code").fill("80202");
+  await form.getByLabel("State").fill("CO");
+  await form.getByLabel("ZIP code").fill("80202");
   await form.getByLabel("Use as my default address").check();
   await form.getByRole("button", { name: "Save address" }).click();
   await expect(addresses.getByRole("status")).toHaveText("Address added.");
@@ -104,15 +104,15 @@ test("a customer saves an address, changes their details and signs out", async (
   form = addresses.getByRole("form", { name: "Add an address" });
   await form.getByLabel("Street address").fill("40 Lake Street");
   await form.getByLabel("City").fill("Denver");
-  await form.getByLabel("State or region").fill("CO");
-  await form.getByLabel("Postal code").fill("80203");
+  await form.getByLabel("State").fill("CO");
+  await form.getByLabel("ZIP code").fill("80203");
   await form.getByRole("button", { name: "Save address" }).click();
   await expect(addresses.locator("[data-address]")).toHaveCount(2);
 
   await addresses.getByRole("button", { name: "Edit 40 Lake Street" }).click();
   form = addresses.getByRole("form", { name: "Edit address" });
   await expect(form.getByLabel("Street address")).toHaveValue("40 Lake Street");
-  await form.getByLabel(/Name for this address/).fill("Work");
+  await form.getByLabel(/Address name/).fill("Work");
   await form.getByLabel("Use as my default address").check();
   await form.getByRole("button", { name: "Save address" }).click();
   await expect(addresses.getByRole("status")).toHaveText("Address saved.");
@@ -147,22 +147,20 @@ test("a customer saves an address, changes their details and signs out", async (
   const emails = page.getByRole("region", { name: "Notifications" });
   await expect(emails.getByLabel(/Order updates by email/)).toBeChecked();
   await emails.getByLabel(/Order updates by email/).uncheck();
-  await expect(emails.getByRole("status")).toHaveText(
-    "Order update emails are off.",
-  );
+  await expect(emails.getByRole("status")).toHaveText("Saved.");
 
   // A new email address waits for its link.
   const email = page.getByRole("region", { name: "Change email" });
   await email.getByLabel("New email address").fill("asha@new.example");
   await email.getByLabel("Current password").fill("wrong");
-  await email.getByRole("button", { name: "Send the link" }).click();
+  await email.getByRole("button", { name: "Send link" }).click();
   await expect(email.getByRole("alert")).toHaveText(
-    "The current password is not right.",
+    "Your current password is incorrect.",
   );
   await email.getByLabel("Current password").fill("right");
-  await email.getByRole("button", { name: "Send the link" }).click();
+  await email.getByRole("button", { name: "Send link" }).click();
   await expect(email.getByRole("status")).toContainText(
-    "Your email changes only once that link is opened",
+    "Until then, sign in with your current email",
   );
 
   // The password: says what happens to other devices, and keeps this one in.
@@ -173,9 +171,7 @@ test("a customer saves an address, changes their details and signs out", async (
   await password.getByLabel("Current password").fill("right");
   await password.getByLabel("New password").fill("a new long one");
   await password.getByRole("button", { name: "Change password" }).click();
-  await expect(password.getByRole("status")).toContainText(
-    "Your password is changed",
-  );
+  await expect(password.getByRole("status")).toContainText("Password changed");
   await page.reload();
   await expect(details.getByLabel("Full name")).toHaveValue("Asha Rai");
   await expect(details.getByLabel(/Mobile number/)).toHaveValue(
@@ -226,7 +222,7 @@ for (const role of ["owner", "staff"])
           .getByRole("link"),
       ).toHaveText(["Profile"]);
       await page.waitForLoadState("networkidle");
-      await expect(page.getByText(/We could not/)).toHaveCount(0);
+      await expect(page.getByText(/couldn't be/)).toHaveCount(0);
     }
     expect(refused).toEqual([]);
     await checkPage(page, `account-${role}`);

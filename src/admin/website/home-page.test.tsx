@@ -137,7 +137,7 @@ describe("the home page's sections", () => {
       name: "Show Our story on the home page",
     });
     expect(names()).toEqual([
-      "Top of the page",
+      "Top of page",
       "Featured dishes",
       "Our story",
       "Rewards and app",
@@ -152,12 +152,10 @@ describe("the home page's sections", () => {
       screen.getByText(/Published December 24, 2026\./),
     ).toBeInTheDocument();
     expect(screen.getByText("Published")).toBeInTheDocument();
-    expect(screen.getByText("Not shown on the site yet")).toBeInTheDocument();
+    expect(screen.getByText("Not on your site yet")).toBeInTheDocument();
     // Nothing to save or publish yet.
     expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: "Publish changes" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Publish" })).toBeDisabled();
   });
 
   it("moves a section with the arrow keys on its handle", async () => {
@@ -176,7 +174,7 @@ describe("the home page's sections", () => {
     } finally {
       vi.useRealTimers();
     }
-    expect(await screen.findByText("Not saved")).toBeInTheDocument();
+    expect(await screen.findByText("Unsaved")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     expect(
@@ -198,9 +196,7 @@ describe("the home page's sections", () => {
     await user.type(heading, "Thirty years of momo");
     await user.click(screen.getByRole("button", { name: "Save draft" }));
     expect(
-      await screen.findByText(
-        "Saved as a draft. Guests do not see it until you publish it.",
-      ),
+      await screen.findByText("Draft saved. Publish it to update your site."),
     ).toBeInTheDocument();
     expect(sent).toEqual([
       {
@@ -222,10 +218,7 @@ describe("the home page's sections", () => {
         },
       },
     ]);
-    expect(screen.getByText("Draft not published")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Only your team and\s+\w+ see it/),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Unpublished changes")).toBeInTheDocument();
   });
 
   it("publishes: an unsaved change is saved first", async () => {
@@ -236,10 +229,8 @@ describe("the home page's sections", () => {
         name: "Show Catering on the home page",
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Publish changes" }));
-    expect(
-      await screen.findByText("Published. Guests see the new home page now."),
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Publish" }));
+    expect(await screen.findByText("Published.")).toBeInTheDocument();
     expect(sent.map((one) => [one.path, one.match])).toEqual([
       ["draft", '"4"'],
       ["publish", '"5"'],
@@ -256,11 +247,11 @@ describe("the home page's sections", () => {
     await user.type(screen.getByLabelText("Heading"), "!");
     await user.click(screen.getByRole("button", { name: "Save draft" }));
     expect(
-      await screen.findByText("The design was changed while you worked"),
+      await screen.findByText("The design changed while you were editing"),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Heading")).toHaveValue("How it started!");
     await user.click(screen.getByRole("button", { name: "Save draft" }));
-    expect(await screen.findByText(/Saved as a draft/)).toBeInTheDocument();
+    expect(await screen.findByText(/Draft saved/)).toBeInTheDocument();
     expect(sent.map((one) => one.match)).toEqual(['"4"', '"5"']);
   });
 
@@ -275,13 +266,9 @@ describe("the home page's sections", () => {
     );
     await user.type(screen.getByLabelText("Link"), "elsewhere.example");
     await user.click(screen.getByRole("button", { name: "Save draft" }));
-    expect(
-      screen.getByText(
-        "Some fields cannot be saved as they are. They are marked below.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Fix the marked fields.")).toBeInTheDocument();
     expect(screen.getByLabelText("Link")).toBeInvalid();
-    expect(screen.getByText("Needs a look")).toBeInTheDocument();
+    expect(screen.getByText("Needs fixing")).toBeInTheDocument();
     expect(sent).toEqual([]);
   });
 
@@ -289,14 +276,14 @@ describe("the home page's sections", () => {
     const user = userEvent.setup();
     show();
     await user.selectOptions(
-      await screen.findByLabelText("Add a section"),
+      await screen.findByLabelText("Add section"),
       "GALLERY",
     );
     await user.click(screen.getByRole("button", { name: "Add" }));
     expect(names().at(-1)).toBe("Photo gallery");
     await user.click(
       screen.getByRole("button", {
-        name: "Remove Photo gallery from the page",
+        name: "Remove section",
       }),
     );
     expect(names()).toHaveLength(5);
@@ -310,7 +297,7 @@ describe("the home page's sections", () => {
       name: "Show Holiday hours banner on the home page",
     });
     expect(names()).toEqual([
-      "Top of the page",
+      "Top of page",
       "Featured dishes",
       "Our story",
       "Holiday hours banner",
@@ -320,16 +307,14 @@ describe("the home page's sections", () => {
     const row = hide.closest("li") as HTMLElement;
     expect(within(row).getByText("Added by Heyord")).toBeInTheDocument();
     expect(
-      within(row).getByText(
-        /You can move it or hide it\. To change what it says, ask Heyord\./,
-      ),
+      within(row).getByText(/Contact Heyord support to edit this\./),
     ).toBeInTheDocument();
     // Its HTML is never put on this screen, and nothing opens it.
     expect(screen.queryByText("Closed Jan 1")).not.toBeInTheDocument();
     expect(within(row).queryByRole("button", { name: /Edit/ })).toBeNull();
     expect(within(row).queryByRole("button", { name: /Remove/ })).toBeNull();
     expect(
-      within(screen.getByLabelText("Add a section")).queryByRole("option", {
+      within(screen.getByLabelText("Add section")).queryByRole("option", {
         name: "HTML block",
       }),
     ).toBeNull();
@@ -380,7 +365,7 @@ describe("the home page's sections", () => {
     expect(hide).toBeDisabled();
     const row = hide.closest("li") as HTMLElement;
     expect(within(row).getByText("Added by Heyord")).toBeInTheDocument();
-    expect(within(row).queryByText(/You can move it/)).toBeNull();
+    expect(within(row).queryByText(/Contact Heyord support/)).toBeNull();
     expect(within(row).queryByRole("button", { name: /Move/ })).toBeNull();
   });
 
@@ -388,36 +373,26 @@ describe("the home page's sections", () => {
     const user = userEvent.setup();
     show();
     await user.click(
-      await screen.findByRole("button", { name: "Preview the draft" }),
+      await screen.findByRole("button", { name: "Preview draft" }),
     );
-    const link = await screen.findByRole("link", { name: /Open the preview/ });
+    const link = await screen.findByRole("link", { name: /Open preview/ });
     expect(link).toHaveAttribute("href", "/preview/a-private-preview-token");
     expect(link).toHaveAttribute("target", "_blank");
-    expect(
-      screen.getByText(/private and works for an hour/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^Private link\. Expires at /)).toBeInTheDocument();
   });
 
   it("lets a manager read and preview, and change nothing", async () => {
     show(false);
     expect(
-      await screen.findByText("Only an owner changes the home page"),
+      await screen.findByText("Only an owner can edit the home page"),
     ).toBeInTheDocument();
     expect(names()).toHaveLength(5);
     expect(
       screen.getByRole("switch", { name: "Show Our story on the home page" }),
     ).toBeDisabled();
-    for (const name of [
-      /^Edit/,
-      /^Move/,
-      "Save draft",
-      "Publish changes",
-      "Add",
-    ])
+    for (const name of [/^Edit/, /^Move/, "Save draft", "Publish", "Add"])
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Preview the draft" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Preview draft" })).toBeEnabled();
   });
 });
 
@@ -475,50 +450,43 @@ describe("asking for a design change", () => {
       </Providers>,
     );
 
-  it("says that a person reads it, and shows whether it is done", async () => {
+  it("sends a request, and shows whether it is done", async () => {
     const user = userEvent.setup();
     showRequests();
     const list = await screen.findByRole("list", {
-      name: "Design changes you asked for",
+      name: "Design requests",
     });
     expect(list).toHaveTextContent("A darker header.");
     expect(list).toHaveTextContent("Done");
     expect(list).toHaveTextContent("done Dec 2, 2026");
     expect(
-      screen.getByText(/A person at \w+\s+reads it and makes the change/),
+      screen.getByText(/Send a request to change them/),
     ).toBeInTheDocument();
     await user.type(
-      screen.getByLabelText("What would you like changed?"),
+      screen.getByLabelText("What should change?"),
       "Our new logo colours.",
     );
-    await user.click(screen.getByRole("button", { name: /^Send to/ }));
-    expect(await screen.findByText(/^Sent to/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Send request/ }));
+    expect(await screen.findByText(/^Request sent/)).toBeInTheDocument();
     await vi.waitFor(() =>
       expect(within(list).getAllByRole("listitem")).toHaveLength(2),
     );
     expect(within(list).getAllByRole("listitem")[0]).toHaveTextContent(
-      /Waiting.*a person at \w+ reads it/,
+      /Waiting.*Sent /,
     );
-    expect(screen.getByLabelText("What would you like changed?")).toHaveValue(
-      "",
-    );
+    expect(screen.getByLabelText("What should change?")).toHaveValue("");
   });
 
   it("sends nothing without words, and says when too many are open", async () => {
     const user = userEvent.setup();
     showRequests();
-    await user.click(await screen.findByRole("button", { name: /^Send to/ }));
-    expect(
-      screen.getByText("Write what you would like changed."),
-    ).toBeInTheDocument();
-    await user.type(
-      screen.getByLabelText("What would you like changed?"),
-      "too many",
+    await user.click(
+      await screen.findByRole("button", { name: /^Send request/ }),
     );
-    await user.click(screen.getByRole("button", { name: /^Send to/ }));
-    expect(
-      await screen.findByText("Your request was not sent"),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/as many open requests/)).toBeInTheDocument();
+    expect(screen.getByText("Describe the change.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("What should change?"), "too many");
+    await user.click(screen.getByRole("button", { name: /^Send request/ }));
+    expect(await screen.findByText("Request not sent")).toBeInTheDocument();
+    expect(screen.getByText(/too many open requests/)).toBeInTheDocument();
   });
 });

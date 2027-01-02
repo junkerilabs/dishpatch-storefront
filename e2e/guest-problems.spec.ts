@@ -103,7 +103,7 @@ test("a backend that does not answer gets 503 and a way to call the restaurant",
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Online ordering is not answering right now",
+      name: "Online ordering is unavailable right now",
     }),
   ).toBeVisible();
   await expect(page).toHaveTitle(/· Namche Kitchen$/);

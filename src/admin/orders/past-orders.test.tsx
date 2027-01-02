@@ -101,15 +101,15 @@ it("lists finished orders of the chosen location, and more on a press", async ()
   await userEvent.click(screen.getByRole("button", { name: "Show more" }));
   expect(
     await within(list).findByRole("row", { name: /#90/ }),
-  ).toHaveTextContent("Cancelled");
+  ).toHaveTextContent("Canceled");
   expect(asked.at(-1)?.get("cursor")).toBe("next");
   expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
 });
 
 it("says how many orders are open beside it", async () => {
   show();
-  expect(await screen.findByRole("button", { name: "Open 3" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Open 3" }));
+  expect(await screen.findByRole("button", { name: "Active 3" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Active 3" }));
   expect(push).toHaveBeenCalledWith("/admin/orders?location=loc-east");
 });
 
@@ -143,7 +143,7 @@ it("offers every day when nothing was found in a few", async () => {
   show();
   expect(await screen.findByText("No past orders found.")).toBeVisible();
   await userEvent.click(
-    screen.getByRole("button", { name: "Look at any day" }),
+    screen.getByRole("button", { name: "Search all dates" }),
   );
   expect(new URLSearchParams(address.search).get("days")).toBe("all");
 });
@@ -155,7 +155,5 @@ it("says so when the orders cannot be loaded", async () => {
     ),
   );
   show();
-  expect(
-    await screen.findByText("The orders could not be loaded"),
-  ).toBeVisible();
+  expect(await screen.findByText("Orders could not be loaded")).toBeVisible();
 });

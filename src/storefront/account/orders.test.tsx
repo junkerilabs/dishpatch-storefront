@@ -45,9 +45,7 @@ beforeEach(() => localStorage.clear());
 test("someone who has not ordered is pointed to the menu", async () => {
   server.use(http.get("*/api/v1/orders", () => HttpResponse.json({})));
   show();
-  expect(
-    await screen.findByText("You have not ordered here yet."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("No orders yet.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "See the menu" })).toBeVisible();
 });
 
@@ -75,7 +73,7 @@ test("an order in progress links to its tracking page, and has no Order again", 
   expect(screen.queryByRole("button", { name: /Order again/ })).toBeNull();
 });
 
-test("a past order shows its day, dishes, place and total; a cancelled one says so", async () => {
+test("a past order shows its day, dishes, place and total; a canceled one says so", async () => {
   server.use(
     http.get("*/api/v1/orders", () =>
       HttpResponse.json({
@@ -96,7 +94,7 @@ test("a past order shows its day, dishes, place and total; a cancelled one says 
     "href",
     expect.stringContaining("/orders/lookup?order="),
   );
-  expect(second).toHaveTextContent("Cancelled");
+  expect(second).toHaveTextContent("Canceled");
 });
 
 test("ordering again fills the cart and names what is left out", async () => {
@@ -165,9 +163,7 @@ test("a failure to read the orders says so and can be tried again", async () => 
     ),
   );
   show();
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    /went wrong on our side/,
-  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(/went wrong/);
   fail = false;
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(

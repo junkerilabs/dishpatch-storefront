@@ -63,9 +63,7 @@ for (const [role, name] of [
     await expect(admin.getByTestId("open-line")).toHaveCount(0);
     await menu.getByRole("button", { name: /Switch location/ }).click();
     await admin.getByRole("menuitemradio", { name: "Riverside" }).click();
-    await expect(
-      admin.getByText(/No printer has been added at Riverside/),
-    ).toBeVisible();
+    await expect(admin.getByText("No printers yet.")).toBeVisible();
     await expect(admin).toHaveURL(
       `${site}/admin/settings?location=${riverside}`,
     );
@@ -93,7 +91,7 @@ for (const [role, name] of [
     ]) {
       await admin.goto(path);
       await expect(
-        admin.getByText("Your operator role opens only the printers"),
+        admin.getByText("You only have access to printers"),
       ).toBeVisible();
       await expect(bar(admin)).toContainText(name);
     }
@@ -101,7 +99,7 @@ for (const [role, name] of [
       admin,
       `admin-operator-printers-closed-${role.toLowerCase()}`,
     );
-    await admin.getByRole("link", { name: "Go to the printers" }).click();
+    await admin.getByRole("link", { name: "Go to printers" }).click();
     await expect(printer(admin, "Kitchen printer")).toBeVisible();
 
     // The backend refused none of it: nothing was asked that it refuses.
@@ -117,37 +115,39 @@ for (const [role, name] of [
     await expect(printer(admin, "Kitchen printer")).toBeVisible();
 
     // From adding it to its test page, with no question on the way.
-    await admin.getByRole("button", { name: "Add a printer" }).click();
-    await admin.getByRole("button", { name: "Next: name it" }).click();
+    await admin.getByRole("button", { name: "Add printer" }).click();
+    await admin.getByRole("button", { name: "Next" }).click();
     await admin.getByLabel("CPU ID").fill("60A44C3B0A01");
     await admin.getByLabel("Name", { exact: true }).fill("Pass");
-    await admin.getByRole("button", { name: "Add the printer" }).click();
-    await expect(admin.getByText("Step 3 of 5: Connect it")).toBeVisible();
+    await admin.getByRole("button", { name: "Add printer" }).click();
+    await expect(admin.getByText("Step 3 of 5: Connect")).toBeVisible();
     await page.request.post(`${mock}/test/printer-connects`, {
       data: { cpuId: "60A44C3B0A01" },
     });
-    await admin.getByRole("button", { name: "Print the code again" }).click();
-    await expect(admin.getByText(/A new code was sent/)).toBeVisible();
-    await admin.getByRole("button", { name: "It printed a code" }).click();
-    await admin.getByLabel("Code from the printer").fill("73016645");
-    await admin.getByRole("button", { name: "Use this code" }).click();
-    await admin.getByRole("button", { name: "Print a test page" }).click();
-    await expect(admin.getByText(/A test page was sent to Pass/)).toBeVisible();
+    await admin.getByRole("button", { name: "Reprint code" }).click();
+    await expect(admin.getByText(/^Code sent\./)).toBeVisible();
+    await admin.getByRole("button", { name: "Enter code" }).click();
+    await admin.getByLabel("Printer code").fill("73016645");
+    await admin.getByRole("button", { name: "Continue" }).click();
+    await admin
+      .getByRole("button", { name: "Print test", exact: true })
+      .click();
+    await expect(admin.getByText("Test page sent to Pass.")).toBeVisible();
     await admin.getByRole("button", { name: "Done" }).first().click();
 
-    await admin.getByLabel("Kitchen tickets per order").selectOption("2");
-    await admin.getByRole("button", { name: "Save print settings" }).click();
+    await admin.getByLabel("Order tickets", { exact: true }).selectOption("2");
+    await admin.getByRole("button", { name: "Save" }).click();
     await expect(admin.getByText(/^Saved\./)).toBeVisible();
     expect((await seen(page)).changes).toEqual([]);
 
     // A new login disconnects the printer: a code and a reason first.
     const pass = printer(admin, "Pass");
     const ask = admin.getByRole("dialog", {
-      name: "Enter a code and a reason",
+      name: "Enter code and reason",
     });
     const newLogin = async () => {
       await pass.getByRole("button", { name: "New login for Pass" }).click();
-      await admin.getByRole("button", { name: "Make a new login" }).click();
+      await admin.getByRole("button", { name: "Generate login" }).click();
     };
     await newLogin();
     await ask.getByRole("button", { name: "Cancel" }).click();
@@ -158,7 +158,7 @@ for (const [role, name] of [
     ).toBeVisible();
     expect((await seen(page)).changes).toEqual([]);
     await newLogin();
-    await ask.getByLabel("Code from your authenticator app").fill("123456");
+    await ask.getByLabel("Authenticator code").fill("123456");
     await ask.getByLabel("Reason").fill("The printer was swapped");
     await ask.getByRole("button", { name: "Continue" }).click();
     await expect(pass.getByText("stand-in-broker-password")).toBeVisible();
@@ -166,7 +166,7 @@ for (const [role, name] of [
     // Removing it a moment later: the code still counts, the reason is asked.
     await pass.getByRole("button", { name: "Remove Pass" }).click();
     await admin.getByRole("button", { name: "Remove printer" }).click();
-    const why = admin.getByRole("dialog", { name: "Give a reason" });
+    const why = admin.getByRole("dialog", { name: "Enter a reason" });
     await why.getByLabel("Reason").fill("Added by mistake");
     await why.getByRole("button", { name: "Continue" }).click();
     await expect(pass).toHaveCount(0);

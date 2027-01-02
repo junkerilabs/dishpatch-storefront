@@ -287,7 +287,7 @@ export function nameProblem(
   name: string,
 ) {
   const wanted = name.trim().toLowerCase();
-  if (!wanted) return "Give the station a name.";
+  if (!wanted) return "Enter a name.";
   return setup.stations.some(
     (station) =>
       station.id !== stationId && station.name.trim().toLowerCase() === wanted,
@@ -305,27 +305,26 @@ export function typedEarly(typed: string) {
 }
 
 const minutes = z
-  .number({ error: `Enter whole minutes, from 1 to ${lateMax}.` })
-  .int("Enter whole minutes.")
-  .min(1, "Enter at least 1 minute.")
-  .max(lateMax, `Enter at most ${lateMax} minutes.`);
+  .number({ error: `Enter a whole number from 1 to ${lateMax}.` })
+  .int("Enter a whole number.")
+  .min(1, "Enter 1 or more.")
+  .max(lateMax, `Enter ${lateMax} or less.`);
 export const lateSchema = z
   .object({ lateYellowMinutes: minutes, lateRedMinutes: minutes })
   .refine((late) => late.lateYellowMinutes < late.lateRedMinutes, {
     path: ["lateRedMinutes"],
-    message: "Red has to come after yellow.",
+    message: "The red timer must be longer than the yellow timer.",
   });
 export type LateValues = z.infer<typeof lateSchema>;
 
 /** What to tell the person when the backend refuses a change. */
 export function kitchenProblem(error: unknown): string {
-  if (error instanceof StationGone)
-    return "Someone else removed this station a moment ago.";
+  if (error instanceof StationGone) return "Someone else removed this station.";
   if (error instanceof ApiProblem) {
     if (error.status === 412 || error.code === "STALE_VERSION")
-      return "Someone else changed the kitchen a moment ago. The newer version is loaded; try again.";
+      return "Someone else changed the kitchen setup. Review the latest version and try again.";
     if (error.code === "KITCHEN_SETUP_INVALID")
-      return "The kitchen or the menu changed while you were doing this. The newer version is loaded; try again.";
+      return "The kitchen setup or menu changed. Review the latest version and try again.";
   }
   return problemText(error);
 }
@@ -334,10 +333,10 @@ export const deviceKinds: Record<
   NonNullable<DeviceResponse["kind"]>,
   string
 > = {
-  TILL: "Till",
-  KITCHEN: "Kitchen screen",
-  TILL_LINK: "Link to another till",
-  ORDER_READER: "Email reader",
+  TILL: "POS",
+  KITCHEN: "KDS",
+  TILL_LINK: "Other POS link",
+  ORDER_READER: "Importer",
 };
 
 /**
@@ -370,7 +369,7 @@ export function lastSeen(
   now: number,
   timeZone: string | undefined,
 ): { label: string; tone: ChipTone } {
-  if (!device.lastSeenAt) return { label: "Not yet", tone: "warn" };
+  if (!device.lastSeenAt) return { label: "Never", tone: "warn" };
   const silent = now - Date.parse(device.lastSeenAt);
   if (silent < 2 * 60_000) return { label: "Now", tone: "ok" };
   if (silent <= silentAfterMs)

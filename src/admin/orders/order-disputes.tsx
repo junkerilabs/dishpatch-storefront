@@ -36,7 +36,7 @@ export function OrderDisputes({
   if (found.isError)
     return (
       <ProblemNotice
-        title="This order's disputes could not be loaded"
+        title="Disputes could not be loaded"
         error={found.error}
         onRetry={() => found.refetch()}
       />
@@ -54,8 +54,8 @@ export function OrderDisputes({
         {disputes.length > 1 && waiting > 0 ? (
           <Chip tone="bad">
             {waiting === 1
-              ? "1 needs your answer"
-              : `${waiting} need your answer`}
+              ? "1 needs a response"
+              : `${waiting} need a response`}
           </Chip>
         ) : null}
       </CardHead>
@@ -70,8 +70,7 @@ export function OrderDisputes({
         ))}
       </ul>
       <p className="text-mut border-t border-line px-4 py-3 text-sm">
-        A dispute is answered in Stripe, not here: that is where you send the
-        receipt and what shows the order was made and handed over.
+        Respond in Stripe with the receipt and proof of pickup or delivery.
       </p>
     </Card>
   );
@@ -100,7 +99,7 @@ function Dispute({
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="font-bold">The guest’s bank disputes {amount}</p>
+        <p className="font-bold">{amount} disputed</p>
         <Chip tone={state.tone}>{state.label}</Chip>
       </div>
       <dl className="text-ink2 grid gap-1 text-sm">
@@ -112,7 +111,7 @@ function Dispute({
           <div
             className={due.late ? "text-badtx font-bold" : "text-ink font-bold"}
           >
-            <dt className="inline">Last day to answer: </dt>
+            <dt className="inline">Respond by: </dt>
             <dd className="inline">
               {due.day ? `${due.day} · ${due.left}` : due.left}
             </dd>
@@ -126,7 +125,7 @@ function Dispute({
         </div>
         {dispute.closedAt ? (
           <div>
-            <dt className="inline">Ended: </dt>
+            <dt className="inline">Closed: </dt>
             <dd className="inline">
               {formatDate(dispute.closedAt, timeZone, day)}
             </dd>
@@ -134,14 +133,14 @@ function Dispute({
         ) : null}
         {returned ? (
           <div>
-            <dt className="inline">Fee returned to you: </dt>
+            <dt className="inline">Fee returned: </dt>
             <dd className="inline">{returned}</dd>
           </div>
         ) : null}
       </dl>
       {due ? (
         <p>
-          <StripeLink button>Answer it in your Stripe Dashboard</StripeLink>
+          <StripeLink button>Respond in Stripe</StripeLink>
         </p>
       ) : null}
     </>

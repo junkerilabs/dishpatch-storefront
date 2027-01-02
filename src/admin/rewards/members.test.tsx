@@ -257,11 +257,11 @@ it("filters, sorts and loads the next page", async () => {
   const user = userEvent.setup();
   list();
   await screen.findByText("Noor Aziz");
-  await user.click(screen.getByRole("button", { name: "Show more members" }));
+  await user.click(screen.getByRole("button", { name: "Show more" }));
   expect(await screen.findByText("Tara Gurung")).toBeInTheDocument();
   expect(lists.at(-1)).toContain("cursor=next");
   expect(
-    screen.queryByRole("button", { name: "Show more members" }),
+    screen.queryByRole("button", { name: "Show more" }),
   ).not.toBeInTheDocument();
 
   await user.selectOptions(screen.getByLabelText("Tier"), "No tier");
@@ -272,18 +272,15 @@ it("filters, sorts and loads the next page", async () => {
       "withoutTier=true&hasBalance=true&sort=name%2Casc&size=25",
     ),
   );
-  await user.type(
-    screen.getByPlaceholderText("Name, or a whole email"),
-    "nobody",
-  );
+  await user.type(screen.getByPlaceholderText("Name or full email"), "nobody");
   expect(
     await screen.findByText(
-      "No member matches. An email must be typed whole to be found.",
+      "No members found. To search by email, enter the full address.",
     ),
   ).toBeInTheDocument();
 });
 
-it("lets an owner export the members in view, and says what the file holds", async () => {
+it("lets an owner export the members in view, and says that exports are recorded", async () => {
   const user = userEvent.setup();
   const made = vi.fn(() => "blob:members");
   vi.stubGlobal(
@@ -292,15 +289,11 @@ it("lets an owner export the members in view, and says what the file holds", asy
   );
   list();
   expect(
-    await screen.findByText(/One row per member in this view/),
-  ).toHaveTextContent(
-    "name, email, tier, balance, points owed, lifetime points, last activity, expiry, joined and left",
-  );
+    await screen.findByText("Exports are recorded in the activity log."),
+  ).toBeVisible();
   await screen.findByRole("option", { name: "Gold" });
   await user.selectOptions(screen.getByLabelText("Tier"), "Gold");
-  await user.click(
-    screen.getByRole("button", { name: "Export members (CSV)" }),
-  );
+  await user.click(screen.getByRole("button", { name: "Export CSV" }));
   await waitFor(() => expect(made).toHaveBeenCalled());
   expect(calls.find(({ what }) => what.startsWith("export"))?.what).toBe(
     "export ?tierId=t2&sort=balance%2Cdesc",
@@ -312,37 +305,37 @@ it("keeps the export and what waits from a manager", async () => {
   list();
   expect(await screen.findByText(/n\*\*\*@example.test/)).toBeInTheDocument();
   expect(
-    screen.getByText(/Only an owner can export members/),
+    screen.getByText(/Only an owner can see full emails and export members/),
   ).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: /Export/ }),
   ).not.toBeInTheDocument();
-  expect(screen.queryByText("Waiting for an owner")).not.toBeInTheDocument();
+  expect(screen.queryByText("Needs your approval")).not.toBeInTheDocument();
 });
 
 it("shows an owner what waits, and approves it", async () => {
   const user = userEvent.setup();
   list();
   const card = within(
-    await screen.findByRole("region", { name: "Waiting for an owner" }),
+    await screen.findByRole("region", { name: "Needs your approval" }),
   );
   expect(
     await card.findByRole("link", { name: "+600 points for Noor Aziz" }),
   ).toBeInTheDocument();
   expect(
-    card.getByText("Asked Dec 26 by a manager · over the 500-point limit"),
+    card.getByText("Requested Dec 26 by a manager · over the 500-point limit"),
   ).toBeInTheDocument();
   expect(
     card.getByText(
-      "Guest reads: “Sorry about the late delivery” · Note: complaint by phone",
+      "Shown to guest: “Sorry about the late delivery” · Staff note: complaint by phone",
     ),
   ).toBeInTheDocument();
   await user.click(card.getByRole("button", { name: /^Approve/ }));
   expect(
-    await card.findByText(/Approved. Noor Aziz’s balance/),
+    await card.findByText(/Approved. Noor Aziz’s balance is updated/),
   ).toBeInTheDocument();
   expect(calls.map(({ what }) => what)).toContain("approve w1");
-  expect(card.getByText("Nothing else is waiting.")).toBeInTheDocument();
+  expect(card.getByText("No more requests.")).toBeInTheDocument();
 });
 
 it("declines, and says so when another owner was first", async () => {
@@ -350,11 +343,11 @@ it("declines, and says so when another owner was first", async () => {
   refuse = { status: 409, code: "LOYALTY_PENDING_ADJUSTMENT_DECIDED" };
   list();
   const card = within(
-    await screen.findByRole("region", { name: "Waiting for an owner" }),
+    await screen.findByRole("region", { name: "Needs your approval" }),
   );
   await user.click(await card.findByRole("button", { name: /^Decline/ }));
   expect(
-    await card.findByText(/already decided, or it lapsed/),
+    await card.findByText(/already decided or has expired/),
   ).toBeInTheDocument();
   expect(calls.map(({ what }) => what)).toContain("decline w1");
 });
@@ -373,9 +366,9 @@ it("shows one member's standing and history", async () => {
     await screen.findByRole("region", { name: "Points history" }),
   );
   const lines = await history.findAllByRole("listitem");
-  expect(lines[0]).toHaveTextContent("Dec 24 · Earned on an order+42");
+  expect(lines[0]).toHaveTextContent("Dec 24 · Earned on order+42");
   expect(
-    history.getByRole("link", { name: "Earned on an order" }),
+    history.getByRole("link", { name: "Earned on order" }),
   ).toHaveAttribute("href", "/admin/orders/o1");
   expect(lines[1]).toHaveTextContent(
     "Dec 20 · Adjustment: “Birthday gift” · by Asha Rai",
@@ -390,29 +383,27 @@ it("sends a manager's big adjustment for approval, and says the balance waits", 
   page();
   await screen.findByRole("heading", { name: "Noor Aziz" });
   expect(
-    screen.queryByRole("button", { name: "Put in a tier" }),
+    screen.queryByRole("button", { name: "Set tier" }),
   ).not.toBeInTheDocument();
-  expect(
-    screen.getByText(/More than that waits for an owner to approve/),
-  ).toBeInTheDocument();
+  expect(screen.getByText(/More needs owner approval/)).toBeInTheDocument();
   await user.type(screen.getByLabelText("Points"), "600");
   expect(
     screen.getByText(
-      /600 points will wait for an owner to approve; Noor’s balance does not change until then/,
+      /600 points need owner approval. Noor’s balance won’t change until then/,
     ),
   ).toBeInTheDocument();
   await user.type(
-    screen.getByLabelText("Reason the guest reads in their points history"),
+    screen.getByLabelText("Reason (shown to guest)"),
     "Sorry about the late delivery",
   );
   await user.type(
-    screen.getByLabelText("Private note, staff only (optional)"),
+    screen.getByLabelText("Staff note (optional)"),
     "complaint by phone",
   );
   await user.click(screen.getByRole("button", { name: "Send for approval" }));
   expect(
     await screen.findByText(
-      /Sent for approval. 600 points wait for an owner; Noor’s balance does not change/,
+      /Sent for approval. Noor’s balance won’t change until an owner approves/,
     ),
   ).toBeInTheDocument();
   expect(calls.at(-1)).toMatchObject({
@@ -433,7 +424,7 @@ it("adds a manager's small adjustment at once", async () => {
   await screen.findByRole("heading", { name: "Noor Aziz" });
   await user.type(screen.getByLabelText("Points"), "50");
   await user.type(
-    screen.getByLabelText("Reason the guest reads in their points history"),
+    screen.getByLabelText("Reason (shown to guest)"),
     "Thanks for waiting",
   );
   await user.click(screen.getByRole("button", { name: "Add points" }));
@@ -446,28 +437,24 @@ it("takes points as an owner, never more than they hold", async () => {
   page();
   await screen.findByRole("heading", { name: "Noor Aziz" });
   // An owner has no limit to be told about.
-  expect(screen.queryByText(/As a manager/)).not.toBeInTheDocument();
-  await user.click(screen.getByLabelText("Take points"));
+  expect(screen.queryByText(/Managers can add/)).not.toBeInTheDocument();
+  await user.click(screen.getByLabelText("Remove points"));
   await user.type(screen.getByLabelText("Points"), "900");
-  await user.click(screen.getByRole("button", { name: "Take points" }));
+  await user.click(screen.getByRole("button", { name: "Remove points" }));
   expect(
-    await screen.findByText(
-      "They hold 310 points. You cannot take more than that.",
-    ),
+    await screen.findByText("This member has 310 points. Enter 310 or fewer."),
   ).toBeInTheDocument();
-  expect(
-    screen.getByText("Say why. The guest reads this in their points history."),
-  ).toBeInTheDocument();
+  expect(screen.getByText("Enter a reason.")).toBeInTheDocument();
   expect(calls).toEqual([]);
 
   await user.clear(screen.getByLabelText("Points"));
   await user.type(screen.getByLabelText("Points"), "200");
   await user.type(
-    screen.getByLabelText("Reason the guest reads in their points history"),
+    screen.getByLabelText("Reason (shown to guest)"),
     "Added twice by mistake",
   );
-  await user.click(screen.getByRole("button", { name: "Take points" }));
-  expect(await screen.findByText(/200 points taken/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Remove points" }));
+  expect(await screen.findByText(/200 points removed/)).toBeInTheDocument();
   expect(calls.at(-1)?.body).toEqual({
     points: -200,
     reason: "Added twice by mistake",
@@ -480,14 +467,11 @@ it("says the backend's refusal when someone changes their own points", async () 
   page();
   await screen.findByRole("heading", { name: "Noor Aziz" });
   await user.type(screen.getByLabelText("Points"), "5");
-  await user.type(
-    screen.getByLabelText("Reason the guest reads in their points history"),
-    "Test",
-  );
+  await user.type(screen.getByLabelText("Reason (shown to guest)"), "Test");
   await user.click(screen.getByRole("button", { name: "Add points" }));
   expect(
     await screen.findByText(
-      "You cannot change your own points. Ask another manager or an owner.",
+      "You can’t change your own points. Ask another manager or an owner.",
     ),
   ).toBeInTheDocument();
 });
@@ -495,20 +479,18 @@ it("says the backend's refusal when someone changes their own points", async () 
 it("lets an owner put a member in a tier, then clear it", async () => {
   const user = userEvent.setup();
   page();
-  await user.click(
-    await screen.findByRole("button", { name: "Put in a tier" }),
-  );
+  await user.click(await screen.findByRole("button", { name: "Set tier" }));
   const dialog = within(await screen.findByRole("dialog"));
   await user.click(dialog.getByRole("button", { name: "Save tier" }));
-  expect(await dialog.findByText("Choose the tier.")).toBeInTheDocument();
+  expect(await dialog.findByText("Choose a tier.")).toBeInTheDocument();
   await user.selectOptions(dialog.getByLabelText("Tier"), "Silver");
   await user.type(
-    dialog.getByLabelText("Why (staff only, optional)"),
+    dialog.getByLabelText("Staff note (optional)"),
     "Press visit",
   );
   await user.click(dialog.getByRole("button", { name: "Save tier" }));
   expect(
-    await screen.findByText("Noor is Silver until cleared."),
+    await screen.findByText("Noor is Silver until removed."),
   ).toBeInTheDocument();
   expect(calls.at(-1)).toEqual({
     what: "set tier",
@@ -517,20 +499,18 @@ it("lets an owner put a member in a tier, then clear it", async () => {
   });
   expect(
     await screen.findByText(
-      "Silver until cleared (set by staff) · joined Mar 2026 · 4 rewards claimed",
+      "Silver until removed (set by staff) · joined Mar 2026 · 4 rewards claimed",
     ),
   ).toBeInTheDocument();
 
-  await user.click(screen.getByRole("button", { name: "Change their tier" }));
+  await user.click(screen.getByRole("button", { name: "Edit tier" }));
   await user.click(
     within(await screen.findByRole("dialog")).getByRole("button", {
-      name: "Clear",
+      name: "Remove",
     }),
   );
   expect(
-    await screen.findByText(
-      "Cleared. Noor is back in the tier their points reach.",
-    ),
+    await screen.findByText("Removed. Noor’s tier is based on points again."),
   ).toBeInTheDocument();
   expect(calls.at(-1)).toMatchObject({ what: "clear tier ", ifMatch: '"7"' });
 });

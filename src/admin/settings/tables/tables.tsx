@@ -1,7 +1,7 @@
 "use client";
 
 import { MinusIcon, PlusIcon } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { useListOrders } from "@/api/generated/endpoints/order-controller/order-controller";
 import { useListTableSittings } from "@/api/generated/endpoints/table-sitting-controller/table-sitting-controller";
 import type {
@@ -25,22 +25,31 @@ import { ChargeDialog, CoursesDialog } from "./table-dialogs";
 import {
   changeTable,
   chargeWords,
+  cutOff,
+  keepsSizes,
+  type Limits,
   minutesMax,
   moveToRoom,
+  newRoom,
   newTable,
   PlanChanged,
   type PlanRoom,
   type PlanTable,
   planProblem,
+  resizeRoom,
+  roomLimits,
   roomNameMax,
   roomNameProblem,
   roomsMax,
   roomsOf,
   roomsRequest,
   type Shape,
+  type Size,
   seatsMax,
   setupOf,
   shapes,
+  stepped,
+  tableLimits,
   tableNameMax,
   tablesProblem,
   withoutTable,
@@ -62,13 +71,7 @@ type Asking = "room" | "rename" | "remove-room" | "courses" | "charge";
  * A location's rooms and tables as staff see them on the till, and how a
  * table is served (KAN-485), from the board "Admin: tables".
  */
-export function Tables({
-  locationId,
-  locationName,
-}: {
-  locationId: string;
-  locationName: string;
-}) {
+export function Tables({ locationId }: { locationId: string }) {
   const { read, loading, error, reload, change } = useDiningSetup(locationId);
   const [asking, setAsking] = useState<Asking>();
   const direct = useSave(() => {}, tablesProblem);
@@ -76,7 +79,7 @@ export function Tables({
   if (error)
     return (
       <ProblemNotice
-        title="The tables could not be loaded"
+        title="Tables could not be loaded"
         error={error}
         onRetry={() => void reload()}
       />
@@ -84,7 +87,7 @@ export function Tables({
   if (loading || !read)
     return (
       <p role="status" className="text-mut">
-        Loading the tables…
+        Loading tables…
       </p>
     );
 
@@ -102,60 +105,48 @@ export function Tables({
   return (
     <div className="grid max-w-[1040px] gap-5">
       <Card className="flex items-center justify-between gap-4 px-5 py-3">
-        <div>
-          <h2 className="text-[17px] font-bold">Serve guests at tables</h2>
-          <p className="text-mut text-sm">
-            {on
-              ? "The till opens with the rooms below."
-              : "While it is off, the till takes every order at the counter and shows no tables."}
-          </p>
-        </div>
+        <h2 className="text-[17px] font-bold">Table service</h2>
         <Switch
-          label="Serve guests at tables"
+          label="Table service"
           checked={on}
           disabled={direct.busy}
           onClick={() => void save((now) => ({ ...now, tablesOn: !on }))}
         />
       </Card>
       {refused(direct.problem)}
-      <Layout
-        read={read}
-        locationId={locationId}
-        locationName={locationName}
-        change={change}
-      />
+      <Layout read={read} locationId={locationId} change={change} />
       <div className="grid items-start gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Card aria-labelledby="serve-title" className="px-5 pt-4 pb-2">
           <h3 id="serve-title" className="pb-2.5 text-[17px] font-bold">
-            When staff serve a table
+            Service options
           </h3>
           <Row
-            title="Ask how many guests"
-            text="Before the first dish."
+            title="Ask for guest count"
+            text="When a table is opened"
             checked={service.askGuests}
             busy={direct.busy}
             onClick={() => serve({ askGuests: !service.askGuests })}
           />
           <Row
-            title="Put dishes on seats"
-            text="Staff can split the bill by seat."
+            title="Order by seat"
+            text="Lets staff split the bill by seat"
             checked={service.seats}
             busy={direct.busy}
             onClick={() => serve({ seats: !service.seats })}
           />
           <Row
-            title="Send food in courses"
-            text={courses || "No courses yet."}
+            title="Courses"
+            text={courses || "No courses yet"}
             checked={service.courses}
             busy={direct.busy}
             onClick={() => serve({ courses: !service.courses })}
           >
             <LinkButton onClick={() => setAsking("courses")}>
-              Change the courses
+              Edit courses
             </LinkButton>
           </Row>
           <Row
-            title="Service charge for a large group"
+            title="Service charge"
             text={chargeWords(setupOf(read).serviceCharge)}
             checked={read.serviceCharge !== undefined}
             busy={direct.busy}
@@ -167,7 +158,7 @@ export function Tables({
           >
             {read.serviceCharge ? (
               <LinkButton onClick={() => setAsking("charge")}>
-                Change the service charge
+                Edit service charge
               </LinkButton>
             ) : null}
           </Row>
@@ -229,12 +220,10 @@ function Row({
 function Layout({
   read,
   locationId,
-  locationName,
   change,
 }: {
   read: DiningSetupResponse;
   locationId: string;
-  locationName: string;
   change: ChangeSetup;
 }) {
   /** Each state of the plan since it was last saved, the newest last. */
@@ -246,6 +235,8 @@ function Layout({
   const [asking, setAsking] = useState<Asking>();
   const made = useRef(0);
   const [why, setWhy] = useState<string>();
+  /** The table that keeps the room from getting smaller. */
+  const [stuck, setStuck] = useState<string>();
   const { busy, problem, save } = useSave(() => {
     setSteps([]);
     setChosen(undefined);
@@ -262,11 +253,13 @@ function Layout({
   const room = rooms[at];
   const table = room?.tables.find(({ key }) => key === chosen);
   const key = () => `new-${made.current++}`;
+  const sizes = keepsSizes(read);
 
   function step(next: PlanRoom[]) {
     if (steps.length === 0) base.current = saved;
     setSteps([...steps, next]);
     setWhy(undefined);
+    setStuck(undefined);
   }
   const edit = (values: Partial<PlanTable>) => {
     if (table) step(changeTable(rooms, table.key, values));
@@ -279,6 +272,16 @@ function Layout({
       ),
     );
     setChosen(next.key);
+  }
+  function resize(size: Size) {
+    if (!room) return;
+    const last = cutOff(room, size);
+    const smaller = size.width < room.width || size.height < room.height;
+    if (smaller && last) {
+      setChosen(last.key);
+      return setStuck(tableLabel(last.name) || "A table");
+    }
+    step(resizeRoom(rooms, room.key, size));
   }
   function submit() {
     const found = planProblem(rooms);
@@ -294,7 +297,10 @@ function Layout({
     void save(() =>
       change((now) => {
         if (JSON.stringify(now.rooms) !== base.current) throw new PlanChanged();
-        return { ...now, rooms: roomsRequest(rooms) };
+        return {
+          ...now,
+          rooms: roomsRequest(rooms, sizes && now.rooms.length > 0),
+        };
       }),
     );
   }
@@ -304,11 +310,8 @@ function Layout({
       <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
         <div>
           <h2 className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em]">
-            Tables
+            Floor plan
           </h2>
-          <p className="text-mut mt-1">
-            {locationName} · the rooms and tables staff see on the till
-          </p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -316,6 +319,7 @@ function Layout({
             onClick={() => {
               setSteps(steps.slice(0, -1));
               setWhy(undefined);
+              setStuck(undefined);
             }}
           >
             Undo
@@ -326,7 +330,7 @@ function Layout({
             disabled={steps.length === 0}
             onClick={submit}
           >
-            Save the layout
+            Save layout
           </Button>
         </div>
       </div>
@@ -347,6 +351,7 @@ function Layout({
                 onClick={() => {
                   setRoomKey(one.key);
                   setChosen(undefined);
+                  setStuck(undefined);
                 }}
                 className="aria-selected:border-acc text-ink2 aria-selected:text-ink inline-flex min-h-[50px] cursor-pointer items-center gap-2 border-0 border-b-[3px] border-transparent bg-transparent px-4 text-base font-bold whitespace-nowrap"
               >
@@ -364,7 +369,7 @@ function Layout({
             onClick={() => setAsking("room")}
           >
             <PlusIcon aria-hidden="true" className="size-[18px]" />
-            Add a room
+            Add room
           </Button>
         </div>
         {room ? (
@@ -372,25 +377,48 @@ function Layout({
             <div className="border-line min-w-0 lg:border-r">
               <FloorPlan
                 label={`Plan of ${room.name}`}
+                room={room}
                 tables={room.tables}
                 chosen={chosen}
+                sizes={sizes}
                 onChoose={setChosen}
-                onMove={(moved, place) =>
-                  step(changeTable(rooms, moved, place))
+                onChange={(changed, to) =>
+                  step(changeTable(rooms, changed, to))
                 }
               />
               <div className="border-line flex flex-wrap items-center gap-2 border-t px-4 py-3">
-                <b className="pr-1 text-[15px]">Add a table</b>
+                <b className="pr-1 text-[15px]">Add table</b>
                 {shapes.map(({ value, label }) => (
                   <Button
                     key={value}
-                    onClick={() => add(newTable(rooms, room, value, key()))}
+                    onClick={() =>
+                      add(newTable(rooms, room, key(), { shape: value }))
+                    }
                   >
                     <PlusIcon aria-hidden="true" className="size-[18px]" />
                     {label}
                   </Button>
                 ))}
               </div>
+              {sizes ? (
+                <div className="border-line flex flex-wrap items-end gap-x-4 gap-y-2.5 border-t px-4 py-3">
+                  <b className="self-center pr-1 text-[15px]">Room size</b>
+                  <SizeControl
+                    of="room"
+                    size={room}
+                    limits={roomLimits}
+                    onSize={resize}
+                  />
+                  {stuck ? (
+                    <p
+                      role="alert"
+                      className="text-badtx w-full text-sm font-semibold"
+                    >
+                      {stuck} is in the way. Move it first.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
             {table ? (
               <TableForm
@@ -398,15 +426,14 @@ function Layout({
                 table={table}
                 rooms={rooms}
                 room={room}
+                sizes={sizes}
                 guests={table.id !== undefined && taken.has(table.id)}
                 onEdit={edit}
                 onRoom={(to) => {
                   step(moveToRoom(rooms, table.key, to));
                   setRoomKey(to);
                 }}
-                onCopy={() =>
-                  add(newTable(rooms, room, table.shape, key(), table.seats))
-                }
+                onCopy={() => add(newTable(rooms, room, key(), table))}
                 onRemove={() => {
                   step(withoutTable(rooms, table.key));
                   setChosen(undefined);
@@ -416,17 +443,17 @@ function Layout({
               <div className="grid content-start gap-3 p-4">
                 <h3 className="text-[17px] font-bold">{room.name}</h3>
                 <p className="text-mut text-sm">
-                  Choose a table to change it, or drag it to its place.
+                  Select a table to edit it, or drag it to move it.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => setAsking("rename")}>
-                    Rename the room
+                    Rename room
                   </Button>
                   <Button
                     variant="danger"
                     onClick={() => setAsking("remove-room")}
                   >
-                    Remove the room
+                    Remove room
                   </Button>
                 </div>
               </div>
@@ -434,15 +461,8 @@ function Layout({
           </div>
         ) : (
           <div className="p-5">
-            <Notice
-              tone="info"
-              title={`${locationName} has no rooms yet`}
-              quiet
-            >
-              <p>
-                Add one for each part of the restaurant where guests sit, such
-                as Dining room or Patio. Then place its tables as they stand.
-              </p>
+            <Notice tone="info" title="No rooms yet" quiet>
+              <p>Add a room, such as Dining room or Patio, then add tables.</p>
             </Notice>
           </div>
         )}
@@ -458,11 +478,9 @@ function Layout({
               return step(
                 rooms.map((one) => (one === room ? { ...one, name } : one)),
               );
-            const next: PlanRoom = { key: key(), name, tables: [] };
-            step([
-              ...rooms,
-              { ...next, tables: [newTable(rooms, next, "SQUARE", key())] },
-            ]);
+            const next = newRoom(key(), name);
+            const first = newTable(rooms, next, key(), { shape: "SQUARE" });
+            step([...rooms, { ...next, tables: [first] }]);
             setRoomKey(next.key);
             setChosen(undefined);
           }}
@@ -472,7 +490,7 @@ function Layout({
         <ConfirmDialog
           open
           title={`Remove ${room.name}?`}
-          action="Remove the room"
+          action="Remove room"
           busyAction="Removing…"
           busy={false}
           disabled={room.tables.some(({ id }) => id && taken.has(id))}
@@ -484,8 +502,8 @@ function Layout({
         >
           <p>
             {room.tables.some(({ id }) => id && taken.has(id))
-              ? "Guests sit there now. Wait until they left."
-              : `It and its ${room.tables.length} ${room.tables.length === 1 ? "table" : "tables"} are gone from the till once you save the layout. Past orders keep their table's name.`}
+              ? "Guests are seated in this room."
+              : `This also removes its ${room.tables.length} ${room.tables.length === 1 ? "table" : "tables"} when you save the layout.`}
           </p>
         </ConfirmDialog>
       ) : null}
@@ -507,10 +525,136 @@ function useTaken(locationId: string): ReadonlySet<string> {
   ]);
 }
 
+/** A number with a button on each side of it. */
+function Stepper({
+  label,
+  less,
+  more,
+  onLess,
+  onMore,
+  children,
+}: {
+  label: string;
+  less: string;
+  more: string;
+  /** None when it goes no further. */
+  onLess: (() => void) | undefined;
+  onMore: (() => void) | undefined;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="grid gap-1.5">
+      <span id={id} className="text-[13px] font-bold">
+        {label}
+      </span>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be laid out inline here */}
+      <div
+        role="group"
+        aria-labelledby={id}
+        className="border-line bg-card inline-flex w-fit items-center rounded-md border"
+      >
+        <IconButton
+          label={less}
+          className="border-0"
+          disabled={!onLess}
+          onClick={onLess}
+        >
+          <MinusIcon aria-hidden="true" />
+        </IconButton>
+        <output className="min-w-11 text-center text-lg font-bold">
+          {children}
+        </output>
+        <IconButton
+          label={more}
+          className="border-0"
+          disabled={!onMore}
+          onClick={onMore}
+        >
+          <PlusIcon aria-hidden="true" />
+        </IconButton>
+      </div>
+    </div>
+  );
+}
+
+/** Makes a table or a room larger and smaller, whole or by one side. */
+function SizeControl({
+  of,
+  size,
+  limits,
+  round = false,
+  onSize,
+}: {
+  of: "table" | "room";
+  size: Size;
+  limits: Limits;
+  /** As wide as it is high, whatever happens. */
+  round?: boolean;
+  onSize: (size: Size) => void;
+}) {
+  const to = (by: 1 | -1, side?: keyof Size) => {
+    const next = stepped(size, by, limits, side && [side]);
+    const same = next.width === size.width && next.height === size.height;
+    return same ? undefined : () => onSize(next);
+  };
+  const side = (
+    name: keyof Size,
+    label: string,
+    less: string,
+    more: string,
+  ) => (
+    <Stepper
+      label={label}
+      less={`Make the ${of} ${less}`}
+      more={`Make the ${of} ${more}`}
+      onLess={to(-1, name)}
+      onMore={to(1, name)}
+    >
+      {size[name]}%
+    </Stepper>
+  );
+  if (round)
+    return (
+      <Stepper
+        label="Size"
+        less={`Make the ${of} smaller`}
+        more={`Make the ${of} larger`}
+        onLess={to(-1)}
+        onMore={to(1)}
+      >
+        {size.width}%
+      </Stepper>
+    );
+  return (
+    <>
+      <div className="flex gap-2">
+        <Button
+          aria-label={`Make the ${of} smaller`}
+          disabled={!to(-1)}
+          onClick={to(-1)}
+        >
+          Smaller
+        </Button>
+        <Button
+          aria-label={`Make the ${of} larger`}
+          disabled={!to(1)}
+          onClick={to(1)}
+        >
+          Larger
+        </Button>
+      </div>
+      {side("width", "Width", "narrower", "wider")}
+      {side("height", "Height", "lower", "higher")}
+    </>
+  );
+}
+
 function TableForm({
   table,
   rooms,
   room,
+  sizes,
   guests,
   onEdit,
   onRoom,
@@ -520,6 +664,8 @@ function TableForm({
   table: PlanTable;
   rooms: readonly PlanRoom[];
   room: PlanRoom;
+  /** Whether its size can be changed. */
+  sizes: boolean;
   /** Whether guests sit there now. */
   guests: boolean;
   onEdit: (values: Partial<PlanTable>) => void;
@@ -528,7 +674,6 @@ function TableForm({
   onRemove: () => void;
 }) {
   const [name, setName] = useState(table.name);
-  const seatsId = useId();
   const seat = (by: number) => onEdit({ seats: table.seats + by });
   return (
     <div className="grid content-start gap-3.5 p-4">
@@ -550,37 +695,15 @@ function TableForm({
           />
         )}
       </Field>
-      <div className="grid gap-1.5">
-        <span id={seatsId} className="text-[13px] font-bold">
-          Seats
-        </span>
-        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be laid out inline here */}
-        <div
-          role="group"
-          aria-labelledby={seatsId}
-          className="border-line bg-card inline-flex w-fit items-center rounded-md border"
-        >
-          <IconButton
-            label="One seat less"
-            className="border-0"
-            disabled={table.seats <= 1}
-            onClick={() => seat(-1)}
-          >
-            <MinusIcon aria-hidden="true" />
-          </IconButton>
-          <output className="w-11 text-center text-lg font-bold">
-            {table.seats}
-          </output>
-          <IconButton
-            label="One seat more"
-            className="border-0"
-            disabled={table.seats >= seatsMax}
-            onClick={() => seat(1)}
-          >
-            <PlusIcon aria-hidden="true" />
-          </IconButton>
-        </div>
-      </div>
+      <Stepper
+        label="Seats"
+        less="One seat less"
+        more="One seat more"
+        onLess={table.seats > 1 ? () => seat(-1) : undefined}
+        onMore={table.seats < seatsMax ? () => seat(1) : undefined}
+      >
+        {table.seats}
+      </Stepper>
       <div className="grid gap-1.5">
         <span className="text-[13px] font-bold">Shape</span>
         <Segmented<Shape>
@@ -590,6 +713,21 @@ function TableForm({
           onChange={(shape) => onEdit({ shape })}
         />
       </div>
+      {sizes ? (
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <SizeControl
+            of="table"
+            size={
+              table.shape === "ROUND"
+                ? { width: table.width, height: table.width }
+                : table
+            }
+            limits={tableLimits(table, room)}
+            round={table.shape === "ROUND"}
+            onSize={onEdit}
+          />
+        </div>
+      ) : null}
       <Field label="Room">
         {(props) => (
           <Select
@@ -605,9 +743,7 @@ function TableForm({
           </Select>
         )}
       </Field>
-      <p className="text-mut text-sm">
-        Drag the table to place it, or move it with the arrow keys.
-      </p>
+      <p className="text-mut text-sm">Drag to move, or use the arrow keys.</p>
       <div className="flex gap-2">
         <Button onClick={onCopy}>Copy</Button>
         <Button variant="danger" disabled={guests} onClick={onRemove}>
@@ -615,10 +751,7 @@ function TableForm({
         </Button>
       </div>
       <p className="text-mut text-sm">
-        {guests
-          ? "Guests sit here now, so it can’t be removed."
-          : "A table with guests can’t be removed."}{" "}
-        Past orders keep its name.
+        {guests ? "Guests are seated here, so it can’t be removed." : null}
       </p>
     </div>
   );
@@ -641,8 +774,8 @@ function RoomDialog({
   return (
     <ConfirmDialog
       open
-      title={first ? `Rename ${first}` : "Add a room"}
-      action={first ? "Save name" : "Add the room"}
+      title={first ? `Rename ${first}` : "Add room"}
+      action={first ? "Save" : "Add room"}
       busyAction="Saving…"
       variant="dark"
       busy={false}
@@ -653,7 +786,7 @@ function RoomDialog({
         onDone(name.trim());
       }}
       fields={
-        <Field label="Name" hint="Such as Dining room or Patio." error={error}>
+        <Field label="Name" hint="For example, Dining room" error={error}>
           {(props) => (
             <Input
               {...props}
@@ -668,9 +801,7 @@ function RoomDialog({
           )}
         </Field>
       }
-    >
-      <p>Staff see it on the till, above its tables.</p>
-    </ConfirmDialog>
+    ></ConfirmDialog>
   );
 }
 
@@ -724,7 +855,7 @@ function LongStay({
           );
           if (long < 1 || tooLong <= long || tooLong > minutesMax)
             return setError(
-              `Use whole minutes, up to ${minutesMax}, and a later time for red than for yellow.`,
+              `Enter whole numbers up to ${minutesMax}. The red timer must be longer than the yellow timer.`,
             );
           void save(() =>
             change((now) => ({
@@ -738,12 +869,10 @@ function LongStay({
           );
         }}
       >
-        <h3 className="text-[17px] font-bold">
-          When a table has been here long
-        </h3>
+        <h3 className="text-[17px] font-bold">Table timers</h3>
         {refused(problem)}
-        {box("long", "Time turns yellow after")}
-        {box("tooLong", "Time turns red after", error)}
+        {box("long", "Yellow timer")}
+        {box("tooLong", "Red timer", error)}
         <Button
           type="submit"
           variant="dark"

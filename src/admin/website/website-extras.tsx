@@ -69,11 +69,8 @@ export function DesignRequests({ timeZone }: { timeZone: string | undefined }) {
       <CardHead id="site-design" title="Design" />
       <div className="grid items-start gap-4 px-4 pb-4 md:grid-cols-2">
         <p className="text-ink2 text-sm">
-          The layout, colours and fonts of your site are set by {platformName},
-          so it always looks finished. You change what it says and shows: the
-          menu, photos, home page sections, pop-ups and hours. Want the design
-          itself changed? Write what you would like. A person at {platformName}{" "}
-          reads it and makes the change; it then shows on your site at once.
+          {platformName} manages your site’s layout, colors, and fonts. Send a
+          request to change them.
         </p>
         <form
           noValidate
@@ -83,20 +80,16 @@ export function DesignRequests({ timeZone }: { timeZone: string | undefined }) {
             void send();
           }}
         >
-          {sent ? (
-            <Notice tone="ok" title={`Sent to ${platformName}`}>
-              <p>It is in the list below, and shows there when it is done.</p>
-            </Notice>
-          ) : null}
+          {sent ? <Notice tone="ok" title="Request sent" /> : null}
           {problem ? (
-            <Notice title="Your request was not sent">
+            <Notice title="Request not sent">
               <p>{problem}</p>
             </Notice>
           ) : null}
           <Field
-            label="What would you like changed?"
-            hint={`For example: a darker header, or our new logo colours. ${REQUEST_MAX - note.length} characters left.`}
-            error={missing ? "Write what you would like changed." : undefined}
+            label="What should change?"
+            hint="Example: Make the header darker."
+            error={missing ? "Describe the change." : undefined}
           >
             {(props) => (
               <Textarea
@@ -114,7 +107,7 @@ export function DesignRequests({ timeZone }: { timeZone: string | undefined }) {
           </Field>
           <div>
             <Button type="submit" variant="dark" busy={busy}>
-              Send to {platformName}
+              Send request
             </Button>
           </div>
         </form>
@@ -122,16 +115,13 @@ export function DesignRequests({ timeZone }: { timeZone: string | undefined }) {
       {found.isError ? (
         <div className="px-4 pb-4">
           <ProblemNotice
-            title="Your earlier requests could not be loaded"
+            title="Requests could not be loaded"
             error={found.error}
             onRetry={() => found.refetch()}
           />
         </div>
       ) : requests?.length ? (
-        <ul
-          aria-label="Design changes you asked for"
-          className="m-0 list-none p-0"
-        >
+        <ul aria-label="Design requests" className="m-0 list-none p-0">
           {requests.map((request) => {
             const status = requestStatus(request);
             return (
@@ -149,7 +139,7 @@ export function DesignRequests({ timeZone }: { timeZone: string | undefined }) {
                     {request.sentBy ? ` by ${request.sentBy}` : ""}
                     {request.status === "DONE" && request.doneAt
                       ? ` · done ${formatDate(request.doneAt, timeZone, day)}`
-                      : ` · a person at ${platformName} reads it`}
+                      : ""}
                   </span>
                 </p>
               </li>
@@ -189,7 +179,7 @@ export function SetupList({
     ...(branding.data
       ? [
           {
-            name: "Upload your logo",
+            name: "Upload logo",
             done: Boolean(branding.data.data.logoUrl),
             href: "#site-brand",
           },
@@ -198,7 +188,7 @@ export function SetupList({
     ...(design.data
       ? [
           {
-            name: "Publish your home page",
+            name: "Publish home page",
             done:
               Boolean(design.data.data.publishedAt) &&
               design.data.data.unpublishedChanges !== true,
@@ -209,7 +199,7 @@ export function SetupList({
     ...(account.data
       ? [
           {
-            name: `Take card payments at ${locationName ?? "this location"}`,
+            name: `Set up card payments at ${locationName ?? "this location"}`,
             done: account.data.data.state === "ACTIVE",
             href: adminHref("/payments", locationId),
           },
@@ -220,7 +210,7 @@ export function SetupList({
           {
             name:
               dishesWithoutPhoto === 0
-                ? "Add photos to your menu items"
+                ? "Add menu photos"
                 : `Add photos to ${dishesWithoutPhoto} menu ${dishesWithoutPhoto === 1 ? "item" : "items"}`,
             done: dishesWithoutPhoto === 0,
             href: adminHref("/menu", locationId),
@@ -232,7 +222,7 @@ export function SetupList({
   const done = steps.filter((step) => step.done).length;
   return (
     <Card aria-labelledby="site-setup" className="min-w-0">
-      <CardHead id="site-setup" title="Finish setting up">
+      <CardHead id="site-setup" title="Setup">
         <Chip tone={done === steps.length ? "ok" : "plain"}>
           {done} of {steps.length} done
         </Chip>

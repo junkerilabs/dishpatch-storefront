@@ -79,32 +79,30 @@ const fill = async () => {
     "orders@pasta.example",
   );
   await userEvent.type(
-    screen.getByLabelText("Mail server"),
+    screen.getByLabelText("SMTP server"),
     "smtp.pasta.example",
   );
-  await userEvent.type(screen.getByLabelText("User name"), "orders");
+  await userEvent.type(screen.getByLabelText("Username"), "orders");
 };
 
 describe("the restaurant's own email account", () => {
   it("says whose address is used until one is set, and offers no test", async () => {
     show();
     expect(
-      await screen.findByText(/come from Heyord’s address, with your/),
+      await screen.findByText("Sending from Heyord’s address."),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "Email me a test" }),
+      screen.queryByRole("button", { name: "Send test email" }),
     ).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "Remove the account" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove account" })).toBeNull();
   });
 
   it("saves an account, says it works, and forgets the password it was typed with", async () => {
     show();
     await fill();
     await userEvent.type(screen.getByLabelText("Password"), "app password");
-    await press("Check and save");
-    expect(await screen.findByText(/^The account works\./)).toBeVisible();
+    await press("Connect");
+    expect(await screen.findByText(/^Connected\./)).toBeVisible();
     expect(sent).toEqual([
       {
         version: '"0"',
@@ -120,22 +118,26 @@ describe("the restaurant's own email account", () => {
       },
     ]);
     expect(screen.getByLabelText("Password")).toHaveValue("");
-    expect(screen.getByText(/^Saved, and never shown\./)).toBeVisible();
+    expect(
+      screen.getByText("Leave blank to keep the saved password."),
+    ).toBeVisible();
     expect(screen.getByText("orders@pasta.example")).toBeVisible();
   });
 
   it("does not send what cannot be right, and says so under the fields", async () => {
     show();
     await screen.findByLabelText("Sender name");
-    await userEvent.type(screen.getByLabelText("Mail server"), "my server");
+    await userEvent.type(screen.getByLabelText("SMTP server"), "my server");
     await userEvent.clear(screen.getByLabelText("Port"));
     await userEvent.type(screen.getByLabelText("Port"), "70000");
-    await press("Check and save");
+    await press("Connect");
     expect(await screen.findByText("Enter the name guests see.")).toBeVisible();
     expect(screen.getByText("Enter the address guests see.")).toBeVisible();
-    expect(screen.getByText(/^Enter the name without spaces/)).toBeVisible();
+    expect(
+      screen.getByText("Enter a server name, such as smtp.example.com."),
+    ).toBeVisible();
     expect(screen.getByText("Enter a port, such as 587.")).toBeVisible();
-    expect(screen.getByText("Enter the account’s user name.")).toBeVisible();
+    expect(screen.getByText("Enter the username.")).toBeVisible();
     expect(sent).toEqual([]);
   });
 
@@ -158,12 +160,10 @@ describe("the restaurant's own email account", () => {
     version = 1;
     server.use(http.put(path, () => refuse(422, "MAIL_PASSWORD_REQUIRED")));
     show();
-    await screen.findByLabelText("Mail server");
-    await press("Check and save");
+    await screen.findByLabelText("SMTP server");
+    await press("Connect");
     expect(
-      await screen.findByText(
-        "Enter the password for this server and user name.",
-      ),
+      await screen.findByText("Enter the password for this account."),
     ).toBeVisible();
     expect(screen.getByLabelText("Password")).toHaveFocus();
     expect(screen.queryByText("Not saved")).toBeNull();
@@ -180,8 +180,8 @@ describe("the restaurant's own email account", () => {
       ),
     );
     show();
-    await screen.findByLabelText("Mail server");
-    await press("Check and save");
+    await screen.findByLabelText("SMTP server");
+    await press("Connect");
     expect(await screen.findByText("Not an address")).toBeVisible();
     expect(screen.queryByText("Not saved")).toBeNull();
   });
@@ -190,10 +190,10 @@ describe("the restaurant's own email account", () => {
     server.use(http.put(path, () => refuse(422, "MAIL_SIGN_IN_REFUSED")));
     show();
     await fill();
-    await press("Check and save");
+    await press("Connect");
     expect(await screen.findByText("Not saved")).toBeVisible();
     expect(screen.getByText("Title of MAIL_SIGN_IN_REFUSED")).toBeVisible();
-    expect(screen.getByLabelText("Mail server")).toHaveValue(
+    expect(screen.getByLabelText("SMTP server")).toHaveValue(
       "smtp.pasta.example",
     );
   });
@@ -206,15 +206,15 @@ describe("the restaurant's own email account", () => {
     await userEvent.clear(name);
     await userEvent.type(name, "Pasta Palace");
     version = 2;
-    await press("Check and save");
+    await press("Connect");
     expect(await screen.findByText("Someone else changed this")).toBeVisible();
     await press("Load the newer version");
     await waitFor(() =>
       expect(screen.queryByText("Someone else changed this")).toBeNull(),
     );
     expect(name).toHaveValue("Pasta Palace");
-    await press("Check and save");
-    expect(await screen.findByText(/^The account works\./)).toBeVisible();
+    await press("Connect");
+    expect(await screen.findByText(/^Connected\./)).toBeVisible();
     expect(sent.map((one) => one.version)).toEqual(['"1"', '"2"']);
     // Left empty, so the saved password is kept.
     expect(sent[1].body.password).toBeUndefined();
@@ -225,18 +225,18 @@ describe("the restaurant's own email account", () => {
     version = 1;
     show();
     await screen.findByLabelText("Sender name");
-    await press("Email me a test");
-    expect(await screen.findByText(/^Sent\. Look for it/)).toBeVisible();
+    await press("Send test email");
+    expect(await screen.findByText(/^Test email sent/)).toBeVisible();
     expect(tests).toBe(1);
 
     server.use(
       http.post(`${path}/test-emails`, () => refuse(422, "MAIL_NOT_ACCEPTED")),
     );
-    await press("Email me a test");
+    await press("Send test email");
     expect(
       await screen.findByText("The test email was not sent"),
     ).toBeVisible();
-    expect(screen.queryByText(/^Sent\. Look for it/)).toBeNull();
+    expect(screen.queryByText(/^Test email sent/)).toBeNull();
   });
 
   it("removes the account only after asking", async () => {
@@ -244,23 +244,25 @@ describe("the restaurant's own email account", () => {
     version = 1;
     show();
     await screen.findByLabelText("Sender name");
-    await press("Remove the account");
+    await press("Remove account");
     const dialog = await screen.findByRole("dialog");
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Cancel" }),
     );
     expect(saved).toBe(own);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await press("Remove the account");
+    await press("Remove account");
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Remove the account",
+        name: "Remove account",
       }),
     );
-    expect(await screen.findByText(/^Removed\. Guests’ emails/)).toBeVisible();
-    expect(screen.getByLabelText("Mail server")).toHaveValue("");
     expect(
-      screen.queryByRole("button", { name: "Email me a test" }),
+      await screen.findByText("Removed. Guest emails now come from Heyord."),
+    ).toBeVisible();
+    expect(screen.getByLabelText("SMTP server")).toHaveValue("");
+    expect(
+      screen.queryByRole("button", { name: "Send test email" }),
     ).toBeNull();
   });
 
@@ -270,10 +272,10 @@ describe("the restaurant's own email account", () => {
     server.use(http.delete(path, () => refuse(500, "INTERNAL_ERROR")));
     show();
     await screen.findByLabelText("Sender name");
-    await press("Remove the account");
+    await press("Remove account");
     await userEvent.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Remove the account",
+        name: "Remove account",
       }),
     );
     expect(await screen.findByText("Not removed")).toBeVisible();
@@ -283,10 +285,10 @@ describe("the restaurant's own email account", () => {
     server.use(http.get(path, () => refuse(400, "BROKEN")));
     show();
     expect(
-      await screen.findByText("The email account could not be loaded"),
+      await screen.findByText("Email account could not be loaded"),
     ).toBeVisible();
     server.use(http.get(path, answer));
     await press("Try again");
-    expect(await screen.findByLabelText("Mail server")).toBeVisible();
+    expect(await screen.findByLabelText("SMTP server")).toBeVisible();
   });
 });

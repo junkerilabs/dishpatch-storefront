@@ -173,16 +173,15 @@ export function ReserveForm(props: ReserveFormProps) {
           {whenLabel(reservation?.startsAt, reservation?.timeZone ?? timeZone)}
         </p>
         <p className="m-0">
-          {reservation?.locationName ?? locationName}. A confirmation is on its
-          way to <b>{reservation?.email}</b>, with a link to see or cancel this
-          booking.
+          {reservation?.locationName ?? locationName}. We emailed a confirmation
+          to <b>{reservation?.email}</b>, with a link to cancel.
         </p>
         {linkToken && (
           <Link
             href={`${props.linkPath}?token=${encodeURIComponent(linkToken)}`}
             className="sf-btn sf-btn-o no-underline"
           >
-            See or cancel this booking
+            View or cancel booking
           </Link>
         )}
       </section>
@@ -263,17 +262,17 @@ export function ReserveForm(props: ReserveFormProps) {
           role="status"
           className="m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band p-4"
         >
-          Tables for {maxPartySize + 1} or more are not booked online.{" "}
+          For {maxPartySize + 1} or more guests,{" "}
           {phone ? (
             <>
-              Please call {locationName} on{" "}
+              call {locationName} at{" "}
               <a href={`tel:${phone}`} className="font-bold">
                 {phoneLabel ?? phone}
               </a>
               .
             </>
           ) : (
-            "Please contact the restaurant."
+            "contact the restaurant."
           )}
         </p>
       ) : (
@@ -376,7 +375,7 @@ export function ReserveForm(props: ReserveFormProps) {
               </button>
               {!picked && (
                 <p className="m-0 text-center font-semibold" data-summary>
-                  Pick a time to go on.
+                  Pick a time to continue.
                 </p>
               )}
             </div>

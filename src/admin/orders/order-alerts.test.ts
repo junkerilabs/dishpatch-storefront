@@ -120,7 +120,7 @@ describe("the printer line", () => {
 
   it("says the kitchen printer is online, and that tickets print by themselves when they do", () => {
     expect(printerLine([kitchen], true)).toEqual({
-      text: "kitchen printer online, a ticket prints for each one",
+      text: "kitchen printer online, prints every order",
       trouble: false,
     });
     expect(printerLine([kitchen, kitchen]).text).toBe(
@@ -133,7 +133,7 @@ describe("the printer line", () => {
       printerLine(printers, true).text;
     const receipts = { ...kitchen, role: "RECEIPT" as const };
     // A location's only printer prints everything, whatever it is for.
-    expect(line([receipts])).toContain("a ticket prints for each one");
+    expect(line([receipts])).toContain("prints every order");
     // With more than one, a ticket goes to the kitchen's printers alone, and
     // to none that is not set up yet.
     expect(line([receipts, receipts])).toBe("kitchen printers online");
@@ -141,7 +141,7 @@ describe("the printer line", () => {
       "kitchen printer online",
     );
     expect(line([{ ...kitchen, claimed: true }, receipts])).toContain(
-      "a ticket prints for each one",
+      "prints every order",
     );
   });
 
@@ -157,11 +157,11 @@ describe("the printer line", () => {
     expect(
       printerLine([{ ...kitchen, problems: ["OUT_OF_PAPER", "COVER_OPEN"] }]),
     ).toMatchObject({
-      text: "kitchen printer is out of paper and has its cover open",
+      text: "kitchen printer is out of paper and cover is open",
       trouble: true,
     });
     expect(printerLine([{ ...kitchen, online: false }]).text).toBe(
-      "kitchen printer is offline: check its power and network",
+      "kitchen printer is offline: check power and network",
     );
   });
 
@@ -172,7 +172,7 @@ describe("the printer line", () => {
         { ...kitchen, name: "Fryer", online: false },
         { role: "RECEIPT", name: "Counter", online: false },
       ]).text,
-    ).toBe("kitchen printer “Fryer” is offline: check its power and network");
+    ).toBe("kitchen printer “Fryer” is offline: check power and network");
     expect(
       printerLine([kitchen, { role: "RECEIPT", online: false }]).trouble,
     ).toBe(false);
@@ -180,7 +180,7 @@ describe("the printer line", () => {
 
   it("says so when there is no printer", () => {
     expect(printerLine([])).toEqual({
-      text: "no kitchen printer is set up",
+      text: "no kitchen printer set up",
       trouble: false,
     });
   });

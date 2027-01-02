@@ -105,7 +105,7 @@ export function AddCard({
           {problem ? (
             <Said text={problem} />
           ) : (
-            <p className="m-0 text-quiet">Opening the card form…</p>
+            <p className="m-0 text-quiet">Loading card form…</p>
           )}
           <button
             type="button"
@@ -152,7 +152,7 @@ function CardForm({
     setBusy(false);
     if (error)
       setProblem(
-        error.message ?? "We could not save the card. Please try again.",
+        error.message ?? "Your card couldn't be saved. Please try again.",
       );
     else onDone();
   }

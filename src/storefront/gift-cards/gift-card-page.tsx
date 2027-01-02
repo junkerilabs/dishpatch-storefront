@@ -27,7 +27,7 @@ export function GiftCardPage({
       <div className={pageWrap}>
         <PageHead eyebrow="Gift cards" title={`Give ${site.name}`}>
           The card arrives by email, never expires and has no fees.
-          {site.locations.length > 1 && " It pays at every location."}
+          {site.locations.length > 1 && " Use it at any location."}
         </PageHead>
         <div className={pageColumns}>
           <div className={`${pageCard} flex-[1.5_1_400px]`}>

@@ -23,19 +23,17 @@ export function NoOrders({
       data-no-orders=""
       className={`m-0 rounded-panel bg-band px-4 py-3 font-semibold ${className}`}
     >
-      This location is not taking online orders right now. You can still read
-      the menu
+      This location isn't taking online orders right now.
       {phone ? (
         <>
-          , or call{" "}
+          {" "}
+          Call{" "}
           <a href={`tel:${phone}`} className="whitespace-nowrap">
             {phoneLabel(phone)}
           </a>{" "}
           to order.
         </>
-      ) : (
-        "."
-      )}
+      ) : null}
     </p>
   );
 }

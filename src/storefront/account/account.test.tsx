@@ -194,10 +194,10 @@ describe("the account page", () => {
     backend(() => HttpResponse.json({ code: "INTERNAL" }, { status: 500 }));
     show();
     expect(
-      await screen.findByText(/We could not read your addresses/),
+      await screen.findByText(/Your addresses couldn't be loaded/),
     ).toBeVisible();
     expect(
-      await screen.findByText(/We could not read your email settings/),
+      await screen.findByText(/Your email settings couldn't be loaded/),
     ).toBeVisible();
   });
 });

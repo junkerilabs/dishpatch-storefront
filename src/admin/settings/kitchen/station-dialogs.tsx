@@ -55,8 +55,8 @@ export function StationDialog({
   return (
     <ConfirmDialog
       open
-      title={opened ? `Change ${opened.name}` : "Add a station"}
-      action={opened ? "Save station" : "Add station"}
+      title={opened ? `Edit ${opened.name}` : "Add station"}
+      action={opened ? "Save" : "Add station"}
       busyAction="Saving…"
       variant="dark"
       busy={busy}
@@ -67,7 +67,7 @@ export function StationDialog({
         const earlyMinutes = typedEarly(early);
         setEarlyError(
           earlyMinutes === undefined
-            ? `Enter whole minutes, from 0 to ${earlyMax}.`
+            ? `Enter a whole number from 0 to ${earlyMax}.`
             : undefined,
         );
         if (wrong || earlyMinutes === undefined) return;
@@ -112,8 +112,8 @@ export function StationDialog({
             )}
           </Field>
           <Field
-            label="Starts earlier, in minutes"
-            hint="For slow dishes, such as a tandoor’s. An order for later shows here this much sooner when it has a dish that takes longer. Leave it empty to start with the rest."
+            label="Early start for slow items (minutes)"
+            hint="Optional. Scheduled orders with slow items show here sooner."
             error={earlyError}
           >
             {(props) => (
@@ -130,13 +130,7 @@ export function StationDialog({
           </Field>
         </>
       }
-    >
-      <p>
-        {opened
-          ? "Orders already in the kitchen keep the name they came with."
-          : "A place in the kitchen that makes part of the menu, such as Grill. Choose what it makes next."}
-      </p>
-    </ConfirmDialog>
+    ></ConfirmDialog>
   );
 }
 
@@ -173,14 +167,14 @@ export function ItemsDialog({
   /** The other station that makes it now, which a tick takes it from. */
   const elsewhere = (maker: StationRequest | undefined) =>
     maker && maker.id !== station.id ? (
-      <span className="text-mut font-normal"> · now at {maker.name}</span>
+      <span className="text-mut font-normal"> · in {maker.name}</span>
     ) : null;
 
   return (
     <ConfirmDialog
       open
-      title={`What ${station.name} makes`}
-      action="Save items"
+      title={`${station.name} items`}
+      action="Save"
       busyAction="Saving…"
       variant="dark"
       busy={busy}
@@ -191,7 +185,7 @@ export function ItemsDialog({
       fields={
         <>
           {refused(problem)}
-          {menu.length === 0 ? <p>The menu has no categories yet.</p> : null}
+          {menu.length === 0 ? <p>No menu categories yet.</p> : null}
           {/* It scrolls by itself, so the buttons stay in view. */}
           <div className="relative max-h-[55dvh] overflow-y-auto">
             {menu.map((part) => {
@@ -227,7 +221,7 @@ export function ItemsDialog({
                       className="pl-7"
                     >
                       <summary className="text-ink2 flex min-h-11 cursor-pointer items-center text-sm font-semibold underline underline-offset-[3px]">
-                        Pick single items
+                        Choose items
                         <span className="sr-only"> of {part.name}</span>
                       </summary>
                       <ul className="m-0 list-none p-0">
@@ -262,10 +256,7 @@ export function ItemsDialog({
         </>
       }
     >
-      <p>
-        A dish follows its category, unless you pick it for a station by itself.
-        Ticking something another station makes moves it here.
-      </p>
+      <p>Selecting an item moves it here from its current station.</p>
     </ConfirmDialog>
   );
 }

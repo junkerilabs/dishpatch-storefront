@@ -278,8 +278,7 @@ export function Register({ legal, turnstileSiteKey }: AuthProps) {
           address, then sign in.
         </p>
         <p className="m-0 text-quiet">
-          If you already have an account with this address, sign in, or reset
-          your password.
+          Already have an account? Sign in or reset your password.
         </p>
         {signInLink && <p className="m-0">{signInLink}</p>}
       </section>

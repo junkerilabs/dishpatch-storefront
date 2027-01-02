@@ -41,7 +41,7 @@ describe("what can be refunded", () => {
     },
   );
 
-  it("sends an order paid at the till back to the till, whatever went back", () => {
+  it("sends an order paid at the POS back to the POS, whatever went back", () => {
     for (const payment of ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"] as const)
       expect(refundable({ payment, paymentMethod: "CASH_AT_TILL" })).toBe(
         "till",
@@ -231,7 +231,7 @@ describe("words", () => {
     expect(refundStatus({ status: "SUCCEEDED" }).words).toBe("Refunded");
     expect(
       refundStatus({ status: "SUCCEEDED", kind: "DIFFERENCE" }).words,
-    ).toBe("Given back");
+    ).toBe("Difference refunded");
     expect(refundStatus({ status: "PENDING" }).words).toBe("Pending");
     expect(refundStatus({ status: "FAILED" })).toEqual({
       words: "Failed",

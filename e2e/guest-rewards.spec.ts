@@ -46,12 +46,10 @@ test("a customer joins, sees their points and rewards, and leaves", async ({
   await expect(standing).toContainText("175 points");
   // Lotus takes points in steps of 200, each worth $10.00. 175 is below one
   // step, so no money value is shown.
-  await expect(standing).toContainText(
-    "Not enough yet to take money off an order",
-  );
+  await expect(standing).toContainText("Not enough points for a discount yet");
   await expect(standing).not.toContainText("$");
   await expect(standing).toContainText("Silver member");
-  await expect(standing).toContainText("25 points to go for Gold");
+  await expect(standing).toContainText("25 points to reach Gold");
 
   const rewards = page.getByRole("region", { name: "Rewards", exact: true });
   const rows = rewards.locator("[data-reward]");
@@ -60,18 +58,18 @@ test("a customer joins, sees their points and rewards, and leaves", async ({
   await expect(rows.nth(1)).toContainText("25 points to go");
   await expect(rows.nth(2)).toContainText("For Gold members");
 
-  // A cancelled order's points read clearly, and older rows load.
+  // A canceled order's points read clearly, and older rows load.
   const history = page.getByRole("region", { name: "Points history" });
   await expect(history.locator("[data-points]")).toHaveCount(4);
   await expect(history).toContainText(
-    "Points taken back: the order was cancelled or refunded",
+    "Points taken back: the order was canceled or refunded",
   );
   await expect(history).toContainText(
-    "Points returned: the order was cancelled or refunded",
+    "Points returned: the order was canceled or refunded",
   );
   await history.getByRole("button", { name: "Show older points" }).click();
   await expect(history.locator("[data-points]")).toHaveCount(5);
-  await expect(history).toContainText("Joining bonus");
+  await expect(history).toContainText("Sign-up bonus");
 
   const birthday = page.getByRole("region", { name: "Your birthday" });
   await birthday.getByLabel("Month").selectOption("March");
@@ -94,9 +92,7 @@ test("a customer joins, sees their points and rewards, and leaves", async ({
 
   await page.getByRole("button", { name: "Leave rewards" }).click();
   await page.getByRole("button", { name: "Yes, leave the program" }).click();
-  await expect(
-    page.getByText(/Your 175 points and history are kept/),
-  ).toBeVisible();
+  await expect(page.getByText(/Your 175 points are saved/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Join again" })).toBeVisible();
   expect(problems).toEqual([]);
 });

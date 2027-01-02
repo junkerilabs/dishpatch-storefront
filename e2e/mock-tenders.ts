@@ -6,11 +6,13 @@ import type { Call } from "./mock-settings";
 type Tender = { id?: string; name: string; shown: boolean };
 
 let tenders: Tender[] = [];
+let services: string[] = [];
 let version = 0;
 
 /** Each browser test starts with none. */
 export function resetTenders() {
   tenders = [];
+  services = [];
   version = 0;
 }
 
@@ -35,15 +37,18 @@ export function tenderRoutes({
       return true;
     }
     version += 1;
-    tenders = (JSON.parse(body) as { tenders: Tender[] }).tenders.map(
-      (one, index) => ({
-        ...one,
-        id:
-          one.id ??
-          `00000000-0000-4000-8000-${`${9000 + version * 100 + index}`.padStart(12, "0")}`,
-      }),
-    );
+    const asked = JSON.parse(body) as {
+      tenders: Tender[];
+      services?: string[];
+    };
+    tenders = asked.tenders.map((one, index) => ({
+      ...one,
+      id:
+        one.id ??
+        `00000000-0000-4000-8000-${`${9000 + version * 100 + index}`.padStart(12, "0")}`,
+    }));
+    services = asked.services ?? services;
   }
-  send(200, { tenders }, { ETag: `"${version}"` });
+  send(200, { tenders, services }, { ETag: `"${version}"` });
   return true;
 }

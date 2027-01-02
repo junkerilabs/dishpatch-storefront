@@ -29,24 +29,24 @@ test("a guest asks for delivery to the demo location before filling the cart", a
 
   await popup.getByLabel("Street address").fill("18 Linden Court");
   await popup.getByLabel("City").fill("Springfield");
-  await popup.getByLabel("State or region").fill("IL");
-  await popup.getByLabel("ZIP or postal code").fill("99999");
-  await popup.getByRole("button", { name: "Check this address" }).click();
+  await popup.getByLabel("State").fill("IL");
+  await popup.getByLabel("ZIP code").fill("99999");
+  await popup.getByRole("button", { name: "Check address" }).click();
   await expect(
-    popup.getByText("That address is outside the area we deliver to."),
+    popup.getByText("That address is outside the delivery area."),
   ).toBeVisible();
   await expect(
     popup.getByRole("button", { name: "switch to pickup" }),
   ).toBeVisible();
   await popup.getByRole("button", { name: /Start order/ }).click();
   await expect(popup.getByRole("alert")).toHaveText(
-    "Check your delivery address first, or switch to pickup.",
+    "Enter and check your delivery address, or switch to pickup.",
   );
 
-  await popup.getByLabel("ZIP or postal code").fill("62704");
-  await popup.getByRole("button", { name: "Check this address" }).click();
+  await popup.getByLabel("ZIP code").fill("62704");
+  await popup.getByRole("button", { name: "Check address" }).click();
   await expect(
-    popup.getByText("Delivery fee $3.99. Smallest order $10.00."),
+    popup.getByText("Delivery fee $3.99. Minimum order $10.00."),
   ).toBeVisible();
   await expect(popup.getByRole("radio", { name: /ASAP/ })).toBeChecked();
   await checkPage(page, "order-details-delivery", false);
@@ -57,7 +57,7 @@ test("a guest asks for delivery to the demo location before filling the cart", a
   await expect(popup).toBeHidden();
   await expect(page.getByText("Delivering to 18 Linden Court.")).toBeVisible();
   await expect(
-    page.getByText(/Delivery fee \$3\.99\. Smallest order \$10\.00\./),
+    page.getByText(/Delivery fee \$3\.99\. Minimum order \$10\.00\./),
   ).toBeVisible();
 
   // Checkout starts with the same address, checked again, and its price.
@@ -79,11 +79,11 @@ test("a guest asks for delivery to the demo location before filling the cart", a
   await expect(page.getByLabel("Street address")).toHaveValue(
     "18 Linden Court",
   );
-  await expect(page.getByLabel("ZIP or postal code")).toHaveValue("62704");
+  await expect(page.getByLabel("ZIP code")).toHaveValue("62704");
   // The cart the guest came from is kept, out of sight, and says it too.
   await expect(
     page
-      .getByText("Delivery fee $3.99. Smallest order $10.00.")
+      .getByText("Delivery fee $3.99. Minimum order $10.00.")
       .filter({ visible: true }),
   ).toBeVisible();
   await expect(page.getByTestId("total").filter({ visible: true })).toHaveText(
@@ -163,10 +163,10 @@ test("with a map key, Google suggests addresses and the picked one is checked", 
   await street.press("Enter");
   await expect(street).toHaveValue("18 Linden Court");
   await expect(popup.getByLabel("City")).toHaveValue("Springfield");
-  await expect(popup.getByLabel("State or region")).toHaveValue("IL");
-  await expect(popup.getByLabel("ZIP or postal code")).toHaveValue("62704");
+  await expect(popup.getByLabel("State")).toHaveValue("IL");
+  await expect(popup.getByLabel("ZIP code")).toHaveValue("62704");
   await expect(
-    popup.getByText("Delivery fee $3.99. Smallest order $10.00."),
+    popup.getByText("Delivery fee $3.99. Minimum order $10.00."),
   ).toBeVisible();
   expect(problems).toEqual([]);
 });

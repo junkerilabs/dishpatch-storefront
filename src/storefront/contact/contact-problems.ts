@@ -15,7 +15,7 @@ const fields: ContactField[] = ["name", "email", "phone", "message"];
 export function contactProblem(error: unknown): ContactProblem {
   if (!(error instanceof ApiProblem))
     return {
-      text: "We could not reach the restaurant's site. Your message is still here: check your connection and send it again.",
+      text: "Couldn't connect. Your message is still here. Check your connection and send it again.",
     };
   if (error.status === 429) {
     const seconds = error.retryAfter;
@@ -23,23 +23,23 @@ export function contactProblem(error: unknown): ContactProblem {
     return {
       text:
         minutes === undefined
-          ? "Too many messages were sent from here. Please wait a little, then send it again."
-          : `Too many messages were sent from here. You can send it again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+          ? "Too many messages sent. Try again later."
+          : `Too many messages sent. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
     };
   }
   if (error.code === "TURNSTILE_REQUIRED")
     return {
-      text: "Please complete the check below, then send it again.",
+      text: "Complete the security check below, then try again.",
       botCheck: true,
     };
   if (error.code === "TURNSTILE_FAILED")
     return {
-      text: "The check did not pass. Please do it again.",
+      text: "The security check failed. Please try it again.",
       botCheck: true,
     };
   if (error.status === 404)
     return {
-      text: "This location does not take messages here right now. Please call the restaurant.",
+      text: "This location isn't taking messages right now. Please call the restaurant.",
     };
   if (error.status === 400 || error.code === "VALIDATION_FAILED") {
     const first = error.errors.find((one) => one.field) ?? error.errors[0];
@@ -54,7 +54,7 @@ export function contactProblem(error: unknown): ContactProblem {
   return {
     text:
       error.status >= 500
-        ? "Something went wrong on our side. Your message is still here: please send it again in a moment."
-        : "The message could not be sent. Please try again.",
+        ? "Something went wrong. Your message is still here. Send it again in a moment."
+        : "Your message couldn't be sent. Please try again.",
   };
 }

@@ -125,13 +125,11 @@ it("starts on today, in the field and on the calendar", async () => {
 it("starts on the first open day when today has no times, and says so", async () => {
   render(<Picker closed={["2026-03-14", "2026-03-15"]} />);
   expect(
-    await screen.findByText(
-      "Today has no open times, so this starts on Monday, March 16.",
-    ),
+    await screen.findByText("No times left today. Showing Monday, March 16."),
   ).toBeVisible();
   expect(date()).toHaveValue("03/16/2026");
   await userEvent.click(day("March 18"));
-  expect(screen.queryByText(/Today has no open times/)).toBeNull();
+  expect(screen.queryByText(/No times left today/)).toBeNull();
 });
 
 it("keeps the typed date and the calendar in step", async () => {
@@ -154,8 +152,8 @@ it("keeps the typed date and the calendar in step", async () => {
 it.each([
   ["3/16/2026", "No times are open on Monday, March 16. Try another day."],
   ["3/13/2026", "That day has passed. Try a later one."],
-  ["3/21/2026", "That is too far ahead. The last day is Friday, March 20."],
-  ["soon{Enter}", "Type the date as month/day/year, like 03/14/2026."],
+  ["3/21/2026", "The last available day is Friday, March 20."],
+  ["soon{Enter}", "Enter a date, such as 03/14/2026."],
 ])("does not take %s, and says why", async (text, why) => {
   render(<Picker closed={["2026-03-16"]} />);
   await screen.findByRole("group", { name: "Time" });

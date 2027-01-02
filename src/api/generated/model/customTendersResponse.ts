@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { CustomTenderResponse } from './customTenderResponse';
+import type { CustomTendersResponseServicesItem } from './customTendersResponseServicesItem';
 
 export interface CustomTendersResponse {
+  services?: CustomTendersResponseServicesItem[];
   tenders?: CustomTenderResponse[];
 }

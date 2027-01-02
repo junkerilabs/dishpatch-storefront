@@ -39,24 +39,24 @@ test("a manager fills in a forgotten clock-out, and the hours count", async ({
 
   await page.getByRole("button", { name: /^Fix Dev Shah/ }).click();
   const dialog = page.getByRole("dialog", { name: "Dev Shah" });
-  await expect(dialog).toContainText("They never clocked out.");
+  await expect(dialog).toContainText("Add a clock-out time.");
   // 11 PM on the 23rd began at 4 PM in New York.
   await expect(dialog.getByLabel("Clocked in")).toHaveValue("16:00");
   await dialog.getByLabel("Clocked out").fill("00:30");
   await expect(dialog.getByText("On Thu, Dec 24")).toBeVisible();
-  await dialog.getByRole("button", { name: "Save the times" }).click();
-  await expect(dialog.getByText("Say why.")).toBeVisible();
-  await dialog.getByLabel("Why?").fill("Dev told me they left at 12:30");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog.getByText("Enter a reason.")).toBeVisible();
+  await dialog.getByLabel("Reason").fill("Dev told me they left at 12:30");
   await checkPage(page, "admin-time-sheets-correct");
-  await dialog.getByRole("button", { name: "Save the times" }).click();
-  await expect(page.getByText("The times were corrected.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
   await expect(hours(page, /Dev/)).toContainText("17 h 45 min");
 
   await page
     .getByRole("button", { name: "Open Dev Shah, Wed, Dec 23" })
     .click();
-  const history = dialog.getByRole("region", { name: "Corrections" });
-  await expect(history).toContainText("Corrected by Asha Gurung");
+  const history = dialog.getByRole("region", { name: "Edit history" });
+  await expect(history).toContainText("Edited by Asha Gurung");
   await expect(history).toContainText("Before: 4:00 PM to no clock-out");
   await checkPage(page, "admin-time-sheets-history");
   await page.keyboard.press("Escape");
@@ -68,27 +68,27 @@ test("a shift is added and another one removed, each with a reason", async ({
   page,
 }) => {
   await signIn(page, "owner", week);
-  await page.getByRole("button", { name: "Add a shift" }).click();
-  const add = page.getByRole("dialog", { name: "Add a shift" });
-  await add.getByLabel("Who worked").selectOption({ label: "Dev Shah" });
+  await page.getByRole("button", { name: "Add shift" }).click();
+  const add = page.getByRole("dialog", { name: "Add shift" });
+  await add.getByLabel("Employee").selectOption({ label: "Dev Shah" });
   await add.getByLabel("Day").fill("2026-12-22");
   await add.getByLabel("Clocked in").fill("10:00");
   await add.getByLabel("Clocked out").fill("15:00");
-  await add.getByLabel("Why?").fill("The till was off");
+  await add.getByLabel("Reason").fill("The till was off");
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-time-sheets-add");
-  await add.getByRole("button", { name: "Add the shift" }).click();
-  await expect(page.getByText("The shift was added.")).toBeVisible();
+  await add.getByRole("button", { name: "Add shift" }).click();
+  await expect(page.getByText("Shift added.")).toBeVisible();
   await expect(hours(page, /Dev/)).toContainText("14 h 15 min");
 
   await page
     .getByRole("button", { name: "Open Dev Shah, Mon, Dec 21" })
     .click();
   const dialog = page.getByRole("dialog", { name: "Dev Shah" });
-  await dialog.getByRole("button", { name: "Remove the shift" }).click();
-  await dialog.getByLabel("Why is it removed?").fill("Pressed by mistake");
-  await dialog.getByRole("button", { name: "Remove it" }).click();
-  await expect(page.getByText("The shift was removed.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Remove shift" }).click();
+  await dialog.getByLabel("Reason").fill("Pressed by mistake");
+  await dialog.getByRole("button", { name: "Remove shift" }).click();
+  await expect(page.getByText("Shift removed.")).toBeVisible();
   await expect(hours(page, /Dev/)).toContainText("5 h 00 min");
   await expect(
     page.getByRole("table", { name: "Shifts" }).getByText("Removed"),
@@ -99,20 +99,20 @@ test("the owner chooses overtime, and a payroll file covers two weeks", async ({
   page,
 }) => {
   await signIn(page, "owner", week);
-  const card = page.getByRole("region", { name: "How hours are counted" });
-  await card.getByRole("button", { name: "Change" }).click();
-  await page.getByLabel("Overtime after this many hours").fill("45");
+  const card = page.getByRole("region", { name: "Time sheet settings" });
+  await card.getByRole("button", { name: "Edit" }).click();
+  await page.getByLabel("Overtime after (hours per week)").fill("45");
   await checkPage(page, "admin-time-sheets-settings");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(card).toContainText("After 45 hours in a week");
+  await expect(card).toContainText("After 45 hours a week");
   await expect(hours(page, /Maya/)).toContainText("2 h 00 min");
 
   await page.getByRole("button", { name: "2 weeks" }).click();
   await expect(
-    page.getByRole("columnheader", { name: "From Dec 28" }),
+    page.getByRole("columnheader", { name: "Week of Dec 28" }),
   ).toBeVisible();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Hours for payroll (CSV)" }).click();
+  await page.getByRole("button", { name: "Export hours (CSV)" }).click();
   expect((await download).suggestedFilename()).toBe(
     "hours-2026-12-21-to-2027-01-03.csv",
   );

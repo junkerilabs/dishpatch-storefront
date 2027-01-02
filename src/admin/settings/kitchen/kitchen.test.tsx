@@ -139,7 +139,7 @@ beforeEach(() => {
 });
 
 const open = () =>
-  render(<Stations locationId="loc" locationName="Maple Avenue" />, {
+  render(<Stations locationId="loc" />, {
     wrapper: Providers,
   });
 const row = async (name: string) =>
@@ -153,18 +153,16 @@ describe("the stations", () => {
   it("says what they are for when there are none", async () => {
     setup.stations = [];
     open();
-    expect(
-      await screen.findByText("Maple Avenue has no stations yet"),
-    ).toBeVisible();
-    expect(screen.queryByText("Items with no station")).toBeNull();
-    // Late times count for the one screen too.
-    expect(screen.getByLabelText("Turns yellow after")).toHaveValue(10);
+    expect(await screen.findByText("No stations yet")).toBeVisible();
+    expect(screen.queryByText("Items without a station")).toBeNull();
+    // Ticket timers count for the one screen too.
+    expect(screen.getByLabelText("Yellow timer")).toHaveValue(10);
   });
 
   it("adds one, with the whole setup and its version sent back", async () => {
     open();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Add a station" }),
+      await screen.findByRole("button", { name: "Add station" }),
     );
     const dialog = within(screen.getByRole("dialog"));
     await userEvent.type(dialog.getByLabelText("Name"), "grill");
@@ -172,18 +170,18 @@ describe("the stations", () => {
     expect(dialog.getByText("Another station has this name.")).toBeVisible();
     await userEvent.clear(dialog.getByLabelText("Name"));
     await userEvent.type(dialog.getByLabelText("Name"), " Bar ");
-    const early = dialog.getByLabelText("Starts earlier, in minutes");
+    const early = dialog.getByLabelText("Early start for slow items (minutes)");
     await userEvent.type(early, "121");
     await userEvent.click(dialog.getByRole("button", { name: "Add station" }));
     expect(
-      dialog.getByText("Enter whole minutes, from 0 to 120."),
+      dialog.getByText("Enter a whole number from 0 to 120."),
     ).toBeVisible();
     await userEvent.clear(early);
     await userEvent.type(early, "15");
     await userEvent.click(dialog.getByRole("button", { name: "Add station" }));
-    expect((await row("Bar")).getByText(/Nothing yet/)).toBeVisible();
+    expect((await row("Bar")).getByText("No items yet.")).toBeVisible();
     expect(
-      (await row("Bar")).getByText("Starts its slow dishes 15 min earlier"),
+      (await row("Bar")).getByText("Slow items start 15 min early"),
     ).toBeVisible();
     expect(saves).toEqual([
       {
@@ -223,13 +221,13 @@ describe("the stations", () => {
       ],
     };
     version = 4;
-    const save = screen.getByRole("button", { name: "Save items" });
+    const save = screen.getByRole("button", { name: "Save" });
     await userEvent.click(save);
     expect(
       await screen.findByText(/Someone else changed the kitchen/),
     ).toBeVisible();
     expect(
-      screen.getByRole("dialog", { name: "What Hot line makes" }),
+      screen.getByRole("dialog", { name: "Hot line items" }),
     ).toBeVisible();
     expect(screen.getByRole("checkbox", { name: /Curry/ })).toBeChecked();
     expect(
@@ -255,11 +253,9 @@ describe("the stations", () => {
     );
     setup = { ...setup, stations: [station("Grill", ["mains"])] };
     version = 4;
-    await userEvent.click(screen.getByRole("button", { name: "Save items" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(
-      await screen.findByText(
-        "Someone else removed this station a moment ago.",
-      ),
+      await screen.findByText("Someone else removed this station."),
     ).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -270,13 +266,11 @@ describe("the stations", () => {
       await screen.findByRole("combobox", { name: "Station for Sides" }),
     );
     await userEvent.click(await screen.findByRole("option", { name: "Wok" }));
-    expect(
-      await screen.findByText("Every item on the menu has a station."),
-    ).toBeVisible();
+    expect(await screen.findByText("All items have a station.")).toBeVisible();
     expect(saves[0].body.stations[1].categoryIds).toEqual(["sides"]);
     await waitFor(() =>
       expect(
-        screen.getByRole("heading", { name: "Items with no station" }),
+        screen.getByRole("heading", { name: "Items without a station" }),
       ).toHaveFocus(),
     );
   });
@@ -321,9 +315,9 @@ describe("the stations", () => {
     await waitFor(() => expect(move).toBeEnabled());
     move.focus();
     await userEvent.keyboard("{ArrowDown}");
-    // The new order is on its way when the late times are saved.
+    // The new order is on its way when the ticket timers are saved.
     await new Promise((done) => setTimeout(done, keyPause));
-    const yellow = screen.getByLabelText("Turns yellow after");
+    const yellow = screen.getByLabelText("Yellow timer");
     await userEvent.clear(yellow);
     await userEvent.type(yellow, "8{Enter}");
     await waitFor(() => expect(saves).toHaveLength(2));
@@ -336,19 +330,21 @@ describe("the stations", () => {
     await waitFor(() => expect(version).toBe(5));
   });
 
-  it("saves the late times beside the stations as they are now", async () => {
+  it("saves ticket timers beside the stations as they are now", async () => {
     open();
-    const yellow = await screen.findByLabelText("Turns yellow after");
-    const save = screen.getByRole("button", { name: /^Save.*late/ });
+    const yellow = await screen.findByLabelText("Yellow timer");
+    const save = screen.getByRole("button", { name: /^Save\s*ticket timers$/ });
     await userEvent.clear(yellow);
     await userEvent.click(save);
     expect(
-      await screen.findByText("Enter whole minutes, from 1 to 240."),
+      await screen.findByText("Enter a whole number from 1 to 240."),
     ).toBeVisible();
     await userEvent.type(yellow, "25");
     await userEvent.click(save);
     expect(
-      await screen.findByText("Red has to come after yellow."),
+      await screen.findByText(
+        "The red timer must be longer than the yellow timer.",
+      ),
     ).toBeVisible();
     await userEvent.clear(yellow);
     await userEvent.type(yellow, "8");
@@ -369,14 +365,18 @@ describe("the stations", () => {
   });
 
   it("leaves marking an order ready to staff, where the backend can", async () => {
-    const name = "Mark orders ready for pickup from the kitchen";
+    const name = "Mark orders ready from the kitchen";
     setup = { ...setup, expoMarksReady: true };
     open();
     const ready = await screen.findByRole("switch", { name });
     expect(ready).toBeChecked();
     await userEvent.click(ready);
     await waitFor(() => expect(ready).not.toBeChecked());
-    expect(screen.getByText(/Staff mark it ready at the till/)).toBeVisible();
+    expect(
+      screen.getByText(
+        "Completing an order on Expo tells the guest it’s ready.",
+      ),
+    ).toBeVisible();
     expect(saves).toHaveLength(1);
     expect(setup).toMatchObject({
       expoMarksReady: false,
@@ -386,14 +386,14 @@ describe("the stations", () => {
 
   it("has no such switch with a backend that always marks them ready", async () => {
     open();
-    await screen.findByLabelText("Turns yellow after");
+    await screen.findByLabelText("Yellow timer");
     expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("colors comments by word and all together, beside the stations as they are", async () => {
     open();
     const card = within(
-      await screen.findByRole("region", { name: "Colors of comments" }),
+      await screen.findByRole("region", { name: "Comment colors" }),
     );
     const save = card.getByRole("button", { name: /^Save/ });
     expect(save).toBeDisabled();
@@ -408,13 +408,13 @@ describe("the stations", () => {
       "Pink",
     );
     // A word counts once, however it is typed.
-    const another = card.getByLabelText("Another word");
+    const another = card.getByLabelText("New word");
     const add = card.getByRole("button", { name: "Add word" });
     await userEvent.type(another, " MILD ");
     expect(add).toBeDisabled();
     await userEvent.clear(another);
     await userEvent.type(another, "Extra  Crispy");
-    await userEvent.selectOptions(card.getByLabelText("Its color"), "Teal");
+    await userEvent.selectOptions(card.getByLabelText("Color"), "Teal");
     await userEvent.click(add);
     await userEvent.click(save);
 
@@ -451,35 +451,30 @@ describe("the stations", () => {
 
 describe("the devices", () => {
   const list = () =>
-    render(
-      <Devices
-        locationId="loc"
-        locationName="Maple Avenue"
-        timeZone="America/New_York"
-      />,
-      { wrapper: Providers },
-    );
+    render(<Devices locationId="loc" timeZone="America/New_York" />, {
+      wrapper: Providers,
+    });
 
-  it("unlocks a till that wrong PINs locked", async () => {
+  it("unlocks a POS that wrong PINs locked", async () => {
     devices[0].pinLockedAt = "2026-12-29T23:00:00Z";
     list();
-    expect(await screen.findByText(/^Locked after wrong PINs/)).toBeVisible();
+    expect(
+      await screen.findByText(/^Locked: too many wrong PINs/),
+    ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Unlock Pass" })).toBeNull();
     await userEvent.click(
       screen.getByRole("button", { name: "Unlock Front counter" }),
     );
-    expect(
-      await screen.findByText("People can enter PINs on Front counter again."),
-    ).toBeVisible();
+    expect(await screen.findByText("Front counter unlocked.")).toBeVisible();
     await waitFor(() =>
-      expect(screen.queryByText(/^Locked after wrong PINs/)).toBeNull(),
+      expect(screen.queryByText(/^Locked: too many wrong PINs/)).toBeNull(),
     );
     expect(unlocked).toEqual(["till"]);
     expect(unpaired).toEqual([]);
     expect(screen.getByRole("heading", { name: "Devices" })).toHaveFocus();
   });
 
-  it("says so when a till could not be unlocked", async () => {
+  it("says so when a POS could not be unlocked", async () => {
     devices[0].pinLockedAt = "2026-12-29T23:00:00Z";
     server.use(
       http.delete("*/api/v1/admin/locations/loc/devices/:id/pin-lock", () =>
@@ -490,21 +485,23 @@ describe("the devices", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Unlock Front counter" }),
     );
-    expect(await screen.findByText("Not unlocked")).toBeVisible();
+    expect(await screen.findByText("Device still locked")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Unlock Front counter" }),
     ).toBeEnabled();
   });
 
-  it("asks before it unpairs one, and says what happens to a till's orders", async () => {
+  it("asks before it forgets one, and says what happens to a POS's orders", async () => {
     list();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Unpair Front counter" }),
+      await screen.findByRole("button", { name: "Forget Front counter" }),
     );
     const dialog = within(screen.getByRole("dialog"));
-    expect(dialog.getByText(/Orders it has not sent yet/)).toBeVisible();
+    expect(dialog.getByText(/Unsent orders stay on it/)).toBeVisible();
     expect(unpaired).toEqual([]);
-    await userEvent.click(dialog.getByRole("button", { name: "Unpair" }));
+    await userEvent.click(
+      dialog.getByRole("button", { name: "Forget device" }),
+    );
     await waitFor(() => expect(screen.queryByText("Front counter")).toBeNull());
     expect(unpaired).toEqual(["till"]);
     expect(screen.getByText("Pass")).toBeVisible();
@@ -513,15 +510,15 @@ describe("the devices", () => {
     );
   });
 
-  it("takes one that someone else unpaired as done", async () => {
+  it("takes one that someone else forgot as done", async () => {
     list();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Unpair Pass" }),
+      await screen.findByRole("button", { name: "Forget Pass" }),
     );
     devices = devices.filter(({ id }) => id !== "pass");
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Unpair",
+        name: "Forget device",
       }),
     );
     await waitFor(() => expect(screen.queryByText("Pass")).toBeNull());
@@ -530,21 +527,26 @@ describe("the devices", () => {
 
   it("makes a code for a device with a name, and shows it once", async () => {
     list();
-    const pair = await screen.findByRole("button", { name: "Pair a device" });
+    const pair = await screen.findByRole("button", {
+      name: "Create device code",
+    });
     await userEvent.click(pair);
-    const make = screen.getByRole("button", { name: "Generate code" });
+    const make = screen.getByRole("button", { name: "Create" });
     await userEvent.click(make);
-    expect(screen.getByText("Give the device a name.")).toBeVisible();
+    expect(screen.getByText("Enter a name.")).toBeVisible();
     expect(codesFor).toEqual([]);
 
-    await userEvent.type(screen.getByLabelText("Name"), " Wok line ");
+    await userEvent.click(screen.getByLabelText("KDS"));
+    await userEvent.type(screen.getByLabelText("Device name"), " Wok line ");
     await userEvent.click(make);
     const shown = within(
-      await screen.findByRole("dialog", { name: "Type this on Wok line" }),
+      await screen.findByRole("dialog", {
+        name: "Enter this code on Wok line",
+      }),
     );
     expect(codesFor).toEqual([{ name: "Wok line", kind: "KITCHEN" }]);
     expect(shown.getByText("K7QPM-4MXDT")).toBeVisible();
-    expect(shown.getByText(/until 8:15 PM/)).toBeVisible();
+    expect(shown.getByText(/Expires at 8:15 PM/)).toBeVisible();
     expect(shown.getByText(window.location.host)).toBeVisible();
 
     await userEvent.click(shown.getByRole("button", { name: "Done" }));
@@ -552,7 +554,7 @@ describe("the devices", () => {
     await waitFor(() => expect(pair).toHaveFocus());
   });
 
-  it("says whom to ask when the location does not pay for a till", async () => {
+  it("says whom to ask when the location does not pay for a POS", async () => {
     server.use(
       http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
         refuse(409, "EXTRA_NOT_ON"),
@@ -560,16 +562,14 @@ describe("the devices", () => {
     );
     list();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Pair a device" }),
+      await screen.findByRole("button", { name: "Create device code" }),
     );
-    await userEvent.type(screen.getByLabelText("Name"), "Counter");
-    await userEvent.click(screen.getByLabelText("Till"));
-    await userEvent.click(
-      screen.getByRole("button", { name: "Generate code" }),
-    );
+    await userEvent.type(screen.getByLabelText("Device name"), "Counter");
+    await userEvent.click(screen.getByLabelText("POS"));
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(
       await screen.findByText(
-        "This location does not have that yet. Ask Heyord to turn it on.",
+        "This isn’t turned on for this location. Contact Heyord support to turn it on.",
       ),
     ).toBeVisible();
   });
@@ -582,31 +582,29 @@ describe("the devices", () => {
     );
     list();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Pair a device" }),
+      await screen.findByRole("button", { name: "Create device code" }),
     );
-    await userEvent.type(screen.getByLabelText("Name"), "Counter");
-    await userEvent.click(screen.getByLabelText("Till"));
-    await userEvent.click(
-      screen.getByRole("button", { name: "Generate code" }),
-    );
-    expect(await screen.findByText("No code generated")).toBeVisible();
-    expect(screen.getByLabelText("Name")).toHaveValue("Counter");
+    await userEvent.type(screen.getByLabelText("Device name"), "Counter");
+    await userEvent.click(screen.getByLabelText("POS"));
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(await screen.findByText("Device code not created")).toBeVisible();
+    expect(screen.getByLabelText("Device name")).toHaveValue("Counter");
   });
 
   it("counts them, and says what to do when no more fit", async () => {
     deviceLimit = 2;
     list();
     expect(await screen.findByText("2 of 2 devices")).toBeVisible();
-    expect(screen.getByText(/ask Heyord for more/)).toBeVisible();
+    expect(screen.getByText(/contact Heyord support/)).toBeVisible();
 
-    await userEvent.click(screen.getByRole("button", { name: "Unpair Pass" }));
+    await userEvent.click(screen.getByRole("button", { name: "Forget Pass" }));
     await userEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Unpair",
+        name: "Forget device",
       }),
     );
     expect(await screen.findByText("1 of 2 devices")).toBeVisible();
-    expect(screen.queryByText(/ask Heyord for more/)).toBeNull();
+    expect(screen.queryByText(/contact Heyord support/)).toBeNull();
   });
 
   it("says why no code is made when no more fit", async () => {
@@ -617,14 +615,12 @@ describe("the devices", () => {
     );
     list();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Pair a device" }),
+      await screen.findByRole("button", { name: "Create device code" }),
     );
-    await userEvent.type(screen.getByLabelText("Name"), "Counter");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Generate code" }),
-    );
+    await userEvent.type(screen.getByLabelText("Device name"), "Counter");
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(
-      await screen.findByText(/Unpair one, or ask Heyord for more/),
+      await screen.findByText(/contact Heyord support to add more/),
     ).toBeVisible();
   });
 
@@ -638,20 +634,20 @@ describe("the devices", () => {
     );
     render(<TakeOffApproval locationId="loc" />, { wrapper: Providers });
     const needed = await screen.findByRole("switch", {
-      name: "A manager’s PIN to take off a dish that was sent",
+      name: "Require a manager PIN to remove sent items",
     });
     expect(needed).toBeChecked();
     await userEvent.click(needed);
     expect(
-      await screen.findByText(/^Staff take sent dishes off by themselves now/),
+      await screen.findByText("A manager PIN is no longer required."),
     ).toBeVisible();
     expect(needed).not.toBeChecked();
   });
 
-  it("shows callers on the tills once somebody switches it on", async () => {
+  it("shows callers on the POS once somebody switches it on", async () => {
     list();
     const callers = await screen.findByRole("switch", {
-      name: "Show who is calling on the tills",
+      name: "Caller ID",
     });
     expect(callers).not.toBeChecked();
     await userEvent.click(callers);
@@ -671,90 +667,68 @@ describe("the devices", () => {
     );
     list();
     const callers = await screen.findByRole("switch", {
-      name: "Show who is calling on the tills",
+      name: "Caller ID",
     });
     await userEvent.click(callers);
     expect(await screen.findByText("Not saved")).toBeVisible();
     expect(callers).not.toBeChecked();
   });
 
-  it("makes a code for the link to another till", async () => {
+  it("offers only the POS and the KDS", async () => {
     list();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Pair a device" }),
+      await screen.findByRole("button", { name: "Create device code" }),
     );
-    await userEvent.type(screen.getByLabelText("Name"), "Counter PC");
-    expect(screen.queryByText(/does not count/)).toBeNull();
-    await userEvent.click(screen.getByLabelText("Link to another till"));
-    expect(screen.getByText(/does not count/)).toBeVisible();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Generate code" }),
-    );
-    expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
-    expect(codesFor).toEqual([{ name: "Counter PC", kind: "TILL_LINK" }]);
+    expect(
+      within(screen.getByRole("dialog"))
+        .getAllByRole("radio")
+        .map((one) => one.closest("label")?.textContent),
+    ).toEqual(["POS", "KDS"]);
   });
 
-  it("says why there is no second link to another till", async () => {
+  it("offers the importer too where emails bring orders in", async () => {
     server.use(
-      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
-        refuse(409, "PROGRAM_ALREADY_PAIRED"),
+      http.get("*/api/v1/locations/loc/email-order-sources", () =>
+        HttpResponse.json({
+          website: { mode: "OFF" },
+          doordash: { mode: "LIST_ONLY" },
+        }),
       ),
     );
     list();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Pair a device" }),
+      await screen.findByRole("button", { name: "Create device code" }),
     );
-    await userEvent.type(screen.getByLabelText("Name"), "Counter PC");
-    await userEvent.click(screen.getByLabelText("Link to another till"));
-    await userEvent.click(
-      screen.getByRole("button", { name: "Generate code" }),
-    );
-    expect(
-      await screen.findByText(/already has one of these\. Unpair it first/),
-    ).toBeVisible();
+    await userEvent.click(await screen.findByLabelText("Importer"));
+    await userEvent.type(screen.getByLabelText("Device name"), "Emails");
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
+    expect(codesFor).toEqual([{ name: "Emails", kind: "ORDER_READER" }]);
   });
 
-  it("makes a code for the reader of order emails, and says what unpairing it stops", async () => {
-    devices = [{ id: "reader", name: "Order emails", kind: "ORDER_READER" }];
+  it("says what forgetting the reader of order emails stops", async () => {
+    devices = [{ id: "reader", name: "Emails", kind: "ORDER_READER" }];
     list();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Unpair Order emails" }),
+      await screen.findByRole("button", { name: "Forget Emails" }),
     );
-    expect(
-      screen.getByText(/orders that come by email stop coming here/),
-    ).toBeVisible();
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Pair a device" }),
-    );
-    await userEvent.type(screen.getByLabelText("Name"), "Order emails");
-    await userEvent.click(screen.getByLabelText("Email reader"));
-    expect(screen.getByText(/Choose which ones/)).toBeVisible();
-    await userEvent.click(
-      screen.getByRole("button", { name: "Generate code" }),
-    );
-    expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
-    expect(codesFor).toEqual([{ name: "Order emails", kind: "ORDER_READER" }]);
+    expect(screen.getByText("Email orders will stop.")).toBeVisible();
   });
 
-  it("says what unpairing the link stops", async () => {
+  it("says what forgetting the link stops", async () => {
     devices = [{ id: "link", name: "Counter PC", kind: "TILL_LINK" }];
     list();
     await userEvent.click(
-      await screen.findByRole("button", { name: "Unpair Counter PC" }),
+      await screen.findByRole("button", { name: "Forget Counter PC" }),
     );
     expect(
-      screen.getByText(/orders from the other till stop coming here/),
+      screen.getByText("Orders from the other POS will stop."),
     ).toBeVisible();
   });
 
-  it("says so when nothing is paired", async () => {
+  it("says so when there are no devices", async () => {
     devices = [];
     list();
-    expect(
-      await screen.findByText(
-        "No till or kitchen screen is paired to Maple Avenue yet.",
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText("No devices yet.")).toBeVisible();
   });
 });

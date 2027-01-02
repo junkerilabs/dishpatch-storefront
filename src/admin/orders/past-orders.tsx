@@ -104,7 +104,7 @@ export function PastOrders() {
           />
           <span className="flex flex-wrap gap-2 max-md:w-full max-md:[&>*]:min-w-0 max-md:[&>*]:flex-1">
             <FilterSelect
-              aria-label="Days"
+              aria-label="Date"
               value={filters.days ?? ""}
               onChange={({ target }) => go({ filters: { days: target.value } })}
             >
@@ -121,7 +121,7 @@ export function PastOrders() {
                 go({ filters: { status: target.value } })
               }
             >
-              <option value="">Any status</option>
+              <option value="">All statuses</option>
               {pastStatuses.map((status) => (
                 <option key={status} value={status}>
                   {statusWords(status)}
@@ -129,13 +129,13 @@ export function PastOrders() {
               ))}
             </FilterSelect>
             <FilterSelect
-              aria-label="Kind"
+              aria-label="Order type"
               value={filters.kind ?? ""}
               onChange={({ target }) => go({ filters: { kind: target.value } })}
               // Too narrow for three on a phone, unless a link set this one.
               className={filters.kind ? undefined : "max-md:hidden"}
             >
-              <option value="">Any kind</option>
+              <option value="">All types</option>
               {kindChoices.map(({ value, label }) => (
                 <option key={value} value={value}>
                   {label}
@@ -148,7 +148,7 @@ export function PastOrders() {
         {pages.isError ? (
           <div className="px-4 pb-4">
             <ProblemNotice
-              title="The orders could not be loaded"
+              title="Orders could not be loaded"
               error={pages.error}
               onRetry={() => void pages.refetch()}
             />
@@ -165,7 +165,7 @@ export function PastOrders() {
             <p role="status">No past orders found.</p>
             {filters.days === "all" ? null : (
               <Button small onClick={() => go({ filters: { days: "all" } })}>
-                Look at any day
+                Search all dates
               </Button>
             )}
           </div>

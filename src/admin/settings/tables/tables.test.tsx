@@ -89,13 +89,13 @@ const show = async () => {
   const user = userEvent.setup();
   render(
     <Providers>
-      <Tables locationId="loc" locationName="Downtown" />
+      <Tables locationId="loc" />
     </Providers>,
   );
   await screen.findByRole("button", { name: "Table 1, 2 seats" });
   return user;
 };
-const layout = { name: "Save the layout" };
+const layout = { name: "Save layout" };
 
 it("changes a table and adds one, and saves both at once", async () => {
   const user = await show();
@@ -113,7 +113,7 @@ it("changes a table and adds one, and saves both at once", async () => {
   );
   // The shape of table 1, and not a new table.
   expect(saves).toEqual([]);
-  const add = screen.getByText("Add a table").parentElement as HTMLElement;
+  const add = screen.getByText("Add table").parentElement as HTMLElement;
   await user.click(within(add).getByRole("button", { name: "Round" }));
   expect(
     screen.getByRole("button", { name: "Table 3, 4 seats" }),
@@ -133,13 +133,68 @@ it("changes a table and adds one, and saves both at once", async () => {
   );
 });
 
+it("shows no sizes while the backend keeps none", async () => {
+  const user = await show();
+  await user.click(screen.getByRole("button", { name: "Table 1, 2 seats" }));
+  expect(screen.queryByText("Room size")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Size of table/ })).toBeNull();
+});
+
+it("makes tables and the room larger and smaller", async () => {
+  const usual = { width: 100, height: 100 };
+  setup.rooms = setup.rooms.map((room) => ({
+    ...room,
+    ...usual,
+    tables: room.tables.map((table) => ({ ...table, ...usual })),
+  }));
+  const user = await show();
+  const press = (name: string) =>
+    user.click(screen.getByRole("button", { name }));
+  await press("Table 1, 2 seats");
+  await press("Make the table larger");
+  await press("Make the table wider");
+  // The same by key at its corner.
+  fireEvent.keyDown(screen.getByRole("button", { name: "Size of table 1" }), {
+    key: "ArrowDown",
+  });
+  await press("Table 2, 4 seats");
+  await press("Make the table smaller");
+
+  await press("Make the room wider");
+  await press("Make the room higher");
+  await press("Make the room narrower");
+  // Until table 2 stands at its edge.
+  for (let times = 0; times < 4; times++) await press("Make the room narrower");
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Table 2 is in the way. Move it first.",
+  );
+  await press("Save layout");
+  await waitFor(() => expect(saves).toHaveLength(1));
+  expect(saves[0]?.rooms[0]).toMatchObject({
+    width: 70,
+    height: 110,
+    tables: [
+      { id: "t1", width: 120, height: 120 },
+      { id: "t2", width: 90, height: 90 },
+    ],
+  });
+  expect(saves[0]?.rooms[1]).toMatchObject(usual);
+
+  // What another part of the page saves keeps them.
+  await user.click(screen.getByRole("switch", { name: "Ask for guest count" }));
+  await waitFor(() => expect(saves).toHaveLength(2));
+  expect(saves[1]?.rooms).toEqual(saves[0]?.rooms);
+});
+
 it("keeps a table where guests sit, and undoes what was removed", async () => {
   const user = await show();
   await user.click(screen.getByRole("button", { name: "Table 2, 4 seats" }));
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled(),
   );
-  expect(screen.getByText(/Guests sit here now/)).toBeVisible();
+  expect(
+    screen.getByText("Guests are seated here, so it can’t be removed."),
+  ).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Table 1, 2 seats" }));
   await user.click(screen.getByRole("button", { name: "Remove" }));
   expect(screen.queryByRole("button", { name: "Table 1, 2 seats" })).toBeNull();
@@ -151,19 +206,15 @@ it("keeps a table where guests sit, and undoes what was removed", async () => {
 
 it("adds a room, and refuses two tables of one name", async () => {
   const user = await show();
-  await user.click(screen.getByRole("button", { name: "Add a room" }));
+  await user.click(screen.getByRole("button", { name: "Add room" }));
   const dialog = await screen.findByRole("dialog");
   const name = within(dialog).getByLabelText("Name");
   await user.type(name, "patio");
-  await user.click(
-    within(dialog).getByRole("button", { name: "Add the room" }),
-  );
+  await user.click(within(dialog).getByRole("button", { name: "Add room" }));
   expect(within(dialog).getByText("Another room has this name.")).toBeVisible();
   await user.clear(name);
   await user.type(name, "Bar");
-  await user.click(
-    within(dialog).getByRole("button", { name: "Add the room" }),
-  );
+  await user.click(within(dialog).getByRole("button", { name: "Add room" }));
   await user.click(
     await screen.findByRole("button", { name: "Table 3, 4 seats" }),
   );
@@ -172,7 +223,9 @@ it("adds a room, and refuses two tables of one name", async () => {
   await user.type(field, "p1");
   await user.tab();
   await user.click(screen.getByRole("button", layout));
-  expect(await screen.findByText(/Two tables are called p1/)).toBeVisible();
+  expect(
+    await screen.findByText("Two tables are named p1. Rename one."),
+  ).toBeVisible();
   expect(saves).toEqual([]);
 });
 
@@ -183,23 +236,27 @@ it("says so when somebody else changed the rooms meanwhile", async () => {
   setup = { ...setup, rooms: setup.rooms.slice(0, 1) };
   version += 1;
   await user.click(screen.getByRole("button", layout));
-  expect(await screen.findByText(/It was changed after/)).toBeVisible();
+  expect(
+    await screen.findByText(/Load the newer version, then save again/),
+  ).toBeVisible();
   await user.click(screen.getByRole("button", layout));
   expect(
-    await screen.findByText(/Someone else changed the rooms while you did/),
+    await screen.findByText(/Someone else changed the rooms\. Reload the page/),
   ).toBeVisible();
   expect(saves).toEqual([]);
 });
 
 it("saves how tables are served, and when they are late", async () => {
   const user = await show();
-  await user.click(screen.getByRole("switch", { name: "Ask how many guests" }));
+  await user.click(screen.getByRole("switch", { name: "Ask for guest count" }));
   await waitFor(() => expect(saves.at(-1)?.service?.askGuests).toBe(false));
-  const red = screen.getByLabelText("Time turns red after");
+  const red = screen.getByLabelText("Red timer");
   await user.clear(red);
   await user.type(red, "50");
   await user.click(screen.getByRole("button", { name: "Save" }));
-  expect(screen.getByText(/a later time for red/)).toBeVisible();
+  expect(
+    screen.getByText(/The red timer must be longer than the yellow timer/),
+  ).toBeVisible();
   await user.clear(red);
   await user.type(red, "120");
   await user.click(screen.getByRole("button", { name: "Save" }));
@@ -210,27 +267,21 @@ it("saves how tables are served, and when they are late", async () => {
       tooLongAfterMinutes: 120,
     }),
   );
-  await user.click(
-    screen.getByRole("switch", { name: "Serve guests at tables" }),
-  );
+  await user.click(screen.getByRole("switch", { name: "Table service" }));
   await waitFor(() => expect(saves.at(-1)?.tablesOn).toBe(false));
 });
 
 it("sets the courses and the service charge", async () => {
   const user = await show();
-  await user.click(screen.getByRole("button", { name: "Change the courses" }));
+  await user.click(screen.getByRole("button", { name: "Edit courses" }));
   let dialog = await screen.findByRole("dialog");
-  await user.click(
-    within(dialog).getByRole("button", { name: "Add a course" }),
-  );
+  await user.click(within(dialog).getByRole("button", { name: "Add course" }));
   await user.type(within(dialog).getByLabelText("Course 2"), "Mains");
   await user.selectOptions(
     await within(dialog).findByLabelText("Rice plates"),
     "Mains",
   );
-  await user.click(
-    within(dialog).getByRole("button", { name: "Save courses" }),
-  );
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(saves.at(-1)?.courses).toEqual([
     { id: "s", name: "Starters", categoryIds: ["momo"] },
@@ -238,13 +289,11 @@ it("sets the courses and the service charge", async () => {
   ]);
 
   const charge = screen.getByRole("switch", {
-    name: "Service charge for a large group",
+    name: "Service charge",
   });
   await user.click(charge);
   dialog = await screen.findByRole("dialog");
-  await user.click(
-    within(dialog).getByRole("button", { name: "Save service charge" }),
-  );
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
   await waitFor(() =>
     expect(saves.at(-1)?.serviceCharge).toEqual({
       percent: "18",

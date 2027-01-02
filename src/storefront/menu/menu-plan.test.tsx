@@ -111,7 +111,7 @@ it("shows a time chosen at checkout, and goes back to as soon as possible", asyn
   await user.click(time);
   await user.click(
     await screen.findByRole("button", {
-      name: "Order for as soon as possible instead",
+      name: "Order ASAP instead",
     }),
   );
   expect(kept()).toEqual({ fulfillment: "PICKUP" });
@@ -152,9 +152,7 @@ describe("the offer above the menu", () => {
     expect(screen.getByText("Two plates for less.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Apply MOMO18" }));
     expect(kept()).toEqual({ fulfillment: "PICKUP", couponCode: "MOMO18" });
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "MOMO18 is on your order",
-    );
+    expect(screen.getByRole("status")).toHaveTextContent("MOMO18 applied");
   });
 
   it("takes a code from the address, and keeps how the guest gets the order", async () => {

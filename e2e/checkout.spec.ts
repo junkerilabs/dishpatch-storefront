@@ -50,7 +50,7 @@ test("a guest checks out: full price, promo code, tip, and one order", async ({
   await code.fill("NOPE");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(
-    checkoutForm(page).getByText("We do not know that code."),
+    checkoutForm(page).getByText("That code isn't valid."),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Place pickup order/ }),
@@ -132,7 +132,7 @@ test("checkout with nothing in the order sends the guest to the menu", async ({
   page,
 }) => {
   await page.goto("/checkout");
-  await expect(page.getByText(/nothing to check out yet/)).toBeVisible();
+  await expect(page.getByText(/Your order is empty/)).toBeVisible();
   await expect(page.getByRole("link", { name: "See the menu" })).toBeVisible();
 });
 
@@ -159,20 +159,20 @@ test("a guest has the order delivered: the address is checked, then priced", asy
 
   await page.getByLabel("Street address").fill("18 Linden Court");
   await page.getByLabel("City").fill("Springfield");
-  await page.getByLabel("State or region").fill("IL");
-  await page.getByLabel("ZIP or postal code").fill("99999");
-  await page.getByRole("button", { name: "Check this address" }).click();
+  await page.getByLabel("State").fill("IL");
+  await page.getByLabel("ZIP code").fill("99999");
+  await page.getByRole("button", { name: "Check address" }).click();
   await expect(
-    page.getByText("That address is outside the area we deliver to."),
+    page.getByText("That address is outside the delivery area."),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "switch to pickup" }),
   ).toBeVisible();
 
-  await page.getByLabel("ZIP or postal code").fill("62704");
-  await page.getByRole("button", { name: "Check this address" }).click();
+  await page.getByLabel("ZIP code").fill("62704");
+  await page.getByRole("button", { name: "Check address" }).click();
   await expect(
-    page.getByText("Delivery fee $3.99. Smallest order $10.00."),
+    page.getByText("Delivery fee $3.99. Minimum order $10.00."),
   ).toBeVisible();
   await expect(total(page)).toHaveText("$17.49");
   await expect(page.getByText("Delivery fee", { exact: true })).toBeVisible();
@@ -340,7 +340,7 @@ test("the cart shows the full price, and a code applied there comes to checkout"
 
   await page.getByRole("textbox", { name: "Promo code" }).fill("NOPE");
   await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page.getByText("We do not know that code.")).toBeVisible();
+  await expect(page.getByText("That code isn't valid.")).toBeVisible();
   await page.getByRole("textbox", { name: "Promo code" }).fill("MOMO10");
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(total(page)).toHaveText("$12.15");
@@ -381,7 +381,7 @@ test("on the menu a guest plans the order and takes the running offer", async ({
   const offer = page.getByRole("region", { name: "Offer" });
   await expect(offer).toContainText("Momo Monday");
   await offer.getByRole("button", { name: "Apply MOMO10" }).click();
-  await expect(offer).toContainText("MOMO10 is on your order");
+  await expect(offer).toContainText("MOMO10 applied");
 
   // Pickup or delivery, and a time the location offers.
   await expect(page.getByRole("radio", { name: "Pickup" })).toBeChecked();
@@ -433,7 +433,7 @@ test("someone who works here orders as a guest and stays signed in", async ({
   await expect(total(page)).toHaveText("$13.50");
   const form = checkoutForm(page);
   await expect(
-    form.getByText("You are signed in with a staff account", { exact: false }),
+    form.getByText("You're signed in as staff", { exact: false }),
   ).toBeVisible();
   await expect(form.getByText(/Have an account/)).toHaveCount(0);
   await expect(

@@ -14,7 +14,7 @@ const signIn = async (page: Page, who: string) => {
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
-    page.getByRole("heading", { name: "Rewards and promos" }),
+    page.getByRole("heading", { name: "Loyalty and promos" }),
   ).toBeVisible();
 };
 const fits = (page: Page) =>
@@ -36,9 +36,9 @@ test("a manager's big adjustment waits, and an owner approves it", async ({
   // A manager reads a hidden email, cannot export and sees nothing waiting.
   await expect(page.getByText(/n\*\*\*@example\.test/)).toBeVisible();
   await expect(
-    page.getByText(/Only an owner can export members/),
+    page.getByText(/Only an owner can see full emails and export members/),
   ).toBeVisible();
-  await expect(page.getByText("Waiting for an owner")).toHaveCount(0);
+  await expect(page.getByText("Needs your approval")).toHaveCount(0);
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-members-manager");
 
@@ -48,29 +48,26 @@ test("a manager's big adjustment waits, and an owner approves it", async ({
     .click();
   await expect(page.getByRole("heading", { name: "Noor Aziz" })).toBeVisible();
   await expect(page.locator("dd", { hasText: "310 points" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Put in a tier" })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("button", { name: "Set tier" })).toHaveCount(0);
 
   // A reason is needed, and the guest's reason is apart from the private note.
   await page.getByRole("textbox", { name: "Points", exact: true }).fill("600");
-  await expect(
-    page.getByText(/600 points will wait for an owner to approve/),
-  ).toBeVisible();
+  await expect(page.getByText(/600 points need owner approval/)).toBeVisible();
   await page.getByRole("button", { name: "Send for approval" }).click();
-  await expect(
-    page.getByLabel("Reason the guest reads in their points history"),
-  ).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel("Reason (shown to guest)")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
   await page
-    .getByLabel("Reason the guest reads in their points history")
+    .getByLabel("Reason (shown to guest)")
     .fill("Sorry about the late delivery");
-  await page
-    .getByLabel("Private note, staff only (optional)")
-    .fill("complaint by phone");
+  await page.getByLabel("Staff note (optional)").fill("complaint by phone");
   await checkPage(page, "admin-member-adjust");
   await page.getByRole("button", { name: "Send for approval" }).click();
   await expect(
-    page.getByText(/Sent for approval\. 600 points wait for an owner/),
+    page.getByText(
+      /Sent for approval\. Noor’s balance won’t change until an owner approves/,
+    ),
   ).toBeVisible();
   await expect(page.locator("dd", { hasText: "310 points" })).toBeVisible();
   expect(await fits(page)).toBe(true);
@@ -81,13 +78,13 @@ test("a manager's big adjustment waits, and an owner approves it", async ({
   const theirProblems = watch(theirs);
   await signIn(theirs, "owner@lotus.example");
   await theirs.goto(`${lotus}/admin/promos/members`);
-  const waiting = theirs.getByRole("region", { name: "Waiting for an owner" });
+  const waiting = theirs.getByRole("region", { name: "Needs your approval" });
   await expect(
     waiting.getByRole("link", { name: "+600 points for Noor Aziz" }),
   ).toBeVisible();
   await expect(waiting).toContainText("over the 500-point limit");
   await expect(waiting).toContainText(
-    "Guest reads: “Sorry about the late delivery” · Note: complaint by phone",
+    "Shown to guest: “Sorry about the late delivery” · Staff note: complaint by phone",
   );
   await expect(theirs.getByText("noor@example.test")).toBeVisible();
   expect(await fits(theirs)).toBe(true);
@@ -96,7 +93,7 @@ test("a manager's big adjustment waits, and an owner approves it", async ({
   await expect(
     waiting.getByText(/Approved\. Noor Aziz’s balance/),
   ).toBeVisible();
-  await expect(waiting.getByText("Nothing else is waiting.")).toBeVisible();
+  await expect(waiting.getByText("No more requests.")).toBeVisible();
 
   await theirs
     .getByRole("link", { name: /Noor Aziz/ })
@@ -127,16 +124,14 @@ test("campaigns say what they give, when, and how many members they reached", as
   await expect(row).toContainText("2× points on Tuesdays");
   await expect(row).toContainText("Reached 214 members · 9,840 points given");
 
-  await campaigns.getByRole("link", { name: "Add campaign" }).click();
+  await campaigns.getByRole("link", { name: "Create campaign" }).click();
   await expect(page.getByLabel("Name")).toBeEnabled();
   await page.getByLabel("Name").fill("Weekend double");
-  await page.getByLabel("Points are multiplied by").fill("2");
+  await page.getByLabel("Points multiplier").fill("2");
   await page.getByLabel("Sat").check();
-  await page.getByLabel("Starts on").fill("2027-01-09");
-  await expect(
-    page.getByRole("region", { name: "In one sentence" }),
-  ).toContainText(
-    "Every member earns 2× points on Saturdays, at every location, from Jan 9, 2027, with no end date.",
+  await page.getByLabel("Start date").fill("2027-01-09");
+  await expect(page.getByRole("region", { name: "Summary" })).toContainText(
+    "Every member earns 2× points on Saturdays, at all locations, from Jan 9, 2027, with no end date.",
   );
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-campaign-new");

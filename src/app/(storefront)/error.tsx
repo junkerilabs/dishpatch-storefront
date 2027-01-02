@@ -29,10 +29,7 @@ export default function StorefrontError({
     <main id="main" className="sf-wrap grid min-h-[70svh] content-center">
       <section className="grid max-w-[36rem] justify-items-start gap-4 rounded-panel border border-line bg-card p-[clamp(24px,4cqi,40px)]">
         <h1 className="sf-h m-0 text-(length:--sf-h2)">Something went wrong</h1>
-        <p className="m-0 text-quiet">
-          This is a problem on our side, not with anything you did. Please try
-          again in a moment.
-        </p>
+        <p className="m-0 text-quiet">Please try again in a moment.</p>
         <div className="mt-2 flex flex-wrap gap-3">
           <button type="button" className="sf-btn sf-btn-p" onClick={reset}>
             Try again
@@ -48,7 +45,7 @@ export default function StorefrontError({
         </div>
         {error.digest && (
           <p className="m-0 text-[14px] text-quiet">
-            If you call us about this, give this reference:{" "}
+            Reference:{" "}
             <code className="font-bold text-ink [overflow-wrap:anywhere]">
               {error.digest}
             </code>

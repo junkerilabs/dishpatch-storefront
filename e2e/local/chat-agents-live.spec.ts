@@ -66,9 +66,7 @@ test("an owner lets a chat app in and disconnects it", async ({
   await expect(chat).toHaveAttribute("aria-checked", "true");
 
   await page.goto(authorize);
-  await page
-    .getByLabel("Your restaurant’s website")
-    .fill("demo.localhost:3200");
+  await page.getByLabel("Restaurant website").fill("demo.localhost:3200");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(
     page.getByRole("heading", { name: /^Let Example chat read / }),
@@ -92,7 +90,7 @@ test("an owner lets a chat app in and disconnects it", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Disconnect" })
     .click();
-  await expect(page.getByText("No chat agent is connected.")).toBeVisible();
+  await expect(page.getByText("No chat agents connected.")).toBeVisible();
   const second = await token({
     grant_type: "refresh_token",
     refresh_token: first.body.refresh_token,

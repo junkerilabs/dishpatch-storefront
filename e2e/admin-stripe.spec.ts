@@ -34,9 +34,9 @@ test("an owner sets a location up with Stripe and comes back to their own site",
   const problems = watch(page);
   await standInForStripe(page);
   await signIn(page, "owner", `/admin/payments?location=${riverside}`);
-  await expect(page.getByText("Card payments are not set up")).toBeVisible();
+  await expect(page.getByText("Set up card payments")).toBeVisible();
   await checkPage(page, "admin-stripe-start");
-  await page.getByRole("button", { name: "Set up with Stripe" }).click();
+  await page.getByRole("button", { name: "Set up Stripe" }).click();
   await stripePage(page);
   expect(page.url()).toBe(
     `https://accounts.stripe.com/r/acct_test#alu_test_${riverside}`,
@@ -50,25 +50,19 @@ test("an owner sets a location up with Stripe and comes back to their own site",
     ),
   );
   await expect(
-    page.getByRole("heading", { name: "The set-up is not finished yet" }),
+    page.getByRole("heading", { name: "Setup isn’t finished" }),
   ).toBeVisible();
   await checkPage(page, "admin-stripe-early");
 
   // They continue, and this time Stripe's link is old when they use it.
-  await page
-    .getByRole("button", { name: "Continue the set-up on Stripe" })
-    .click();
+  await page.getByRole("button", { name: "Continue setup" }).click();
   await stripePage(page);
   await page.goto(`${shared}/settings/payments/refresh`);
-  await expect(
-    page.getByText("That set-up link no longer works"),
-  ).toBeVisible();
+  await expect(page.getByText("Setup link expired")).toBeVisible();
   await expect(page).toHaveURL(/back=refresh$/);
 
   // They continue again and finish.
-  await page
-    .getByRole("button", { name: "Continue the set-up on Stripe" })
-    .click();
+  await page.getByRole("button", { name: "Continue setup" }).click();
   await stripePage(page);
   await request.post("http://localhost:4010/test/payment-account", {
     data: { locationId: riverside, state: "ACTIVE" },
@@ -77,7 +71,7 @@ test("an owner sets a location up with Stripe and comes back to their own site",
   await expect(page.getByText("Card payments are ready")).toBeVisible();
   await checkPage(page, "admin-stripe-ready");
   await page.getByRole("link", { name: "Go to Payments" }).click();
-  await expect(page.getByText("Payouts are on")).toBeVisible();
+  await expect(page.getByText("Payouts on")).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -88,7 +82,7 @@ test("an owner connects a Stripe account they already have", async ({
   await standInForStripe(page);
   await signIn(page, "owner", `/admin/payments?location=${riverside}`);
   const connect = page.getByRole("button", {
-    name: "Connect a Stripe account you already have",
+    name: "Connect existing account",
   });
 
   // Declined at Stripe: nothing changes.
@@ -98,8 +92,8 @@ test("an owner connects a Stripe account they already have", async ({
   await page.goto(
     `${shared}/settings/payments/connected?error=access_denied&state=${state}`,
   );
-  await expect(page.getByText("The account was not connected")).toBeVisible();
-  await expect(page.getByText(/Nothing was changed/)).toBeVisible();
+  await expect(page.getByText("Account not connected")).toBeVisible();
+  await expect(page.getByText(/Nothing changed/)).toBeVisible();
 
   // A link that Stripe no longer takes says so and offers a new start.
   await connect.click();
@@ -108,7 +102,7 @@ test("an owner connects a Stripe account they already have", async ({
   await page.goto(
     `${shared}/settings/payments/connected?code=old-code&state=${second}`,
   );
-  await expect(page.getByText("That link no longer works")).toBeVisible();
+  await expect(page.getByText("Connection link expired")).toBeVisible();
   await expect(page.getByText(/works once, for 15 minutes/)).toBeVisible();
   // Stripe's answer is taken out of the address.
   await expect(page).toHaveURL(/back=connected$/);
@@ -119,7 +113,7 @@ test("an owner connects a Stripe account they already have", async ({
   await page.goto(
     `${shared}/settings/payments/connected?code=good-code&state=${second}`,
   );
-  await expect(page.getByText("The account was not connected")).toBeVisible();
+  await expect(page.getByText("Account not connected")).toBeVisible();
   expect(page.url()).not.toContain("good-code");
 
   // Accepted.
@@ -161,11 +155,13 @@ test("the pass-through sends nobody on without knowing their site", async ({
 test("a manager is not offered Stripe's set-up", async ({ page }) => {
   await signIn(page, "manager", `/admin/payments?location=${riverside}`);
   await expect(
-    page.getByText("Refunds and flagged payments at Riverside"),
+    page.getByRole("region", { name: "Recent refunds" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: /Stripe/ })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Stripe|existing account|setup/ }),
+  ).toHaveCount(0);
   await page.goto(`/admin/payments/stripe?location=${riverside}`);
   await expect(
-    page.getByText("Only an owner sets up card payments"),
+    page.getByText("Only owners can set up card payments"),
   ).toBeVisible();
 });

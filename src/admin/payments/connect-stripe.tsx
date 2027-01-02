@@ -39,11 +39,11 @@ export function leaveForStripe(url: string, locationId: string) {
 export function connectProblem(error: unknown, existing: boolean) {
   if (error instanceof ApiProblem) {
     if (error.code === "PAYMENT_ACCOUNT_EXISTS" || error.status === 409)
-      return "This location already has a Stripe account. Open Payments again to see where it stands.";
+      return "This location already has a Stripe account. Reload Payments to see its status.";
     if (existing && error.status === 422)
-      return "Connecting an account you already have is not available here. Set up with Stripe instead: it takes about ten minutes.";
+      return "Existing accounts can’t be connected here. Choose Set up Stripe instead.";
     if (error.status === 502 || error.status === 503)
-      return "Stripe did not answer. Try again in a minute.";
+      return "Stripe didn’t respond. Try again in a minute.";
   }
   return problemText(error);
 }
@@ -73,10 +73,10 @@ export function ConnectStripe({
   const fresh = state === "NOT_STARTED" || state === "DISCONNECTED";
   const label =
     state === "ONBOARDING"
-      ? "Continue the set-up on Stripe"
+      ? "Continue setup"
       : fresh
-        ? "Set up with Stripe"
-        : "Give Stripe what it needs";
+        ? "Set up Stripe"
+        : "Update details in Stripe";
 
   async function go(way: Way) {
     if (going) return;
@@ -100,7 +100,7 @@ export function ConnectStripe({
   return (
     <div className="mt-3 grid gap-2">
       {problem ? (
-        <Notice title="Stripe’s page could not be opened">
+        <Notice title="Stripe could not be opened">
           <p>{problem}</p>
         </Notice>
       ) : null}
@@ -121,23 +121,18 @@ export function ConnectStripe({
           >
             {going === "existing"
               ? "Opening Stripe…"
-              : "Connect a Stripe account you already have"}
+              : "Connect existing account"}
           </Button>
         ) : null}
       </div>
       <p className="text-ink2 text-[13px]">
-        You leave this site for Stripe’s pages and come back here when you are
-        done. Who runs the business and which bank gets the money are given to
-        Stripe, never to this site.
+        Opens Stripe. Your business and bank details go only to Stripe.
       </p>
       {operator ? (
         <p className="text-ink2 text-[13px]">
-          {fresh
-            ? "Only the owner connects a Stripe account the restaurant already has. "
-            : ""}
-          Keep the console open: when you come back from Stripe, this window
-          asks it to let you in again. If it cannot, open the admin from the
-          console once more.
+          {fresh ? "Only the owner can connect an existing account. " : ""}
+          Keep the console open so you can get back in after Stripe. If that
+          fails, open the admin from the console again.
         </p>
       ) : null}
     </div>

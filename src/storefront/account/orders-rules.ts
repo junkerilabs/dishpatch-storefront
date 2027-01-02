@@ -40,7 +40,7 @@ export type LeftOut = {
 export const leftOutWords: Record<LeftOut["why"], string> = {
   gone: "no longer on the menu",
   soldOut: "sold out today",
-  choices: "its options have changed, so choose them again on the menu",
+  choices: "options have changed, add it again from the menu",
 };
 
 /**

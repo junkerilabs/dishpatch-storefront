@@ -92,9 +92,12 @@ test("an owner stays signed in across a reload, a lapsed token and until sign-ou
 
   // The access token runs out. The next request renews it without a sign-in.
   await request.post("http://localhost:4010/test/expire-tokens");
-  await page.getByRole("button", { name: "Start preparing" }).first().click();
+  await page
+    .getByRole("button", { name: "Mark as in progress" })
+    .first()
+    .click();
   await expect(
-    page.getByRole("button", { name: "Mark ready for order A-102" }),
+    page.getByRole("button", { name: "Mark as ready for order A-102" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sign in" })).toHaveCount(0);
 
@@ -121,9 +124,9 @@ test("two tabs share one renewal", async ({ page, request, context }) => {
   // Both tabs need a new token at the same moment. Each moves an order of its
   // own, since a change in one tab shows in the other at once.
   const ready = (tab: typeof page, order: string) =>
-    tab.getByRole("button", { name: `Mark ready for order ${order}` });
+    tab.getByRole("button", { name: `Mark as ready for order ${order}` });
   await Promise.all([
-    page.getByRole("button", { name: "Start preparing" }).first().click(),
+    page.getByRole("button", { name: "Mark as in progress" }).first().click(),
     ready(second, "A-101").click(),
   ]);
   for (const tab of [page, second]) {

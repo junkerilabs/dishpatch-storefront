@@ -124,7 +124,7 @@ test("a card for somebody else is paid, and the page says where it went", async 
   const seen = backend("PROCESSING", "SUCCEEDED");
   stripe.confirmPayment.mockResolvedValue({});
   shop();
-  await userEvent.click(screen.getByRole("radio", { name: "Somebody else" }));
+  await userEvent.click(screen.getByRole("radio", { name: "Someone else" }));
   await type("Their name", "Anna");
   await type("Their email", "anna@example.test");
   await type("Your message (optional)", "Happy birthday");
@@ -165,7 +165,7 @@ test("a card for somebody else is paid, and the page says where it went", async 
       ),
     { timeout: 6000 },
   );
-  await press("Buy another one");
+  await press("Buy another gift card");
   expect(screen.getByLabelText("Your name")).toHaveValue("");
 }, 15_000);
 
@@ -214,7 +214,7 @@ test("whoever comes back from their bank unpaid can try again", async () => {
   backend("REQUIRES_PAYMENT_METHOD");
   shop({ purchase: started.purchaseId });
   expect(
-    await screen.findByRole("heading", { name: "This card is not paid" }),
+    await screen.findByRole("heading", { name: "Payment not completed" }),
   ).toBeVisible();
   await press("Try again");
   expect(screen.getByRole("form", { name: "Buy a gift card" })).toBeVisible();
@@ -235,9 +235,9 @@ test("the balance of a card is there by its code, and an unknown one says so", a
   );
   render(<GiftCardBalance />);
   await type("Gift card code", "abcdefghjkmnpqrs");
-  await press("Check the balance");
+  await press("Check balance");
   expect(await screen.findByRole("status")).toHaveTextContent(
-    "$12.40is left on the card that ends in PQRS.",
+    "$12.40left on the card ending in PQRS",
   );
   expect(asked).toEqual({ code: "ABCD-EFGH-JKMN-PQRS" });
 
@@ -249,9 +249,9 @@ test("the balance of a card is there by its code, and an unknown one says so", a
       ),
     ),
   );
-  await press("Check the balance");
+  await press("Check balance");
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "We don't know this code.",
+    "Gift card not found.",
   );
   expect(screen.queryByRole("status")).toBeNull();
 });

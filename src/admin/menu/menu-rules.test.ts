@@ -27,7 +27,7 @@ describe("moving a row", () => {
 
 describe("what the screen says", () => {
   it("says who a change reaches", () => {
-    expect(reach("shared", "Downtown")).toBe("every location");
+    expect(reach("shared", "Downtown")).toBe("all locations");
     expect(reach("own", "Downtown")).toBe("Downtown only");
   });
 });
@@ -70,11 +70,11 @@ describe("a typed price", () => {
 describe("a refusal", () => {
   it("is told by its code", () => {
     expect(menuProblem(problem(409, "ITEM_ORDER_MISMATCH"))).toContain(
-      "move it again",
+      "Move it again",
     );
     expect(menuProblem(problem(422, "MENU_LIMIT_REACHED"))).toContain("full");
     expect(menuProblem(problem(422, "CATEGORY_ARCHIVED"))).toContain(
-      "Bring the category back",
+      "Restore it first",
     );
     expect(menuProblem(problem(412, "PRECONDITION_FAILED"))).toContain(
       "Someone else",
@@ -82,6 +82,8 @@ describe("a refusal", () => {
     expect(menuProblem(problem(403, "FORBIDDEN"))).toContain("owner");
   });
   it("falls back to the admin's usual words", () => {
-    expect(menuProblem(new Error("offline"))).toContain("could not reach");
+    expect(menuProblem(new Error("offline"))).toContain(
+      "Can’t reach the server",
+    );
   });
 });

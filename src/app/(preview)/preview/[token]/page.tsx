@@ -28,7 +28,7 @@ async function Preview({ params }: { params: Promise<{ token: string }> }) {
         <h1 className="m-0 font-semibold text-2xl">This preview has ended</h1>
         <p className="m-0 text-muted-foreground">
           A preview link works for one hour. Open the Website screen in the
-          restaurant admin to make a new one.
+          restaurant admin to create a new one.
         </p>
       </main>
     );

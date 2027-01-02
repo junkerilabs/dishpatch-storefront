@@ -46,31 +46,27 @@ export function TaxRate({
   if (admin.isError)
     return (
       <ProblemNotice
-        title="The tax rate could not be loaded"
+        title="Tax rate could not be loaded"
         error={admin.error}
         onRetry={() => void admin.refetch()}
       />
     );
   return (
     <Card aria-labelledby="tax-title">
-      <CardHead
-        id="tax-title"
-        title="Sales tax"
-        sub={`What ${place?.name ?? "this location"} adds to the food and drink in every order.`}
-      />
+      <CardHead id="tax-title" title="Sales taxes" />
       <div className="grid gap-4 px-4 pb-4">
         {place && chargesNoTax(place) ? (
-          <Notice tone="warn" title="Guests are charged no sales tax" quiet>
+          <Notice tone="warn" title="No sales tax is charged" quiet>
             <p>
-              The rate is 0, so no order here has tax added. If this location
-              has to collect sales tax,{" "}
-              {owner ? "set its rate below" : "ask an owner to set its rate"}.
+              {owner
+                ? "Set a rate if this location collects sales tax."
+                : "Ask an owner to set a rate if this location collects sales tax."}
             </p>
           </Notice>
         ) : null}
         {!place ? (
           <p role="status" className="text-mut">
-            Loading the tax rate…
+            Loading tax rate…
           </p>
         ) : owner ? (
           <RateForm place={place} shared={shared} />
@@ -78,10 +74,7 @@ export function TaxRate({
       </div>
       {place && !owner ? (
         <DetailList
-          rows={[
-            ["Rate", percent(place.taxRate) ?? "Not set"],
-            ["Who changes it", "Only an owner sets the tax rate."],
-          ]}
+          rows={[["Tax rate", percent(place.taxRate) ?? "Not set"]]}
         />
       ) : null}
     </Card>
@@ -149,11 +142,11 @@ function RateForm({ place, shared }: { place: AdminLocation; shared: Shared }) {
     <form onSubmit={submit} noValidate className="grid gap-4">
       {save.notices}
       <Field
-        label="Sales tax rate (%)"
+        label="Tax rate (%)"
         hint={
           percentPattern.test(typed)
-            ? `A ${money(EXAMPLE.toFixed(2))} order gets ${money(exampleTax(typed))} in tax. Tips and fees, delivery included, are not taxed.`
-            : "Up to three decimals. Your state or your accountant can tell you the rate."
+            ? `${money(exampleTax(typed))} on a ${money(EXAMPLE.toFixed(2))} order. Tips, fees and delivery aren’t taxed.`
+            : "For example, 8.875"
         }
         error={errors.taxPercent?.message}
         className="max-w-md"
@@ -170,11 +163,11 @@ function RateForm({ place, shared }: { place: AdminLocation; shared: Shared }) {
       </Field>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="dark" busy={save.busy}>
-          {save.busy ? "Saving…" : "Save tax rate"}
+          {save.busy ? "Saving…" : "Save"}
         </Button>
         {save.saved && !isDirty ? (
           <Notice tone="ok" className="py-2">
-            <p>Saved. It counts for orders placed from now on.</p>
+            <p>Saved.</p>
           </Notice>
         ) : null}
       </div>

@@ -67,25 +67,25 @@ function Question({ asked }: { asked: OperatorQuestion }) {
   return (
     <ConfirmDialog
       open
-      title={asked.needsCode ? "Enter a code and a reason" : "Give a reason"}
+      title={asked.needsCode ? "Enter code and reason" : "Enter a reason"}
       action="Continue"
       busyAction="Checking…"
       variant="dark"
       busy={busy}
       error={failure}
-      errorTitle="The code could not be checked"
+      errorTitle="Code could not be checked"
       onConfirm={() => void send()}
       onClose={dismissOperatorQuestion}
       fields={
         <>
           {asked.needsCode ? (
             <Field
-              label="Code from your authenticator app"
+              label="Authenticator code"
               error={
                 wrongCode
-                  ? "That code is not right, or it was used before. Wait for a new code and try again."
+                  ? "That code is incorrect or already used. Wait for a new one."
                   : tried && codeMissing
-                    ? "Enter the 6 digits from your app."
+                    ? "Enter the 6-digit code."
                     : undefined
               }
             >
@@ -108,8 +108,7 @@ function Question({ asked }: { asked: OperatorQuestion }) {
           ) : null}
           <Field
             label="Reason"
-            hint="The restaurant's owner reads this in their activity log."
-            error={tried && reasonMissing ? "Give a reason." : undefined}
+            error={tried && reasonMissing ? "Enter a reason." : undefined}
           >
             {(props) => (
               <Input
@@ -126,11 +125,7 @@ function Question({ asked }: { asked: OperatorQuestion }) {
         </>
       }
     >
-      <p>
-        {asked.needsCode
-          ? "As an operator, you make this change under your own name. It needs a fresh code and a reason."
-          : "As an operator, you make this change under your own name. Your last code still counts, so it needs only a reason."}
-      </p>
+      <p>The owner will see your name and reason in the activity log.</p>
     </ConfirmDialog>
   );
 }

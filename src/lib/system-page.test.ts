@@ -38,7 +38,7 @@ test("a themed page names the restaurant, its phone and the menu, and stays out 
 
 test("an error page shows the request id; a missing page has none", async () => {
   expect(await errorPage(look, "req-8f3a", "/cart").text()).toContain(
-    "give this reference: <code>req-8f3a</code>",
+    "Reference: <code>req-8f3a</code>",
   );
   expect(await errorPage(undefined, "req-8f3a", "/cart").text()).toContain(
     "<code>req-8f3a</code>",

@@ -45,7 +45,7 @@ test("a regular finds a past order and orders it again", async ({
   // Older ones come when asked for.
   await past.getByRole("button", { name: "Show older orders" }).click();
   await expect(rows).toHaveCount(3);
-  await expect(rows.nth(2)).toContainText("Cancelled");
+  await expect(rows.nth(2)).toContainText("Canceled");
   await expect(
     past.getByRole("button", { name: "Show older orders" }),
   ).toHaveCount(0);

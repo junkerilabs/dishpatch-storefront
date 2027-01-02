@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MemberPage } from "@/admin/rewards/member-page";
 
-export const metadata: Metadata = { title: "Rewards member" };
+export const metadata: Metadata = { title: "Loyalty member" };
 
 export default function MemberRoute({
   params,

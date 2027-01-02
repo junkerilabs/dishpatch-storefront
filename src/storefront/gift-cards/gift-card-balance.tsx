@@ -49,7 +49,7 @@ export function GiftCardBalance({
       aria-label="Check a gift card"
       className="grid gap-4"
     >
-      <h2 className="sf-h m-0 text-[26px]">What is left on a card</h2>
+      <h2 className="sf-h m-0 text-[26px]">Check gift card balance</h2>
       <label className="grid gap-1.5 font-bold text-[14px]">
         Gift card code
         <input
@@ -84,8 +84,8 @@ export function GiftCardBalance({
             {formatMoney({ amount: card.balance, currency: card.currency })}
           </b>
           {card.blocked
-            ? "This card is blocked and can't pay. Please call the restaurant."
-            : `is left on the card that ends in ${card.lastFour}.`}
+            ? "This card is blocked and can't be used. Please call the restaurant."
+            : `left on the card ending in ${card.lastFour}`}
         </p>
       )}
       <button
@@ -93,7 +93,7 @@ export function GiftCardBalance({
         disabled={busy}
         className="sf-btn sf-btn-o cursor-pointer justify-self-start disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {busy ? "Checking…" : "Check the balance"}
+        {busy ? "Checking…" : "Check balance"}
       </button>
     </form>
   );

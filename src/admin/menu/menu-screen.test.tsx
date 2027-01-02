@@ -278,7 +278,7 @@ const show = async () => {
   await screen.findAllByText("Steamed momo");
 };
 const startMoving = () =>
-  userEvent.click(screen.getByRole("button", { name: "Change order" }));
+  userEvent.click(screen.getByRole("button", { name: "Reorder" }));
 const more = async (name: string, action: string) => {
   await userEvent.click(
     screen.getByRole("button", { name: `More for ${name}` }),
@@ -296,7 +296,7 @@ it("shows the shared menu with its counts", async () => {
   await show();
   const list = within(categoryCard());
   expect(
-    await list.findByRole("button", { name: "All dishes, 5 items" }),
+    await list.findByRole("button", { name: "All items, 5 items" }),
   ).toBeVisible();
   expect(list.getByRole("button", { name: "Momo, 4 items" })).toHaveAttribute(
     "aria-current",
@@ -409,16 +409,18 @@ it("puts the list back and says why when the order is refused", async () => {
 
 it("adds a category to the shared menu and offers to add an item to it", async () => {
   await show();
-  await userEvent.click(screen.getByRole("button", { name: "Add category" }));
-  const dialog = await screen.findByRole("dialog");
-  expect(within(dialog).getByText("every location")).toBeVisible();
   await userEvent.click(
-    within(dialog).getByRole("button", { name: "Add category" }),
+    screen.getByRole("button", { name: "Create category" }),
   );
-  expect(within(dialog).getByText("Give the category a name.")).toBeVisible();
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText("all locations")).toBeVisible();
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Create category" }),
+  );
+  expect(within(dialog).getByText("Enter a name.")).toBeVisible();
   await userEvent.type(within(dialog).getByLabelText("Name"), "Drinks");
   await userEvent.click(
-    within(dialog).getByRole("button", { name: "Add category" }),
+    within(dialog).getByRole("button", { name: "Create category" }),
   );
   await screen.findByRole("heading", { name: "Drinks" });
   expect(calls[0]).toMatchObject({
@@ -428,7 +430,7 @@ it("adds a category to the shared menu and offers to add an item to it", async (
   expect(calls[0]?.body).not.toHaveProperty("locationId");
 
   // The item editor opens for the category on screen, in this part.
-  expect(screen.getByRole("link", { name: "Add item" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Create item" })).toHaveAttribute(
     "href",
     "/admin/menu/items/new?location=loc&category=new&part=shared",
   );
@@ -444,9 +446,10 @@ it("renames a category with its version, and loads the newer one after a refusal
   await userEvent.type(within(dialog).getByLabelText("Name"), "Dumplings");
   await userEvent.click(within(dialog).getByRole("radio", { name: "Flame" }));
   await userEvent.click(within(dialog).getByRole("radio", { name: "Orange" }));
-  await userEvent.click(
-    within(dialog).getByRole("radio", { name: "Takes longer" }),
-  );
+  await userEvent.click(within(dialog).getByRole("radio", { name: "Longer" }));
+  expect(
+    within(dialog).getByRole("img", { name: "Takes longer" }),
+  ).toBeVisible();
   await userEvent.click(
     within(dialog).getByRole("button", { name: "Save category" }),
   );
@@ -475,7 +478,7 @@ it("archives an item after asking, then brings it back from the archive", async 
   await more("Jhol momo", "Archive");
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent(
-    "Guests stop seeing Jhol momo straight away, for every location.",
+    "Removes Jhol momo from the menu at all locations. You can restore it later.",
   );
   await userEvent.click(
     within(dialog).getByRole("button", { name: "Archive item" }),
@@ -490,10 +493,10 @@ it("archives an item after asking, then brings it back from the archive", async 
   expect(within(gone).getAllByText("Old momo")[0]).toBeVisible();
   // Its category is archived too, so it cannot come back on its own.
   expect(
-    within(gone).getByRole("button", { name: /^Bring back\s*Hot toddy$/ }),
+    within(gone).getByRole("button", { name: /^Restore\s*Hot toddy$/ }),
   ).toBeDisabled();
   await userEvent.click(
-    within(gone).getByRole("button", { name: /^Bring back\s*Jhol momo$/ }),
+    within(gone).getByRole("button", { name: /^Restore\s*Jhol momo$/ }),
   );
   await waitFor(() =>
     expect(within(gone).queryAllByText("Jhol momo")).toHaveLength(0),
@@ -501,7 +504,7 @@ it("archives an item after asking, then brings it back from the archive", async 
   expect(calls[1]).toMatchObject({ what: "restore items i2", ifMatch: '"8"' });
 
   await userEvent.click(
-    screen.getByRole("button", { name: /^Bring back\s*Winter$/ }),
+    screen.getByRole("button", { name: /^Restore\s*Winter$/ }),
   );
   await waitFor(() =>
     expect(calls.at(-1)).toMatchObject({
@@ -513,22 +516,22 @@ it("archives an item after asking, then brings it back from the archive", async 
 
 it("searches the whole menu and stops moving while it does", async () => {
   await show();
-  await screen.findByRole("button", { name: "All dishes, 5 items" });
+  await screen.findByRole("button", { name: "All items, 5 items" });
   await userEvent.type(
-    screen.getByRole("searchbox", { name: "Search the menu" }),
+    screen.getByRole("searchbox", { name: "Search menu" }),
     "thuk",
   );
   const results = await screen.findByRole("region", { name: "Search results" });
   expect(within(results).getAllByText("Thukpa")[0]).toBeVisible();
   expect(within(results).getByText("In Noodles")).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Change order" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Reorder" })).toBeNull();
 });
 
 it("shows a location's own menu and adds items to that part", async () => {
   await show();
   await userEvent.click(screen.getByRole("button", { name: "Downtown only" }));
   await screen.findByRole("heading", { name: "Patio plates" });
-  expect(screen.getByRole("link", { name: "Add item" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Create item" })).toHaveAttribute(
     "href",
     "/admin/menu/items/new?location=loc&category=d1&part=own",
   );
@@ -538,33 +541,34 @@ it("opens on the location's own menu when the shared one is empty", async () => 
   categories = categories.filter((row) => row.locationId || row.archived);
   render(<MenuScreen />, { wrapper: Providers });
   await screen.findByRole("heading", { name: "Patio plates" });
-  const shared = screen.getByRole("button", { name: "Every location" });
+  const shared = screen.getByRole("button", { name: "All locations" });
   const own = screen.getByRole("button", { name: "Downtown only" });
   expect(own).toHaveAttribute("aria-pressed", "true");
   // The shared one is still a press away, and stays open.
   await userEvent.click(shared);
-  await screen.findByText("No categories on this menu yet.");
+  await screen.findByText("No categories yet.");
   expect(shared).toHaveAttribute("aria-pressed", "true");
 });
 
 it("opens on the shared menu when neither has anything", async () => {
   categories = [];
   render(<MenuScreen />, { wrapper: Providers });
-  await screen.findByText("No categories on this menu yet.");
-  expect(
-    screen.getByRole("button", { name: "Every location" }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await screen.findByText("No categories yet.");
+  expect(screen.getByRole("button", { name: "All locations" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 it("lets a manager read the shared menu but not change it", async () => {
   roles = ["MANAGER"];
   await show();
-  expect(screen.getByText(/Only an owner changes the menu/)).toBeVisible();
+  expect(screen.getByText(/Only an owner can edit the menu/)).toBeVisible();
   expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Add item" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Add category" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Create item" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Create category" })).toBeNull();
   expect(screen.queryByRole("button", { name: /^More for / })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Change order" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Reorder" })).toBeNull();
   // The item still opens, to be read.
   expect(screen.getByRole("link", { name: "Steamed momo" })).toHaveAttribute(
     "href",
@@ -572,7 +576,7 @@ it("lets a manager read the shared menu but not change it", async () => {
   );
   await userEvent.click(screen.getByRole("button", { name: "Downtown only" }));
   expect(
-    await screen.findByRole("button", { name: "Add category" }),
+    await screen.findByRole("button", { name: "Create category" }),
   ).toBeVisible();
 });
 
@@ -645,22 +649,22 @@ it("lets a manager switch stock for their location on the shared menu", async ()
 
 const tick = (name: string) =>
   userEvent.click(screen.getByRole("checkbox", { name }));
-const chosen = () => screen.getByRole("region", { name: "Chosen dishes" });
+const chosen = () => screen.getByRole("region", { name: "Selected items" });
 
 it("sells out several dishes in one press, across categories", async () => {
   placeSettings = [{ itemId: "i5", locationId: "loc", price: "15.00" }];
   await show();
-  expect(screen.queryByRole("region", { name: "Chosen dishes" })).toBeNull();
-  await tick("Choose Jhol momo");
-  await userEvent.click(screen.getByRole("button", { name: /^All dishes/ }));
-  await tick("Choose Thukpa");
-  await tick("Choose Party tray");
-  expect(within(chosen()).getByText("3 chosen")).toBeVisible();
+  expect(screen.queryByRole("region", { name: "Selected items" })).toBeNull();
+  await tick("Select Jhol momo");
+  await userEvent.click(screen.getByRole("button", { name: /^All items/ }));
+  await tick("Select Thukpa");
+  await tick("Select Party tray");
+  expect(within(chosen()).getByText("3 selected")).toBeVisible();
   await userEvent.click(
     within(chosen()).getByRole("button", { name: "Sold out today" }),
   );
   await waitFor(() =>
-    expect(screen.queryByRole("region", { name: "Chosen dishes" })).toBeNull(),
+    expect(screen.queryByRole("region", { name: "Selected items" })).toBeNull(),
   );
   const soldOut = {
     availability: "SOLD_OUT",
@@ -683,7 +687,7 @@ it("sells out several dishes in one press, across categories", async () => {
     await screen.findByRole("button", { name: "Sold out, 3 items" }),
   );
   calls = [];
-  await tick("Choose all: Sold out");
+  await tick("Select all: Sold out");
   await userEvent.click(
     within(chosen()).getByRole("button", { name: "In stock" }),
   );
@@ -698,15 +702,15 @@ it("sells out several dishes in one press, across categories", async () => {
 it("keeps ticked what could not be changed, and says which", async () => {
   refuseStock = "i3";
   await show();
-  await tick("Choose all: Momo");
-  expect(within(chosen()).getByText("4 chosen")).toBeVisible();
+  await tick("Select all: Momo");
+  expect(within(chosen()).getByText("4 selected")).toBeVisible();
   await userEvent.click(
     within(chosen()).getByRole("button", { name: "Sold out today" }),
   );
   expect(await screen.findByText(/^Chili momo: /)).toBeVisible();
-  expect(within(chosen()).getByText("1 chosen")).toBeVisible();
+  expect(within(chosen()).getByText("1 selected")).toBeVisible();
   expect(
-    screen.getByRole("checkbox", { name: "Choose Chili momo" }),
+    screen.getByRole("checkbox", { name: "Select Chili momo" }),
   ).toBeChecked();
 });
 
@@ -715,11 +719,11 @@ it("leaves a hidden dish out of a press for all", async () => {
   await show();
   await waitFor(() =>
     expect(
-      screen.getByRole("checkbox", { name: "Choose Jhol momo" }),
+      screen.getByRole("checkbox", { name: "Select Jhol momo" }),
     ).toBeDisabled(),
   );
-  await tick("Choose all: Momo");
-  expect(within(chosen()).getByText("3 chosen")).toBeVisible();
+  await tick("Select all: Momo");
+  expect(within(chosen()).getByText("3 selected")).toBeVisible();
 });
 
 it("opens on the sold-out dishes when a link asks for them", async () => {

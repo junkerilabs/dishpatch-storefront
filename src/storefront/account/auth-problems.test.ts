@@ -45,9 +45,9 @@ it("says how long to wait", () => {
       refused(429, "RATE_LIMITED", { "Retry-After": "120" }),
       "signIn",
     ).text,
-  ).toBe("Too many tries. You can try again in 2 minutes.");
+  ).toBe("Too many attempts. Try again in 2 minutes.");
   expect(authProblem(refused(429, "RATE_LIMITED"), "register").text).toMatch(
-    /wait a little/,
+    /Try again later/,
   );
 });
 
@@ -73,7 +73,7 @@ it("puts a password the backend refuses on the password field", () => {
 it("says to confirm the email first", () => {
   expect(
     authProblem(refused(403, "EMAIL_NOT_VERIFIED"), "signIn").text,
-  ).toMatch(/Confirm your email address first/);
+  ).toMatch(/First confirm your email with the link we sent you/);
 });
 
 it("puts a field error on its field", () => {
@@ -89,9 +89,9 @@ it("puts a field error on its field", () => {
 
 it("has words for a failure, with the reference", () => {
   expect(authProblem(new Error("offline"), "signIn").text).toMatch(
-    /could not reach/,
+    /Couldn't connect/,
   );
   expect(authProblem(refused(500, "INTERNAL"), "register").text).toMatch(
-    /went wrong on our side/,
+    /went wrong/,
   );
 });

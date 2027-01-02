@@ -34,20 +34,16 @@ const schema = z.object({
     .trim()
     .regex(
       slugShape,
-      "Small letters, numbers and hyphens, starting and ending with a letter or number.",
+      "Use lowercase letters, numbers and hyphens. Start and end with a letter or number.",
     ),
   phone: phoneField,
   ...addressShape,
-  timeZone: z.string().min(1, "Choose the time zone."),
+  timeZone: z.string().min(1, "Choose a time zone."),
   currency: z
     .string()
     .trim()
-    .regex(/^[A-Z]{3}$/, "Three capital letters, such as USD."),
-  orderPrefix: z
-    .string()
-    .trim()
-    .min(1, "Enter a short prefix, such as MA-.")
-    .max(20),
+    .regex(/^[A-Z]{3}$/, "Enter three capital letters, such as USD."),
+  orderPrefix: z.string().trim().min(1, "Enter a prefix, such as MA-.").max(20),
 });
 type Values = z.infer<typeof schema>;
 const fields = Object.keys(schema.shape) as (keyof Values)[];
@@ -115,9 +111,9 @@ export function NewLocation() {
   if (!owner)
     return (
       <PageMain>
-        <PageHeader title="Add a location" />
+        <PageHeader title="Create location" />
         <Notice tone="info" quiet>
-          <p>Only an owner opens a location.</p>
+          <p>Only owners can create locations.</p>
         </Notice>
       </PageMain>
     );
@@ -155,7 +151,7 @@ export function NewLocation() {
           {
             type: "server",
             message:
-              "Another of your locations, open or archived, already uses that web name.",
+              "Another location uses this URL name. Choose a different one.",
           },
           { shouldFocus: true },
         );
@@ -192,14 +188,16 @@ export function NewLocation() {
   return (
     <PageMain>
       <PageHeader
-        title="Add a location"
-        sub="It appears on your site at once, and takes orders once its hours are set."
+        title="Create location"
+        sub="It will show on your site right away. Set its hours to start taking orders."
       />
       <form onSubmit={submit} noValidate className="grid max-w-3xl gap-4">
-        {failure ? <Refusal title="Not added" error={failure} /> : null}
+        {failure ? (
+          <Refusal title="Location not created" error={failure} />
+        ) : null}
         <Card className="grid gap-3 p-4">
           <div className="grid items-start gap-3 sm:grid-cols-2">
-            <Field label="Name" error={errors.name?.message}>
+            <Field label="Location name" error={errors.name?.message}>
               {(field) => (
                 <Input
                   {...field}
@@ -214,8 +212,8 @@ export function NewLocation() {
               )}
             </Field>
             <Field
-              label="Web name"
-              hint="The location’s part of its address on your site. It cannot be changed later."
+              label="URL name"
+              hint="Used in the location’s web address. Can’t be changed later."
               error={errors.slug?.message}
             >
               {(field) => (
@@ -231,28 +229,24 @@ export function NewLocation() {
             </Field>
             {text("phone", "Phone", {
               type: "tel",
-              hint: "With the country code, such as +12125550123.",
+              hint: "For example, +12125550123",
             })}
             {text("orderPrefix", "Order number prefix", {
-              hint: "Starts this location’s order numbers, such as MA-. It cannot be changed later.",
+              hint: "For example, MA-. Can’t be changed later.",
             })}
           </div>
           <div className="grid items-start gap-3 sm:grid-cols-2">
             {text("line1", "Street address")}
-            {text("line2", "Suite or floor (optional)")}
+            {text("line2", "Suite or unit (optional)")}
             {text("city", "City")}
-            {text("region", "State or region")}
-            {text("postalCode", "Postal code")}
+            {text("region", "State")}
+            {text("postalCode", "ZIP code")}
             {text("countryCode", "Country code", {
-              hint: "Two capital letters, such as US.",
+              hint: "For example, US",
             })}
           </div>
           <div className="grid items-start gap-3 sm:grid-cols-2">
-            <Field
-              label="Time zone"
-              hint="Opening hours and order times follow this clock."
-              error={errors.timeZone?.message}
-            >
+            <Field label="Time zone" error={errors.timeZone?.message}>
               {(field) => (
                 <Select {...field} {...form.register("timeZone")}>
                   <option value="">Choose…</option>
@@ -265,13 +259,13 @@ export function NewLocation() {
               )}
             </Field>
             {text("currency", "Currency", {
-              hint: "Three capital letters, such as USD. It cannot be changed later.",
+              hint: "For example, USD. Can’t be changed later.",
             })}
           </div>
         </Card>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="dark" busy={isSubmitting}>
-            {isSubmitting ? "Adding…" : "Add the location"}
+            {isSubmitting ? "Creating…" : "Create location"}
           </Button>
           <Link href="/admin/settings" className={buttonClass("ghost")}>
             Cancel

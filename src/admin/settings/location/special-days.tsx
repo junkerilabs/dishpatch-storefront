@@ -16,7 +16,6 @@ import { Card, CardHead } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { Field, Input, inputClass } from "@/components/admin/field";
-import { Notice } from "@/components/admin/notice";
 import { Pick } from "@/components/admin/pick";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import {
@@ -136,15 +135,15 @@ export function SpecialDays({ place }: { place: AdminLocation }) {
 
   const replaces =
     draft && coming.some((day) => day.date === draft.date)
-      ? "This date already has special hours. Saving replaces them."
+      ? "This replaces the special hours already set for this date."
       : undefined;
 
   return (
     <Card aria-labelledby="special-title">
       <CardHead
         id="special-title"
-        title="Special days"
-        sub="On these dates the hours here replace the weekly ones."
+        title="Special hours"
+        sub="For holidays and events. Shows the next month."
       >
         {draft ? null : (
           <Button
@@ -156,7 +155,7 @@ export function SpecialDays({ place }: { place: AdminLocation }) {
               setDraft(emptyDraft);
             }}
           >
-            Add a day
+            Add date
           </Button>
         )}
       </CardHead>
@@ -165,7 +164,7 @@ export function SpecialDays({ place }: { place: AdminLocation }) {
           <form
             onSubmit={save}
             noValidate
-            aria-label="Add a special day"
+            aria-label="Add special hours"
             className="border-line bg-soft grid gap-3 rounded-md border p-3"
           >
             {failure ? <Refusal title="Not saved" error={failure} /> : null}
@@ -184,14 +183,14 @@ export function SpecialDays({ place }: { place: AdminLocation }) {
               )}
             </Field>
             <Pick
-              label="That day"
+              label="Hours"
               value={draft.closed ? "closed" : "open"}
               onChange={(value) =>
                 setDraft({ ...draft, closed: value === "closed" })
               }
               options={[
-                { value: "closed", label: "Closed all day" },
-                { value: "open", label: "Open at other hours" },
+                { value: "closed", label: "Closed" },
+                { value: "open", label: "Special hours" },
               ]}
             />
             {draft.closed ? null : (
@@ -222,13 +221,13 @@ export function SpecialDays({ place }: { place: AdminLocation }) {
                   className={`${inputClass} max-w-36`}
                 />
                 {pastMidnight(draft.times) ? (
-                  <span className="text-mut text-sm">the next day</span>
+                  <span className="text-mut text-sm">next day</span>
                 ) : null}
               </div>
             )}
             <Field
               label="Note for guests (optional)"
-              hint="Such as “Closed for the holiday”."
+              hint="For example, “Closed for the holiday”"
             >
               {(field) => (
                 <Input
@@ -243,7 +242,7 @@ export function SpecialDays({ place }: { place: AdminLocation }) {
             </Field>
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="dark" busy={busy}>
-                {busy ? "Saving…" : "Save the day"}
+                {busy ? "Saving…" : "Save"}
               </Button>
               <Button variant="ghost" onClick={() => setDraft(undefined)}>
                 Cancel
@@ -254,18 +253,16 @@ export function SpecialDays({ place }: { place: AdminLocation }) {
 
         {listed.isError ? (
           <ProblemNotice
-            title="The special days could not be loaded"
+            title="Special hours could not be loaded"
             error={listed.error}
             onRetry={() => void listed.refetch()}
           />
         ) : listed.isPending ? (
           <p role="status" className="text-mut">
-            Loading the special days…
+            Loading special hours…
           </p>
         ) : coming.length === 0 ? (
-          <p className="text-mut">
-            No special days are coming up. The weekly hours apply every day.
-          </p>
+          <p className="text-mut">No special hours.</p>
         ) : (
           <ul className="m-0 grid list-none gap-0 p-0">
             {coming.map((day) => {
@@ -302,17 +299,11 @@ export function SpecialDays({ place }: { place: AdminLocation }) {
             })}
           </ul>
         )}
-        <Notice tone="info" quiet>
-          <p>
-            This list shows the coming month. A day set further ahead is saved
-            and appears here when it is within a month.
-          </p>
-        </Notice>
       </div>
       <ConfirmDialog
         open={removing !== undefined}
         title={`Remove ${removing ? dateWords(removing.date, today) : ""}?`}
-        action="Remove the day"
+        action="Remove"
         busyAction="Removing…"
         busy={busy}
         error={removeFailure}
@@ -320,7 +311,7 @@ export function SpecialDays({ place }: { place: AdminLocation }) {
         onConfirm={() => removing && void remove(removing)}
         onClose={() => setRemoving(undefined)}
       >
-        <p>The weekly hours apply on that date again.</p>
+        <p>Your regular hours will apply on this date.</p>
       </ConfirmDialog>
     </Card>
   );

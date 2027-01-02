@@ -328,7 +328,7 @@ export function AdminShell({
   // The list these operators may read has no opening hours in it.
   const onlyPrinters = printersOnly(profile);
   const status = loading
-    ? "Checking opening hours…"
+    ? "Loading hours…"
     : chosen.location
       ? openLine(chosen.location)
       : openLineForAll(locations);
@@ -403,7 +403,7 @@ export function AdminShell({
             className={buttonClass("ghost", false, "max-md:px-2")}
           >
             <ExternalLinkIcon aria-hidden="true" className="size-[18px]" />
-            <span className="max-md:sr-only">View my site</span>
+            <span className="max-md:sr-only">View site</span>
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </header>
@@ -413,12 +413,12 @@ export function AdminShell({
             <div className="grid gap-2 px-[clamp(16px,2.4vw,28px)] pt-4">
               {signOutFailed ? (
                 <Notice>
-                  <p>Could not sign out. You are still signed in. Try again.</p>
+                  <p>Couldn’t sign out. Try again.</p>
                 </Notice>
               ) : null}
               {error ? (
                 <ProblemNotice
-                  title="The locations could not be loaded"
+                  title="Locations could not be loaded"
                   error={error}
                   onRetry={retry}
                 />
@@ -431,35 +431,23 @@ export function AdminShell({
             <main id="main" className="p-[clamp(16px,2.4vw,28px)]">
               <h1 className="sr-only">Restaurant admin</h1>
               {closed && onlyPrinters ? (
-                <Notice
-                  title="Your operator role opens only the printers"
-                  quiet
-                >
-                  <p>
-                    Everything else in this restaurant’s admin is closed to you.
-                  </p>
+                <Notice title="You only have access to printers" quiet>
                   <p className="mt-1">
                     <Link
                       href={adminHref("/settings", kept)}
                       className={linkClass}
                     >
-                      Go to the printers
+                      Go to printers
                     </Link>
                   </p>
                 </Notice>
               ) : closed ? (
-                <Notice title="This screen is closed to operators" quiet>
-                  <p>
-                    The team, sign-in settings, new locations and the activity
-                    log are for the restaurant’s own people.
-                  </p>
+                <Notice title="Operators can’t open this page" quiet>
+                  <p>Only the restaurant’s staff can.</p>
                 </Notice>
               ) : (
-                <Notice title="This screen is not for your role" quiet>
-                  <p>
-                    Your role does not allow this. Ask the restaurant’s owner if
-                    you need it.
-                  </p>
+                <Notice title="You don’t have access to this page" quiet>
+                  <p>Ask the owner for access.</p>
                 </Notice>
               )}
             </main>

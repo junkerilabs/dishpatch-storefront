@@ -61,7 +61,7 @@ export function Birthday({
       <p className={note}>
         {treat
           ? `Get ${midSentence(treat)}. Add it at least a week ahead.`
-          : "Used only for a birthday bonus when the restaurant offers one. We keep the month and day, never the year."}
+          : "Used only for a birthday bonus, when offered. The year is never saved."}
       </p>
       <form onSubmit={save} className="grid gap-4">
         <div className="grid grid-cols-2 gap-4">

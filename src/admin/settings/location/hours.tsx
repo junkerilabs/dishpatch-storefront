@@ -113,12 +113,12 @@ export function Hours({
     <Card aria-labelledby="hours-title">
       <CardHead
         id="hours-title"
-        title={`Opening hours · ${place.name ?? ""}`}
-        sub={`Online ordering opens and closes with these hours. ${
+        title="Business hours"
+        sub={
           buffer > 0
-            ? `The last order is taken ${buffer} minute${buffer === 1 ? "" : "s"} before closing.`
-            : "Orders are taken until closing."
-        }`}
+            ? `Online orders stop ${buffer} minute${buffer === 1 ? "" : "s"} before closing.`
+            : undefined
+        }
       />
       <div className="grid gap-3 px-4 pb-4">
         {save.notices}
@@ -188,11 +188,11 @@ export function Hours({
                         className={`${inputClass} max-w-36`}
                       />
                       {pastMidnight(times) ? (
-                        <span className="text-mut text-sm">the next day</span>
+                        <span className="text-mut text-sm">next day</span>
                       ) : null}
                       {index > 0 ? (
                         <IconButton
-                          label={`Remove ${name}’s ${nth[index]}opening time`}
+                          label={`Remove ${name}’s ${nth[index]}hours`}
                           onClick={() =>
                             change(
                               day,
@@ -209,12 +209,12 @@ export function Hours({
                     <button
                       type="button"
                       className={`${linkClass} justify-self-start`}
-                      aria-label={`Add another opening time on ${name}`}
+                      aria-label={`Add hours on ${name}`}
                       onClick={() =>
                         change(day, [...list, { opens: "", closes: "" }])
                       }
                     >
-                      Add another opening time
+                      Add hours
                     </button>
                   ) : null}
                   {problem ? (
@@ -232,7 +232,7 @@ export function Hours({
         </ul>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="dark" busy={save.busy} onClick={() => void submit()}>
-            {save.busy ? "Saving…" : "Save opening hours"}
+            {save.busy ? "Saving…" : "Save hours"}
           </Button>
           {others.map((other) => (
             <Button
@@ -249,18 +249,16 @@ export function Hours({
             </Button>
           ))}
           {dirty && others.length > 0 ? (
-            <span className="text-mut text-sm">
-              Save these hours before copying them.
-            </span>
+            <span className="text-mut text-sm">Save hours before copying.</span>
           ) : null}
           {save.saved && !dirty ? (
             <Notice tone="ok" className="py-2">
-              <p>Saved. Your site shows the new hours.</p>
+              <p>Saved.</p>
             </Notice>
           ) : null}
           {copied ? (
             <Notice tone="ok" className="py-2">
-              <p>{copied} now has these opening hours.</p>
+              <p>Hours copied to {copied}.</p>
             </Notice>
           ) : null}
         </div>
@@ -268,7 +266,7 @@ export function Hours({
       <ConfirmDialog
         open={copyTo !== undefined}
         title={`Copy these hours to ${copyTo?.name ?? ""}?`}
-        action="Copy the hours"
+        action="Copy hours"
         busyAction="Copying…"
         variant="dark"
         busy={copying}
@@ -278,8 +276,8 @@ export function Hours({
         onClose={() => setCopyTo(undefined)}
       >
         <p>
-          The whole week at {copyTo?.name} is replaced with {place.name}’s saved
-          hours. Its special days stay as they are.
+          This replaces {copyTo?.name}’s weekly hours. Special hours don’t
+          change.
         </p>
       </ConfirmDialog>
     </Card>

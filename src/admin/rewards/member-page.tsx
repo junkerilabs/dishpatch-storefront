@@ -68,7 +68,7 @@ export function MemberPage({ userId }: { userId: string }) {
         href="/admin/promos"
         className="font-semibold underline underline-offset-[3px]"
       >
-        Rewards and promos
+        Loyalty and promos
       </Link>
       <span className="text-mut"> / </span>
       <Link
@@ -86,7 +86,7 @@ export function MemberPage({ userId }: { userId: string }) {
       <PageMain>
         <PageHeader title="Member" />
         {crumbs("Member")}
-        <Notice tone="bad" title="This member could not be loaded">
+        <Notice tone="bad" title="Member could not be loaded">
           <p>{memberProblem(read.error)}</p>
           <Button small className="mt-2" onClick={() => read.refetch()}>
             Try again
@@ -100,7 +100,7 @@ export function MemberPage({ userId }: { userId: string }) {
         <PageHeader title="Member" />
         {crumbs("Member")}
         <p className="text-mut" aria-busy>
-          Loading the member…
+          Loading member…
         </p>
       </PageMain>
     );
@@ -113,7 +113,7 @@ export function MemberPage({ userId }: { userId: string }) {
       <PageHeader title={name} sub={standingLine(member, timeZone, now)}>
         {owner ? (
           <Button onClick={() => setTiering(true)}>
-            {held ? "Change their tier" : "Put in a tier"}
+            {held ? "Edit tier" : "Set tier"}
           </Button>
         ) : null}
       </PageHeader>
@@ -124,8 +124,8 @@ export function MemberPage({ userId }: { userId: string }) {
         </Notice>
       ) : null}
       {member.accountActive === false ? (
-        <Notice tone="warn" quiet title="This guest’s account is switched off">
-          <p>They cannot sign in, so they cannot earn or spend points.</p>
+        <Notice tone="warn" quiet title="This guest’s account is off">
+          <p>They can’t sign in, earn points or use points.</p>
         </Notice>
       ) : null}
 
@@ -133,7 +133,7 @@ export function MemberPage({ userId }: { userId: string }) {
         <div className="grid min-w-0 gap-[clamp(14px,1.8vw,20px)]">
           <Card aria-labelledby="member-points" className="p-4">
             <h2 id="member-points" className="sr-only">
-              Their points
+              Points summary
             </h2>
             <dl className="m-0 grid grid-cols-2 gap-2.5">
               <div className="bg-soft rounded-md px-3.5 py-3">
@@ -146,7 +146,7 @@ export function MemberPage({ userId }: { userId: string }) {
               </div>
               <div className="bg-soft rounded-md px-3.5 py-3">
                 <dt className="text-mut text-xs font-bold tracking-[0.1em] uppercase">
-                  Earned in all
+                  Earned all time
                 </dt>
                 <dd className="m-0 text-xl font-extrabold tabular-nums">
                   {(standing?.lifetimePoints ?? 0).toLocaleString("en-US")}
@@ -157,7 +157,7 @@ export function MemberPage({ userId }: { userId: string }) {
               {[
                 member.email,
                 standing?.pointsOwed
-                  ? `owes ${pointsWords(standing.pointsOwed)}, taken from the next points earned`
+                  ? `owes ${pointsWords(standing.pointsOwed)}, taken from future points`
                   : "",
                 standing?.expiresAt
                   ? `points expire ${dayWords(standing.expiresAt, timeZone, now)} without an order`
@@ -231,10 +231,10 @@ function Adjust({
       // 202: the backend holds it for an owner, whatever this screen guessed.
       onDone(
         status === 202 || "requestedAt" in data
-          ? `Sent for approval. ${moved} wait for an owner; ${who ? `${who}’s` : "the member’s"} balance does not change until one approves. It lapses after ${WAITS_DAYS} days.`
+          ? `Sent for approval. ${who ? `${who}’s` : "The member’s"} balance won’t change until an owner approves. The request expires in ${WAITS_DAYS} days.`
           : checked.request.points > 0
-            ? `${moved} added. ${who ?? "The member"} can read the reason in their points history.`
-            : `${moved} taken. ${who ?? "The member"} can read the reason in their points history.`,
+            ? `${moved} added.`
+            : `${moved} removed.`,
       );
       setForm(emptyAdjust);
       await queries.invalidateQueries({ predicate: loyaltyKeys });
@@ -247,7 +247,7 @@ function Adjust({
 
   return (
     <Card aria-labelledby="member-adjust">
-      <CardHead id="member-adjust" title="Add or take points" />
+      <CardHead id="member-adjust" title="Adjust points" />
       <form
         noValidate
         className="grid gap-4 px-4 pb-4"
@@ -257,12 +257,12 @@ function Adjust({
         }}
       >
         <Pick
-          label="Add or take"
+          label="Action"
           value={form.way}
           onChange={(way) => set("way", way)}
           options={[
             { value: "add", label: "Add points" },
-            { value: "take", label: "Take points" },
+            { value: "take", label: "Remove points" },
           ]}
         />
         <Field label="Points" error={errors.points}>
@@ -276,10 +276,7 @@ function Adjust({
             />
           )}
         </Field>
-        <Field
-          label="Reason the guest reads in their points history"
-          error={errors.reason}
-        >
+        <Field label="Reason (shown to guest)" error={errors.reason}>
           {(props) => (
             <Input
               {...props}
@@ -289,7 +286,7 @@ function Adjust({
             />
           )}
         </Field>
-        <Field label="Private note, staff only (optional)" error={errors.note}>
+        <Field label="Staff note (optional)" error={errors.note}>
           {(props) => (
             <Textarea
               {...props}
@@ -308,7 +305,7 @@ function Adjust({
           </Notice>
         )}
         {problem ? (
-          <Notice tone="bad" title="The points were not changed">
+          <Notice tone="bad" title="Points not changed">
             <p>{problem}</p>
           </Notice>
         ) : null}
@@ -319,7 +316,7 @@ function Adjust({
               : waits
                 ? "Send for approval"
                 : form.way === "take"
-                  ? "Take points"
+                  ? "Remove points"
                   : "Add points"}
           </Button>
         </p>
@@ -364,12 +361,10 @@ function History({
         </div>
       ) : !lines ? (
         <p className="text-mut px-4 pb-4" aria-busy>
-          Loading the history…
+          Loading history…
         </p>
       ) : lines.length === 0 ? (
-        <p className="text-ink2 px-4 pb-4 text-sm">
-          Nothing yet. Points show here as they are earned, spent or changed.
-        </p>
+        <p className="text-ink2 px-4 pb-4 text-sm">No points history yet.</p>
       ) : (
         <>
           <ul className="divide-line border-line m-0 list-none divide-y border-t p-0">
@@ -412,7 +407,7 @@ function History({
                 busy={pages.isFetchingNextPage}
                 onClick={() => void pages.fetchNextPage()}
               >
-                {pages.isFetchingNextPage ? "Loading…" : "Show more history"}
+                {pages.isFetchingNextPage ? "Loading…" : "Show more"}
               </Button>
             </p>
           ) : null}
@@ -465,7 +460,7 @@ function TierDialog({
     } catch (error) {
       setProblem(
         isEditConflict(error)
-          ? "Their standing changed after you opened this. Close this, check it, and try again."
+          ? "This member changed after you opened this. Close it and try again."
           : memberProblem(error),
       );
       if (isEditConflict(error))
@@ -484,14 +479,14 @@ function TierDialog({
     void run(
       () =>
         setLoyaltyTierOverride(userId, request, ifMatch(versionTag(member))),
-      `${who} is ${tier} ${request.until ? `until ${dayWords(request.until, timeZone, now)}` : "until cleared"}.`,
+      `${who} is ${tier} ${request.until ? `until ${dayWords(request.until, timeZone, now)}` : "until removed"}.`,
     );
   }
 
   return (
     <ConfirmDialog
       open
-      title={held ? `Change ${who}’s tier` : `Put ${who} in a tier`}
+      title={held ? `Edit ${who}’s tier` : `Set ${who}’s tier`}
       action="Save tier"
       busyAction="Saving…"
       variant="primary"
@@ -517,20 +512,16 @@ function TierDialog({
             )}
           </Field>
           <Pick
-            label="They keep it"
+            label="Duration"
             value={form.until}
             onChange={(until) => set("until", until)}
             options={[
-              { value: "cleared", label: "Until cleared" },
+              { value: "cleared", label: "Until removed" },
               { value: "date", label: "Until a date" },
             ]}
           />
           {form.until === "date" ? (
-            <Field
-              label="Last day"
-              hint="On the restaurant’s clock. The day after, their points decide the tier again."
-              error={errors.date}
-            >
+            <Field label="Last day" error={errors.date}>
               {(props) => (
                 <Input
                   {...props}
@@ -541,7 +532,7 @@ function TierDialog({
               )}
             </Field>
           ) : null}
-          <Field label="Why (staff only, optional)" error={errors.note}>
+          <Field label="Staff note (optional)" error={errors.note}>
             {(props) => (
               <Input
                 {...props}
@@ -552,7 +543,7 @@ function TierDialog({
             )}
           </Field>
           {problem ? (
-            <Notice tone="bad" title="The tier was not changed">
+            <Notice tone="bad" title="Tier not changed">
               <p>{problem}</p>
             </Notice>
           ) : null}
@@ -569,25 +560,22 @@ function TierDialog({
                         form.note.trim() ? { note: form.note.trim() } : {},
                         ifMatch(versionTag(member)),
                       ),
-                    `Cleared. ${who} is back in the tier their points reach.`,
+                    `Removed. ${who}’s tier is based on points again.`,
                   )
                 }
               >
-                Clear
+                Remove
               </Button>
               <span className="text-mut">
                 {" "}
-                returns {who} to the tier their points reach.
+                Go back to the tier based on points.
               </span>
             </p>
           ) : null}
         </div>
       }
     >
-      <p>
-        A tier set here holds whatever their points reach, until it is cleared
-        or its last day passes.
-      </p>
+      <p>This replaces the tier based on points.</p>
     </ConfirmDialog>
   );
 }

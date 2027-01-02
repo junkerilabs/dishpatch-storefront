@@ -90,27 +90,27 @@ export const quoteOf = lastOf;
 export function couponMessage(code: string | undefined): string | undefined {
   switch (code) {
     case "COUPON_NOT_FOUND":
-      return "We do not know that code. Check the spelling.";
+      return "That code isn't valid. Check the spelling.";
     case "COUPON_NOT_VALID":
-      return "That code is not running right now.";
+      return "That code isn't active right now.";
     case "COUPON_WRONG_LOCATION":
-      return "That code is not for this location.";
+      return "That code isn't valid at this location.";
     case "COUPON_SIGN_IN_REQUIRED":
       return "Sign in to use that code.";
     case "COUPON_NOT_FOR_CUSTOMER":
-      return "That code is not for this account.";
+      return "That code isn't valid for your account.";
     case "COUPON_ALREADY_USED":
     case "COUPON_CUSTOMER_LIMIT":
       return "That code has already been used.";
     case "COUPON_FIRST_ORDER_ONLY":
-      return "That code is for a first order only.";
+      return "That code is for first orders only.";
     case "COUPON_MINIMUM_ORDER":
-      return "This order is too small for that code. Add a little more.";
+      return "Your order is below the minimum for that code. Add more items.";
     case "COUPON_NOT_FOR_GUEST":
       return "This code is for a different email address.";
     case "COUPON_NO_ELIGIBLE_ITEMS":
     case "COUPON_NO_DISCOUNT":
-      return "That code does not apply to anything in this order. For a free dish, add it first.";
+      return "That code doesn't apply to these items.";
     default:
       return undefined;
   }
@@ -120,19 +120,19 @@ export function couponMessage(code: string | undefined): string | undefined {
 export function loyaltyMessage(code: string | undefined): string | undefined {
   switch (code) {
     case "LOYALTY_REWARD_UNAVAILABLE":
-      return "That reward cannot be used on this order.";
+      return "That reward can't be used on this order.";
     case "LOYALTY_INSUFFICIENT_POINTS":
-      return "You do not have that many points.";
+      return "You don't have that many points.";
     case "LOYALTY_POINTS_OVER_LIMIT":
-      return "Points can pay only part of this order. Use fewer points.";
+      return "Points can cover only part of this order. Use fewer points.";
     case "LOYALTY_POINTS_BELOW_MINIMUM":
     case "LOYALTY_POINTS_NOT_IN_BLOCKS":
     case "LOYALTY_POINTS_NOT_POSITIVE":
-      return "That number of points cannot be used. Check the steps below.";
+      return "That number of points can't be used. See the amounts below.";
     case "LOYALTY_POINTS_DISABLED":
-      return "Points cannot be used to pay here. You can still use a reward.";
+      return "Points can't be used here. You can still use a reward.";
     case "LOYALTY_PROGRAM_OFF":
-      return "Rewards are not running at this location right now.";
+      return "Rewards aren't available at this location right now.";
     case "LOYALTY_SIGN_IN_REQUIRED":
       return "Sign in to use your points.";
     case "LOYALTY_MEMBERSHIP_LEFT":
@@ -140,7 +140,7 @@ export function loyaltyMessage(code: string | undefined): string | undefined {
     case "LOYALTY_REWARD_AND_POINTS":
       return "Choose a reward or points, not both.";
     case "LOYALTY_DISCOUNT_CHANGED":
-      return "Your points changed while you were checking out. Check the price and place the order again.";
+      return "Your points changed. Check the total and place your order again.";
     default:
       return undefined;
   }
