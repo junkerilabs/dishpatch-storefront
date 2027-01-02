@@ -1382,7 +1382,10 @@ export function Checkout({
               )}
 
               <Totals
-                quote={shown}
+                // A refused code takes nothing off, so its price goes with it.
+                quote={
+                  codeProblem && charged(shown?.discount) ? undefined : shown
+                }
                 busy={quote.status === "asking"}
                 tipPercent={typeof tipPick === "number" ? tipPick : undefined}
               />
