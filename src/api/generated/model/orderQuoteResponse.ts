@@ -5,9 +5,12 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { OrderAutomaticDiscount } from './orderAutomaticDiscount';
 import type { QuotedSurcharge } from './quotedSurcharge';
 
 export interface OrderQuoteResponse {
+  /** What comes off by itself, without a code, already part of discount; absent for nothing */
+  automaticDiscounts?: OrderAutomaticDiscount[];
   creditCardSurcharge?: QuotedSurcharge;
   currency?: string;
   deliveryFee?: string;

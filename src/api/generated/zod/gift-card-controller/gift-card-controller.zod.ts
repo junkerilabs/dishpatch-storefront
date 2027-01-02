@@ -79,7 +79,7 @@ export const AddToGiftCardBody = zod.object({
 export const AddToGiftCardResponse = zod.void()
 
 /**
- * For managers and owners at the till, up to the same limit as a refund, such as for the last few dollars or a card sold by mistake. Cash comes out of the till's open drawer; give it back on the card machine first otherwise.
+ * For managers and owners at the till, up to a day's limit with refunds, such as for the last few dollars or a card sold by mistake. Cash comes out of the till's open drawer; give it back on the card machine first otherwise.
  * @summary Give a guest money for what is left on a gift card
  */
 export const PayOutGiftCardParams = zod.object({

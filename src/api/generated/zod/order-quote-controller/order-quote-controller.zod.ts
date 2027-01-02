@@ -113,6 +113,7 @@ export const QuoteOrderBody = zod.object({
   "latitude": zod.number().min(quoteOrderBodyDeliveryLatitudeMin).max(quoteOrderBodyDeliveryLatitudeMax).optional(),
   "longitude": zod.number().min(quoteOrderBodyDeliveryLongitudeMin).max(quoteOrderBodyDeliveryLongitudeMax).optional()
 }).optional(),
+  "expectedTotal": zod.string().optional(),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "guest": zod.object({
   "email": zod.email().min(quoteOrderBodyGuestEmailMin).max(quoteOrderBodyGuestEmailMax),

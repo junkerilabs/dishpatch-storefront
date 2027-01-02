@@ -1,4 +1,5 @@
 import type { OrderQuoteResponse } from "@/api/generated/model";
+import { DiscountRows } from "@/lib/discount-rows";
 import { formatMoney } from "@/lib/money";
 
 export const money = (
@@ -37,18 +38,20 @@ export function OrderTotals({
   return (
     <div className={busy ? "opacity-60" : ""} aria-busy={busy}>
       <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
-        {rows.map(
-          ([name, amount, show]) =>
-            show &&
-            amount !== undefined && (
-              <div key={name} className="contents">
-                <dt className="text-quiet">{name}</dt>
-                <dd className="m-0 text-right">
-                  {name === "Discount" && !amount.startsWith("-") ? "−" : ""}
-                  {money(amount, currency)}
-                </dd>
-              </div>
-            ),
+        {rows.map(([name, amount, show]) =>
+          !show || amount === undefined ? null : name === "Discount" ? (
+            <DiscountRows
+              key={name}
+              totals={quote}
+              labelClass="text-quiet"
+              amountClass="m-0 text-right"
+            />
+          ) : (
+            <div key={name} className="contents">
+              <dt className="text-quiet">{name}</dt>
+              <dd className="m-0 text-right">{money(amount, currency)}</dd>
+            </div>
+          ),
         )}
         {/* One row, so the line above it runs unbroken from edge to edge. */}
         <div className="col-span-2 mt-2 flex justify-between gap-3 border-line border-t pt-3.5 font-bold text-[19px]">

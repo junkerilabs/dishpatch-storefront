@@ -9,9 +9,13 @@ import type { OrderDeliveryStateStatus } from './orderDeliveryStateStatus';
 
 export interface OrderDeliveryState {
   dropoffAt?: string;
+  /** What DoorDash charges the restaurant, without the tip, as it last reported. Only in staff's answers, and absent while unknown */
+  fee?: string;
   pickupAt?: string;
   problem?: string;
   status?: OrderDeliveryStateStatus;
   supportReference?: string;
+  /** The driver's tip, which DoorDash charges on top of its fee. Only in staff's answers, and absent while unknown */
+  tip?: string;
   trackingUrl?: string;
 }

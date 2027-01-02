@@ -92,6 +92,8 @@ export function couponMessage(code: string | undefined): string | undefined {
       return "That code is for first orders only.";
     case "COUPON_MINIMUM_ORDER":
       return "Your order is below the minimum for that code. Add more items.";
+    case "COUPON_SAVES_LESS":
+      return "This order already has a better discount.";
     case "COUPON_NO_ELIGIBLE_ITEMS":
     case "COUPON_NO_DISCOUNT":
       return "That code doesn't apply to these items.";

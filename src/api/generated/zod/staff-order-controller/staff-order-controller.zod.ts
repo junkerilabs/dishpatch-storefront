@@ -317,7 +317,7 @@ export const ChangeStaffOrderParams = zod.object({
 export const changeStaffOrderQueryCanAskWhyDefault = false;
 
 export const ChangeStaffOrderQueryParams = zod.object({
-  "canAskWhy": zod.boolean().default(changeStaffOrderQueryCanAskWhyDefault).describe('true from a till that asks staff why a dish comes off that the kitchen already has: the change is then refused until takeOffReason says it. Without it, as from tills before 0.6.0, the dish comes off and the day\'s report says that no reason was given')
+  "canAskWhy": zod.boolean().default(changeStaffOrderQueryCanAskWhyDefault).describe('true from a till that asks staff why a dish comes off that the kitchen already has: the change is then refused until takeOffReason says it. Without it, as from tills before 0.6.0, the dish comes off and the day\'s report says that no reason was given. A till that said true once is held to it')
 })
 
 export const ChangeStaffOrderHeader = zod.object({
