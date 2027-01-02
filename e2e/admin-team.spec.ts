@@ -224,6 +224,67 @@ test("a manager adds an employee with a PIN, changes it and removes them", async
   expect(problems).toEqual([]);
 });
 
+test("an owner sets somebody's pay, and lets a manager see it", async ({
+  page,
+  browser,
+}) => {
+  const problems = watch(page);
+  await page.goto(team);
+  await signIn(page, "owner@demo.example");
+  await page.getByRole("link", { name: "Demo Staff", exact: true }).click();
+  await page.getByLabel("Number", { exact: true }).fill("1042");
+  await page.getByRole("button", { name: "Save number" }).click();
+  await expect(page.getByText("Number saved.")).toBeVisible();
+  const pay = page.getByRole("region", { name: "Pay" });
+  await expect(pay.getByText("Not set")).toBeVisible();
+  const dialog = page.getByRole("dialog", { name: "Demo Staff’s pay" });
+  const set = async (amount: string, day: string) => {
+    await dialog.getByLabel("Hourly rate (USD)").fill(amount);
+    await dialog.getByLabel("Start date").fill(day);
+    await dialog.getByRole("button", { name: "Save pay" }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await pay.getByRole("button", { name: "Set pay" }).click();
+  await set("15", "2026-01-01");
+  await expect(pay.getByText(/an hour since/)).toContainText("$15.00");
+  await pay.getByRole("button", { name: "Change pay" }).click();
+  await checkPage(page, "admin-team-change-pay");
+  await set("16.50", "2026-06-01");
+  await expect(pay.getByText(/an hour since/)).toContainText("$16.50");
+  await pay.getByRole("button", { name: /^Remove \$15.00/ }).click();
+  await page
+    .getByRole("dialog", { name: "Remove this rate?" })
+    .getByRole("button", { name: "Remove" })
+    .click();
+  await expect(pay.getByText(/Removed by/)).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-team-pay");
+
+  // A manager knows nothing of it until the owner allows it.
+  const theirs = await browser.newContext();
+  const manager = await theirs.newPage();
+  await manager.goto(team);
+  await signIn(manager, "manager@demo.example");
+  await manager.getByRole("link", { name: "Demo Staff", exact: true }).click();
+  await expect(
+    manager.getByRole("heading", { name: "Demo Staff" }),
+  ).toBeVisible();
+  await expect(manager.getByRole("region", { name: "Pay" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Team" }).click();
+  await page.getByRole("link", { name: "Demo Manager", exact: true }).click();
+  const allow = page.getByRole("switch", { name: "Can see pay" });
+  await expect(allow).not.toBeChecked();
+  await allow.click();
+  await expect(allow).toBeChecked();
+  await manager.reload();
+  await expect(manager.getByRole("region", { name: "Pay" })).toContainText(
+    "$16.50",
+  );
+  await theirs.close();
+  expect(problems).toEqual([]);
+});
+
 test("a manager resets the code app of someone who lost their phone", async ({
   page,
 }) => {

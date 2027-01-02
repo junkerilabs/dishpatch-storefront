@@ -94,6 +94,7 @@ export * from './order-table-controller/order-table-controller';
 export * from './order-times-controller/order-times-controller';
 export * from './other-till-controller/other-till-controller';
 export * from './passkey-controller/passkey-controller';
+export * from './pay-controller/pay-controller';
 export * from './payment-account-controller/payment-account-controller';
 export * from './payment-controller/payment-controller';
 export * from './payout-controller/payout-controller';

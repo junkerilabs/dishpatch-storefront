@@ -7,10 +7,12 @@
  */
 
 export type GetTimeSheetParams = {
-  /** Any day of the first week; today when absent */
+  /** The first day. Without a last day, any day of the first week, or today when left out */
   from?: string;
+  /** The last day, 12 months after the first at most. Left out, the time sheet has whole weeks */
+  to?: string;
   /**
-   * How many weeks
+   * How many weeks, when there is no last day
    * @minimum 1
    * @maximum 5
    */

@@ -33,6 +33,7 @@ type Person = {
   id: string;
   name: string;
   email?: string;
+  employeeNumber?: string;
   roles: string[];
   status: "ACTIVE" | "DISABLED";
   emailVerified: boolean;
@@ -437,11 +438,30 @@ export function settingsRoutes(call: Call): boolean {
     send(201, shown(person));
     return true;
   }
-  const own = /^PUT \/admin\/users\/([^/]+)\/(pin|email)$/.exec(route);
+  const own = /^PUT \/admin\/users\/([^/]+)\/(pin|email|employee-number)$/.exec(
+    route,
+  );
   if (own) {
     const person = team.find((one) => one.id === own[1]);
     if (!person) return refuse(404, "NOT_FOUND");
-    if (rank[person.roles[0]] >= rank[role])
+    if (role !== "OWNER" && rank[person.roles[0]] >= rank[role])
+      return refuse(403, "ROLE_CHANGE_NOT_ALLOWED");
+    if (own[2] === "employee-number") {
+      const { employeeNumber } = sent();
+      if (
+        team.some(
+          (one) =>
+            one !== person &&
+            one.employeeNumber &&
+            one.employeeNumber === employeeNumber,
+        )
+      )
+        return refuse(409, "EMPLOYEE_NUMBER_TAKEN");
+      person.employeeNumber = employeeNumber;
+      send(200, shown(person));
+      return true;
+    }
+    if (person.roles[0] === "OWNER")
       return refuse(403, "ROLE_CHANGE_NOT_ALLOWED");
     if (own[2] === "pin") {
       if (sent().pin === "1234") return refuse(422, "PIN_NOT_ACCEPTED");

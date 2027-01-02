@@ -105,6 +105,18 @@ beforeEach(() => {
       if (refusal) return refuse(422, refusal);
       return new HttpResponse(null, { status: 204 });
     }),
+    http.put(
+      "*/api/v1/admin/users/:id/employee-number",
+      async ({ request, params }) => {
+        const { employeeNumber } = (await request.json()) as {
+          employeeNumber?: string;
+        };
+        calls.push(`number ${params.id} ${employeeNumber ?? ""}`.trim());
+        if (refusal) return refuse(409, refusal);
+        const found = people.find((one) => one.id === params.id) as Person;
+        return HttpResponse.json(Object.assign(found, { employeeNumber }));
+      },
+    ),
     http.put("*/api/v1/admin/users/:id/email", async ({ request, params }) => {
       const { email } = (await request.json()) as { email: string };
       calls.push(`email ${params.id} ${email}`);
@@ -644,6 +656,128 @@ describe("an employee without an email", () => {
     await user.click(save);
     expect(await screen.findByText(/PIN changed. Give Ana/)).toBeVisible();
     expect(calls).toEqual(["pin ana 1234", "pin ana 925813"]);
+  });
+
+  it("gets the number that payroll knows them by", async () => {
+    ana();
+    const user = userEvent.setup();
+    showPerson("ana");
+    const number = await screen.findByLabelText("Number");
+    const save = screen.getByRole("button", { name: "Save number" });
+    expect(save).toBeDisabled();
+    refusal = "EMPLOYEE_NUMBER_TAKEN";
+    await user.type(number, " 1042 ");
+    await user.click(save);
+    expect(await screen.findByText(/already in use/)).toBeVisible();
+    refusal = undefined;
+    await user.click(save);
+    expect(await screen.findByText("Number saved.")).toBeVisible();
+    await user.clear(number);
+    await user.click(save);
+    expect(await screen.findByText("Number removed.")).toBeVisible();
+    expect(calls).toEqual(["number ana 1042", "number ana 1042", "number ana"]);
+  });
+
+  it("shows a manager an owner's number only to read", async () => {
+    asManager();
+    Object.assign(people[2], { employeeNumber: "7" });
+    showPerson("olga");
+    expect(
+      await screen.findByText(/7 Only an owner can change this/),
+    ).toBeVisible();
+    expect(screen.queryByLabelText("Number")).toBeNull();
+  });
+
+  it("has their pay, and every change of it, for whoever sees pay", async () => {
+    ana();
+    let rates: Record<string, string>[] = [];
+    server.use(
+      http.get("*/api/v1/admin/users/ana/pay-rates", () =>
+        HttpResponse.json({ mayChange: true, seesPay: false, rates }),
+      ),
+      http.post("*/api/v1/admin/users/ana/pay-rates", async ({ request }) => {
+        const body = (await request.json()) as Record<string, string>;
+        calls.push(`pay ${body.hourlyRate} from ${body.startsOn}`);
+        if (refusal) return refuse(403, refusal);
+        rates = [
+          {
+            id: "new",
+            setByName: "Olga",
+            setAt: "2026-12-20T18:00:00Z",
+            ...body,
+          },
+        ];
+        return HttpResponse.json({ mayChange: true, seesPay: false, rates });
+      }),
+      http.delete("*/api/v1/admin/users/ana/pay-rates/new", () => {
+        calls.push("take back");
+        rates = [
+          { ...rates[0], endedByName: "Olga", endedAt: "2026-12-21T18:00:00Z" },
+        ];
+        return HttpResponse.json({ mayChange: true, seesPay: false, rates });
+      }),
+    );
+    const user = userEvent.setup();
+    const { unmount } = showPerson("ana");
+    await screen.findByLabelText("Number");
+    expect(screen.queryByRole("region", { name: "Pay" })).toBeNull();
+    unmount();
+
+    signedIn.profile = { id: "olga", roles: ["OWNER"], seesPay: true };
+    showPerson("ana");
+    await user.click(await screen.findByRole("button", { name: "Set pay" }));
+    const dialog = screen.getByRole("dialog", { name: "Ana Lopez’s pay" });
+    const save = within(dialog).getByRole("button", { name: "Save pay" });
+    await user.click(save);
+    expect(within(dialog).getByText(/Enter an hourly rate/)).toBeVisible();
+    await user.type(within(dialog).getByLabelText("Hourly rate (USD)"), "16.5");
+    const day = within(dialog).getByLabelText("Start date");
+    await user.clear(day);
+    await user.type(day, "2026-01-01");
+    refusal = "PAY_NOT_ALLOWED";
+    await user.click(save);
+    expect(
+      await within(dialog).findByText(/don’t have access to pay/),
+    ).toBeVisible();
+    refusal = undefined;
+    await user.click(save);
+    expect(await screen.findByText("Pay saved.")).toBeVisible();
+    expect(screen.getByText(/an hour since/)).toHaveTextContent("$16.50");
+
+    await user.click(screen.getByRole("button", { name: /^Remove ?\$16/ }));
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText(/Removed by Olga/)).toBeVisible();
+    expect(screen.getByText("Not set")).toBeVisible();
+    expect(calls).toEqual([
+      "pay 16.50 from 2026-01-01",
+      "pay 16.50 from 2026-01-01",
+      "take back",
+    ]);
+  });
+
+  it("lets only an owner allow a manager to see pay", async () => {
+    let seesPay = false;
+    server.use(
+      http.get("*/api/v1/admin/users/mia/pay-rates", () =>
+        HttpResponse.json({ mayChange: true, seesPay, rates: [] }),
+      ),
+      http.put("*/api/v1/admin/users/mia/pay-access", async ({ request }) => {
+        ({ allowed: seesPay } = (await request.json()) as {
+          allowed: boolean;
+        });
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    signedIn.profile = { id: "olga", roles: ["OWNER"], seesPay: true };
+    showPerson("mia");
+    const allow = await screen.findByRole("switch", {
+      name: "Can see pay",
+    });
+    await waitFor(() => expect(allow).toBeEnabled());
+    expect(allow).not.toBeChecked();
+    await userEvent.click(allow);
+    await waitFor(() => expect(allow).toBeChecked());
+    expect(seesPay).toBe(true);
   });
 
   it("gets an email later, and with it an invitation", async () => {

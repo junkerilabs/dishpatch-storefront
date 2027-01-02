@@ -108,6 +108,41 @@ export const GiveUserEmailBody = zod.object({
 export const GiveUserEmailResponse = zod.unknown()
 
 /**
+ * An owner changes everybody's; a manager, that of staff who work only at the manager's locations. It can be a column of the time sheet's file.
+ * @summary Change the number that payroll knows a person by
+ */
+export const ChangeEmployeeNumberParams = zod.object({
+  "userId": zod.uuid()
+})
+
+export const changeEmployeeNumberBodyEmployeeNumberMin = 0;
+export const changeEmployeeNumberBodyEmployeeNumberMax = 32;
+
+
+export const changeEmployeeNumberBodyEmployeeNumberRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+
+
+export const ChangeEmployeeNumberBody = zod.object({
+  "employeeNumber": zod.string().min(changeEmployeeNumberBodyEmployeeNumberMin).max(changeEmployeeNumberBodyEmployeeNumberMax).regex(changeEmployeeNumberBodyEmployeeNumberRegExp).optional().describe('Absent to remove it')
+})
+
+export const ChangeEmployeeNumberResponse = zod.unknown()
+
+/**
+ * Without it a manager sees hours only. It is for the manager's own locations, and ends with the manager's role.
+ * @summary Allow a manager to see and set what people earn, or end it
+ */
+export const ChangePayAccessParams = zod.object({
+  "userId": zod.uuid()
+})
+
+export const ChangePayAccessBody = zod.object({
+  "allowed": zod.boolean()
+})
+
+export const ChangePayAccessResponse = zod.void()
+
+/**
  * An owner changes a manager's or a staff member's; a manager, that of staff who work only at the manager's locations. Nobody changes an owner's or their own here.
  * @summary Change a person's PIN for the tills
  */

@@ -158,6 +158,21 @@ export function mayChangePin(
   return yes;
 }
 
+/**
+ * Whether the signed-in person may change the number payroll knows this
+ * person by, and why not: an owner everybody's, a manager their staff's.
+ */
+export function mayChangeNumber(
+  me: ProfileResponse | undefined,
+  person: AdminUserResponse,
+): Allowed {
+  const mine = roleOf(me);
+  if (mine === "OWNER") return yes;
+  return mine === "MANAGER" && staffRole(person) === "STAFF"
+    ? yes
+    : no("Only an owner can change this.");
+}
+
 /** Someone added with only a PIN, who uses the tills and never this admin. */
 export const tillOnly = (person: AdminUserResponse) => !person.email;
 
@@ -186,6 +201,8 @@ export function teamProblem(error: unknown): string | undefined {
       return "This email already has an account. Use a different email.";
     case "EMAIL_ALREADY_SET":
       return "This person already has an email. They can change it after signing in.";
+    case "EMPLOYEE_NUMBER_TAKEN":
+      return "This number is already in use.";
     case "STAFF_EMAIL_NOT_VERIFIED":
       return "This person needs to confirm their email first, using the link they were sent.";
     case "LAST_OWNER":

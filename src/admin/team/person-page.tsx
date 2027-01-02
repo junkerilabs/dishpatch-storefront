@@ -31,9 +31,10 @@ import { formatDate } from "@/lib/format";
 import { platformName } from "@/lib/platform";
 import { useEveryLocation } from "../every-page";
 import { adminHref } from "../locations";
+import { PayAccessCard, PayCard } from "../pay/pay-card";
 import { atLeast, type Role, roleNames } from "../permissions";
 import { problemText } from "../problems";
-import { EmailCard, PinCard } from "./employee";
+import { EmailCard, NumberCard, PinCard } from "./employee";
 import { useRefreshTeam, useTeam } from "./team";
 import {
   mayChangeRole,
@@ -541,6 +542,11 @@ export function PersonPage() {
         <RoleCard me={me} person={person} team={team ?? []} />
         {atLeast(me, "OWNER") ? <LocationsCard person={person} /> : null}
         {working ? <PinCard me={me} person={person} /> : null}
+        <NumberCard me={me} person={person} onSaved={() => void refresh()} />
+        {me?.seesPay && role ? <PayCard me={me} person={person} /> : null}
+        {atLeast(me, "OWNER") && role === "MANAGER" ? (
+          <PayAccessCard person={person} />
+        ) : null}
         {working && tillOnly(person) ? (
           <EmailCard
             person={person}

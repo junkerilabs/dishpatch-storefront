@@ -107,15 +107,79 @@ test("the owner chooses overtime, and a payroll file covers two weeks", async ({
   await expect(card).toContainText("After 45 hours a week");
   await expect(hours(page, /Maya/)).toContainText("2 h 00 min");
 
-  await page.getByRole("button", { name: "2 weeks" }).click();
+  await page.getByLabel("Dates", { exact: true }).selectOption("Custom dates");
+  await page.getByLabel("Start date").fill("2026-12-21");
+  await page.getByLabel("End date").fill("2027-01-03");
+  await checkPage(page, "admin-time-sheets-dates");
+  await page.getByRole("button", { name: "Show", exact: true }).click();
   await expect(
     page.getByRole("columnheader", { name: "Week of Dec 28" }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/from=2026-12-21&to=2027-01-03/);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export hours (CSV)" }).click();
   expect((await download).suggestedFilename()).toBe(
     "hours-2026-12-21-to-2027-01-03.csv",
   );
+
+  await page.getByRole("button", { name: "Customize…" }).click();
+  const window = page.getByRole("dialog", { name: "Export hours" });
+  await window.getByLabel("By person", { exact: true }).check();
+  await window.getByLabel("Choose people").check();
+  await window.getByLabel("Maya Rai").check();
+  await window.getByLabel("Employee number").check();
+  await window.getByLabel("Excel").check();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-time-sheets-download");
+  const workbook = page.waitForEvent("download");
+  await window.getByRole("button", { name: "Export" }).click();
+  expect((await workbook).suggestedFilename()).toBe(
+    "hours-2026-12-21-to-2027-01-03.xlsx",
+  );
+  await expect(window).toBeHidden();
+});
+
+test("the owner sees what the week cost, and pay goes into the file", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "owner", week);
+  const card = page.getByRole("region", { name: "Labor cost" });
+  // 40 hours at 16.00, and 7 of overtime at 24.00.
+  await expect(card.getByRole("row", { name: /Maya/ })).toContainText(
+    "$808.00",
+  );
+  await expect(card.getByText("43.4%")).toBeVisible();
+  await expect(card.getByText("Missing pay")).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-labor-cost");
+  await card.getByRole("button", { name: "By day" }).click();
+  await expect(card.getByRole("table", { name: /by day/ })).toContainText(
+    "Mon, Dec 21",
+  );
+  await card.getByRole("button", { name: "By location" }).click();
+  await expect(card.getByRole("row", { name: /Riverside/ })).toContainText(
+    "$2,050.00",
+  );
+  await checkPage(page, "admin-labor-cost-locations");
+
+  await page.getByRole("button", { name: "Customize…" }).click();
+  const window = page.getByRole("dialog", { name: "Export hours" });
+  await window.getByLabel("Pay (estimate)").check();
+  const asked = page.waitForRequest(/time-sheet\/export/);
+  await window.getByRole("button", { name: "Export" }).click();
+  expect((await asked).url()).toContain("columns=PAY");
+  expect(problems).toEqual([]);
+});
+
+test("a manager sees hours only", async ({ page }) => {
+  await signIn(page, "manager", week);
+  await expect(hours(page, /Maya/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Labor cost" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Customize…" }).click();
+  const window = page.getByRole("dialog", { name: "Export hours" });
+  await expect(window.getByLabel("Total hours")).toBeVisible();
+  await expect(window.getByLabel("Pay (estimate)")).toHaveCount(0);
 });
 
 test("staff can't open the time sheets", async ({ page }) => {

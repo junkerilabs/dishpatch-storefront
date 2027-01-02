@@ -33,6 +33,7 @@ const session = {
     id: string;
     roles: string[];
     managedLocationIds?: string[];
+    seesPay?: boolean;
   },
 };
 vi.mock("@/api/session", async (original) => ({
@@ -88,6 +89,7 @@ let settings: TimeClockSettings;
 let asked: URL[];
 let sent: { path: string; version: string | null; body: unknown }[];
 let refusal: { status: number; code: string } | undefined;
+let places: { id: string; name: string; timeZone: string }[];
 
 beforeEach(() => {
   address.search = "";
@@ -96,9 +98,12 @@ beforeEach(() => {
   asked = [];
   sent = [];
   refusal = undefined;
+  places = [{ id: "maple", name: "Maple Avenue", timeZone: NEW_YORK }];
   sheet = {
     timeZone: NEW_YORK,
     overtimeAfterHours: 40,
+    from: "2026-12-28",
+    to: "2027-01-03",
     weeks: ["2026-12-28"],
     people: [
       {
@@ -177,7 +182,7 @@ beforeEach(() => {
   server.use(
     http.get("*/api/v1/locations", () =>
       HttpResponse.json({
-        content: [{ id: "maple", name: "Maple Avenue", timeZone: NEW_YORK }],
+        content: places,
       }),
     ),
     http.get(at, () => HttpResponse.json({ id: "maple", currency: "USD" })),
@@ -187,8 +192,16 @@ beforeEach(() => {
     }),
     http.get(`${at}/time-sheet/export`, ({ request }) => {
       asked.push(new URL(request.url));
+      const { searchParams: query } = new URL(request.url);
+      const excel = query.get("format") === "XLSX";
+      const name = query.get("rows") === "SHIFTS" ? "shifts" : "hours";
       return new HttpResponse("Employee\r\n", {
-        headers: { "Content-Type": "text/csv" },
+        headers: {
+          "Content-Type": excel
+            ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            : "text/csv",
+          "Content-Disposition": `attachment; filename="${name}-2026-12-28-to-2027-01-03.${excel ? "xlsx" : "csv"}"`,
+        },
       });
     }),
     http.get(`${at}/time-clock`, () =>
@@ -343,23 +356,58 @@ describe("the time sheet", () => {
     ).toBeNull();
   });
 
-  it("goes to other weeks, two at once, and to one person", async () => {
+  it("goes to other dates, which the address keeps, and to one person", async () => {
+    address.search = "week=2026-12-28&weeks=1";
     show();
     await table("Shifts");
     await userEvent.click(
-      screen.getByRole("button", { name: "Previous week" }),
+      screen.getByRole("button", { name: "Earlier dates" }),
     );
-    expect(push).toHaveBeenLastCalledWith("/admin/time-sheets?week=2026-12-21");
-    await userEvent.click(screen.getByRole("button", { name: "2 weeks" }));
-    expect(push.mock.lastCall?.[0]).toContain("weeks=2");
+    expect(push).toHaveBeenLastCalledWith(
+      "/admin/time-sheets?from=2026-12-21&to=2026-12-27",
+    );
+    await userEvent.selectOptions(screen.getByLabelText("Dates"), [
+      "Custom dates",
+    ]);
+    const last = screen.getByLabelText("End date");
+    await userEvent.clear(last);
+    await userEvent.type(last, "2026-12-01");
+    await userEvent.click(screen.getByRole("button", { name: "Show" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The end date can’t be before the start date.",
+    );
+    await userEvent.clear(last);
+    await userEvent.type(last, "2026-12-30");
+    await userEvent.click(screen.getByRole("button", { name: "Show" }));
+    expect(push).toHaveBeenLastCalledWith(
+      "/admin/time-sheets?from=2026-12-28&to=2026-12-30",
+    );
     await userEvent.selectOptions(screen.getByLabelText("Filter by employee"), [
       "maya",
     ]);
     expect(push.mock.lastCall?.[0]).toContain("person=maya");
   });
 
+  it("says how overtime goes where the dates cut a week", async () => {
+    address.search = "from=2026-12-16&to=2026-12-31";
+    Object.assign(sheet, {
+      from: "2026-12-16",
+      to: "2026-12-31",
+      weeks: ["2026-12-14", "2026-12-21", "2026-12-28"],
+    });
+    show();
+    await table("Hours by person");
+    expect(asked[0].searchParams.get("to")).toBe("2026-12-31");
+    expect(asked[0].searchParams.get("weeks")).toBeNull();
+    expect(screen.getByText(/full weeks of Dec 14 and Dec 28/)).toBeVisible();
+    expect(
+      screen.getByRole("columnheader", { name: "From Dec 16" }),
+    ).toBeVisible();
+  });
+
   it("shows two weeks side by side and one person's shifts", async () => {
     address.search = "week=2026-12-21&weeks=2&person=maya";
+    sheet.from = "2026-12-21";
     sheet.weeks = ["2026-12-21", "2026-12-28"];
     sheet.people = sheet.people?.map((person) => ({
       ...person,
@@ -409,6 +457,66 @@ describe("the time sheet", () => {
     );
     await waitFor(() => expect(names).toHaveLength(2));
     expect(asked.at(-1)?.searchParams.get("rows")).toBe("SHIFTS");
+  });
+
+  it("makes the file somebody chose, and offers the same the next time", async () => {
+    localStorage.clear();
+    const made = vi.fn<(file: Blob) => string>(() => "blob:file");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: made }));
+    URL.revokeObjectURL = vi.fn();
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+    places.push({ id: "oak", name: "Oak Street", timeZone: NEW_YORK });
+    address.search = "location=maple";
+    show();
+    await table("Hours by person");
+    const choose = screen.getByRole("button", { name: "Customize…" });
+    await userEvent.click(choose);
+    const dialog = await screen.findByRole("dialog");
+    const inside = within(dialog);
+    expect(inside.getByLabelText("By person and week")).toBeChecked();
+    expect(inside.queryByLabelText("Clocked in")).toBeNull();
+    await userEvent.click(inside.getByLabelText("By shift"));
+    expect(inside.getByLabelText("Clocked in")).toBeChecked();
+    await userEvent.click(inside.getByLabelText("Cash tips"));
+    await userEvent.click(inside.getByLabelText("Employee number"));
+    await userEvent.click(inside.getByLabelText("All 2"));
+    expect(inside.getByLabelText("Location")).toBeChecked();
+    await userEvent.click(inside.getByLabelText("Choose people"));
+    await userEvent.click(inside.getByRole("button", { name: "Export" }));
+    expect(inside.getByText("Choose at least one person.")).toBeVisible();
+    await userEvent.click(inside.getByLabelText("Maya R."));
+    await userEvent.click(inside.getByLabelText("Excel"));
+    await userEvent.click(inside.getByRole("button", { name: "Export" }));
+    await waitFor(() =>
+      expect(names).toEqual(["shifts-2026-12-28-to-2027-01-03.xlsx"]),
+    );
+    const query = asked.at(-1)?.searchParams;
+    expect(query?.get("rows")).toBe("SHIFTS");
+    expect(query?.get("everyLocation")).toBe("true");
+    expect(query?.getAll("userId")).toEqual(["maya"]);
+    expect(query?.getAll("columns")).toEqual([
+      "EMPLOYEE",
+      "EMPLOYEE_NUMBER",
+      "LOCATION",
+      "CLOCKED_IN",
+      "CLOCKED_OUT",
+      "TOTAL_HOURS",
+      "CORRECTED",
+      "NEEDS_A_LOOK",
+    ]);
+
+    await userEvent.click(choose);
+    const again = within(await screen.findByRole("dialog"));
+    expect(again.getByLabelText("By shift")).toBeChecked();
+    expect(again.getByLabelText("Excel")).toBeChecked();
+    expect(again.getByLabelText("Cash tips")).not.toBeChecked();
+    // Whose hours they were is not kept.
+    expect(again.getByLabelText("Everybody")).toBeChecked();
   });
 });
 
@@ -621,5 +729,86 @@ describe("how hours are counted", () => {
     expect(await within(card).findByText("Owner only")).toBeVisible();
     expect(within(card).getByText("Off")).toBeVisible();
     expect(within(card).queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+});
+
+describe("pay", () => {
+  it("has the labor cost beside the sales for whoever sees pay", async () => {
+    const cost = (amount: string, without = 0) => ({
+      workedMinutes: 480,
+      overtimeMinutes: 0,
+      withoutRateMinutes: without,
+      cost: amount,
+    });
+    const costs: URL[] = [];
+    server.use(
+      http.get("*/api/v1/admin/locations/maple/labor-cost", ({ request }) => {
+        costs.push(new URL(request.url));
+        return HttpResponse.json({
+          currency: "USD",
+          overtimeAfterHours: 40,
+          overtimePaidAs: "1.5",
+          total: {
+            ...cost("128.00", 480),
+            workedMinutes: 960,
+            netSales: "512.00",
+            share: "0.2500",
+          },
+          people: [
+            { userId: "dev", name: "Dev K.", figures: cost("0.00", 480) },
+            { userId: "maya", name: "Maya R.", figures: cost("128.00") },
+          ],
+          days: [
+            { date: "2026-12-28", figures: cost("128.00") },
+            {
+              date: "2026-12-29",
+              figures: { ...cost("0.00"), netSales: "512.00", share: "0.0000" },
+            },
+          ],
+          locations: [],
+        });
+      }),
+    );
+    show();
+    await table("Hours by person");
+    expect(screen.queryByText("Labor cost")).toBeNull();
+    expect(costs).toHaveLength(0);
+    cleanup();
+
+    session.profile = { id: "boss", roles: ["OWNER"], seesPay: true };
+    address.search = "from=2026-12-28&to=2027-01-03";
+    show();
+    const people = await screen.findByRole("table", {
+      name: "Labor cost by person",
+    });
+    await within(people).findByText("Maya R.");
+    expect(costs[0].searchParams.get("to")).toBe("2027-01-03");
+    expect(costs[0].searchParams.has("everyLocation")).toBe(false);
+    expect(
+      within(people).getByRole("row", { name: /^Maya/ }),
+    ).toHaveTextContent("$128.00");
+    expect(within(people).getByRole("row", { name: /^Dev/ })).toHaveTextContent(
+      "No pay set",
+    );
+    expect(screen.getByText("25.0%")).toBeVisible();
+    expect(screen.getByText(/before taxes and tips/)).toBeVisible();
+    expect(screen.getByText("Missing pay")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Dev K." })).toHaveAttribute(
+      "href",
+      "/admin/settings/team/dev?location=maple",
+    );
+    expect(screen.queryByRole("button", { name: "By location" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "By day" }));
+    expect(
+      within(
+        screen.getByRole("table", { name: "Labor cost by day" }),
+      ).getByRole("row", {
+        name: /Dec 28/,
+      }),
+    ).toHaveTextContent("No sales");
+
+    await userEvent.click(screen.getByRole("button", { name: "Customize…" }));
+    const pay = await screen.findByLabelText("Pay (estimate)");
+    expect(pay).not.toBeChecked();
   });
 });

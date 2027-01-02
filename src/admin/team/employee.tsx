@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   addEmployee,
+  changeEmployeeNumber,
   changeUserPin,
   giveUserEmail,
 } from "@/api/generated/endpoints/user-management-controller/user-management-controller";
@@ -21,6 +22,7 @@ import { problemText } from "../problems";
 import { pinProblem } from "../settings/settings-rules";
 import {
   emailShape,
+  mayChangeNumber,
   mayChangePin,
   PIN_TEXT,
   pinShape,
@@ -246,6 +248,89 @@ export function PinCard({
       >
         <p>The old PIN will stop working.</p>
       </ConfirmDialog>
+    </Card>
+  );
+}
+
+/** The number that payroll knows a person by, for the time sheet's file. */
+export function NumberCard({
+  me,
+  person,
+  onSaved,
+}: {
+  me: ProfileResponse | undefined;
+  person: AdminUserResponse;
+  onSaved: () => void;
+}) {
+  const allowed = mayChangeNumber(me, person);
+  const [number, setNumber] = useState(person.employeeNumber ?? "");
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string>();
+  const [done, setDone] = useState(false);
+  const wanted = number.trim();
+
+  async function save() {
+    if (!person.id) return;
+    setBusy(true);
+    setRefused(undefined);
+    setDone(false);
+    try {
+      await changeEmployeeNumber(
+        person.id,
+        wanted ? { employeeNumber: wanted } : {},
+      );
+      setNumber(wanted);
+      setDone(true);
+      onSaved();
+    } catch (error) {
+      setRefused(teamProblem(error) ?? problemText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHead title="Employee number" sub="Used in payroll files." />
+      <div className="grid gap-3 px-4 pb-4">
+        {done ? (
+          <Notice tone="ok">
+            <p>{wanted ? "Number saved." : "Number removed."}</p>
+          </Notice>
+        ) : null}
+        {allowed.ok ? (
+          <form
+            noValidate
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <Field label="Number" error={refused}>
+              {(field) => (
+                <Input
+                  {...field}
+                  value={number}
+                  maxLength={32}
+                  autoComplete="off"
+                  onChange={(event) => setNumber(event.target.value)}
+                />
+              )}
+            </Field>
+            <Button
+              type="submit"
+              disabled={busy || wanted === (person.employeeNumber ?? "")}
+            >
+              {busy ? "Saving…" : "Save number"}
+            </Button>
+          </form>
+        ) : (
+          <p className="text-ink2 text-sm">
+            {person.employeeNumber ?? "None yet."} {allowed.why}
+          </p>
+        )}
+      </div>
     </Card>
   );
 }

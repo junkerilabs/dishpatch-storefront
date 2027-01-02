@@ -88,6 +88,7 @@ export * from './order-table-controller/order-table-controller.zod';
 export * from './order-times-controller/order-times-controller.zod';
 export * from './other-till-controller/other-till-controller.zod';
 export * from './passkey-controller/passkey-controller.zod';
+export * from './pay-controller/pay-controller.zod';
 export * from './payment-account-controller/payment-account-controller.zod';
 export * from './payment-controller/payment-controller.zod';
 export * from './payout-controller/payout-controller.zod';

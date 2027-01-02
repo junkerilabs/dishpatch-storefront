@@ -217,6 +217,9 @@ async function exchange(
   }
   if (headers.get("Accept") === "text/event-stream")
     return { response, isJson: false, isStream: true };
+  // An Excel workbook is no text: read as one it would be broken.
+  if (response.headers.get("Content-Type")?.includes("spreadsheetml"))
+    return { response, data: await response.blob(), isJson: false };
   const text = await response.text();
   const isJson = /\bjson\b/.test(response.headers.get("Content-Type") ?? "");
   const data = text && isJson ? JSON.parse(text) : text || undefined;
