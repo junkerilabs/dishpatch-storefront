@@ -9,6 +9,12 @@ import type { DiningTableRequest } from './diningTableRequest';
 
 export interface DiningRoomRequest {
   /**
+     * The same from top to bottom, in percent of the usual height
+     * @minimum 50
+     * @maximum 300
+     */
+  height?: number;
+  /**
      * @minLength 0
      * @maxLength 40
      * @pattern [^\x00-\x1F\x7F-\x9F]*
@@ -19,4 +25,10 @@ export interface DiningRoomRequest {
      * @maxItems 300
      */
   tables: DiningTableRequest[];
+  /**
+     * How wide its plan is, in percent of the usual width. Give both width and height, or neither to keep the size it has; a new room has 100
+     * @minimum 50
+     * @maximum 300
+     */
+  width?: number;
 }

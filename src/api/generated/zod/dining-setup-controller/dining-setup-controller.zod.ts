@@ -41,11 +41,17 @@ export const changeDiningSetupBodyCoursesItemNameRegExp = new RegExp('[^\\x00-\\
 export const changeDiningSetupBodyCoursesMin = 0;
 export const changeDiningSetupBodyCoursesMax = 15;
 
+export const changeDiningSetupBodyRoomsItemHeightMin = 50;
+export const changeDiningSetupBodyRoomsItemHeightMax = 300;
+
 export const changeDiningSetupBodyRoomsItemNameMin = 0;
 export const changeDiningSetupBodyRoomsItemNameMax = 40;
 
 
 export const changeDiningSetupBodyRoomsItemNameRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
+export const changeDiningSetupBodyRoomsItemTablesItemHeightMin = 50;
+export const changeDiningSetupBodyRoomsItemTablesItemHeightMax = 300;
+
 export const changeDiningSetupBodyRoomsItemTablesItemNameMin = 0;
 export const changeDiningSetupBodyRoomsItemTablesItemNameMax = 30;
 
@@ -53,6 +59,9 @@ export const changeDiningSetupBodyRoomsItemTablesItemNameMax = 30;
 export const changeDiningSetupBodyRoomsItemTablesItemNameRegExp = new RegExp('[^\\x00-\\x1F\\x7F-\\x9F]*');
 export const changeDiningSetupBodyRoomsItemTablesItemSeatsMin = 1;
 export const changeDiningSetupBodyRoomsItemTablesItemSeatsMax = 99;
+
+export const changeDiningSetupBodyRoomsItemTablesItemWidthMin = 50;
+export const changeDiningSetupBodyRoomsItemTablesItemWidthMax = 300;
 
 export const changeDiningSetupBodyRoomsItemTablesItemXMin = 0;
 export const changeDiningSetupBodyRoomsItemTablesItemXMax = 100;
@@ -62,6 +71,9 @@ export const changeDiningSetupBodyRoomsItemTablesItemYMax = 100;
 
 export const changeDiningSetupBodyRoomsItemTablesMin = 1;
 export const changeDiningSetupBodyRoomsItemTablesMax = 300;
+
+export const changeDiningSetupBodyRoomsItemWidthMin = 50;
+export const changeDiningSetupBodyRoomsItemWidthMax = 300;
 
 export const changeDiningSetupBodyRoomsMin = 0;
 export const changeDiningSetupBodyRoomsMax = 50;
@@ -84,15 +96,19 @@ export const ChangeDiningSetupBody = zod.object({
   "name": zod.string().min(changeDiningSetupBodyCoursesItemNameMin).max(changeDiningSetupBodyCoursesItemNameMax).regex(changeDiningSetupBodyCoursesItemNameRegExp)
 })).min(changeDiningSetupBodyCoursesMin).max(changeDiningSetupBodyCoursesMax),
   "rooms": zod.array(zod.object({
+  "height": zod.int().min(changeDiningSetupBodyRoomsItemHeightMin).max(changeDiningSetupBodyRoomsItemHeightMax).optional().describe('The same from top to bottom, in percent of the usual height'),
   "name": zod.string().min(changeDiningSetupBodyRoomsItemNameMin).max(changeDiningSetupBodyRoomsItemNameMax).regex(changeDiningSetupBodyRoomsItemNameRegExp),
   "tables": zod.array(zod.object({
+  "height": zod.int().min(changeDiningSetupBodyRoomsItemTablesItemHeightMin).max(changeDiningSetupBodyRoomsItemTablesItemHeightMax).optional().describe('The same from top to bottom. A round table is as high as it is wide, whatever this says'),
   "id": zod.uuid().optional(),
   "name": zod.string().min(changeDiningSetupBodyRoomsItemTablesItemNameMin).max(changeDiningSetupBodyRoomsItemTablesItemNameMax).regex(changeDiningSetupBodyRoomsItemTablesItemNameRegExp),
   "seats": zod.int().min(changeDiningSetupBodyRoomsItemTablesItemSeatsMin).max(changeDiningSetupBodyRoomsItemTablesItemSeatsMax),
   "shape": zod.enum(['SQUARE', 'RECTANGLE', 'ROUND']).optional().describe('How it looks on a plan of the room. SQUARE when left out'),
+  "width": zod.int().min(changeDiningSetupBodyRoomsItemTablesItemWidthMin).max(changeDiningSetupBodyRoomsItemTablesItemWidthMax).optional().describe('How wide it is on the plan, in percent of what is usual for its shape and seats. Give both width and height, or neither to keep the size it has; a new table has 100'),
   "x": zod.int().min(changeDiningSetupBodyRoomsItemTablesItemXMin).max(changeDiningSetupBodyRoomsItemTablesItemXMax).optional().describe('Where its middle is on a plan of the room, in hundredths of the plan\'s width. Give both x and y, or neither'),
   "y": zod.int().min(changeDiningSetupBodyRoomsItemTablesItemYMin).max(changeDiningSetupBodyRoomsItemTablesItemYMax).optional().describe('The same from the top, in hundredths of the plan\'s height')
-})).min(changeDiningSetupBodyRoomsItemTablesMin).max(changeDiningSetupBodyRoomsItemTablesMax)
+})).min(changeDiningSetupBodyRoomsItemTablesMin).max(changeDiningSetupBodyRoomsItemTablesMax),
+  "width": zod.int().min(changeDiningSetupBodyRoomsItemWidthMin).max(changeDiningSetupBodyRoomsItemWidthMax).optional().describe('How wide its plan is, in percent of the usual width. Give both width and height, or neither to keep the size it has; a new room has 100')
 })).min(changeDiningSetupBodyRoomsMin).max(changeDiningSetupBodyRoomsMax),
   "service": zod.object({
   "askGuests": zod.boolean(),

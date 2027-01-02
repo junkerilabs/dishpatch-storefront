@@ -133,6 +133,59 @@ it("changes a table and adds one, and saves both at once", async () => {
   );
 });
 
+it("shows no sizes while the backend keeps none", async () => {
+  const user = await show();
+  await user.click(screen.getByRole("button", { name: "Table 1, 2 seats" }));
+  expect(screen.queryByText("Room size")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Size of table/ })).toBeNull();
+});
+
+it("makes tables and the room larger and smaller", async () => {
+  const usual = { width: 100, height: 100 };
+  setup.rooms = setup.rooms.map((room) => ({
+    ...room,
+    ...usual,
+    tables: room.tables.map((table) => ({ ...table, ...usual })),
+  }));
+  const user = await show();
+  const press = (name: string) =>
+    user.click(screen.getByRole("button", { name }));
+  await press("Table 1, 2 seats");
+  await press("Make the table larger");
+  await press("Make the table wider");
+  // The same by key at its corner.
+  fireEvent.keyDown(screen.getByRole("button", { name: "Size of table 1" }), {
+    key: "ArrowDown",
+  });
+  await press("Table 2, 4 seats");
+  await press("Make the table smaller");
+
+  await press("Make the room wider");
+  await press("Make the room higher");
+  await press("Make the room narrower");
+  // Until table 2 stands at its edge.
+  for (let times = 0; times < 4; times++) await press("Make the room narrower");
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Table 2 stands there. Move it in",
+  );
+  await press("Save the layout");
+  await waitFor(() => expect(saves).toHaveLength(1));
+  expect(saves[0]?.rooms[0]).toMatchObject({
+    width: 70,
+    height: 110,
+    tables: [
+      { id: "t1", width: 120, height: 120 },
+      { id: "t2", width: 90, height: 90 },
+    ],
+  });
+  expect(saves[0]?.rooms[1]).toMatchObject(usual);
+
+  // What another part of the page saves keeps them.
+  await user.click(screen.getByRole("switch", { name: "Ask how many guests" }));
+  await waitFor(() => expect(saves).toHaveLength(2));
+  expect(saves[1]?.rooms).toEqual(saves[0]?.rooms);
+});
+
 it("keeps a table where guests sit, and undoes what was removed", async () => {
   const user = await show();
   await user.click(screen.getByRole("button", { name: "Table 2, 4 seats" }));

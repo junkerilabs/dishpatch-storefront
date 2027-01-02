@@ -1,7 +1,7 @@
 "use client";
 
 import { MinusIcon, PlusIcon } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { useListOrders } from "@/api/generated/endpoints/order-controller/order-controller";
 import { useListTableSittings } from "@/api/generated/endpoints/table-sitting-controller/table-sitting-controller";
 import type {
@@ -25,22 +25,31 @@ import { ChargeDialog, CoursesDialog } from "./table-dialogs";
 import {
   changeTable,
   chargeWords,
+  cutOff,
+  keepsSizes,
+  type Limits,
   minutesMax,
   moveToRoom,
+  newRoom,
   newTable,
   PlanChanged,
   type PlanRoom,
   type PlanTable,
   planProblem,
+  resizeRoom,
+  roomLimits,
   roomNameMax,
   roomNameProblem,
   roomsMax,
   roomsOf,
   roomsRequest,
   type Shape,
+  type Size,
   seatsMax,
   setupOf,
   shapes,
+  stepped,
+  tableLimits,
   tableNameMax,
   tablesProblem,
   withoutTable,
@@ -246,6 +255,8 @@ function Layout({
   const [asking, setAsking] = useState<Asking>();
   const made = useRef(0);
   const [why, setWhy] = useState<string>();
+  /** The table that keeps the room from getting smaller. */
+  const [stuck, setStuck] = useState<string>();
   const { busy, problem, save } = useSave(() => {
     setSteps([]);
     setChosen(undefined);
@@ -262,11 +273,13 @@ function Layout({
   const room = rooms[at];
   const table = room?.tables.find(({ key }) => key === chosen);
   const key = () => `new-${made.current++}`;
+  const sizes = keepsSizes(read);
 
   function step(next: PlanRoom[]) {
     if (steps.length === 0) base.current = saved;
     setSteps([...steps, next]);
     setWhy(undefined);
+    setStuck(undefined);
   }
   const edit = (values: Partial<PlanTable>) => {
     if (table) step(changeTable(rooms, table.key, values));
@@ -279,6 +292,16 @@ function Layout({
       ),
     );
     setChosen(next.key);
+  }
+  function resize(size: Size) {
+    if (!room) return;
+    const last = cutOff(room, size);
+    const smaller = size.width < room.width || size.height < room.height;
+    if (smaller && last) {
+      setChosen(last.key);
+      return setStuck(tableLabel(last.name) || "A table");
+    }
+    step(resizeRoom(rooms, room.key, size));
   }
   function submit() {
     const found = planProblem(rooms);
@@ -294,7 +317,10 @@ function Layout({
     void save(() =>
       change((now) => {
         if (JSON.stringify(now.rooms) !== base.current) throw new PlanChanged();
-        return { ...now, rooms: roomsRequest(rooms) };
+        return {
+          ...now,
+          rooms: roomsRequest(rooms, sizes && now.rooms.length > 0),
+        };
       }),
     );
   }
@@ -316,6 +342,7 @@ function Layout({
             onClick={() => {
               setSteps(steps.slice(0, -1));
               setWhy(undefined);
+              setStuck(undefined);
             }}
           >
             Undo
@@ -347,6 +374,7 @@ function Layout({
                 onClick={() => {
                   setRoomKey(one.key);
                   setChosen(undefined);
+                  setStuck(undefined);
                 }}
                 className="aria-selected:border-acc text-ink2 aria-selected:text-ink inline-flex min-h-[50px] cursor-pointer items-center gap-2 border-0 border-b-[3px] border-transparent bg-transparent px-4 text-base font-bold whitespace-nowrap"
               >
@@ -372,11 +400,13 @@ function Layout({
             <div className="border-line min-w-0 lg:border-r">
               <FloorPlan
                 label={`Plan of ${room.name}`}
+                room={room}
                 tables={room.tables}
                 chosen={chosen}
+                sizes={sizes}
                 onChoose={setChosen}
-                onMove={(moved, place) =>
-                  step(changeTable(rooms, moved, place))
+                onChange={(changed, to) =>
+                  step(changeTable(rooms, changed, to))
                 }
               />
               <div className="border-line flex flex-wrap items-center gap-2 border-t px-4 py-3">
@@ -384,13 +414,35 @@ function Layout({
                 {shapes.map(({ value, label }) => (
                   <Button
                     key={value}
-                    onClick={() => add(newTable(rooms, room, value, key()))}
+                    onClick={() =>
+                      add(newTable(rooms, room, key(), { shape: value }))
+                    }
                   >
                     <PlusIcon aria-hidden="true" className="size-[18px]" />
                     {label}
                   </Button>
                 ))}
               </div>
+              {sizes ? (
+                <div className="border-line flex flex-wrap items-end gap-x-4 gap-y-2.5 border-t px-4 py-3">
+                  <b className="self-center pr-1 text-[15px]">Room size</b>
+                  <SizeControl
+                    of="room"
+                    size={room}
+                    limits={roomLimits}
+                    onSize={resize}
+                  />
+                  {stuck ? (
+                    <p
+                      role="alert"
+                      className="text-badtx w-full text-sm font-semibold"
+                    >
+                      {stuck} stands there. Move it in, then make the room
+                      smaller.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
             {table ? (
               <TableForm
@@ -398,15 +450,14 @@ function Layout({
                 table={table}
                 rooms={rooms}
                 room={room}
+                sizes={sizes}
                 guests={table.id !== undefined && taken.has(table.id)}
                 onEdit={edit}
                 onRoom={(to) => {
                   step(moveToRoom(rooms, table.key, to));
                   setRoomKey(to);
                 }}
-                onCopy={() =>
-                  add(newTable(rooms, room, table.shape, key(), table.seats))
-                }
+                onCopy={() => add(newTable(rooms, room, key(), table))}
                 onRemove={() => {
                   step(withoutTable(rooms, table.key));
                   setChosen(undefined);
@@ -458,11 +509,9 @@ function Layout({
               return step(
                 rooms.map((one) => (one === room ? { ...one, name } : one)),
               );
-            const next: PlanRoom = { key: key(), name, tables: [] };
-            step([
-              ...rooms,
-              { ...next, tables: [newTable(rooms, next, "SQUARE", key())] },
-            ]);
+            const next = newRoom(key(), name);
+            const first = newTable(rooms, next, key(), { shape: "SQUARE" });
+            step([...rooms, { ...next, tables: [first] }]);
             setRoomKey(next.key);
             setChosen(undefined);
           }}
@@ -507,10 +556,136 @@ function useTaken(locationId: string): ReadonlySet<string> {
   ]);
 }
 
+/** A number with a button on each side of it. */
+function Stepper({
+  label,
+  less,
+  more,
+  onLess,
+  onMore,
+  children,
+}: {
+  label: string;
+  less: string;
+  more: string;
+  /** None when it goes no further. */
+  onLess: (() => void) | undefined;
+  onMore: (() => void) | undefined;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="grid gap-1.5">
+      <span id={id} className="text-[13px] font-bold">
+        {label}
+      </span>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be laid out inline here */}
+      <div
+        role="group"
+        aria-labelledby={id}
+        className="border-line bg-card inline-flex w-fit items-center rounded-md border"
+      >
+        <IconButton
+          label={less}
+          className="border-0"
+          disabled={!onLess}
+          onClick={onLess}
+        >
+          <MinusIcon aria-hidden="true" />
+        </IconButton>
+        <output className="min-w-11 text-center text-lg font-bold">
+          {children}
+        </output>
+        <IconButton
+          label={more}
+          className="border-0"
+          disabled={!onMore}
+          onClick={onMore}
+        >
+          <PlusIcon aria-hidden="true" />
+        </IconButton>
+      </div>
+    </div>
+  );
+}
+
+/** Makes a table or a room larger and smaller, whole or by one side. */
+function SizeControl({
+  of,
+  size,
+  limits,
+  round = false,
+  onSize,
+}: {
+  of: "table" | "room";
+  size: Size;
+  limits: Limits;
+  /** As wide as it is high, whatever happens. */
+  round?: boolean;
+  onSize: (size: Size) => void;
+}) {
+  const to = (by: 1 | -1, side?: keyof Size) => {
+    const next = stepped(size, by, limits, side && [side]);
+    const same = next.width === size.width && next.height === size.height;
+    return same ? undefined : () => onSize(next);
+  };
+  const side = (
+    name: keyof Size,
+    label: string,
+    less: string,
+    more: string,
+  ) => (
+    <Stepper
+      label={label}
+      less={`Make the ${of} ${less}`}
+      more={`Make the ${of} ${more}`}
+      onLess={to(-1, name)}
+      onMore={to(1, name)}
+    >
+      {size[name]}%
+    </Stepper>
+  );
+  if (round)
+    return (
+      <Stepper
+        label="Size"
+        less={`Make the ${of} smaller`}
+        more={`Make the ${of} larger`}
+        onLess={to(-1)}
+        onMore={to(1)}
+      >
+        {size.width}%
+      </Stepper>
+    );
+  return (
+    <>
+      <div className="flex gap-2">
+        <Button
+          aria-label={`Make the ${of} smaller`}
+          disabled={!to(-1)}
+          onClick={to(-1)}
+        >
+          Smaller
+        </Button>
+        <Button
+          aria-label={`Make the ${of} larger`}
+          disabled={!to(1)}
+          onClick={to(1)}
+        >
+          Larger
+        </Button>
+      </div>
+      {side("width", "Width", "narrower", "wider")}
+      {side("height", "Height", "lower", "higher")}
+    </>
+  );
+}
+
 function TableForm({
   table,
   rooms,
   room,
+  sizes,
   guests,
   onEdit,
   onRoom,
@@ -520,6 +695,8 @@ function TableForm({
   table: PlanTable;
   rooms: readonly PlanRoom[];
   room: PlanRoom;
+  /** Whether its size can be changed. */
+  sizes: boolean;
   /** Whether guests sit there now. */
   guests: boolean;
   onEdit: (values: Partial<PlanTable>) => void;
@@ -528,7 +705,6 @@ function TableForm({
   onRemove: () => void;
 }) {
   const [name, setName] = useState(table.name);
-  const seatsId = useId();
   const seat = (by: number) => onEdit({ seats: table.seats + by });
   return (
     <div className="grid content-start gap-3.5 p-4">
@@ -550,37 +726,15 @@ function TableForm({
           />
         )}
       </Field>
-      <div className="grid gap-1.5">
-        <span id={seatsId} className="text-[13px] font-bold">
-          Seats
-        </span>
-        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be laid out inline here */}
-        <div
-          role="group"
-          aria-labelledby={seatsId}
-          className="border-line bg-card inline-flex w-fit items-center rounded-md border"
-        >
-          <IconButton
-            label="One seat less"
-            className="border-0"
-            disabled={table.seats <= 1}
-            onClick={() => seat(-1)}
-          >
-            <MinusIcon aria-hidden="true" />
-          </IconButton>
-          <output className="w-11 text-center text-lg font-bold">
-            {table.seats}
-          </output>
-          <IconButton
-            label="One seat more"
-            className="border-0"
-            disabled={table.seats >= seatsMax}
-            onClick={() => seat(1)}
-          >
-            <PlusIcon aria-hidden="true" />
-          </IconButton>
-        </div>
-      </div>
+      <Stepper
+        label="Seats"
+        less="One seat less"
+        more="One seat more"
+        onLess={table.seats > 1 ? () => seat(-1) : undefined}
+        onMore={table.seats < seatsMax ? () => seat(1) : undefined}
+      >
+        {table.seats}
+      </Stepper>
       <div className="grid gap-1.5">
         <span className="text-[13px] font-bold">Shape</span>
         <Segmented<Shape>
@@ -590,6 +744,21 @@ function TableForm({
           onChange={(shape) => onEdit({ shape })}
         />
       </div>
+      {sizes ? (
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <SizeControl
+            of="table"
+            size={
+              table.shape === "ROUND"
+                ? { width: table.width, height: table.width }
+                : table
+            }
+            limits={tableLimits(table, room)}
+            round={table.shape === "ROUND"}
+            onSize={onEdit}
+          />
+        </div>
+      ) : null}
       <Field label="Room">
         {(props) => (
           <Select
@@ -607,6 +776,7 @@ function TableForm({
       </Field>
       <p className="text-mut text-sm">
         Drag the table to place it, or move it with the arrow keys.
+        {sizes ? " Drag its corner to make it larger or smaller." : null}
       </p>
       <div className="flex gap-2">
         <Button onClick={onCopy}>Copy</Button>
