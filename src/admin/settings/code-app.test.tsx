@@ -234,7 +234,7 @@ describe("two-step verification that is on", () => {
   it("generates new recovery codes for a code from the app", async () => {
     const user = show();
     expect(await screen.findByText("2 recovery codes left")).toBeVisible();
-    await press(user, "New recovery codes");
+    await press(user, "Generate recovery codes");
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(
       "Your current recovery codes will stop working.",

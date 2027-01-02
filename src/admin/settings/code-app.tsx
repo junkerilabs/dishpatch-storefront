@@ -458,7 +458,9 @@ export function CodeApp() {
               <p>{codesLeft(recoveryCodesLeft)}</p>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => ask("codes")}>New recovery codes</Button>
+              <Button onClick={() => ask("codes")}>
+                Generate recovery codes
+              </Button>
               {required ? null : (
                 <Button variant="danger" onClick={() => ask("off")}>
                   Turn off

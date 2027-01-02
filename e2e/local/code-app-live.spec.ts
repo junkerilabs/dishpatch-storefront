@@ -148,7 +148,7 @@ test("staff set a code app up, sign in with it, use a recovery code and turn it 
   await expect(card(page).getByText("10 recovery codes left")).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(
-    card(page).getByRole("button", { name: "New recovery codes" }),
+    card(page).getByRole("button", { name: "Generate recovery codes" }),
   ).toBeFocused();
   await checkPage(page, "code-app-on");
   // The new session holds after a reload.
@@ -172,7 +172,9 @@ test("staff set a code app up, sign in with it, use a recovery code and turn it 
   await expect(card(page).getByText("9 recovery codes left")).toBeVisible();
 
   // New recovery codes: the old ones stop working.
-  await card(page).getByRole("button", { name: "New recovery codes" }).click();
+  await card(page)
+    .getByRole("button", { name: "Generate recovery codes" })
+    .click();
   await page.getByLabel("6-digit code").fill(await app.next());
   await page.getByRole("button", { name: "Generate codes" }).click();
   await expect(list.getByRole("listitem")).toHaveCount(10);
