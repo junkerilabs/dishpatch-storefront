@@ -2,12 +2,16 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { beforeEach, expect, it } from "vitest";
-import type { CustomTenderRequest } from "@/api/generated/model";
+import type {
+  CustomTenderRequest,
+  CustomTendersRequest,
+} from "@/api/generated/model";
 import { server } from "@/api/mock-server";
 import { Providers } from "@/lib/providers";
 import { WaysToPay } from "./ways-to-pay";
 
 let tenders: CustomTenderRequest[];
+let services: CustomTendersRequest["services"];
 let version: number;
 let saves: CustomTenderRequest[][];
 
@@ -16,10 +20,14 @@ beforeEach(() => {
     { id: "voucher", name: "House voucher", shown: true },
     { id: "campus", name: "Campus Eats", shown: false },
   ];
+  services = [];
   version = 3;
   saves = [];
   const answer = () =>
-    HttpResponse.json({ tenders }, { headers: { ETag: `"${version}"` } });
+    HttpResponse.json(
+      { tenders, services },
+      { headers: { ETag: `"${version}"` } },
+    );
   server.use(
     http.get("*/api/v1/locations/loc/custom-tenders", answer),
     http.put("*/api/v1/locations/loc/custom-tenders", async ({ request }) => {
@@ -31,9 +39,10 @@ beforeEach(() => {
             headers: { "Content-Type": "application/problem+json" },
           },
         );
-      const body = (await request.json()) as { tenders: CustomTenderRequest[] };
+      const body = (await request.json()) as CustomTendersRequest;
       saves.push(body.tenders);
       version += 1;
+      services = body.services ?? services;
       tenders = body.tenders.map((one) => ({ ...one, id: one.id ?? one.name }));
       return answer();
     }),
@@ -57,7 +66,8 @@ it("adds one, which shows on the till at once", async () => {
   const name = within(dialog).getByLabelText("Name on the button");
   for (const [typed, why] of [
     [" ", "Give it a name."],
-    ["doordash", "The till has a button for this already."],
+    ["credit card", "The till has a button for this already."],
+    ["doordash", "This one is under Delivery services."],
     ["house VOUCHER", "Another way to pay has this name."],
     ["Campus Eats", "A hidden way to pay has this name."],
   ]) {
@@ -80,6 +90,42 @@ it("adds one, which shows on the till at once", async () => {
     ],
   ]);
   expect(await list()).toHaveTextContent("Staff meal");
+});
+
+it("puts a delivery service on the till and takes it off again", async () => {
+  const user = userEvent.setup();
+  show();
+  const doorDash = await screen.findByRole("switch", {
+    name: "Show DoorDash on the till",
+  });
+  expect(screen.getAllByRole("switch", { checked: false })).toHaveLength(4);
+  await user.click(doorDash);
+  await waitFor(() => expect(doorDash).toBeChecked());
+  expect(services).toEqual(["DOORDASH"]);
+  await user.click(
+    screen.getByRole("switch", { name: "Show Grubhub on the till" }),
+  );
+  await waitFor(() => expect(services).toEqual(["DOORDASH", "GRUBHUB"]));
+  await user.click(doorDash);
+  await waitFor(() => expect(services).toEqual(["GRUBHUB"]));
+  // The restaurant's own stay as they were.
+  expect(tenders.map(({ name }) => name)).toEqual([
+    "House voucher",
+    "Campus Eats",
+  ]);
+  expect(
+    screen.getByRole("list", { name: "Always on the till" }),
+  ).toHaveTextContent(/^CashCard$/);
+});
+
+it("names all three as always there while the backend can't choose", async () => {
+  services = undefined;
+  show();
+  await list();
+  expect(screen.queryByText("Delivery services")).toBeNull();
+  expect(
+    screen.getByRole("list", { name: "Always on the till" }),
+  ).toHaveTextContent("CashCardGrubhubDoorDashUber Eats");
 });
 
 it("hides one, shows one again and renames one", async () => {

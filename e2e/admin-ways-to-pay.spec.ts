@@ -17,7 +17,13 @@ test("a manager puts the restaurant's own ways to pay on the till", async ({
   await page.getByLabel("Email").fill("manager@demo.example");
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByText("You have none of your own yet")).toBeVisible();
+  await expect(page.getByText("None of your own yet")).toBeVisible();
+  // No delivery service is on the till before somebody switches it on.
+  const services = page.getByRole("list", { name: "Delivery services" });
+  await expect(services.getByRole("switch", { checked: false })).toHaveCount(3);
+  const doorDash = services.getByRole("switch", { name: /DoorDash/ });
+  await doorDash.click();
+  await expect(doorDash).toBeChecked();
   const add = page.getByRole("button", { name: "Add a way to pay" });
   for (const name of ["House voucher", "Campus Eats", "Catering invoice"]) {
     await add.focus();
@@ -46,6 +52,8 @@ test("a manager puts the restaurant's own ways to pay on the till", async ({
   await page.keyboard.press("ArrowUp");
   await saved;
   await page.reload();
+  await expect(services.getByRole("switch", { checked: true })).toHaveCount(1);
+  await expect(doorDash).toBeChecked();
   const own = page.getByRole("list", { name: "Your own ways to pay" });
   await expect(own.getByRole("listitem").first()).toContainText("Campus Eats");
   await expect(own.getByRole("listitem").last()).toContainText("Hidden");

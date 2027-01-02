@@ -1,5 +1,7 @@
 import type {
   CustomTenderRequest,
+  CustomTendersRequest,
+  CustomTendersRequestServicesItem,
   CustomTendersResponse,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
@@ -14,22 +16,40 @@ export const nameMax = 24;
 export const shownMax = 15;
 const listMax = 50;
 
-/** What a till has a button for already. The backend refuses these names. */
-export const builtIn = [
-  "Cash",
-  "Credit card",
-  "Grubhub",
-  "DoorDash",
-  "Uber Eats",
-];
-const taken = [...builtIn, "Card"].map((name) => name.toLowerCase());
+/** What every till has a button for. */
+export const builtIn = ["Cash", "Card"];
 
-export const tendersOf = (read: CustomTendersResponse): CustomTenderRequest[] =>
-  (read.tenders ?? []).map(({ id, name, shown }) => ({
+export type Service = CustomTendersRequestServicesItem;
+
+/** The delivery services that a restaurant can put on its tills. */
+export const deliveryServices: readonly { id: Service; name: string }[] = [
+  { id: "GRUBHUB", name: "Grubhub" },
+  { id: "DOORDASH", name: "DoorDash" },
+  { id: "UBER_EATS", name: "Uber Eats" },
+];
+
+/** What is saved, without `services` where the backend can't choose them yet. */
+export const savedOf = (read: CustomTendersResponse): CustomTendersRequest => ({
+  tenders: (read.tenders ?? []).map(({ id, name, shown }) => ({
     id,
     name: name ?? "",
     shown: shown ?? false,
-  }));
+  })),
+  services: read.services,
+});
+
+/** Puts a delivery service on the till, or takes it off. */
+export const showService = (
+  { tenders, services = [] }: CustomTendersRequest,
+  service: Service,
+  shown: boolean,
+): CustomTendersRequest => ({
+  tenders,
+  services: [
+    ...services.filter((one) => one !== service),
+    ...(shown ? [service] : []),
+  ],
+});
 
 /** Changes one way to pay, and only that one. */
 export const changeTender = (
@@ -46,7 +66,11 @@ export function nameProblem(
 ) {
   const wanted = name.trim().toLowerCase();
   if (!wanted) return "Give it a name.";
-  if (taken.includes(wanted)) return "The till has a button for this already.";
+  // The backend refuses these names.
+  if ([...builtIn, "Credit card"].some((one) => one.toLowerCase() === wanted))
+    return "The till has a button for this already.";
+  if (deliveryServices.some((one) => one.name.toLowerCase() === wanted))
+    return "This one is under Delivery services.";
   const same = tenders.find(
     (one) => one.id !== id && one.name.trim().toLowerCase() === wanted,
   );

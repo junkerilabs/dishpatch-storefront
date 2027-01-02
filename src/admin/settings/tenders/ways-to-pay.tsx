@@ -23,9 +23,12 @@ import { useReorder } from "../../menu/use-reorder";
 import {
   builtIn,
   changeTender,
+  deliveryServices,
   fullProblem,
   nameMax,
   nameProblem,
+  type Service,
+  showService,
   tenderProblem,
 } from "./tender-rules";
 import { useTenders } from "./use-tenders";
@@ -36,9 +39,10 @@ type Change = (
 ) => Promise<void>;
 
 /**
- * A location's own ways to pay, such as a house gift voucher (KAN-461). Each
- * one that is on is a button on the till's pay screen. None is ever deleted,
- * because past orders name it.
+ * The buttons on the till's pay screen: the delivery services that the
+ * restaurant sells through, and its own ways to pay, such as a house gift
+ * voucher (KAN-461). None of its own is ever deleted, because past orders name
+ * it.
  */
 export function WaysToPay({
   locationId,
@@ -47,7 +51,13 @@ export function WaysToPay({
   locationId: string;
   locationName: string;
 }) {
-  const { tenders, loading, error, reload, change } = useTenders(locationId);
+  const {
+    saved,
+    loading,
+    error,
+    reload,
+    change: save,
+  } = useTenders(locationId);
   /** The one being named, or "new" for one being added. */
   const [naming, setNaming] = useState<CustomTenderRequest | "new">();
   /** For a change made straight from the page, which has no dialog. */
@@ -61,13 +71,16 @@ export function WaysToPay({
         onRetry={() => void reload()}
       />
     );
-  if (loading || !tenders)
+  if (loading || !saved)
     return (
       <p role="status" className="text-mut">
         Loading the ways to pay…
       </p>
     );
 
+  const { tenders, services } = saved;
+  const change: Change = (edit) =>
+    save((now) => ({ ...now, tenders: edit(now.tenders) }));
   const full = fullProblem(tenders);
   return (
     <div className="grid max-w-[1040px] gap-4">
@@ -76,9 +89,7 @@ export function WaysToPay({
           <h2 className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em]">
             Ways to pay
           </h2>
-          <p className="text-mut mt-1">
-            {locationName} · your own buttons on the till’s pay screen
-          </p>
+          <p className="text-mut mt-1">{locationName}</p>
         </div>
         <Button
           variant="primary"
@@ -97,12 +108,21 @@ export function WaysToPay({
       ) : null}
       {refused(direct.problem)}
 
+      {services ? (
+        <DeliveryServices
+          on={services}
+          busy={direct.busy}
+          onShow={(service, shown) =>
+            void direct.save(() =>
+              save((now) => showService(now, service, shown)),
+            )
+          }
+        />
+      ) : null}
+
       {tenders.length === 0 ? (
-        <Notice tone="info" title="You have none of your own yet" quiet>
-          <p>
-            Add one for anything else your guests pay with, such as a house gift
-            voucher or a local delivery service.
-          </p>
+        <Notice tone="info" title="None of your own yet" quiet>
+          <p>Add one for anything else, such as a house gift voucher.</p>
         </Notice>
       ) : (
         <TenderList
@@ -118,17 +138,18 @@ export function WaysToPay({
         aria-labelledby="built-in-title"
         className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5"
       >
-        <div>
-          <h3 id="built-in-title" className="text-[17px] font-bold">
-            Always on the till
-          </h3>
-          <p className="text-mut text-sm">These come first, before your own.</p>
-        </div>
+        <h3 id="built-in-title" className="text-[17px] font-bold">
+          Always on the till
+        </h3>
         <ul
           aria-label="Always on the till"
           className="m-0 flex list-none flex-wrap gap-2 p-0"
         >
-          {builtIn.map((name) => (
+          {[
+            ...builtIn,
+            // Tills have all three until the backend lets a restaurant choose.
+            ...(services ? [] : deliveryServices.map(({ name }) => name)),
+          ].map((name) => (
             <li key={name}>
               <Chip>{name}</Chip>
             </li>
@@ -145,6 +166,48 @@ export function WaysToPay({
         />
       ) : null}
     </div>
+  );
+}
+
+function DeliveryServices({
+  on,
+  busy,
+  onShow,
+}: {
+  on: readonly Service[];
+  busy: boolean;
+  onShow: (service: Service, shown: boolean) => void;
+}) {
+  return (
+    <Card aria-labelledby="services-title">
+      <div className="px-5 pt-5 pb-2">
+        <h3 id="services-title" className="text-[17px] font-bold">
+          Delivery services
+        </h3>
+        <p className="text-mut text-sm">
+          Switch on the ones you use, for orders your staff type in.
+        </p>
+      </div>
+      <ul aria-labelledby="services-title" className="m-0 list-none p-0">
+        {deliveryServices.map(({ id, name }) => {
+          const shown = on.includes(id);
+          return (
+            <li
+              key={id}
+              className="border-line flex items-center justify-between gap-3 border-t px-5 py-2"
+            >
+              <b className="text-[17px]">{name}</b>
+              <Switch
+                label={`Show ${name} on the till`}
+                checked={shown}
+                disabled={busy}
+                onClick={() => onShow(id, !shown)}
+              />
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }
 
@@ -182,11 +245,10 @@ function TenderList({
     <Card aria-labelledby="tenders-title">
       <div className="px-5 pt-5 pb-2">
         <h3 id="tenders-title" className="text-[17px] font-bold">
-          Your own, in the till’s order
+          Your own
         </h3>
         <p className="text-mut text-sm">
-          Staff write down that an order was paid this way. Nothing is charged,
-          no cash goes into the drawer, and each has its own line in reports.
+          Staff write down that an order was paid this way. Nothing is charged.
         </p>
       </div>
       <p className="sr-only" role="status">

@@ -6,8 +6,10 @@
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
 import type { CustomTenderRequest } from './customTenderRequest';
+import type { CustomTendersRequestServicesItem } from './customTendersRequestServicesItem';
 
 export interface CustomTendersRequest {
+  services?: CustomTendersRequestServicesItem[];
   /**
      * @minItems 0
      * @maxItems 50
