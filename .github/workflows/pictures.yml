@@ -1,0 +1,121 @@
+name: Pictures
+
+# Automatic discounts on a real server, with pictures. Never merged.
+on:
+  push:
+    branches: [pictures/automatic-discounts]
+
+permissions: {}
+
+concurrency:
+  group: pictures-automatic-discounts
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: junkerilabs/dishpatch
+          ref: feat/automatic-discounts
+          path: backend
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Settings for this run only
+        working-directory: backend
+        run: |
+          python3 - <<'PY'
+          import base64, json, re, secrets
+          s = open(".env.example").read()
+          def put(key, value):
+              global s
+              s, n = re.subn(rf"(?m)^{key}=.*$", lambda _: f"{key}={value}", s)
+              assert n, key
+          owner = secrets.token_hex(12)
+          seed = "Seed-" + secrets.token_hex(10)
+          put("POSTGRES_PASSWORD", owner)
+          put("DATABASE_MIGRATION_PASSWORD", owner)
+          put("DATABASE_PASSWORD", secrets.token_hex(12))
+          put("MQTT_WORKER_PASSWORD", secrets.token_hex(12))
+          for audience in ("CUSTOMER", "STAFF", "OPERATOR"):
+              put(f"ACCESS_TOKEN_{audience}_KEYS", secrets.token_urlsafe(48))
+          key_id = secrets.randbelow(2**31 - 1) + 1
+          key = base64.b64encode(b"\x1a\x20" + secrets.token_bytes(32)).decode()
+          put("SECRETS_KEYSET", json.dumps({"primaryKeyId": key_id, "key": [{"keyData": {"typeUrl": "type.googleapis.com/google.crypto.tink.AesGcmKey", "value": key, "keyMaterialType": "SYMMETRIC"}, "status": "ENABLED", "keyId": key_id, "outputPrefixType": "TINK"}]}, separators=(",", ":")))
+          put("DISHPATCH_SEED_PASSWORD", seed)
+          put("TURNSTILE_ENABLED", "false")
+          put("PROGRAM_APPROVAL_PAGE", "http://localhost:3200/connect")
+          put("CSRF_OLD_COOKIE_NAME", "false")
+          put("RATE_LIMIT_SIGN_IN", "1000")
+          put("RATE_LIMIT_UNAUTHORIZED", "1000")
+          put("RATE_LIMIT_GLOBAL", "100000")
+          put("RATE_LIMIT_AUTHENTICATED", "100000")
+          open(".env", "w").write(s)
+          open("../.env.e2e", "w").write(f"E2E_API_ORIGIN=http://localhost:8080\nE2E_SEED_PASSWORD={seed}\n")
+          print(f"::add-mask::{seed}")
+          PY
+
+      - name: Build and start the backend
+        working-directory: backend
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          docker compose up -d --wait
+          ./mvnw -B -ntp -q -DskipTests package
+          nohup "$JAVA_HOME/bin/java" -jar target/dishpatch-*-SNAPSHOT.jar --spring.profiles.active=local,seed --spring.cache.caffeine.spec=maximumSize=10000,expireAfterWrite=1s > ../backend.log 2>&1 &
+          for _ in $(seq 60); do curl -fsS localhost:8080/actuator/health && exit 0; sleep 3; done
+          tail -n 50 ../backend.log; exit 1
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build the website
+        run: |
+          mv backend/.github "$RUNNER_TEMP/" || true
+          npx next build
+      - name: The whole way, with pictures
+        run: npx playwright test --config playwright.pictures.config.ts
+      - name: What the server said
+        if: ${{ always() }}
+        run: grep -E '"level":"(WARN|ERROR)"| (WARN|ERROR) ' backend.log | cut -c1-600 | tail -n 40 || true
+      - name: Write the pictures to the log
+        if: ${{ always() }}
+        run: |
+          find test-results -name '*.png' -exec cp {} pictures/ \; 2>/dev/null || true
+          for one in pictures/*; do
+            echo "@@picture $(basename "$one")"
+            base64 -w 4000 "$one"
+          done
+          echo "@@end"
+  specs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, phone]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:e2e
+      - run: npx playwright install --with-deps chromium
+      - run: >-
+          npx playwright test --project=${{ matrix.project }} admin-promos admin-rewards admin-members admin-order.spec
+          admin-orders checkout cart.spec track keyboard guest-orders guest-order-details admin-shell admin-operator.spec
