@@ -12,6 +12,7 @@ export * from './announcement-controller/announcement-controller';
 export * from './app-sign-in-controller/app-sign-in-controller';
 export * from './audit-controller/audit-controller';
 export * from './authenticator-controller/authenticator-controller';
+export * from './automatic-discount-controller/automatic-discount-controller';
 export * from './branding-controller/branding-controller';
 export * from './card-reader-controller/card-reader-controller';
 export * from './cart-controller/cart-controller';

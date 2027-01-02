@@ -16,3 +16,21 @@ it.each([
 it("says nothing of a dish at its full price", () => {
   expect(lineOff({ quantity: 2 }, "USD")).toBeUndefined();
 });
+
+it("names a discount that came off by itself, and staff's in its place", () => {
+  const automaticDiscount = { name: "Happy hour", amount: "2.00", units: 1 };
+  expect(lineOff({ quantity: 2, automaticDiscount }, "USD")).toEqual({
+    text: "Happy hour",
+    amount: "-$2.00",
+  });
+  expect(
+    lineOff(
+      {
+        quantity: 2,
+        automaticDiscount,
+        discount: { kind: "AMOUNT", amount: "1.00" },
+      },
+      "USD",
+    )?.text,
+  ).toBe("Discount");
+});

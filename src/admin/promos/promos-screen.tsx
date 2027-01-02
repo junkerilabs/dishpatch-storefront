@@ -23,6 +23,7 @@ import { Segmented } from "@/components/admin/segmented";
 import { Switch } from "@/components/admin/switch";
 import { versionTag } from "../menu/menu-rules";
 import { RewardsProgram } from "../rewards/rewards-program";
+import { DiscountsCard } from "./discounts-card";
 import {
   codeStats,
   discountWords,
@@ -61,6 +62,19 @@ export function PromosScreen() {
     else next.delete("view");
     if (to.page > 1) next.set("page", String(to.page));
     else next.delete("page");
+    const query = next.toString();
+    return query ? `${pathname}?${query}` : pathname;
+  };
+
+  // The discounts without a code page and switch apart from the codes.
+  const discountView = search.get("discounts") === "off" ? "off" : "on";
+  const discountPage = Math.max(1, Number(search.get("discountPage")) || 1);
+  const discountHref = (to: { view: "on" | "off"; page: number }) => {
+    const next = new URLSearchParams(search);
+    if (to.view === "off") next.set("discounts", "off");
+    else next.delete("discounts");
+    if (to.page > 1) next.set("discountPage", String(to.page));
+    else next.delete("discountPage");
     const query = next.toString();
     return query ? `${pathname}?${query}` : pathname;
   };
@@ -239,65 +253,82 @@ export function PromosScreen() {
         itemName={words.itemName}
         locationName={words.locationName}
       >
-        {signedIn && !owner ? (
-          <Notice tone="info" title="Promo codes are an owner’s to set up">
-            <p>
-              A code gives money away across the whole business, so only an
-              owner makes and changes them. Ask an owner if a code needs
-              changing.
-            </p>
-          </Notice>
-        ) : (
-          <Card aria-labelledby="promo-codes">
-            <CardHead
-              id="promo-codes"
-              title="Promo codes"
-              sub="Switching a code off archives it: no order can use it, and past orders keep their discount. Switch it on to bring it back."
-            >
-              <Segmented
-                label="Which codes"
-                value={view}
-                onChange={(next) => router.push(href({ view: next }))}
-                options={[
-                  { value: "on", label: "On" },
-                  { value: "off", label: "Switched off" },
-                ]}
+        {/* biome-ignore lint/complexity/noUselessFragments: one child, so nothing here starts over once the program is read */}
+        <>
+          {owner ? (
+            <DiscountsCard
+              ready={ready}
+              words={words}
+              view={discountView}
+              page={discountPage}
+              href={(number) =>
+                discountHref({ view: discountView, page: number })
+              }
+              onView={(next) =>
+                router.push(discountHref({ view: next, page: 1 }))
+              }
+            />
+          ) : null}
+          {signedIn && !owner ? (
+            <Notice tone="info" title="Promo codes are an owner’s to set up">
+              <p>
+                A code gives money away across the whole business, so only an
+                owner makes and changes them. Ask an owner if a code needs
+                changing.
+              </p>
+            </Notice>
+          ) : (
+            <Card aria-labelledby="promo-codes">
+              <CardHead
+                id="promo-codes"
+                title="Promo codes"
+                sub="Switching a code off archives it: no order can use it, and past orders keep their discount. Switch it on to bring it back."
+              >
+                <Segmented
+                  label="Which codes"
+                  value={view}
+                  onChange={(next) => router.push(href({ view: next }))}
+                  options={[
+                    { value: "on", label: "On" },
+                    { value: "off", label: "Switched off" },
+                  ]}
+                />
+              </CardHead>
+              <p aria-live="polite" className="sr-only">
+                {said}
+              </p>
+              {problem ? (
+                <div className="px-4 pb-3">
+                  <Notice tone="bad" title="That did not work">
+                    <p>{problem}</p>
+                  </Notice>
+                </div>
+              ) : null}
+              <DataTable
+                label={
+                  view === "off" ? "Switched-off promo codes" : "Promo codes"
+                }
+                columns={columns}
+                rows={codes}
+                rowKey={(code, index) => code.id ?? String(index)}
+                loading={list.isPending && owner}
+                error={list.error ?? undefined}
+                onRetry={() => list.refetch()}
+                empty={
+                  view === "off"
+                    ? "No code is switched off."
+                    : "No promo codes yet. “New promo code” makes the first one."
+                }
               />
-            </CardHead>
-            <p aria-live="polite" className="sr-only">
-              {said}
-            </p>
-            {problem ? (
-              <div className="px-4 pb-3">
-                <Notice tone="bad" title="That did not work">
-                  <p>{problem}</p>
-                </Notice>
-              </div>
-            ) : null}
-            <DataTable
-              label={
-                view === "off" ? "Switched-off promo codes" : "Promo codes"
-              }
-              columns={columns}
-              rows={codes}
-              rowKey={(code, index) => code.id ?? String(index)}
-              loading={list.isPending && owner}
-              error={list.error ?? undefined}
-              onRetry={() => list.refetch()}
-              empty={
-                view === "off"
-                  ? "No code is switched off."
-                  : "No promo codes yet. “New promo code” makes the first one."
-              }
-            />
-            <Pager
-              page={list.data?.data.page}
-              shown={codes?.length ?? 0}
-              noun="promo codes"
-              href={(number) => href({ page: number })}
-            />
-          </Card>
-        )}
+              <Pager
+                page={list.data?.data.page}
+                shown={codes?.length ?? 0}
+                noun="promo codes"
+                href={(number) => href({ page: number })}
+              />
+            </Card>
+          )}
+        </>
       </RewardsProgram>
     </PageMain>
   );

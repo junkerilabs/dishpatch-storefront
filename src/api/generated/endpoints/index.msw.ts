@@ -6,6 +6,7 @@ export { getAnnouncementControllerMock } from './announcement-controller/announc
 export { getAppSignInControllerMock } from './app-sign-in-controller/app-sign-in-controller.msw'
 export { getAuditControllerMock } from './audit-controller/audit-controller.msw'
 export { getAuthenticatorControllerMock } from './authenticator-controller/authenticator-controller.msw'
+export { getAutomaticDiscountControllerMock } from './automatic-discount-controller/automatic-discount-controller.msw'
 export { getBrandingControllerMock } from './branding-controller/branding-controller.msw'
 export { getCardReaderControllerMock } from './card-reader-controller/card-reader-controller.msw'
 export { getCartControllerMock } from './cart-controller/cart-controller.msw'
