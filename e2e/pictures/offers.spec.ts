@@ -67,7 +67,17 @@ async function shot(page: Page, name: string, of?: Locator) {
     quality: 74,
   } as const;
   if (of) await of.screenshot(to);
-  else await page.screenshot({ ...to, fullPage: true });
+  else {
+    // A window as tall as the page, so that fixed bars are where they belong.
+    const was = page.viewportSize() ?? sizes.computer;
+    const height = await page.evaluate(
+      () => document.documentElement.scrollHeight,
+    );
+    await page.setViewportSize({ width: was.width, height });
+    await page.waitForTimeout(900);
+    await page.screenshot({ ...to, fullPage: true });
+    await page.setViewportSize(was);
+  }
 }
 const both = async (page: Page, name: string, of?: Locator) => {
   for (const [size, viewport] of Object.entries(sizes)) {
@@ -358,6 +368,9 @@ test("guests order, the emails go out, and a code works for its guest alone", as
   await fill(page, "Somebody Else", "someone.else@example.test");
   await expect(
     page.getByText(/That code belongs to another email address/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: `Go on without ${code}` }),
   ).toBeVisible();
   await both(page, "13-checkout-code-of-somebody-else");
   await page.getByLabel("Email").first().fill(gone);
