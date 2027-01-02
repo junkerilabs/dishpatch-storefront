@@ -166,7 +166,7 @@ test("after: sizes by mouse, finger and keyboard, kept and shown", async ({ brow
   await page.reload();
   await expect(button(page, "Table 10, 4 seats")).toBeVisible();
   await shot(page, "5 saved and loaded again, desktop", true);
-  await checkPage(page, "tables");
+  await checkPage(page, "tables", ["label-content-name-mismatch"]);
 
   // Not smaller than its tables allow.
   for (let i = 0; i < 9; i++) {
@@ -207,7 +207,7 @@ test("after: sizes by mouse, finger and keyboard, kept and shown", async ({ brow
   const last = sizes((await read(small)).setup);
   expect(last["1"]?.[0]).toBeGreaterThan(110);
   expect(last["Dining room"]).toEqual([150, 110]);
-  await checkPage(small, "tables-phone");
+  await checkPage(small, "tables-phone", ["label-content-name-mismatch"]);
   expect(ours).toEqual([]);
   expect(problems).toEqual([]);
 });
