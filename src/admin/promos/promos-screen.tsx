@@ -21,6 +21,7 @@ import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { Pager } from "@/components/admin/pager";
 import { Segmented } from "@/components/admin/segmented";
 import { Switch } from "@/components/admin/switch";
+import { AutomatedCampaigns } from "../automated-campaigns/automated-campaigns";
 import { versionTag } from "../menu/menu-rules";
 import { RewardsProgram } from "../rewards/rewards-program";
 import {
@@ -298,6 +299,7 @@ export function PromosScreen() {
             />
           </Card>
         )}
+        {owner ? <AutomatedCampaigns words={words} /> : null}
       </RewardsProgram>
     </PageMain>
   );

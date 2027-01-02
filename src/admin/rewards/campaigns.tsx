@@ -116,7 +116,7 @@ export function Campaigns({
     <Card aria-labelledby="program-campaigns">
       <CardHead
         id="program-campaigns"
-        title={archived ? "Archived campaigns" : "Campaigns"}
+        title={archived ? "Archived points campaigns" : "Points campaigns"}
         sub="Extra points on top of what the program gives: on some days, for some items, on a first order or a birthday."
       >
         <span className="flex flex-none flex-wrap items-center gap-4">

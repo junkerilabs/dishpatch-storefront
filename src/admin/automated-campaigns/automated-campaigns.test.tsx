@@ -6,21 +6,21 @@ import type { AutomaticEmailResponse } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { server } from "@/api/mock-server";
 import { Providers } from "@/lib/providers";
-import { EmailEditor } from "./email-editor";
+import { AutomatedCampaigns } from "./automated-campaigns";
+import { CampaignEditor } from "./campaign-editor";
 import {
+  automatedCampaigns,
+  campaignProblem,
   checkForm,
-  emailKinds,
-  emailProblem,
   formOf,
   offerLine,
   salesLine,
-} from "./email-rules";
-import { AutomaticEmails } from "./emails-screen";
+} from "./campaign-rules";
 
 const address = { search: "" };
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/admin/automatic-emails",
+  usePathname: () => "/admin/promos",
   useSearchParams: () => new URLSearchParams(address.search),
   useRouter: () => ({ push }),
 }));
@@ -132,21 +132,23 @@ beforeEach(() => {
 const list = () =>
   render(
     <Providers>
-      <AutomaticEmails />
+      <AutomatedCampaigns
+        words={{ currency: "USD", itemName: () => "Gulab Jamun" }}
+      />
     </Providers>,
   );
 const edit = (slug: string) =>
   render(
     <Providers>
-      <EmailEditor slug={slug} />
+      <CampaignEditor slug={slug} />
     </Providers>,
   );
 const saved = () => sent.filter((one) => one.what.startsWith("save"));
 
-describe("the list of automatic emails", () => {
+describe("the automated campaigns", () => {
   it("shows what each one gives and brought in, and switches it on", async () => {
     list();
-    const card = await screen.findByRole("region", { name: "We miss you" });
+    const card = await screen.findByRole("row", { name: /We miss you/ });
     expect(card).toHaveTextContent("15% off");
     expect(card).toHaveTextContent("$96.00");
     await userEvent.click(within(card).getByRole("switch"));
@@ -170,12 +172,12 @@ describe("the list of automatic emails", () => {
     ]);
   });
 
-  it("opens the email when something is still to be chosen", async () => {
+  it("opens the campaign when something is still to be chosen", async () => {
     list();
-    const card = await screen.findByRole("region", { name: "Birthday treat" });
-    expect(card).toHaveTextContent("Free dish (not chosen)");
+    const card = await screen.findByRole("row", { name: /Birthday/ });
+    expect(card).toHaveTextContent("Free item, not chosen");
     await userEvent.click(within(card).getByRole("switch"));
-    expect(push).toHaveBeenCalledWith("/admin/automatic-emails/birthday?on=1");
+    expect(push).toHaveBeenCalledWith("/admin/promos/automated/birthday?on=1");
     expect(saved()).toEqual([]);
   });
 
@@ -185,41 +187,41 @@ describe("the list of automatic emails", () => {
     emails = [{ ...birthday, dishGone: true }];
     list();
     expect(await screen.findByText(/No subscribers yet/)).toBeVisible();
-    expect(screen.getByText(/Nothing goes out until/)).toBeVisible();
-    expect(screen.getByText(/This dish is off the menu/)).toBeVisible();
+    expect(screen.getByText(/Emails to guests are off/)).toBeVisible();
+    expect(screen.getByText(/Item is off the menu/)).toBeVisible();
   });
 
   it("says what went wrong when a switch is refused", async () => {
     refuse = { status: 422, code: "AUTOMATIC_EMAIL_DISH_NOT_FOUND" };
     list();
-    const card = await screen.findByRole("region", { name: "We miss you" });
+    const card = await screen.findByRole("row", { name: /We miss you/ });
     await userEvent.click(within(card).getByRole("switch"));
-    expect(await screen.findByText(/This dish isn’t available/)).toBeVisible();
+    expect(await screen.findByText(/This item isn’t available/)).toBeVisible();
   });
 
   it("is the owner's", async () => {
     roles = ["MANAGER"];
-    list();
+    edit("birthday");
     expect(
-      await screen.findByText("Only owners can edit these emails"),
+      await screen.findByText("Only owners can edit campaigns"),
     ).toBeVisible();
   });
 });
 
-describe("one automatic email", () => {
+describe("one automated campaign", () => {
   it("is switched on with its dish, previewed, tested and saved", async () => {
     address.search = "on=1";
     edit("birthday");
-    const dish = await screen.findByLabelText("Dish");
+    const dish = await screen.findByLabelText("Item");
     expect(screen.getByRole("switch")).toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Choose a dish.")).toBeVisible();
+    expect(await screen.findByText("Choose an item.")).toBeVisible();
     expect(saved()).toEqual([]);
 
     await screen.findByRole("option", { name: "Gulab Jamun" });
     await userEvent.selectOptions(dish, "Gulab Jamun");
-    expect(screen.queryByText("Choose a dish.")).toBeNull();
-    const shown = await screen.findByTitle("Preview of Birthday treat");
+    expect(screen.queryByText("Choose an item.")).toBeNull();
+    const shown = await screen.findByTitle("Preview of Birthday");
     expect(shown).toHaveAttribute("sandbox", "");
     expect(shown).toHaveAttribute("srcdoc", "<p>Come back soon.</p>");
     await userEvent.click(
@@ -229,7 +231,7 @@ describe("one automatic email", () => {
       await screen.findByText(/Test sent to owner@example.test/),
     ).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(/This email is on/)).toBeVisible();
+    expect(await screen.findByText(/Campaign is on/)).toBeVisible();
     expect(saved()[0]).toMatchObject({
       what: "save BIRTHDAY",
       ifMatch: '"0"',
@@ -251,7 +253,7 @@ describe("one automatic email", () => {
     );
     expect(subject).toHaveValue("Hello again");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText(/This email is off/)).toBeVisible();
+    expect(await screen.findByText(/Campaign is off/)).toBeVisible();
   });
 });
 
@@ -261,11 +263,23 @@ describe("the rules of the form", () => {
     expect(
       checkForm("WIN_BACK", {
         ...form,
-        offer: "AMOUNT_OFF",
+        offer: "SPEND_AND_SAVE",
         amountOff: " 5.50 ",
         minimumOrder: "20",
       }).request,
-    ).toMatchObject({ amountOff: "5.50", minimumOrder: "20" });
+    ).toMatchObject({
+      offer: "AMOUNT_OFF",
+      amountOff: "5.50",
+      minimumOrder: "20",
+    });
+    expect(
+      checkForm("WIN_BACK", {
+        ...form,
+        offer: "AMOUNT_OFF",
+        amountOff: "5",
+        minimumOrder: "20",
+      }).request,
+    ).not.toHaveProperty("minimumOrder");
     const words = checkForm("WELCOME", {
       ...form,
       offer: "NONE",
@@ -282,6 +296,12 @@ describe("the rules of the form", () => {
     ["WIN_BACK", { percentOff: "101" }, "percentOff"],
     ["WIN_BACK", { offer: "AMOUNT_OFF", amountOff: "five" }, "amountOff"],
     ["WIN_BACK", { minimumOrder: "-1" }, "minimumOrder"],
+    ["WIN_BACK", { offer: "SPEND_AND_SAVE", amountOff: "5" }, "minimumOrder"],
+    [
+      "WIN_BACK",
+      { offer: "SPEND_AND_SAVE", amountOff: "30", minimumOrder: "20" },
+      "amountOff",
+    ],
     ["WIN_BACK", { validDays: "0" }, "validDays"],
     ["WIN_BACK", { subject: " " }, "subject"],
     ["WIN_BACK", { message: "" }, "message"],
@@ -297,22 +317,41 @@ describe("the rules of the form", () => {
 
   it("says each email's days and orders in words", () => {
     const who = (slug: string, count: number) =>
-      emailKinds.find((one) => one.slug === slug)?.who(count);
+      automatedCampaigns.find((one) => one.slug === slug)?.who(count);
     expect(who("birthday", 1)).toContain("1 day before");
-    expect(who("thank-you", 2)).toContain("every 2nd order");
-    expect(who("thank-you", 3)).toContain("every 3rd order");
-    expect(who("thank-you", 11)).toContain("every 11th order");
-    expect(who("thank-you", 21)).toContain("every 21st order");
+    expect(who("frequent-guest", 2)).toContain("every 2nd order");
+    expect(who("frequent-guest", 3)).toContain("every 3rd order");
+    expect(who("frequent-guest", 11)).toContain("every 11th order");
+    expect(who("frequent-guest", 21)).toContain("every 21st order");
   });
 
   it("says offers and sales in the restaurant's money", () => {
     const words = { currency: "USD", itemName: () => undefined };
     expect(offerLine({ offer: "AMOUNT_OFF", amountOff: "5.00" }, words)).toBe(
-      "$5.00 off",
+      "$5 off",
     );
+    const spend = {
+      offer: "AMOUNT_OFF",
+      amountOff: "5.00",
+      minimumOrder: "30.00",
+    } as const;
+    expect(offerLine(spend, words)).toBe("Spend $30, get $5 off");
+    expect(formOf(spend).offer).toBe("SPEND_AND_SAVE");
+    expect(
+      offerLine(
+        { offer: "PERCENT_OFF", percentOff: "15.00", minimumOrder: "20.00" },
+        words,
+      ),
+    ).toBe("15% off orders of $20 or more");
+    expect(
+      offerLine(
+        { offer: "FREE_DISH", freeItemId: "gone", minimumOrder: "12.50" },
+        words,
+      ),
+    ).toBe("Free item on orders of $12.50 or more");
     expect(offerLine({ offer: "NONE" }, words)).toBe("No offer");
     expect(offerLine({ offer: "FREE_DISH", freeItemId: "gone" }, words)).toBe(
-      "A free dish",
+      "Free item",
     );
     expect(salesLine({})).toBe("–");
   });
@@ -324,7 +363,7 @@ describe("the rules of the form", () => {
     ["MAIL_SERVER_REFUSED", /Check your email settings/],
   ])("%s has its own words", (code, words) => {
     expect(
-      emailProblem(
+      campaignProblem(
         new ApiProblem({ code }, new Response(null, { status: 422 })),
       ),
     ).toMatch(words);
