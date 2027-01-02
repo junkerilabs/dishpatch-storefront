@@ -115,10 +115,10 @@ async function mailShot(browser: Browser, name: string, html: string) {
     computer: { width: 720, height: 900 },
     phone: { width: 390, height: 844 },
   }))
-    for (const colorScheme of ["light", "dark"] as const) {
+    for (const colorScheme of ["light"] as const) {
       const page = await browser.newPage({ viewport, colorScheme });
       await page.setContent(html, { waitUntil: "load" });
-      await shot(page, `${name}-${size}-${colorScheme}`);
+      await shot(page, `${name}-${size}`);
       await page.close();
     }
 }
@@ -284,6 +284,25 @@ test("the owner sets the emails up", async ({ page }) => {
     await shot(page, `${as}-computer`);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByText(/Saved. Campaign is on/)).toBeVisible();
+  }
+});
+
+test("the emails follow the website's theme", async ({ page, browser }) => {
+  await signIn(page, accounts.owner, "/admin/promos");
+  for (const name of ["TAMARIND", "KAITO", "MARQUEE", "HIMAL"]) {
+    theme(name);
+    await page.goto("/admin/promos/automated/birthday");
+    const shown = page.locator("iframe");
+    await expect(shown).toBeVisible();
+    await expect
+      .poll(async () => (await shown.getAttribute("srcdoc")) ?? "", {
+        timeout: 20_000,
+      })
+      .toContain(`/theme-fonts/${name.toLowerCase()}.css`);
+    const html = (await shown.getAttribute("srcdoc")) ?? "";
+    await page.waitForTimeout(800);
+    await shot(page, `18-admin-preview-${name.toLowerCase()}`);
+    await mailShot(browser, `18-email-birthday-${name.toLowerCase()}`, html);
   }
 });
 
