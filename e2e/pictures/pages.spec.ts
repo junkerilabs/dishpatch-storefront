@@ -9,7 +9,9 @@ test.beforeEach(async ({ request }) => {
   await request.post("http://localhost:4010/test/reset");
 });
 const shot = async (page: Page, name: string) => {
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page
+    .waitForLoadState("networkidle", { timeout: 4000 })
+    .catch(() => {});
   await page.waitForTimeout(700);
   await page.mouse.move(0, 0);
   await page.screenshot({
@@ -109,6 +111,31 @@ test("integrations", async ({ page }) => {
   test.skip(side === "before");
   await signIn(page, `/admin/settings/integrations?location=${downtown}`);
   await shot(page, "integrations");
+});
+test("slow dish", async ({ page }) => {
+  await signIn(page, "/admin/menu");
+  await page
+    .getByRole("button", { name: /^(Edit|Change) category/ })
+    .first()
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText(/^(Takes longer|Longer)$/).click();
+  await dialog.getByRole("radio", { name: "Blue" }).check({ force: true });
+  await shot(page, "slow-dish");
+});
+for (const [name, tab] of [
+  ["orders-past", "/admin/orders?view=past"],
+  ["menu-groups", "/admin/menu?view=groups"],
+] as const)
+  test(name, async ({ page }) => {
+    await signIn(page, tab);
+    await shot(page, name);
+  });
+test("team person", async ({ page }) => {
+  await signIn(page, `/admin/settings?location=${downtown}&tab=team`);
+  await page.locator('a[href*="/settings/team/"]').nth(1).click();
+  await page.waitForURL(/settings\/team\//);
+  await shot(page, "team-person");
 });
 test("one order", async ({ page }) => {
   await signIn(page, "/admin/orders");
