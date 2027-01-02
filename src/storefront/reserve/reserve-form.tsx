@@ -344,7 +344,9 @@ export function ReserveForm(props: ReserveFormProps) {
               <Turnstile
                 ref={botCheck}
                 siteKey={turnstileSiteKey}
+                options={{ action: "reservation" }}
                 onSuccess={setBotToken}
+                onExpire={() => setBotToken(undefined)}
               />
             )}
             {problem && (

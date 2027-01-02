@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Location } from "@/api/generated/model";
 import { server } from "@/api/mock-server";
 import { planKey } from "@/storefront/ordering/order-plan";
@@ -11,7 +11,10 @@ import { MenuPicks, picksOf } from "./menu-picks";
 import { MenuPlan } from "./menu-plan";
 import { MenuPromo, menuOffer } from "./menu-promo";
 
-afterEach(() => sessionStorage.clear());
+afterEach(() => {
+  vi.useRealTimers();
+  sessionStorage.clear();
+});
 const kept = () => JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "{}");
 
 const location: Location = {
@@ -32,6 +35,11 @@ describe("pickup or delivery, and when, above the menu", () => {
   });
 
   it("keeps the choice as the order's plan, with only the backend's times", async () => {
+    // Noon at the restaurant: the evening's times are still to come.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-03-14T17:00:00Z"),
+    });
     const asked: string[] = [];
     server.use(
       http.get("*/api/v1/locations/loc/order-times", ({ request }) => {

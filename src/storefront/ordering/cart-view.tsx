@@ -18,7 +18,7 @@ import { type CartLine, cartCount, cartKeptForMs, useCart } from "./cart-store";
 import { coCard, coLink, coStrip, Fact } from "./checkout-frame";
 import { NoOrders } from "./no-orders";
 import { OrderDetails } from "./order-details";
-import { fittingPlan, useOrderPlan } from "./order-plan";
+import { fittingPlan, offersOf, useOrderPlan } from "./order-plan";
 import { requestedLabel, soonLine } from "./order-times";
 import { ordersOff } from "./payment-rules";
 
@@ -209,10 +209,7 @@ function PlanCard({
   mapsKey: string | undefined;
 }) {
   const stored = useOrderPlan(location.id);
-  const plan = fittingPlan(stored.plan, {
-    pickup: location.acceptsPickup !== false,
-    delivery: location.acceptsDelivery === true,
-  });
+  const plan = fittingPlan(stored.plan, offersOf(location));
   const [now] = useState(() => new Date());
   const delivery = plan.fulfillment === "DELIVERY";
   return (
@@ -517,10 +514,7 @@ export function CartView({
 
   const count = cartCount(cart.cart);
   const delivery =
-    fittingPlan(stored.plan, {
-      pickup: location?.acceptsPickup !== false,
-      delivery: location?.acceptsDelivery === true,
-    }).fulfillment === "DELIVERY";
+    fittingPlan(stored.plan, offersOf(location)).fulfillment === "DELIVERY";
   const from =
     manyLocations && restaurant && location?.name
       ? `${restaurant} · ${location.name}`

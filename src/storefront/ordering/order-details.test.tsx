@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 afterEach(() => {
+  vi.useRealTimers();
   sessionStorage.clear();
   replace.mockClear();
   query = "order=delivery";
@@ -398,6 +399,11 @@ describe("when the order is wanted", () => {
   const kept = () => JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "{}");
 
   it("is as soon as possible, or a time picked on the calendar", async () => {
+    // Noon at the restaurant: the evening's times are still to come.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-03-14T17:00:00Z"),
+    });
     query = "order=pickup";
     server.use(
       http.get("*/api/v1/locations/loc/order-times", ({ request }) =>

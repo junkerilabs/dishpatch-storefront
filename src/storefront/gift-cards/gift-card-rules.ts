@@ -82,3 +82,21 @@ export function giftCardProblem(error: unknown): GiftCardProblem {
     return { text: fieldWords(first.field), field: first.field };
   return { text: "That didn't work. Please try again in a moment." };
 }
+
+/**
+ * Whether the payment for a card arrived: yes, no, or nobody can say yet. The
+ * backend makes the card on SUCCEEDED alone. It is a no only where the try is
+ * over and took nothing; any other status, and one added later, may still end
+ * in a charge.
+ */
+export function giftCardPaid(status: string | undefined): boolean | undefined {
+  switch (status?.toUpperCase()) {
+    case "SUCCEEDED":
+      return true;
+    case "REQUIRES_PAYMENT_METHOD":
+    case "CANCELED":
+      return false;
+    default:
+      return undefined;
+  }
+}

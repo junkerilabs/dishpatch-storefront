@@ -1,5 +1,6 @@
 import type { OrderQuoteResponse } from "@/api/generated/model";
 import { formatMoney } from "@/lib/money";
+import type { CreditTotal } from "./payment-rules";
 
 export const money = (
   amount: string | undefined,
@@ -13,11 +14,14 @@ export function OrderTotals({
   quote,
   busy,
   tipPercent,
+  credit,
 }: {
   quote: OrderQuoteResponse | undefined;
   busy: boolean;
   /** The percentage the guest picked for the tip, named beside it. */
   tipPercent?: number;
+  /** What a credit card pays, when it is not the total. */
+  credit?: CreditTotal;
 }) {
   if (!quote) return null;
   const { currency } = quote;
@@ -57,6 +61,12 @@ export function OrderTotals({
             {money(quote.total, currency)}
           </dd>
         </div>
+        {credit && (
+          <div className="col-span-2 flex justify-between gap-3 font-bold">
+            <dt>Total with a credit card</dt>
+            <dd className="m-0 text-right">{formatMoney(credit)}</dd>
+          </div>
+        )}
       </dl>
       {quote.creditCardSurcharge?.disclosure && (
         // Apart from the total, in the backend's own words.

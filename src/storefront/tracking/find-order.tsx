@@ -140,6 +140,7 @@ export function FindOrder({
             siteKey={turnstileSiteKey}
             options={{ action: "guest-order-lookup" }}
             onSuccess={setBotToken}
+            onExpire={() => setBotToken(undefined)}
           />
         )}
         <p role="alert" className="m-0 font-semibold empty:hidden">

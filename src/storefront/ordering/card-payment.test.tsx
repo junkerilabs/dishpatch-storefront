@@ -198,7 +198,10 @@ test("a bank check that fails says nothing was charged and lets the guest pay ag
   });
   goodCard();
   stripe.handleNextAction.mockResolvedValue({
-    error: { message: "We could not verify your card." },
+    error: {
+      code: "payment_intent_authentication_failure",
+      message: "We could not verify your card.",
+    },
   });
   const onPaid = show();
   await userEvent.click(await screen.findByRole("button", { name: /^Pay/ }));
@@ -437,7 +440,10 @@ test("a bank check that fails asks for the card again, with nothing charged", as
     ],
   });
   stripe.handleNextAction.mockResolvedValue({
-    error: { message: "We could not verify your card." },
+    error: {
+      code: "payment_intent_authentication_failure",
+      message: "We could not verify your card.",
+    },
   });
   showFirst(cardFirst());
   expect(await screen.findByRole("alert")).toHaveTextContent(

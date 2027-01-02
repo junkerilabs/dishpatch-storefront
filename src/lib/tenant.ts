@@ -3,6 +3,14 @@ export function tenantFromHost(host: string | null) {
   return host?.match(/^([a-z0-9-]+)\.localhost(?::\d+)?$/)?.[1];
 }
 
+/**
+ * Whether this server takes a restaurant's name from a .localhost address. A
+ * server that guests reach does not: it knows restaurants by their verified
+ * domains alone. "preview" is a live server that is not open to search yet.
+ */
+const takesLocalNames = () =>
+  !["production", "preview"].includes(process.env.SITE_ENVIRONMENT ?? "");
+
 /** Headers a caller may not set for itself: this server sets them. */
 export const forwardingHeaderNames = [
   "x-tenant",
@@ -30,7 +38,7 @@ export function tenantHeaders(host: string | null, protocol: string) {
   // site and answers "Invalid CORS request".
   headers["X-Forwarded-Port"] =
     host.match(/:(\d+)$/)?.[1] ?? (scheme === "https" ? "443" : "80");
-  const slug = tenantFromHost(host);
+  const slug = takesLocalNames() ? tenantFromHost(host) : undefined;
   if (slug) headers["X-Tenant"] = slug;
   return headers;
 }

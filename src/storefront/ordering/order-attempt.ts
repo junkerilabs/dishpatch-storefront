@@ -72,13 +72,34 @@ export type PlacedOrder = Pick<
   quotedTotal?: string;
   /** The backend's wording about a credit card surcharge, when there is one. */
   surchargeNote?: string;
+  /** What a credit card adds to this total. Left out when that is not known. */
+  surcharge?: string;
+  locationId?: string;
+  /** The signed-in customer who placed it. Nobody, for a guest's. */
+  customer?: string;
+  /** When it was placed. */
+  at?: number;
 };
+
+/**
+ * How long a placed order is shown at checkout. After that it has its own
+ * page, which the emailed link opens, and can still be paid there.
+ */
+export const placedKeptForMs = 60 * 60 * 1000;
 
 /** Called when the order exists: the attempt is over and the order is kept. */
 export function keepPlacedOrder(
   order: OrderResponse,
   quotedTotal?: string,
-  surchargeNote?: string,
+  {
+    surchargeNote,
+    surcharge,
+    locationId,
+    customer,
+  }: Pick<
+    PlacedOrder,
+    "surchargeNote" | "surcharge" | "locationId" | "customer"
+  > = {},
 ) {
   forgetAttempt();
   const placed: PlacedOrder = {
@@ -95,12 +116,37 @@ export function keepPlacedOrder(
       : {}),
     quotedTotal,
     surchargeNote,
+    surcharge,
+    locationId,
+    customer,
+    at: Date.now(),
   };
   write(placedKey, placed);
   return placed;
 }
 
-export const placedOrder = () => read<PlacedOrder>(placedKey);
+const placedOrder = () => read<PlacedOrder>(placedKey);
+
+/**
+ * The order placed here a while ago that checkout still shows: this
+ * location's, and the same person's. Anyone else's is forgotten, so the next
+ * guest at a shared screen neither sees it nor is held up by it.
+ */
+export function placedOrderOf(
+  locationId: string | undefined,
+  customer: string | undefined,
+): PlacedOrder | undefined {
+  const placed = placedOrder();
+  if (!placed) return undefined;
+  const mine =
+    placed.customer === customer &&
+    Date.now() - (placed.at ?? 0) < placedKeptForMs;
+  if (!mine) {
+    forgetPlacedOrder();
+    return undefined;
+  }
+  return placed.locationId === locationId ? placed : undefined;
+}
 /** The payment arrived: the order's link is no longer needed here. */
 export function dropPlacedOrderLink() {
   const placed = placedOrder();
@@ -109,3 +155,14 @@ export function dropPlacedOrderLink() {
   write(placedKey, { ...rest, payment: "PAID" });
 }
 export const forgetPlacedOrder = () => write(placedKey, undefined);
+
+// A bank that asks on its own page sends the guest back to the order's page.
+// The order's link opens the order, so it is not part of the address Stripe
+// and the bank are given: it waits here, in this tab, until they are back.
+const linkKey = "dishpatch.order.paying";
+export const keepLinkForReturn = (token: string) => write(linkKey, token);
+export function linkOnReturn() {
+  const token = read<string>(linkKey);
+  write(linkKey, undefined);
+  return typeof token === "string" ? token : undefined;
+}

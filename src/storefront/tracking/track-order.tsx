@@ -15,6 +15,7 @@ import { lineOff } from "@/lib/line-off";
 import { formatMoney } from "@/lib/money";
 import { CardPayment } from "@/storefront/ordering/card-payment";
 import { Fact } from "@/storefront/ordering/checkout-frame";
+import { linkOnReturn } from "@/storefront/ordering/order-attempt";
 import { Icon } from "@/storefront/sections/icons";
 import { phoneLabel } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
@@ -120,6 +121,13 @@ export function TrackOrder({
           ),
     refetchIntervalInBackground: true,
   });
+
+  // Back from the bank's own page, without the order's link in the address.
+  const fromBank = !token && !orderId && asked.has("payment_intent");
+  useEffect(() => {
+    const link = fromBank ? orderLinkFrom(linkOnReturn() ?? null) : undefined;
+    if (link) router.replace(`${pathname}?token=${encodeURIComponent(link)}`);
+  }, [fromBank, pathname, router]);
 
   const timeZone = location?.timeZone;
   const time = (at: string | undefined) => {

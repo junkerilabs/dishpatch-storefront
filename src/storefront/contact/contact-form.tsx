@@ -210,7 +210,9 @@ export function ContactForm({
         <Turnstile
           ref={botCheck}
           siteKey={turnstileSiteKey}
+          options={{ action: "contact-message" }}
           onSuccess={setBotToken}
+          onExpire={() => setBotToken(undefined)}
         />
       )}
       {problem && !problem.field && (

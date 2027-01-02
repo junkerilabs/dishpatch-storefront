@@ -40,9 +40,12 @@ import {
   stripeTools,
   walletButtons,
 } from "./card-only";
+import { keepLinkForReturn } from "./order-attempt";
 import {
   type CardSetup,
+  type CreditTotal,
   minorUnits,
+  nothingCharged,
   type PaymentPhase,
   paymentRefusal,
   phaseOf,
@@ -105,6 +108,7 @@ export function CardPayment({
   helpPhone,
   onPaid,
   card,
+  credit,
 }: Payer & {
   /** Where a signed-in customer's saved cards are: each location has its own. */
   locationId?: string;
@@ -112,6 +116,8 @@ export function CardPayment({
   helpPhone?: string;
   onPaid?: () => void;
   card?: CardFirst;
+  /** What a credit card pays, when the restaurant adds a surcharge. */
+  credit?: CreditTotal;
 }) {
   const [payment, setPayment] = useState<PaymentResponse>();
   // An order placed a moment ago with the card form is known to be unpaid.
@@ -204,9 +210,13 @@ export function CardPayment({
       });
       setBusy(false);
       if (error) {
+        // "Nothing was charged" is said only when Stripe's answer means it.
+        const sure = nothingCharged(error);
         setMessage(
-          `${error.message ?? "Your bank did not approve the payment."} Nothing was charged.`,
-          true,
+          sure
+            ? `${error.message ?? "Your bank did not approve the payment."} Nothing was charged.`
+            : (paymentRefusal({ code: undefined, status: 0 }).message ?? ""),
+          sure,
         );
         if (cardFirst) {
           // A new card, or the same one again, makes a new token.
@@ -255,6 +265,7 @@ export function CardPayment({
   const confirm = useCallback(
     async (confirmationToken: string) => {
       lastToken.current = confirmationToken;
+      if (guestToken) keepLinkForReturn(guestToken);
       try {
         const { data } = await callsFor({ orderId, guestToken }).confirm(
           confirmationToken,
@@ -296,9 +307,18 @@ export function CardPayment({
           amount: minorUnits(payment?.amount, payment?.currency),
           currency: payment?.currency?.toLowerCase(),
           label: amount,
-          returnUrl: `${window.location.origin}${window.location.pathname}`,
+          // Without the order's link, which waits in this tab (see pay).
+          returnUrl: `${window.location.origin}${window.location.pathname}${guestToken || !orderId ? "" : `?order=${encodeURIComponent(orderId)}`}`,
         }
       : undefined);
+
+  // A credit card tried before left its surcharge in the payment's amount.
+  const more =
+    credit && toPay?.amount && toPay.amount < credit.units ? credit : undefined;
+  const payLabel =
+    toPay?.label && more
+      ? `${toPay.label}, or ${formatMoney(more)} by credit card`
+      : toPay?.label;
 
   const asking = phase === "pay" && !taking && !(held && !message);
   const customer = useCustomer()?.id;
@@ -368,9 +388,9 @@ export function CardPayment({
             // Refused or not, the token has been used.
             setHeld(undefined);
           }}
-          className="sf-btn w-full cursor-pointer justify-center border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
+          className="sf-btn w-full cursor-pointer justify-center whitespace-normal border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {busy ? "Paying…" : `Pay ${card?.label ?? ""}`.trim()}
+          {busy ? "Paying…" : `Pay ${payLabel ?? ""}`.trim()}
         </button>
       )}
       {asking &&
@@ -382,7 +402,8 @@ export function CardPayment({
             stripe={stripe}
             options={{
               mode: "payment",
-              amount: toPay.amount,
+              // A wallet's sheet names the most that may be charged.
+              amount: more?.units ?? toPay.amount,
               currency: toPay.currency,
               allowedPaymentMethodTypes: cardTypes,
               ...(cards.form.secret
@@ -393,7 +414,7 @@ export function CardPayment({
           >
             <PayForm
               again={declined}
-              amount={toPay.label || undefined}
+              amount={payLabel || undefined}
               confirm={confirm}
               setMessage={setMessage}
               returnUrl={toPay.returnUrl}
@@ -506,7 +527,7 @@ function PayForm({
       <button
         type="submit"
         disabled={!stripe || busy}
-        className="sf-btn w-full cursor-pointer justify-center border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
+        className="sf-btn w-full cursor-pointer justify-center whitespace-normal border-0 bg-brand text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
       >
         {busy
           ? "Paying…"

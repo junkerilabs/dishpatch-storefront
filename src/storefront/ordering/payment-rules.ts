@@ -29,6 +29,16 @@ export function phaseOf(
   }
 }
 
+/**
+ * Whether what Stripe's script reported means for sure that no money moved: a
+ * refused card, a field left wrong, or a bank check that failed. Any other
+ * failure, such as a lost connection, can come after the charge.
+ */
+export const nothingCharged = (error: { type?: string; code?: string }) =>
+  error.type === "card_error" ||
+  error.type === "validation_error" ||
+  error.code === "payment_intent_authentication_failure";
+
 export type PaymentRefusal = {
   phase?: PaymentPhase;
   message?: string;
@@ -220,4 +230,39 @@ export function minorUnits(
     `${read[1]}${fraction.slice(0, places).padEnd(places, "0")}`,
   );
   return Number.isSafeInteger(units) ? units : undefined;
+}
+
+/** What a credit card is charged, where the restaurant adds a surcharge. */
+export type CreditTotal = {
+  amount: string;
+  currency: string;
+  /** The same in the currency's smallest unit. */
+  units: number;
+  /** The part of it that is the surcharge, in the same unit. */
+  surchargeUnits: number;
+};
+
+/**
+ * The server's total with the server's surcharge on it, which is what it
+ * charges a credit card. Both are whole numbers of the currency's smallest
+ * unit here, so nothing is rounded. Nothing where no surcharge is added.
+ */
+export function creditTotal(
+  total: string | undefined,
+  surcharge: string | undefined,
+  currency: string | undefined,
+): CreditTotal | undefined {
+  const base = minorUnits(total, currency);
+  const surchargeUnits = minorUnits(surcharge, currency);
+  if (!currency || !base || !surchargeUnits) return undefined;
+  const units = base + surchargeUnits;
+  const places = currencyPlaces(currency) ?? 0;
+  const digits = String(units).padStart(places + 1, "0");
+  const whole = digits.slice(0, digits.length - places);
+  return {
+    amount: places ? `${whole}.${digits.slice(-places)}` : whole,
+    currency,
+    units,
+    surchargeUnits,
+  };
 }

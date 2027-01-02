@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
 import {
   cardSetupOf,
+  creditTotal,
   minorUnits,
+  nothingCharged,
   noWayToPay,
   ordersOff,
   paymentChoices,
@@ -181,4 +183,38 @@ test("knows a location nobody can order from, now or for later", () => {
   // next opening.
   expect(ordersOff({ paymentMethods: {}, openNow: true })).toBe(true);
   expect(ordersOff({ paymentMethods, openNow: false })).toBe(true);
+});
+
+test("what a credit card pays is the server's total and surcharge, to the cent", () => {
+  expect(creditTotal("13.50", "0.41", "USD")).toEqual({
+    amount: "13.91",
+    currency: "USD",
+    units: 1391,
+    surchargeUnits: 41,
+  });
+  expect(creditTotal("0.10", "0.05", "USD")?.amount).toBe("0.15");
+  expect(creditTotal("1200", "36", "JPY")?.amount).toBe("1236");
+  for (const none of [undefined, "", "0.00", "-0.41"])
+    expect(creditTotal("13.50", none, "USD"), none).toBeUndefined();
+  expect(creditTotal(undefined, "0.41", "USD")).toBeUndefined();
+  expect(creditTotal("13.50", "0.41", undefined)).toBeUndefined();
+});
+
+test("only a clear refusal means that nothing was charged", () => {
+  expect(nothingCharged({ type: "card_error" })).toBe(true);
+  expect(nothingCharged({ type: "validation_error" })).toBe(true);
+  expect(
+    nothingCharged({
+      type: "invalid_request_error",
+      code: "payment_intent_authentication_failure",
+    }),
+  ).toBe(true);
+  for (const type of ["api_connection_error", "api_error", undefined])
+    expect(nothingCharged({ type }), type).toBe(false);
+  expect(
+    nothingCharged({
+      type: "invalid_request_error",
+      code: "payment_intent_unexpected_state",
+    }),
+  ).toBe(false);
 });

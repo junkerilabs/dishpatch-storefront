@@ -70,7 +70,9 @@ export function GiftCardBalance({
         <Turnstile
           ref={botCheck}
           siteKey={turnstileSiteKey}
+          options={{ action: "gift-card-balance" }}
           onSuccess={setBotToken}
+          onExpire={() => setBotToken(undefined)}
         />
       )}
       {problem && (

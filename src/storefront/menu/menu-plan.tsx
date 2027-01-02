@@ -14,6 +14,7 @@ import { coLink } from "@/storefront/ordering/checkout-frame";
 import {
   fittingPlan,
   type OrderPlan,
+  offersOf,
   useOrderPlan,
 } from "@/storefront/ordering/order-plan";
 import {
@@ -114,10 +115,7 @@ export const readyMinutes = (
 export function MenuPlan({ location }: { location: Location | undefined }) {
   const id = useId();
   const stored = useOrderPlan(location?.id);
-  const offers = {
-    pickup: location?.acceptsPickup !== false,
-    delivery: location?.acceptsDelivery === true,
-  };
+  const offers = offersOf(location);
   const plan = fittingPlan(stored.plan, offers);
   const { fulfillment } = plan;
   const later = takesLaterOrders(location);

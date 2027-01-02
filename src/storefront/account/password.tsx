@@ -68,7 +68,9 @@ export function ForgotPassword({
     <Turnstile
       ref={botCheck}
       siteKey={turnstileSiteKey}
+      options={{ action: "password-forgot" }}
       onSuccess={setBotToken}
+      onExpire={() => setBotToken(undefined)}
     />
   );
 

@@ -27,6 +27,18 @@ it("names a local restaurant by its slug and any other by its domain", () => {
   expect(tenantHeaders(null, "https")).toEqual({});
 });
 
+it.each(["production", "preview"])(
+  "takes no restaurant's name from a .localhost address on a %s server",
+  (environment) => {
+    vi.stubEnv("SITE_ENVIRONMENT", environment);
+    expect(tenantHeaders("demo.localhost:3000", "http:")).toEqual({
+      "X-Forwarded-Host": "demo.localhost:3000",
+      "X-Forwarded-Proto": "http",
+      "X-Forwarded-Port": "3000",
+    });
+  },
+);
+
 it("believes only the address a front door of ours added", () => {
   const header = "1.2.3.4, 203.0.113.9, 10.0.0.2";
   // Nothing in front: the whole header is the caller's own words.

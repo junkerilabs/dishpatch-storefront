@@ -20,7 +20,12 @@ import { dayLabel, timeLabel, todayIn } from "../reserve/reserve-rules";
 import { DeliveryAddress } from "./checkout-delivery";
 import { coChoiceBox, coError, coLink, coRadio, Fact } from "./checkout-frame";
 import { useDeliveryPlace } from "./delivery-place";
-import { type Fulfillment, fittingPlan, useOrderPlan } from "./order-plan";
+import {
+  type Fulfillment,
+  fittingPlan,
+  offersOf,
+  useOrderPlan,
+} from "./order-plan";
 import { takesLaterOrders } from "./order-times";
 import { PickOrderTime } from "./pick-order-time";
 
@@ -55,10 +60,7 @@ export function OrderDetails({
   const session = useSession();
   const stored = useOrderPlan(location?.id);
   const kept = useDeliveryPlace(location?.id);
-  const offers = {
-    pickup: location?.acceptsPickup !== false,
-    delivery: location?.acceptsDelivery === true,
-  };
+  const offers = offersOf(location);
   const plan = fittingPlan(stored.plan, offers);
   const delivery = plan.fulfillment === "DELIVERY";
   const [open, setOpen] = useState(false);

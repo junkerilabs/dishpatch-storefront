@@ -170,7 +170,12 @@ export function CheckoutForm({
           <Textarea id="note" {...form.register("specialInstructions")} />
         </Field>
         {turnstileSiteKey && (
-          <Turnstile siteKey={turnstileSiteKey} onSuccess={setBotToken} />
+          <Turnstile
+            siteKey={turnstileSiteKey}
+            options={{ action: "guest-order" }}
+            onSuccess={setBotToken}
+            onExpire={() => setBotToken(undefined)}
+          />
         )}
         {placeOrder.error && placeOrder.error.errors.length === 0 && (
           <Alert variant="destructive">

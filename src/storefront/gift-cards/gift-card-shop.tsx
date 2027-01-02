@@ -287,7 +287,9 @@ export function GiftCardShop({
         <Turnstile
           ref={botCheck}
           siteKey={turnstileSiteKey}
+          options={{ action: "gift-card" }}
           onSuccess={setBotToken}
+          onExpire={() => setBotToken(undefined)}
         />
       )}
       {problem && (

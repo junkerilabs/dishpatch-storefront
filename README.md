@@ -42,7 +42,9 @@ time.
 - The browser calls `/api/v1/...` on the restaurant's own domain, and
   `src/app/api/v1/[...path]/route.ts` passes the call to the backend. The
   refresh cookie then belongs to the restaurant's site.
-- `name.localhost` names the restaurant by its slug (`X-Tenant`). Any other
+- `name.localhost` names the restaurant by its slug (`X-Tenant`), for local
+  work and tests: a server with `SITE_ENVIRONMENT` set to `production` or
+  `preview` does not take it. Any other
   address is sent as `X-Forwarded-Host`, and the backend looks it up in its
   verified domains.
 

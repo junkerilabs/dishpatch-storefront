@@ -13,6 +13,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { GiftCardPaymentResponse } from "@/api/generated/model";
 import { formatMoney } from "@/lib/money";
 import { appearanceFrom } from "@/storefront/ordering/card-look";
+import { nothingCharged } from "@/storefront/ordering/payment-rules";
 
 /** Takes the payment for a gift card, in Stripe's own fields. */
 export function GiftCardPayment({
@@ -25,7 +26,7 @@ export function GiftCardPayment({
   sentTo: string;
   /** Back to the card's amount and names. */
   onChange: () => void;
-  /** Stripe has the payment: the backend says from here on how it stands. */
+  /** Stripe has the payment, or may: the backend says from here on how it stands. */
   onPaid: () => void;
 }) {
   const [stripe] = useState(() =>
@@ -98,7 +99,9 @@ function PayForm({
       redirect: "if_required",
     });
     setBusy(false);
-    if (!error) {
+    // Without a clear refusal the card may have been charged: the next page
+    // asks the backend before anyone pays again.
+    if (!error || !nothingCharged(error)) {
       onPaid();
       return;
     }

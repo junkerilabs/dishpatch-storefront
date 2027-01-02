@@ -11,6 +11,7 @@ import {
 } from "@/api/generated/endpoints/address-controller/address-controller";
 import type { SavedAddress, SavedAddressRequest } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
+import { forgetPlaces } from "@/storefront/ordering/delivery-place";
 import {
   accountCard,
   accountHeading,
@@ -228,6 +229,8 @@ export function Addresses({ countryCode }: { countryCode: string }) {
     setBusyId(address.id);
     try {
       await deleteAddress(address.id);
+      // Checkout may have kept it for this visit.
+      forgetPlaces();
       setSaid({ ok: true, text: "Address removed." });
     } catch (error) {
       // Already gone is what was asked for.

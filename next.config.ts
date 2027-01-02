@@ -175,6 +175,17 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Pages about one person, or opened by a link that holds a token. What
+        // they show is read by the browser and is not in the page itself; no
+        // cache keeps them all the same, and no address is passed on whole.
+        source:
+          "/:page(account|admin|checkout|orders|reservations|sign-in|register|forgot-password|reset-password|verify-email|confirm-email|accept-invite|gift-cards|app-check|connect)/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store" },
+          { key: "Referrer-Policy", value: "strict-origin" },
+        ],
+      },
+      {
         // A font file's address holds its package version, so it never changes.
         source: "/theme-fonts/files/:path*",
         headers: [

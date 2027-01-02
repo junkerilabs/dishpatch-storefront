@@ -21,11 +21,17 @@ const linkedPages = [
 const appOf = ({ app, features }: ClientConfigResponse) =>
   features?.customerApp === true ? app : undefined;
 
+// Links with a token in them open in the app these name, so anything that is
+// not an app's id as Apple and Google write it names none.
+const appleId = /^[A-Z0-9]{10}\.[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+const androidId = /^[A-Za-z]\w*(\.[A-Za-z]\w*)+$/;
+const fingerprint = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/i;
+
 /** What an iPhone asks for, at /.well-known/apple-app-site-association. */
 export function appleAppLinks(restaurant: ClientConfigResponse) {
-  const id = appOf(restaurant)?.iosAppId;
+  const id = appOf(restaurant)?.iosAppId ?? "";
   return (
-    id && {
+    appleId.test(id) && {
       applinks: {
         details: [
           {
@@ -41,15 +47,18 @@ export function appleAppLinks(restaurant: ClientConfigResponse) {
 /** What an Android phone asks for, at /.well-known/assetlinks.json. */
 export function androidAppLinks(restaurant: ClientConfigResponse) {
   const app = appOf(restaurant);
-  if (!app?.androidPackage || !app.androidCertificates?.length)
+  const certificates = app?.androidCertificates?.filter((one) =>
+    fingerprint.test(one),
+  );
+  if (!androidId.test(app?.androidPackage ?? "") || !certificates?.length)
     return undefined;
   return [
     {
       relation: ["delegate_permission/common.handle_all_urls"],
       target: {
         namespace: "android_app",
-        package_name: app.androidPackage,
-        sha256_cert_fingerprints: app.androidCertificates,
+        package_name: app?.androidPackage,
+        sha256_cert_fingerprints: certificates,
       },
     },
   ];
@@ -74,7 +83,7 @@ export function appStores(restaurant: ClientConfigResponse) {
 }
 
 /** One of the two files. The phone keeps it for a while by itself. */
-export const linkFile = (content: object | undefined | "") =>
+export const linkFile = (content: object | undefined | false) =>
   content
     ? Response.json(content, { headers: { "Cache-Control": "no-cache" } })
     : new Response(null, { status: 404 });

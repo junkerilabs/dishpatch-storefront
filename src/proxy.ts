@@ -18,9 +18,10 @@ export async function proxy(request: NextRequest) {
       ? unlisted(NextResponse.next())
       : systemPage(404, "Page not found", "There is nothing at this address.");
 
-  // So is the page that shows the admin's components.
+  // So are the page that shows the admin's components and the first ordering
+  // page, which nothing links to.
   if (
-    request.nextUrl.pathname === "/admin/kit" &&
+    /^\/(admin\/kit|order-proof)\/?$/.test(request.nextUrl.pathname) &&
     process.env.THEME_TOKENS_PAGE !== "1"
   )
     return systemPage(

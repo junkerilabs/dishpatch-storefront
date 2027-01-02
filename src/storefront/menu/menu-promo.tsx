@@ -3,7 +3,11 @@
 import { useEffect, useState } from "react";
 import { listAnnouncements } from "@/api/generated/endpoints/public-announcement-controller/public-announcement-controller";
 import type { AnnouncementResponse } from "@/api/generated/model";
-import { fittingPlan, useOrderPlan } from "@/storefront/ordering/order-plan";
+import {
+  fittingPlan,
+  offersOf,
+  useOrderPlan,
+} from "@/storefront/ordering/order-plan";
 
 /** The offer the menu shows: the highest priority one that carries a code. */
 export function menuOffer(
@@ -37,10 +41,7 @@ export function MenuPromo({
 }) {
   const [offer, setOffer] = useState<AnnouncementResponse>();
   const stored = useOrderPlan(location.id);
-  const plan = fittingPlan(stored.plan, {
-    pickup: location.acceptsPickup !== false,
-    delivery: location.acceptsDelivery === true,
-  });
+  const plan = fittingPlan(stored.plan, offersOf(location));
   const locationId = location.id;
   useEffect(() => {
     if (!locationId) return;

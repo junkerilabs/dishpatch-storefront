@@ -6,7 +6,7 @@ import type { Location, PlaceOrderRequest } from "@/api/generated/model";
 import { checkBody } from "./cart-check";
 import type { CartLine } from "./cart-store";
 import { coError, coInput, coLink, coStrip } from "./checkout-frame";
-import { fittingPlan, useOrderPlan } from "./order-plan";
+import { fittingPlan, offersOf, useOrderPlan } from "./order-plan";
 import { couponMessage, quoteOf, useOrderQuote } from "./order-quote";
 import { requestedLabel, soonLine } from "./order-times";
 import { charged, money, OrderTotals } from "./order-totals";
@@ -15,10 +15,7 @@ import { paymentChoices } from "./payment-rules";
 /** How this order is planned: pickup or delivery, from where, and when. */
 export function PlanStrip({ location }: { location: Location }) {
   const stored = useOrderPlan(location.id);
-  const plan = fittingPlan(stored.plan, {
-    pickup: location.acceptsPickup !== false,
-    delivery: location.acceptsDelivery === true,
-  });
+  const plan = fittingPlan(stored.plan, offersOf(location));
   const [now] = useState(() => new Date());
   const delivery = plan.fulfillment === "DELIVERY";
   return (
@@ -51,10 +48,7 @@ export function useCartPrice(
   lines: CartLine[],
 ) {
   const stored = useOrderPlan(location?.id);
-  const plan = fittingPlan(stored.plan, {
-    pickup: location?.acceptsPickup !== false,
-    delivery: location?.acceptsDelivery === true,
-  });
+  const plan = fittingPlan(stored.plan, offersOf(location));
   const method = paymentChoices(location?.paymentMethods, plan.fulfillment)[0]
     ?.value;
   const priceable =

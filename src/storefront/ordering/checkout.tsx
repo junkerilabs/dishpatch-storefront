@@ -77,9 +77,9 @@ import {
   idempotencyKeyFor,
   keepPlacedOrder,
   type PlacedOrder,
-  placedOrder,
+  placedOrderOf,
 } from "./order-attempt";
-import { fittingPlan, useOrderPlan } from "./order-plan";
+import { fittingPlan, offersOf, useOrderPlan } from "./order-plan";
 import {
   couponMessage,
   loyaltyMessage,
@@ -89,6 +89,7 @@ import {
 import { charged, money, OrderTotals as Totals } from "./order-totals";
 import {
   cardSetupOf,
+  creditTotal,
   minorUnits,
   ordersOff,
   paymentChoices,
@@ -146,12 +147,15 @@ function Placed({
   locationId,
   helpPhone,
   onAnother,
+  more,
   card,
 }: {
   placed: PlacedOrder;
   locationId: string | undefined;
   helpPhone: string | undefined;
   onAnother: () => void;
+  /** There are dishes in the cart for another order. */
+  more: boolean;
   /** The card was entered on checkout, before this order existed. */
   card?: Omit<CardFirst, "amount" | "currency" | "label" | "wait">;
 }) {
@@ -163,6 +167,11 @@ function Placed({
   const [paid, setPaid] = useState(false);
   const toPay = placed.payment === "AWAITING_CARD_PAYMENT" && !paid;
   const units = minorUnits(placed.totals?.total, placed.totals?.currency);
+  const credit = creditTotal(
+    placed.totals?.total,
+    placed.surcharge,
+    placed.totals?.currency,
+  );
   const cardFirst: CardFirst | undefined =
     card && units && placed.totals?.currency
       ? {
@@ -198,6 +207,11 @@ function Placed({
       )}
       <p className="m-0">
         {toPay ? "Total to pay" : "Total"}: <b>{total}</b>
+        {toPay && credit && (
+          <>
+            , or <b>{formatMoney(credit)}</b> with a credit card
+          </>
+        )}
         {placed.payment === "CASH_DUE" && " · pay when you get your order"}
       </p>
       {toPay && placed.surchargeNote && (
@@ -214,7 +228,17 @@ function Placed({
           helpPhone={helpPhone}
           onPaid={markPaid}
           card={cardFirst}
+          credit={credit}
         />
+      )}
+      {toPay && more && (
+        // Only when asked for: the order that waits may be the one they want.
+        <p className="m-0 text-[14px] text-quiet">
+          Not your order, or want another one?{" "}
+          <button type="button" className={coLink} onClick={onAnother}>
+            Check out your cart instead
+          </button>
+        </p>
       )}
       {!toPay && (placed.guestToken || placed.id) && (
         <Link className="sf-btn sf-btn-p" href={trackHref(placed)}>
@@ -267,13 +291,10 @@ export function Checkout({
   const staff = session.status === "signedIn" && !signedIn;
   const [now] = useState(() => asked ?? new Date());
 
-  const offersPickup = location?.acceptsPickup !== false;
-  const offersDelivery = location?.acceptsDelivery === true;
+  const offers = offersOf(location);
+  const { pickup: offersPickup, delivery: offersDelivery } = offers;
   const stored = useOrderPlan(locationId);
-  const plan = fittingPlan(stored.plan, {
-    pickup: offersPickup,
-    delivery: offersDelivery,
-  });
+  const plan = fittingPlan(stored.plan, offers, now.getTime());
   const { fulfillment, requestedTime } = plan;
   const delivery = fulfillment === "DELIVERY";
   // With the location's `cardPayment`, the card form is on this page.
@@ -310,8 +331,13 @@ export function Checkout({
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const [kept, setKept] = useState<PlacedOrder>();
-  // An order placed before a reload is still waiting here.
-  useEffect(() => setKept(placedOrder()), []);
+  // An order placed before a reload is still waiting here, for whoever placed
+  // it: a sign-in or a sign-out lets it go.
+  const customerId = profile?.id;
+  const known = session.status !== "loading";
+  useEffect(() => {
+    if (known) setKept(placedOrderOf(locationId, customerId));
+  }, [known, locationId, customerId]);
   const lines = cart.cart.lines;
   // A paid order has its own page. With dishes in the cart again, this is the
   // next order, not that one.
@@ -425,7 +451,18 @@ export function Checkout({
 
   // Stripe's fields are made for the amount the guest sees, and follow it:
   // when these options change, Elements is updated with the new amount.
-  const cardUnits = minorUnits(shown?.total, shown?.currency);
+  // Which card it is, credit or debit, is known only once it pays. Where the
+  // restaurant adds a surcharge, Stripe is told the credit card's amount: a
+  // wallet's sheet then never names less than what is charged.
+  const credit =
+    paymentMethod === "ONLINE"
+      ? creditTotal(
+          shown?.total,
+          shown?.creditCardSurcharge?.amount,
+          shown?.currency,
+        )
+      : undefined;
+  const cardUnits = credit?.units ?? minorUnits(shown?.total, shown?.currency);
   const cardCurrency = shown?.currency?.toLowerCase();
   const [cardStripe, setCardStripe] = useState<Promise<Stripe | null>>();
   const [cardLook, setCardLook] = useState<Appearance>();
@@ -492,9 +529,17 @@ export function Checkout({
   /** The card form shows: there is something to pay, and Stripe is here. */
   const cardHere = Boolean(cardSetup && cardUnits && cardStripe && cardOptions);
   const surcharge = shown?.creditCardSurcharge;
-  const surchargeNote = surcharge?.disclosure
-    ? `${surcharge.disclosure}${charged(surcharge.amount) ? ` (${money(surcharge.amount, shown?.currency)})` : ""}`
-    : undefined;
+  /** What to say of the surcharge beside a placed order with this total. */
+  const surchargeFor = (total: string | undefined) => {
+    if (!surcharge?.disclosure) return undefined;
+    // Its amount was for the price shown, and is not known for another.
+    if (!charged(surcharge.amount) || total !== shown?.total)
+      return { surchargeNote: surcharge.disclosure };
+    return {
+      surchargeNote: `${surcharge.disclosure} (${money(surcharge.amount, shown?.currency)})`,
+      surcharge: surcharge.amount,
+    };
+  };
   const place_ = usePlaceOrder<ApiProblem>({
     request: { asGuest: !signedIn },
     mutation: {
@@ -506,9 +551,15 @@ export function Checkout({
         // at as soon as possible, with no code.
         stored.set({ fulfillment });
         const quotedTotal = seenTotal.current;
+        const whose = { locationId, customer: profile?.id };
         if (order.payment === "AWAITING_CARD_PAYMENT") {
           sentOk.current = true;
-          setKept(keepPlacedOrder(order, quotedTotal, surchargeNote));
+          setKept(
+            keepPlacedOrder(order, quotedTotal, {
+              ...surchargeFor(order.totals?.total),
+              ...whose,
+            }),
+          );
           return;
         }
         if (
@@ -519,7 +570,7 @@ export function Checkout({
           // The price moved: say so here before the guest goes on. The
           // order's link stays in memory only.
           setKept({
-            ...keepPlacedOrder(order, quotedTotal),
+            ...keepPlacedOrder(order, quotedTotal, whose),
             guestToken: order.guestToken,
           });
           return;
@@ -653,6 +704,7 @@ export function Checkout({
           placed={placed}
           locationId={locationId}
           helpPhone={location?.phone}
+          more={lines.length > 0}
           onAnother={() => {
             forgetPlacedOrder();
             setKept(undefined);
@@ -677,6 +729,13 @@ export function Checkout({
         <p role="status" className="m-0 font-bold text-[19px]">
           Order received. Opening your order…
         </p>
+      </div>
+    );
+  // An order may still be waiting here for whoever is signed in.
+  if (lines.length === 0 && !known)
+    return (
+      <div className={`${frame} grid gap-4`} aria-busy>
+        <h1 className={title}>Checkout</h1>
       </div>
     );
   if (lines.length === 0)
@@ -1025,7 +1084,20 @@ export function Checkout({
                         if (filled && passes && (!phone || phone.ok)) {
                           setWalletAgain(false);
                           walletTotal.current = quotedTotal;
-                          event.resolve();
+                          event.resolve(
+                            credit && {
+                              lineItems: [
+                                {
+                                  name: "Your order",
+                                  amount: credit.units - credit.surchargeUnits,
+                                },
+                                {
+                                  name: "Surcharge, credit cards only",
+                                  amount: credit.surchargeUnits,
+                                },
+                              ],
+                            },
+                          );
                         } else {
                           // The price is still on its way: the same words.
                           if (filled && !passes) setWalletAgain(true);
@@ -1326,6 +1398,7 @@ export function Checkout({
                 quote={shown}
                 busy={quote.status === "asking"}
                 tipPercent={typeof tipPick === "number" ? tipPick : undefined}
+                credit={credit}
               />
               {delivery && !address && (
                 <p role="status" className="m-0 text-[14px] text-quiet">
@@ -1355,7 +1428,9 @@ export function Checkout({
                 <Turnstile
                   ref={botCheck}
                   siteKey={turnstileSiteKey}
+                  options={{ action: "guest-order" }}
                   onSuccess={setBotToken}
+                  onExpire={() => setBotToken(undefined)}
                 />
               )}
               {failure && (
@@ -1395,7 +1470,16 @@ export function Checkout({
                           ? "Place delivery order"
                           : "Place pickup order"}
                 </span>
-                {total && <span>{total}</span>}
+                {total && (
+                  <span className="text-right">
+                    {total}
+                    {credit && (
+                      <span className="block text-[13px]">
+                        {formatMoney(credit)} by credit card
+                      </span>
+                    )}
+                  </span>
+                )}
               </button>
               {(legal?.termsUrl || legal?.privacyUrl) && (
                 <p className="m-0 text-center text-[13px] text-quiet">
