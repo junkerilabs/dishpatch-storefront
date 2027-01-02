@@ -12,26 +12,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pictures:
-    name: pictures ${{ matrix.name }}
+  tests:
+    name: tests ${{ matrix.project }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: before, ref: 35b8c1fbe2fb90761f33166107b7b3011f39e8e7 }
-          - { name: after, ref: pictures/shorter-text-2 }
+        project: [desktop, phone]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ matrix.ref }}
-          persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          path: pics
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -39,20 +32,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: |
-          mkdir -p e2e/pictures
-          cp pics/e2e/pictures/* e2e/pictures/ && cp pics/playwright.pictures.config.ts .
-          mv pics "$RUNNER_TEMP/pics-used"
-          npm run build:e2e
-      - name: Take the pictures
-        env:
-          SIDE: ${{ matrix.name }}
-        run: npx playwright test --config playwright.pictures.config.ts
-      - name: Write the pictures to the log
-        if: ${{ always() }}
-        run: |
-          for one in pictures/*.jpg; do
-            echo "@@picture $(basename "$one")"
-            base64 -w 4000 "$one"
-          done
-          echo "@@end"
+      - run: npm run build:e2e
+      - env:
+          PROJECT: ${{ matrix.project }}
+        run: npx playwright test --reporter=list --project="$PROJECT" e2e/admin-order e2e/admin-team e2e/admin-rewards e2e/admin-promo
