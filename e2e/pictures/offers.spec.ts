@@ -211,6 +211,7 @@ test("the owner sets the emails up", async ({ page }) => {
   await page
     .getByRole("link", { name: "Edit and preview We miss you" })
     .click();
+  await expect(page.getByRole("switch")).toHaveCount(1);
   await page.getByRole("switch").click();
   await page.getByLabel("Percent to take off").fill("15");
   await page.getByLabel("Smallest order").fill("5");
@@ -223,6 +224,7 @@ test("the owner sets the emails up", async ({ page }) => {
   await expect(page.getByText(/Saved. The email is on/)).toBeVisible();
 
   await page.goto("/admin/automatic-emails/birthday");
+  await expect(page.getByRole("switch")).toHaveCount(1);
   await page.getByRole("switch").click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Choose the dish.")).toBeVisible();
@@ -241,6 +243,7 @@ test("the owner sets the emails up", async ({ page }) => {
     ["thank-you", "6-admin-thank-you"],
   ]) {
     await page.goto(`/admin/automatic-emails/${slug}`);
+    await expect(page.getByRole("switch")).toHaveCount(1);
     await page.getByRole("switch").click();
     if (slug === "thank-you") {
       await page.getByLabel("After every how many orders").fill("2");
