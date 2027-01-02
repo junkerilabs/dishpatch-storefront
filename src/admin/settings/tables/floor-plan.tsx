@@ -205,7 +205,7 @@ export function FloorPlan({
                 round
                   ? "items-center justify-center rounded-full text-center"
                   : "justify-between rounded-lg",
-                chosen === table.key ? "border-accd" : "border-[#CFC6B4]",
+                chosen === table.key ? "border-accd z-5" : "border-[#CFC6B4]",
                 moved && "z-10 cursor-grabbing shadow-lg",
               )}
               style={{
