@@ -45,6 +45,9 @@ export const ListModifierGroupsResponse = zod.unknown()
 export const createModifierGroupBodyChoicesItemNameMin = 0;
 export const createModifierGroupBodyChoicesItemNameMax = 100;
 
+export const createModifierGroupBodyChoicesItemSpiceLevelMin = 0;
+export const createModifierGroupBodyChoicesItemSpiceLevelMax = 3;
+
 export const createModifierGroupBodyChoicesMin = 0;
 export const createModifierGroupBodyChoicesMax = 50;
 
@@ -62,7 +65,8 @@ export const createModifierGroupBodyNameMax = 100;
 export const CreateModifierGroupBody = zod.object({
   "choices": zod.array(zod.object({
   "name": zod.string().min(createModifierGroupBodyChoicesItemNameMin).max(createModifierGroupBodyChoicesItemNameMax),
-  "priceDelta": zod.string().optional()
+  "priceDelta": zod.string().optional(),
+  "spiceLevel": zod.int().min(createModifierGroupBodyChoicesItemSpiceLevelMin).max(createModifierGroupBodyChoicesItemSpiceLevelMax).optional().describe('How many chilis the kitchen\'s tickets show for the choice, 0 to 3. Left out, a choice in a group about spice starts with what its name usually stands for, such as 1 for Medium, and any other with 0')
 })).min(createModifierGroupBodyChoicesMin).max(createModifierGroupBodyChoicesMax),
   "locationId": zod.uuid().optional(),
   "maxChoices": zod.int().min(createModifierGroupBodyMaxChoicesMin).max(createModifierGroupBodyMaxChoicesMax).optional(),
@@ -133,11 +137,15 @@ export const AddModifierChoiceHeader = zod.object({
 export const addModifierChoiceBodyNameMin = 0;
 export const addModifierChoiceBodyNameMax = 100;
 
+export const addModifierChoiceBodySpiceLevelMin = 0;
+export const addModifierChoiceBodySpiceLevelMax = 3;
+
 
 
 export const AddModifierChoiceBody = zod.object({
   "name": zod.string().min(addModifierChoiceBodyNameMin).max(addModifierChoiceBodyNameMax),
-  "priceDelta": zod.string().optional()
+  "priceDelta": zod.string().optional(),
+  "spiceLevel": zod.int().min(addModifierChoiceBodySpiceLevelMin).max(addModifierChoiceBodySpiceLevelMax).optional().describe('How many chilis the kitchen\'s tickets show for the choice, 0 to 3. Left out, a choice in a group about spice starts with what its name usually stands for, such as 1 for Medium, and any other with 0')
 })
 
 export const AddModifierChoiceResponse = zod.unknown()
@@ -159,12 +167,16 @@ export const updateModifierChoiceBodyNameMax = 100;
 
 
 export const updateModifierChoiceBodyNameRegExp = new RegExp('(?s).*\\S.*');
+export const updateModifierChoiceBodySpiceLevelMin = 0;
+export const updateModifierChoiceBodySpiceLevelMax = 3;
+
 
 
 export const UpdateModifierChoiceBody = zod.object({
   "available": zod.boolean().optional(),
   "name": zod.string().min(updateModifierChoiceBodyNameMin).max(updateModifierChoiceBodyNameMax).regex(updateModifierChoiceBodyNameRegExp).optional(),
-  "priceDelta": zod.string().optional()
+  "priceDelta": zod.string().optional(),
+  "spiceLevel": zod.int().min(updateModifierChoiceBodySpiceLevelMin).max(updateModifierChoiceBodySpiceLevelMax).optional().describe('How many chilis the kitchen\'s tickets show for the choice, 0 to 3')
 })
 
 export const UpdateModifierChoiceResponse = zod.unknown()

@@ -13,4 +13,10 @@ export interface ChoiceRequest {
      */
   name: string;
   priceDelta?: string;
+  /**
+     * How many chilis the kitchen's tickets show for the choice, 0 to 3. Left out, a choice in a group about spice starts with what its name usually stands for, such as 1 for Medium, and any other with 0
+     * @minimum 0
+     * @maximum 3
+     */
+  spiceLevel?: number;
 }
