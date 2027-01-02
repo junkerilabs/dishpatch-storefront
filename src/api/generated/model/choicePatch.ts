@@ -15,4 +15,10 @@ export interface ChoicePatch {
      */
   name?: string;
   priceDelta?: string;
+  /**
+     * How many chilis the kitchen's tickets show for the choice, 0 to 3
+     * @minimum 0
+     * @maximum 3
+     */
+  spiceLevel?: number;
 }
