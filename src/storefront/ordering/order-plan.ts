@@ -97,8 +97,10 @@ export function useOrderPlan(locationId: string | undefined) {
     () => pickup,
   );
   const set = useCallback(
-    (next: OrderPlan) => {
+    (change: OrderPlan | ((now: OrderPlan) => OrderPlan)) => {
       if (!key) return;
+      const next =
+        typeof change === "function" ? change(snapshot(key)) : change;
       const text = JSON.stringify(next);
       try {
         sessionStorage.setItem(key, text);

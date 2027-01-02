@@ -31,7 +31,7 @@ test("a guest orders, using the keyboard for the Base UI select", async ({
   await expect(page.getByText("Enter your name")).toBeVisible();
   await expect(page.getByLabel("Name")).toBeFocused();
   await page.getByLabel("Name").fill("Asha Rai");
-  await page.getByLabel("Email").fill("asha@example.com");
+  await page.getByLabel("Email", { exact: true }).fill("asha@example.com");
   await page.getByLabel("Phone").fill("12");
 
   const payment = page.getByRole("combobox", { name: "Payment" });

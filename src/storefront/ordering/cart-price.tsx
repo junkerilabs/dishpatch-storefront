@@ -150,10 +150,41 @@ export function CartPrice({
           >
             {codeProblem}
           </p>
+          {codeProblem && code && (
+            <RefusedCode
+              code={code}
+              onRemove={() => {
+                setCode(undefined);
+                setTyped("");
+              }}
+            />
+          )}
         </div>
       )}
-      <OrderTotals quote={shown} busy={quote.status === "asking"} />
+      <OrderTotals
+        quote={codeProblem && charged(shown?.discount) ? undefined : shown}
+        busy={quote.status === "asking"}
+      />
     </>
+  );
+}
+
+/** The way on with a refused code, which may have come from a link. */
+export function RefusedCode({
+  code,
+  onRemove,
+}: {
+  code: string;
+  onRemove: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${coLink} justify-self-start`}
+      onClick={onRemove}
+    >
+      Remove <span className="sr-only">{code}</span>
+    </button>
   );
 }
 

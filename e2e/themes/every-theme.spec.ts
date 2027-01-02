@@ -112,7 +112,7 @@ async function addDish(page: Page, origin: string, dish: string) {
 }
 async function fillGuest(page: Page) {
   await page.getByLabel("Full name").fill("Asha Rai");
-  await page.getByLabel("Email").fill("asha@example.test");
+  await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
   await page.getByLabel("Mobile number").fill("+12175550123");
 }
 async function signIn(page: Page, origin: string, next: string) {

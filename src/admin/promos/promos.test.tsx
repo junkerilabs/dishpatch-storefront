@@ -125,6 +125,9 @@ beforeEach(() => {
         { id: "i2", categoryId: "c1", name: "Sel roti", version: 1 },
       ]),
     ),
+    http.get("*/api/v1/admin/automatic-emails", () =>
+      HttpResponse.json({ readers: 3, guestEmailsOff: false, emails: [] }),
+    ),
     http.get("*/api/v1/coupons", ({ request }) => {
       const archived =
         new URL(request.url).searchParams.get("archived") === "true";

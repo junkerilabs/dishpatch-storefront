@@ -11,9 +11,18 @@ import { MenuPicks, picksOf } from "./menu-picks";
 import { MenuPlan } from "./menu-plan";
 import { MenuPromo, menuOffer } from "./menu-promo";
 
+const address = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => address,
+  usePathname: () => "/menu",
+  useSearchParams: () => new URLSearchParams(address.search),
+}));
+
 afterEach(() => {
   vi.useRealTimers();
   sessionStorage.clear();
+  address.search = "";
+  address.replace.mockReset();
 });
 const kept = () => JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "{}");
 
@@ -150,6 +159,30 @@ describe("the offer above the menu", () => {
     await user.click(screen.getByRole("button", { name: "Apply MOMO18" }));
     expect(kept()).toEqual({ fulfillment: "PICKUP", couponCode: "MOMO18" });
     expect(screen.getByRole("status")).toHaveTextContent("MOMO18 applied");
+  });
+
+  it("takes a code from the address, and keeps how the guest gets the order", async () => {
+    server.use(
+      http.get("*/api/v1/locations/loc/announcements", () =>
+        HttpResponse.json([offer]),
+      ),
+    );
+    sessionStorage.setItem(
+      planKey("loc"),
+      JSON.stringify({ fulfillment: "DELIVERY" }),
+    );
+    address.search = "coupon=AB12CD34&item=momo";
+    address.replace.mockImplementation((to: string) => {
+      address.search = to.split("?")[1] ?? "";
+    });
+    render(<MenuPromo location={location} />);
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "AB12CD34 is on your order",
+    );
+    expect(kept()).toEqual({ fulfillment: "DELIVERY", couponCode: "AB12CD34" });
+    expect(address.replace).toHaveBeenCalledExactlyOnceWith("/menu?item=momo", {
+      scroll: false,
+    });
   });
 
   it("shows nothing when no offer carries a code", async () => {

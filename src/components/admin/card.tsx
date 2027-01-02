@@ -25,7 +25,7 @@ export function CardHead({
   id?: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-2.5">
+    <div className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-2.5 max-sm:flex-wrap">
       <div className="min-w-0">
         <h2 id={id} className="text-base font-bold">
           {title}

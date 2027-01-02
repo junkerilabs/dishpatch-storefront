@@ -56,7 +56,7 @@ test("a guest orders with the keyboard alone, from home to the order's page", as
     ["Email", "asha@example.test"],
     ["Mobile number", "(217) 555-0123"],
   ]) {
-    await tabTo(page, page.getByLabel(label));
+    await tabTo(page, page.getByLabel(label, { exact: true }));
     await page.keyboard.type(words);
   }
   expect.soft((await walk(page)).wrong).toEqual([]);

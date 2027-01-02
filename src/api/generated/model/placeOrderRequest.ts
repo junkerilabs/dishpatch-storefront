@@ -27,6 +27,7 @@ export interface PlaceOrderRequest {
      * @maxItems 50
      */
   lines: OrderLineRequest[];
+  offersByEmail?: boolean;
   paymentMethod: PlaceOrderRequestPaymentMethod;
   /**
      * @minimum 0

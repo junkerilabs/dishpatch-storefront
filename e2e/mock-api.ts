@@ -42,6 +42,10 @@ const { payRoutes, resetPay, seesPay } = (await import(
 const { resetTime, sheetOf, timeRoutes } = (await import(
   new URL("./mock-time.ts", import.meta.url).href
 )) as typeof import("./mock-time");
+const { automaticEmailRoutes, birthdayTreat, resetAutomaticEmails } =
+  (await import(
+    new URL("./mock-automatic-emails.ts", import.meta.url).href
+  )) as typeof import("./mock-automatic-emails");
 const { kitchenRoutes, resetKitchen } = (await import(
   new URL("./mock-kitchen.ts", import.meta.url).href
 )) as typeof import("./mock-kitchen");
@@ -1050,6 +1054,7 @@ const newAccount = () => ({
   phone: undefined as string | undefined,
   version: 1,
   orderUpdates: true,
+  marketingEmails: false,
   loyalty: "NOT_JOINED" as "NOT_JOINED" | "JOINED" | "LEFT",
   birthday: undefined as { month: number; day: number } | undefined,
   addresses: [] as MockAddress[],
@@ -1142,6 +1147,7 @@ createServer(async (request, response) => {
     uploads = new Map();
     placeSettings = new Map();
     coupons = [];
+    resetAutomaticEmails();
     reviewList = seedReviews();
     couponUses = [];
     groupList = seedGroups();
@@ -1616,6 +1622,18 @@ createServer(async (request, response) => {
       specialHours: guestView(slug, uuid(9)).specialHours,
     });
   if (route === "GET /loyalty/program") return send(200, guestProgram(slug));
+  // Stopping offers by the link in one of them needs no sign-in (KAN-514).
+  if (route === "GET /offer-emails/birthday-treat")
+    return send(200, birthdayTreat());
+  const offerLink =
+    /^POST \/offer-emails\/links\/([^/]+)\/(stop|restart)$/.exec(route);
+  if (offerLink)
+    return offerLink[1] === "good-token"
+      ? send(200, {
+          email: "c***@demo.example",
+          wanted: offerLink[2] === "restart",
+        })
+      : refuse(404, "NOT_FOUND");
   // Reviews of the first location: anyone reads those on the site; owners
   // and managers read the hidden ones too, add, hide, show and remove.
   if (pathname.startsWith(`/api/v1/locations/${uuid(9)}/reviews`)) {
@@ -2207,10 +2225,18 @@ createServer(async (request, response) => {
   )
     return refuse(403, "FORBIDDEN");
   if (route === "GET /me/email-preferences")
-    return send(200, { orderUpdates: account.orderUpdates });
+    return send(200, {
+      orderUpdates: account.orderUpdates,
+      marketingEmails: account.marketingEmails,
+    });
   if (route === "PUT /me/email-preferences") {
-    account.orderUpdates = JSON.parse(body).orderUpdates;
-    return send(200, { orderUpdates: account.orderUpdates });
+    const choice = JSON.parse(body);
+    account.orderUpdates = choice.orderUpdates;
+    account.marketingEmails = choice.marketingEmails ?? account.marketingEmails;
+    return send(200, {
+      orderUpdates: account.orderUpdates,
+      marketingEmails: account.marketingEmails,
+    });
   }
   const programOn = guestProgram(slug).enabled;
   const standing = () => ({
@@ -2472,6 +2498,7 @@ createServer(async (request, response) => {
   if (timeRoutes(call)) return;
   // Hourly pay and the labor cost, for an owner or a manager they allow.
   if (payRoutes(call, sheetOf)) return;
+  if (automaticEmailRoutes(call)) return;
   // Payments: the Stripe account, payouts, refunds and flagged payments.
   if (paymentsRoutes(call)) return;
   // Promo codes, for owners only.

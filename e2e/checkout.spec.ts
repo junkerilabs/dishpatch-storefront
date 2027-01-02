@@ -19,7 +19,7 @@ async function toCheckout(page: Page) {
 }
 const fill = async (page: Page, phone = "+12175550123") => {
   await page.getByLabel("Full name").fill("Asha Rai");
-  await page.getByLabel("Email").fill("asha@example.test");
+  await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
   await page.getByLabel("Mobile number").fill(phone);
 };
 // The page a guest came from can stay in the document, hidden, so what is
