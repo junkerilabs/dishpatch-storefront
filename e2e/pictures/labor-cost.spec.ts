@@ -92,11 +92,11 @@ test("dates, the file, pay and labor cost with the real server", async ({
 
   // The file somebody puts together.
   await page.getByRole("button", { name: "Choose what goes in…" }).click();
-  await dialog.getByText("Each person", { exact: true }).click();
-  await dialog.getByText("All 2").click();
+  await dialog.getByLabel("Each person", { exact: true }).check();
+  await dialog.getByLabel("All 2").check();
   await dialog.getByLabel("Employee number").check();
   await dialog.getByLabel("Pay (estimate)").check();
-  await dialog.getByText("Excel").click();
+  await dialog.getByLabel("Excel").check();
   await shot(page, "10 download window", false);
   const excel = page.waitForEvent("download");
   await dialog.getByRole("button", { name: "Download" }).click();
