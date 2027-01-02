@@ -99,20 +99,18 @@ export type Problem = NonNullable<TimeEntryResponse["problems"]>[number];
 export const problemTags: Record<Problem, string> = {
   NO_CLOCK_OUT: "No clock-out",
   NO_CLOCK_IN: "No clock-in",
-  LONG_SHIFT: "Very long",
-  UNMATCHED_PUNCH: "Doesn’t fit",
+  LONG_SHIFT: "Over 16 hours",
+  UNMATCHED_PUNCH: "Check times",
 };
 
 /** The same, with what to do about it. */
 export const problemHelp: Record<Problem, string> = {
-  NO_CLOCK_OUT:
-    "They never clocked out. Ask when they left and fill it in: until then the shift adds no hours.",
-  NO_CLOCK_IN:
-    "They clocked out, and nothing says when they began. Fill it in: until then the shift adds no hours.",
+  NO_CLOCK_OUT: "Add a clock-out time. This shift isn’t counted until you do.",
+  NO_CLOCK_IN: "Add a clock-in time. This shift isn’t counted until you do.",
   LONG_SHIFT:
-    "This shift is longer than 16 hours. Check when they left. Save it unchanged if it is right.",
+    "This shift is over 16 hours. Edit the times, or save to confirm them.",
   UNMATCHED_PUNCH:
-    "A till sent something later that doesn’t fit this shift. See what was pressed below. Save the shift once its times are right.",
+    "Some till activity doesn’t match this shift. Check the times, then save.",
 };
 
 /** A shift as the form holds it: the restaurant's own clock. */
@@ -193,14 +191,14 @@ export function checkShift(
   const kept = (now: string, then: string | undefined, instant?: string) =>
     sameDay && now === then ? instant : undefined;
 
-  if (!form.userId) errors.userId = "Choose who worked.";
-  if (!momentOf(form.day, "12:00", timeZone)) errors.day = "Choose the day.";
+  if (!form.userId) errors.userId = "Select an employee.";
+  if (!momentOf(form.day, "12:00", timeZone)) errors.day = "Select a day.";
   const start =
     kept(form.clockedIn, shown?.clockedIn, before?.clockedInAt) ??
     momentOf(form.day, form.clockedIn, timeZone)?.toISOString();
   if (!start) {
-    errors.clockedIn = "Enter when they began.";
-    if (!form.reason.trim()) errors.reason = "Say why.";
+    errors.clockedIn = "Enter a clock-in time.";
+    if (!form.reason.trim()) errors.reason = "Enter a reason.";
     return { errors };
   }
 
@@ -217,7 +215,7 @@ export function checkShift(
     kept(form.clockedOut, shown?.clockedOut, before?.clockedOutAt) ??
     (form.clockedOut ? next(form.clockedOut) : undefined);
   if (!end && before?.state !== "WORKING")
-    errors.clockedOut = "Enter when they left.";
+    errors.clockedOut = "Enter a clock-out time.";
 
   const breaks = form.breaks.map(({ key, paid, from, to }) => {
     const index = shown?.breaks.findIndex((one) => one.key === key) ?? -1;
@@ -227,22 +225,21 @@ export function checkShift(
       kept(from, was?.from, read?.startedAt) ?? (from ? next(from) : undefined);
     const endedAt =
       kept(to, was?.to, read?.endedAt) ?? (to ? next(to) : undefined);
-    if (!startedAt) errors.breaks[key] = "Enter when the break began.";
-    else if (!endedAt && end)
-      errors.breaks[key] = "Enter when the break ended.";
+    if (!startedAt) errors.breaks[key] = "Enter a start time.";
+    else if (!endedAt && end) errors.breaks[key] = "Enter an end time.";
     else if (endedAt && Date.parse(endedAt) < Date.parse(startedAt))
-      errors.breaks[key] = "It has to end after it began.";
+      errors.breaks[key] = "The break must end after it starts.";
     else if (end && Date.parse(endedAt ?? startedAt) > Date.parse(end))
-      errors.breaks[key] = "It has to be within the shift.";
+      errors.breaks[key] = "The break must be within the shift.";
     return { paid, startedAt: startedAt ?? "", endedAt };
   });
   const cashTips = form.cashTips.trim();
   // Left out they stay as they were, so nobody takes some off by emptying it.
   if (!cashTips && before?.cashTips !== undefined)
-    errors.cashTips = "Enter 0 for none.";
+    errors.cashTips = "Enter an amount, or 0 for none.";
   else if (cashTips && !/^\d{1,6}(\.\d{1,2})?$/.test(cashTips))
     errors.cashTips = "Enter an amount, such as 24.50.";
-  if (!form.reason.trim()) errors.reason = "Say why.";
+  if (!form.reason.trim()) errors.reason = "Enter a reason.";
 
   const { breaks: breakErrors, ...others } = errors;
   if (
@@ -271,13 +268,12 @@ export const endsNextDay = ({ clockedIn, clockedOut }: ShiftForm) =>
   clockedIn !== "" && clockedOut !== "" && clockedOut <= clockedIn;
 
 const refusals: Record<string, string> = {
-  OWN_TIMES:
-    "You can’t correct your own hours. Another manager or the owner can.",
-  TIMES_OVERLAP: "They worked another shift at that time. Check both shifts.",
+  OWN_TIMES: "You can’t edit your own hours. Ask another manager or the owner.",
+  TIMES_OVERLAP: "This overlaps another shift. Check both shifts.",
   TIMES_NOT_ACCEPTED:
-    "These times can’t be right. Check their order, that none is still to come, and that the shift is at most 24 hours.",
-  NOT_ON_THE_TEAM: "That person doesn’t work at this location.",
-  TIME_ENTRY_REMOVED: "Somebody removed this shift.",
+    "Check the times. They must be in order, not in the future, and within 24 hours.",
+  NOT_ON_THE_TEAM: "This person doesn’t work at this location.",
+  TIME_ENTRY_REMOVED: "This shift was removed.",
 };
 
 /** What to tell a manager when the backend refused a change of a shift. */

@@ -36,12 +36,12 @@ test("an owner changes the logo, the colour and the legal links", async ({
   await servePhotos(page);
   await signIn(page, "owner", `/admin/website?location=${downtown}`);
   const brand = page.getByRole("region", { name: "Brand" });
-  await expect(brand.getByLabel("Main colour")).toHaveValue("#C2380F");
+  await expect(brand.getByLabel("Brand color")).toHaveValue("#C2380F");
   const list = page.getByRole("region", {
-    name: "Pop-ups and the announcement bar",
+    name: "Announcements",
   });
   await expect(list.getByRole("link", { name: /Momo Monday/ })).toBeVisible();
-  await expect(list).toContainText("3 of 20 announcements used.");
+  await expect(list).toContainText("3 of 20 used");
   // The look of the site is not changed here.
   await expect(
     page.getByText(/theme|layout options|accent colour/i),
@@ -52,25 +52,27 @@ test("an owner changes the logo, the colour and the legal links", async ({
     await besideBoard(browser, page, "AdminWebsite", "admin-website");
 
   // The colour shows on a button before anything is saved.
-  const button = brand.getByRole("region", { name: "The colour on a button" });
-  await brand.getByLabel("Main colour").fill("#FFE08A");
-  await expect(button).toContainText(
-    "too faint next to your site’s background",
-  );
-  await brand.getByLabel("Main colour").fill("#1b64be");
-  await expect(button).toContainText(/Contrast \d+\.\d to 1/);
-  await expect(button).toContainText("easy to read");
-  await brand.getByLabel("Main colour").fill("blue");
-  await brand.getByLabel("Terms page").fill("namche.example/terms");
+  const button = brand.getByRole("region", { name: "Button preview" });
+  await brand.getByLabel("Brand color").fill("#FFE08A");
+  await expect(button).toContainText("hard to see on your site");
+  await brand.getByLabel("Brand color").fill("#1b64be");
+
+  await expect(button).toContainText("Easy to read");
+  await brand.getByLabel("Brand color").fill("blue");
+  await brand.getByLabel("Terms page (optional)").fill("namche.example/terms");
   await brand.getByRole("button", { name: "Save brand" }).click();
-  await expect(brand.getByText(/Use a colour like #B3261E/)).toBeVisible();
   await expect(
-    brand.getByText("Use a full address that starts with https://"),
+    brand.getByText(/Enter a color code, such as #B3261E/),
   ).toBeVisible();
-  await brand.getByLabel("Main colour").fill("#1B64BE");
-  await brand.getByLabel("Terms page").fill("https://namche.example/terms");
+  await expect(
+    brand.getByText("Enter a URL that starts with https://"),
+  ).toBeVisible();
+  await brand.getByLabel("Brand color").fill("#1B64BE");
+  await brand
+    .getByLabel("Terms page (optional)")
+    .fill("https://namche.example/terms");
   await brand.getByRole("button", { name: "Save brand" }).click();
-  await expect(brand.getByText("Saved. Your site shows it now.")).toBeVisible();
+  await expect(brand.getByText("Saved.")).toBeVisible();
 
   // An SVG is refused with the reason; a PNG is taken.
   await brand.getByLabel("Logo file").setInputFiles({
@@ -78,13 +80,13 @@ test("an owner changes the logo, the colour and the legal links", async ({
     mimeType: "image/svg+xml",
     buffer: Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'/>"),
   });
-  await expect(brand.getByText(/An SVG logo is not taken/)).toBeVisible();
+  await expect(brand.getByText(/SVG files aren’t supported/)).toBeVisible();
   await brand.getByLabel("Logo file").setInputFiles({
     name: "logo.png",
     mimeType: "image/png",
     buffer: onePixel,
   });
-  await expect(brand.getByText("The new logo is on your site.")).toBeVisible();
+  await expect(brand.getByText("Logo updated.")).toBeVisible();
   await expect(brand.getByRole("img", { name: "Your logo" })).toBeVisible();
   await expect(
     brand.getByRole("button", { name: "Replace logo" }),
@@ -92,8 +94,8 @@ test("an owner changes the logo, the colour and the legal links", async ({
 
   // It is all still there after a reload.
   await page.reload();
-  await expect(brand.getByLabel("Main colour")).toHaveValue("#1B64BE");
-  await expect(brand.getByLabel("Terms page")).toHaveValue(
+  await expect(brand.getByLabel("Brand color")).toHaveValue("#1B64BE");
+  await expect(brand.getByLabel("Terms page (optional)")).toHaveValue(
     "https://namche.example/terms",
   );
   expect(problems).toEqual([]);
@@ -109,57 +111,51 @@ test("a manager publishes a pop-up and a guest sees it on the site", async ({
   // The brand is the owner's.
   const brand = page.getByRole("region", { name: "Brand" });
   await expect(
-    brand.getByText("Only an owner changes the brand"),
+    brand.getByText("Only an owner can edit the brand"),
   ).toBeVisible();
-  await expect(brand.getByLabel("Main colour")).toBeDisabled();
+  await expect(brand.getByLabel("Brand color")).toBeDisabled();
   await expect(brand.getByRole("button", { name: "Save brand" })).toHaveCount(
     0,
   );
 
-  await page.getByRole("link", { name: "New message" }).click();
+  await page.getByRole("link", { name: "Add announcement" }).click();
   await expect(
-    page.getByRole("heading", { level: 1, name: "New message" }),
+    page.getByRole("heading", { level: 1, name: "New announcement" }),
   ).toBeVisible();
   // An offer starts where the backend would put it, and may carry a code.
-  await expect(page.getByLabel("Shown on")).toHaveValue("HOME_PAGE");
-  await expect(page.getByLabel("How often a guest sees it")).toHaveValue(
-    "ONCE_PER_VISIT",
-  );
+  await expect(page.getByLabel("Pages")).toHaveValue("HOME_PAGE");
+  await expect(page.getByLabel("Frequency")).toHaveValue("ONCE_PER_VISIT");
   await expect(page.getByLabel("Promo code")).toBeVisible();
   // An alert shows on every page, and has no code.
   await page.getByRole("radio", { name: "Alert pop-up" }).click();
-  await expect(page.getByLabel("Shown on")).toHaveValue("EVERY_PAGE");
+  await expect(page.getByLabel("Pages")).toHaveValue("EVERY_PAGE");
   await expect(page.getByLabel("Promo code")).toHaveCount(0);
 
   // Nothing is saved without a title and words.
-  await page.getByRole("button", { name: "Save as a draft" }).click();
-  await expect(page.getByText("Give it a title.")).toBeVisible();
-  await expect(page.getByText("Write what it says.")).toBeVisible();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByText("Enter a title.")).toBeVisible();
+  await expect(page.getByText("Enter a message.")).toBeVisible();
 
   await page.getByLabel("Title").fill("Closed for a private party");
   await page
-    .getByLabel("Words", { exact: true })
+    .getByLabel("Message", { exact: true })
     .fill("We open again on Friday at 11 AM.");
-  await page.getByLabel("Button words").fill("See the menu");
-  await page.getByLabel("Button opens").fill("https://elsewhere.example");
-  await page.getByRole("button", { name: "Save as a draft" }).click();
+  await page.getByLabel("Button text (optional)").fill("See the menu");
+  await page.getByLabel("Button link").fill("https://elsewhere.example");
+  await page.getByRole("button", { name: "Save draft" }).click();
   await expect(
-    page.getByText(/Use a page of your own site, starting with a slash/),
+    page.getByText(/Enter a page on your site, such as \/menu/),
   ).toBeVisible();
-  await page.getByLabel("Button opens").fill("/menu");
-  await page.getByLabel("Picture file").setInputFiles({
+  await page.getByLabel("Button link").fill("/menu");
+  await page.getByLabel("Image file").setInputFiles({
     name: "party.png",
     mimeType: "image/png",
     buffer: onePixel,
   });
-  await expect(
-    page.getByText("Sent when the announcement is saved."),
-  ).toBeVisible();
+  await expect(page.getByText("Uploads when you save.")).toBeVisible();
 
   // The preview is the storefront's own pop-up, in its theme.
-  const frame = page.locator(
-    'iframe[title="The announcement as guests see it"]',
-  );
+  const frame = page.locator('iframe[title="Announcement preview"]');
   // Safari's engine draws a frame only once it is on the screen.
   await frame.scrollIntoViewIfNeeded();
   const preview = frame.contentFrame();
@@ -171,14 +167,12 @@ test("a manager publishes a pop-up and a guest sees it on the site", async ({
   await checkPage(page, "admin-website-message");
 
   // A draft is saved, and no guest sees it.
-  await page.getByRole("button", { name: "Save as a draft" }).click();
+  await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page).toHaveURL(/\/admin\/website\/announcements\/0000/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Closed for a private party" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("img", { name: "Chosen for the announcement" }),
-  ).toBeVisible();
+  await expect(page.getByRole("img", { name: "Announcement" })).toBeVisible();
   const guest = await browser.newContext();
   const site = await guest.newPage();
   await site.goto("/");
@@ -186,11 +180,9 @@ test("a manager publishes a pop-up and a guest sees it on the site", async ({
   await expect(site.getByText("Closed for a private party")).toHaveCount(0);
 
   // Switched on, it shows.
-  await page.getByRole("checkbox", { name: "Show it on the site" }).click();
-  await page.getByRole("button", { name: "Save and show" }).click();
-  await expect(
-    page.getByText("Saved. Guests see it when its days and dates say so."),
-  ).toBeVisible();
+  await page.getByRole("checkbox", { name: "Show on site" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
   await site.goto("/menu");
   const popup = site.getByRole("dialog", {
     name: "Closed for a private party",
@@ -203,9 +195,9 @@ test("a manager publishes a pop-up and a guest sees it on the site", async ({
   // The list has it, and can switch it off again.
   await page.getByRole("link", { name: "Back to Website" }).click();
   const list = page.getByRole("region", {
-    name: "Pop-ups and the announcement bar",
+    name: "Announcements",
   });
-  await expect(list).toContainText("4 of 20 announcements used.");
+  await expect(list).toContainText("4 of 20 used");
   const row = list.getByRole("row", { name: /Closed for a private party/ });
   await expect(row).toContainText("Alert pop-up");
   await expect(row).toContainText("Once per visit, every page");
@@ -218,9 +210,12 @@ test("a manager publishes a pop-up and a guest sees it on the site", async ({
 
   // And it can be removed for good.
   await row.getByRole("link", { name: "Closed for a private party" }).click();
-  await page.getByRole("button", { name: "Remove this announcement" }).click();
   await page.getByRole("button", { name: "Remove announcement" }).click();
-  await expect(list).toContainText("3 of 20 announcements used.");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Remove announcement" })
+    .click();
+  await expect(list).toContainText("3 of 20 used");
   expect(problems).toEqual([]);
 });
 
@@ -229,11 +224,11 @@ test("a full location says so and takes no more", async ({ page, request }) => {
     data: { locationId: downtown },
   });
   await signIn(page, "owner", `/admin/website?location=${downtown}`);
-  await expect(page.getByText("20 of 20: this location is full")).toBeVisible();
-  await expect(page.getByRole("link", { name: "New message" })).toHaveCount(0);
-  await page.goto(`/admin/website/announcements/new?location=${downtown}`);
-  await expect(page.getByText("This location is full")).toBeVisible();
+  await expect(page.getByText("Announcement limit reached")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Save as a draft" }),
-  ).toBeDisabled();
+    page.getByRole("link", { name: "Add announcement" }),
+  ).toHaveCount(0);
+  await page.goto(`/admin/website/announcements/new?location=${downtown}`);
+  await expect(page.getByText("Announcement limit reached")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
 });

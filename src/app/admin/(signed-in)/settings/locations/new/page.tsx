@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { NewLocation } from "@/admin/settings/location/new-location";
 
-export const metadata: Metadata = { title: "Add a location" };
+export const metadata: Metadata = { title: "Add location" };
 
 export default function NewLocationPage() {
   return (

@@ -39,7 +39,6 @@ import {
 import { adminHref, useScreenLocation } from "../locations";
 import { isEditConflict } from "../problems";
 import {
-  noPictureStorage,
   pictureAccept,
   pictureProblem,
   pictureRefusal,
@@ -192,11 +191,7 @@ export function AnnouncementEditor({
       return shown;
     } catch (error) {
       if (isEditConflict(error)) setConflict(true);
-      setPictureTrouble(
-        noPictureStorage(error)
-          ? "Pictures are not available on this site yet. Everything else can be saved."
-          : pictureProblem(error),
-      );
+      setPictureTrouble(pictureProblem(error));
       return undefined;
     } finally {
       setPictureBusy(false);
@@ -261,16 +256,14 @@ export function AnnouncementEditor({
       const sent =
         waiting && popup ? await sendPictureTo(latest, waiting.file) : latest;
       await refresh();
-      const words = form.published
-        ? "Saved. Guests see it when its days and dates say so."
-        : "Saved as a draft. Guests do not see it until you switch it on.";
+      const words = form.published ? "Saved." : "Draft saved.";
       // A new one moves to its own address, unless its picture has
       // trouble to tell about first.
       if (isNew && sent)
         return router.replace(
           adminHref(`/website/announcements/${latest.id}`, locationId),
         );
-      setDone(sent ? words : `${words} The picture was not added.`);
+      setDone(sent ? words : `${words} The image was not added.`);
     } catch (error) {
       if (isEditConflict(error)) setConflict(true);
       else setProblem(announcementProblem(error));
@@ -301,23 +294,24 @@ export function AnnouncementEditor({
       <Link href={back} className="underline underline-offset-[3px]">
         Website
       </Link>
-      <span className="text-mut"> / {isNew ? "New message" : "Message"}</span>
+      <span className="text-mut">
+        {" "}
+        / {isNew ? "New announcement" : "Announcement"}
+      </span>
     </nav>
   );
-  const title = isNew ? "New message" : current?.title || "Message";
+  const title = isNew ? "New announcement" : current?.title || "Announcement";
 
   if (ready && !locationId)
     return (
       <PageMain>
         {crumb}
         <PageHeader title={title} />
-        <Notice tone="info" quiet title="Choose a location first">
+        <Notice tone="info" quiet title="Choose a location">
           <p>
-            A pop-up or a bar belongs to one location.{" "}
             <Link href={back} className={linkClass}>
-              Go back to Website
-            </Link>{" "}
-            and start from its list.
+              Back to Website
+            </Link>
           </p>
         </Notice>
       </PageMain>
@@ -329,22 +323,21 @@ export function AnnouncementEditor({
         <PageHeader title={title} />
         {found.isError ? (
           <ProblemNotice
-            title="The announcement could not be loaded"
+            title="Announcement could not be loaded"
             error={found.error}
             onRetry={() => found.refetch()}
           />
         ) : all ? (
-          <Notice tone="info" quiet title="This announcement is not there">
+          <Notice tone="info" quiet title="Announcement not found">
             <p>
-              It may have been removed.{" "}
               <Link href={back} className={linkClass}>
-                Go back to Website
+                Back to Website
               </Link>
             </p>
           </Notice>
         ) : (
           <p className="text-mut" aria-busy>
-            Loading the announcement…
+            Loading announcement…
           </p>
         )}
       </PageMain>
@@ -358,19 +351,16 @@ export function AnnouncementEditor({
   return (
     <PageMain>
       {crumb}
-      <PageHeader
-        title={title}
-        sub={location ? `Shown at ${location.name}` : undefined}
-      >
+      <PageHeader title={title}>
         <Chip tone={form.published ? "ok" : "plain"}>
           {form.published ? "On" : "Draft"}
         </Chip>
       </PageHeader>
       {full ? (
-        <Notice tone="warn" title="This location is full">
+        <Notice tone="warn" title="Announcement limit reached">
           <p>
-            A location holds at most {MOST_ANNOUNCEMENTS} announcements. Remove
-            one you no longer need before adding another.
+            A location can have up to {MOST_ANNOUNCEMENTS}. Remove one to add
+            another.
           </p>
         </Notice>
       ) : null}
@@ -381,7 +371,7 @@ export function AnnouncementEditor({
         </Notice>
       ) : null}
       {problem ? (
-        <Notice title="The announcement was not saved">
+        <Notice title="Announcement not saved">
           <p>{problem}</p>
         </Notice>
       ) : null}
@@ -414,7 +404,7 @@ export function AnnouncementEditor({
                 />
               )}
             </Field>
-            <Field label="Words" error={errors.body}>
+            <Field label="Message" error={errors.body}>
               {(props) => (
                 <Textarea
                   {...props}
@@ -433,7 +423,7 @@ export function AnnouncementEditor({
                     // biome-ignore lint/performance/noImgElement: the picture's host is the backend's storage, which this app does not resize
                     <img
                       src={pictureUrl}
-                      alt="Chosen for the announcement"
+                      alt="Announcement"
                       className="size-full object-cover"
                     />
                   ) : (
@@ -441,11 +431,11 @@ export function AnnouncementEditor({
                   )}
                 </span>
                 <div className="grid min-w-0 gap-1">
-                  <p className="text-[13px] font-bold">Picture</p>
+                  <p className="text-[13px] font-bold">Image (optional)</p>
                   <p className="text-mut text-[13px]">
                     {waiting
-                      ? "Sent when the announcement is saved."
-                      : "Optional. JPG, PNG or WebP, up to 10 MB. Shown wide, above the title."}
+                      ? "Uploads when you save."
+                      : "JPG, PNG, or WebP, up to 10 MB."}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <input
@@ -453,7 +443,7 @@ export function AnnouncementEditor({
                       type="file"
                       accept={pictureAccept}
                       className="sr-only"
-                      aria-label="Picture file"
+                      aria-label="Image file"
                       tabIndex={-1}
                       onChange={(event) => {
                         const file = event.target.files?.[0];
@@ -466,7 +456,7 @@ export function AnnouncementEditor({
                       busy={pictureBusy}
                       onClick={() => picker.current?.click()}
                     >
-                      {pictureUrl ? "Replace picture" : "Choose a picture"}
+                      {pictureUrl ? "Replace image" : "Add image"}
                     </Button>
                     {pictureUrl ? (
                       <Button
@@ -477,7 +467,7 @@ export function AnnouncementEditor({
                           setNoPicture(true);
                         }}
                       >
-                        Remove picture
+                        Remove image
                       </Button>
                     ) : null}
                   </div>
@@ -495,11 +485,11 @@ export function AnnouncementEditor({
           </Card>
 
           <Card className="grid gap-4 p-4">
-            <h2 className="text-[17px] font-bold">Button and code</h2>
+            <h2 className="text-[17px] font-bold">Button and promo code</h2>
             <div className="grid items-start gap-4 sm:grid-cols-2">
               <Field
-                label="Button words"
-                hint="Optional. Such as “See the menu”."
+                label="Button text (optional)"
+                hint="Example: See the menu"
                 error={errors.buttonLabel}
               >
                 {(props) => (
@@ -513,11 +503,7 @@ export function AnnouncementEditor({
                   />
                 )}
               </Field>
-              <Field
-                label="Button opens"
-                hint="A page of your own site, such as /menu."
-                error={errors.buttonPath}
-              >
+              <Field label="Button link" error={errors.buttonPath}>
                 {(props) => (
                   <Input
                     {...props}
@@ -535,7 +521,7 @@ export function AnnouncementEditor({
             {form.type === "OFFER" ? (
               <Field
                 label="Promo code"
-                hint="Optional. Guests see it in the pop-up and can copy it. Make the code itself under Rewards and promos."
+                hint="Create the code in Rewards and promos first."
                 error={errors.promoCode}
                 className="max-w-xs"
               >
@@ -550,17 +536,13 @@ export function AnnouncementEditor({
                   />
                 )}
               </Field>
-            ) : (
-              <p className="text-mut text-[13px]">
-                Only an offer pop-up can show a promo code.
-              </p>
-            )}
+            ) : null}
           </Card>
 
           <Card className="grid gap-4 p-4">
-            <h2 className="text-[17px] font-bold">Where and how often</h2>
+            <h2 className="text-[17px] font-bold">Display</h2>
             <div className="grid items-start gap-4 sm:grid-cols-3">
-              <Field label="Shown on">
+              <Field label="Pages">
                 {(props) => (
                   <Select
                     {...props}
@@ -580,7 +562,7 @@ export function AnnouncementEditor({
                   </Select>
                 )}
               </Field>
-              <Field label="How often a guest sees it">
+              <Field label="Frequency">
                 {(props) => (
                   <Select
                     {...props}
@@ -601,8 +583,8 @@ export function AnnouncementEditor({
                 )}
               </Field>
               <Field
-                label="Order"
-                hint="0 to 1000. The higher number shows first."
+                label="Priority"
+                hint="0 to 1000. Higher shows first."
                 error={errors.priority}
               >
                 {(props) => (
@@ -616,13 +598,10 @@ export function AnnouncementEditor({
                 )}
               </Field>
             </div>
-            <p className="text-mut -mt-2 text-[13px]">
-              Nothing opens over checkout or payment, whatever is chosen here.
-            </p>
           </Card>
 
           <Card className="grid gap-4 p-4">
-            <h2 className="text-[17px] font-bold">When</h2>
+            <h2 className="text-[17px] font-bold">Schedule</h2>
             <div className="grid items-start gap-4 sm:grid-cols-2">
               <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
                 <legend className="mb-1.5 p-0 text-[13px] font-bold">
@@ -688,13 +667,11 @@ export function AnnouncementEditor({
               </fieldset>
             </div>
             <p className="text-mut -mt-2 text-[13px]">
-              Leave the dates empty to show it from now on, with no end. Times
-              are {location?.name ?? "the location"}’s own ({timeZone}).
+              Leave blank to always show it. Time zone:{" "}
+              {timeZone.replaceAll("_", " ")}
             </p>
             <fieldset className="m-0 grid min-w-0 gap-1.5 border-0 p-0">
-              <legend className="mb-1.5 p-0 text-[13px] font-bold">
-                Days of the week
-              </legend>
+              <legend className="mb-1.5 p-0 text-[13px] font-bold">Days</legend>
               <div className="flex flex-wrap gap-x-4">
                 {days.map((day) => (
                   <Check
@@ -711,24 +688,20 @@ export function AnnouncementEditor({
                   />
                 ))}
               </div>
-              <p className="text-mut text-[13px]">
-                Tick none to show it every day.
-              </p>
+              <p className="text-mut text-[13px]">Leave blank for every day.</p>
             </fieldset>
           </Card>
 
           <Card className="grid gap-3 p-4">
             <Check
-              label="Show it on the site"
+              label="Show on site"
               checked={form.published}
               onChange={(event) => set({ published: event.target.checked })}
             />
-            <p className="text-mut -mt-2 text-[13px]">
-              Without the tick it is a draft: saved here, and no guest sees it.
-            </p>
+
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="dark" busy={busy} disabled={full}>
-                {form.published ? "Save and show" : "Save as a draft"}
+                {form.published ? "Save" : "Save draft"}
               </Button>
               <Link href={back} className={linkClass}>
                 Back to Website
@@ -742,31 +715,23 @@ export function AnnouncementEditor({
           className="grid min-w-0 flex-[2_1_300px] gap-[clamp(10px,1.4vw,16px)]"
         >
           <Card className="p-4">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="text-[17px] font-bold">How guests see it</h2>
-              <Chip>On your site</Chip>
-            </div>
+            <h2 className="mb-2 text-[17px] font-bold">Preview</h2>
             <iframe
               ref={frame}
               src="/preview/announcement"
-              title="The announcement as guests see it"
+              title="Announcement preview"
               className={`border-line block w-full rounded-md border ${popup ? "h-[520px]" : "h-[96px]"}`}
               onLoad={() => sendPreview.current()}
             />
-            <p className="text-mut mt-2 text-[13px]">
-              This is a preview. Colours and type follow your site’s design, and
-              its buttons do nothing here.
-            </p>
           </Card>
           {current?.id ? (
             <Card className="p-4">
-              <h2 className="text-[17px] font-bold">Remove it</h2>
+              <h2 className="text-[17px] font-bold">Remove</h2>
               <p className="text-mut mb-3 text-sm">
-                A removed announcement is gone for good. To hide it for now,
-                take the tick off “Show it on the site” instead.
+                This can’t be undone. To hide it instead, clear “Show on site.”
               </p>
               <Button variant="danger" onClick={() => setRemoving(true)}>
-                Remove this announcement
+                Remove announcement
               </Button>
             </Card>
           ) : null}
@@ -780,14 +745,14 @@ export function AnnouncementEditor({
         busyAction="Removing…"
         busy={removeBusy}
         error={removeProblem}
-        errorTitle="The announcement was not removed"
+        errorTitle="Announcement not removed"
         onConfirm={() => void remove()}
         onClose={() => {
           setRemoving(false);
           setRemoveProblem(undefined);
         }}
       >
-        Guests stop seeing it at once, and it cannot be brought back.
+        It comes off your site right away. This can’t be undone.
       </ConfirmDialog>
     </PageMain>
   );

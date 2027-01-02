@@ -129,6 +129,6 @@ test("staff do not get the customers screen", async ({ page }) => {
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
-    page.getByText("This screen is not for your role"),
+    page.getByText("You don’t have access to this page"),
   ).toBeVisible();
 });

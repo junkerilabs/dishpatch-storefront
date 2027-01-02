@@ -431,6 +431,8 @@ describe("the backend's refusals", () => {
     expect(promoProblem(problem("COUPON_TERMS_INVALID"))).toMatch(
       /Check the amounts, dates and limits/,
     );
-    expect(promoProblem(new Error("offline"))).toMatch(/reach the server/);
+    expect(promoProblem(new Error("offline"))).toMatch(
+      /Can’t reach the server/,
+    );
   });
 });

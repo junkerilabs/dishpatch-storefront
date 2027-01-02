@@ -272,7 +272,7 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
     mimeType: "application/pdf",
     buffer: Buffer.from("not a picture"),
   });
-  await expect(page.getByText("Use a JPG, PNG or WebP picture.")).toBeVisible();
+  await expect(page.getByText("Use a JPG, PNG, or WebP image.")).toBeVisible();
 
   await page.getByLabel("Name").fill("Aloo chop");
   await page.getByLabel("Description").fill("Spiced potato fritters");
@@ -373,7 +373,7 @@ test("the editor says so when the site has no picture storage, and still saves",
     buffer: onePixel,
   });
   await expect(
-    page.getByText(/Photos are not available on this site yet/),
+    page.getByText(/Image uploads aren’t set up on this site yet/),
   ).toBeVisible();
   await page.getByLabel("Description").fill("Steamed, with tomato achar");
   await page.getByRole("button", { name: "Save item" }).click();
@@ -589,7 +589,7 @@ test("staff do not get the menu screen", async ({ page }) => {
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
-    page.getByText("This screen is not for your role"),
+    page.getByText("You don’t have access to this page"),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Menu" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add category" })).toHaveCount(

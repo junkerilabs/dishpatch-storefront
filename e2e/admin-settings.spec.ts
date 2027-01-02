@@ -258,7 +258,7 @@ test("a manager sets order emails and sees the tax, but not the fees or the acti
   // The address alone gets a manager no further.
   await page.goto("/admin/activity");
   await expect(
-    page.getByText("This screen is not for your role"),
+    page.getByText("You don’t have access to this page"),
   ).toBeVisible();
   expect(problems).toEqual([]);
 });
@@ -266,7 +266,7 @@ test("a manager sets order emails and sees the tax, but not the fees or the acti
 test("staff have no settings", async ({ page }) => {
   await signIn(page, "staff", "/admin/settings");
   await expect(
-    page.getByText("This screen is not for your role"),
+    page.getByText("You don’t have access to this page"),
   ).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(0);
 });

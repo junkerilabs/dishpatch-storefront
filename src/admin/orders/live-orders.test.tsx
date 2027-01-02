@@ -524,7 +524,7 @@ describe("moving an order along", () => {
       }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This order is not paid yet. Take the payment at the till first",
+      "This order isn’t paid. Take payment at the till",
     );
   });
 });

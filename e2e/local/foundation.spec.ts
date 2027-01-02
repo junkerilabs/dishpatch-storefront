@@ -136,9 +136,7 @@ test("a guest account is refused at the admin", async ({ page }) => {
   await page.getByLabel("Email").fill(accounts.customer);
   await page.getByLabel("Password").fill(password);
   await pressSignIn(page);
-  await expect(
-    page.getByRole("heading", { name: "This page is for restaurant staff" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Staff only" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Orders" })).toHaveCount(0);
 });
 

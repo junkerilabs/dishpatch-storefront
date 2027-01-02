@@ -21,10 +21,10 @@ describe("a file is checked before it is sent", () => {
   });
   it("refuses another kind of file and says which kinds work", async () => {
     expect(await pictureRefusal(file("image/gif"), small)).toBe(
-      "Use a JPG, PNG or WebP picture.",
+      "Use a JPG, PNG, or WebP image.",
     );
     expect(await pictureRefusal(file("application/pdf"), small)).toContain(
-      "JPG, PNG or WebP",
+      "JPG, PNG, or WebP",
     );
   });
   it("refuses an empty file", async () => {
@@ -35,7 +35,7 @@ describe("a file is checked before it is sent", () => {
   it("refuses more than 10 MB", async () => {
     const big = file("image/jpeg");
     Object.defineProperty(big, "size", { value: 10 * 1024 * 1024 + 1 });
-    expect(await pictureRefusal(big, small)).toContain("over 10 MB");
+    expect(await pictureRefusal(big, small)).toContain("up to 10 MB");
   });
   it("refuses more than 10,000 pixels on a side", async () => {
     expect(
@@ -56,7 +56,7 @@ describe("a file is checked before it is sent", () => {
       await pictureRefusal(file("image/png"), async () => {
         throw new Error("not a picture");
       }),
-    ).toBe("This file could not be read as a picture.");
+    ).toBe("This file isn’t a valid image.");
   });
 });
 
@@ -144,13 +144,13 @@ describe("sending a picture", () => {
 
 describe("each refusal has its own words", () => {
   it.each([
-    [problem(503, "MEDIA_NOT_CONFIGURED"), "Photos are not available"],
-    [problem(422, "INVALID_IMAGE"), "was not accepted"],
-    [problem(422, "IMAGE_NOT_FOUND"), "did not arrive"],
-    [problem(502, "MEDIA_UNAVAILABLE"), "could not be reached"],
+    [problem(503, "MEDIA_NOT_CONFIGURED"), "aren’t set up"],
+    [problem(422, "INVALID_IMAGE"), "10,000 pixels"],
+    [problem(422, "IMAGE_NOT_FOUND"), "didn’t finish"],
+    [problem(502, "MEDIA_UNAVAILABLE"), "Try again in a few minutes"],
     [problem(412, "PRECONDITION_FAILED"), "Someone else changed this"],
     [problem(429, "RATE_LIMITED"), "Too many attempts"],
-    [new StorageRefused(403), "could not be sent"],
+    [new StorageRefused(403), "Check your connection"],
   ])("%s", (error, words) => {
     expect(pictureProblem(error)).toContain(words);
   });

@@ -170,10 +170,10 @@ describe("the draft", () => {
     draft.sections[1].items[0].linkUrl = "//evil.example";
     draft.sections[1].items[0].menuItemId = "not-an-id";
     expect(checkDraft(draft)).toEqual({
-      "top.videoUrl": "Use a full address that starts with https://",
-      "sections.0.heading": "Keep it to 120 characters.",
+      "top.videoUrl": "Enter a URL that starts with https://",
+      "sections.0.heading": "Use 120 characters or fewer.",
       "sections.1.items.0.linkUrl":
-        "Use a page of your site, such as /menu, or a full https:// address.",
+        "Enter a page, such as /menu, or a full https:// URL.",
       "sections.1.items.0.menuItemId": "Choose a dish from the menu.",
     });
     expect(checkDraft(draftOf(content))).toEqual({});
@@ -183,7 +183,7 @@ describe("the draft", () => {
     const draft = draftOf(content);
     draft.sections = Array.from({ length: 21 }, () => newSection("GALLERY"));
     expect(checkDraft(draft).sections).toBe(
-      "A home page holds at most 20 sections.",
+      "A home page can have up to 20 sections.",
     );
   });
 
@@ -194,7 +194,7 @@ describe("the draft", () => {
         { lastChange: { at: "2026-12-02T15:00:00Z", byOperator: true } },
         day,
       ),
-    ).toMatch(/^Last changed by \w+ on December 2, 2026$/);
+    ).toMatch(/^Last edited by \w+ on December 2, 2026$/);
     expect(
       lastChangeWords(
         {
@@ -206,7 +206,7 @@ describe("the draft", () => {
         },
         day,
       ),
-    ).toBe("Last changed by Pemba on December 2, 2026");
+    ).toBe("Last edited by Pemba on December 2, 2026");
     expect(lastChangeWords({}, day)).toBeUndefined();
   });
 });

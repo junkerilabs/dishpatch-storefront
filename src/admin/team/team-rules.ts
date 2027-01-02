@@ -44,11 +44,11 @@ export function rolesOffered(me: ProfileResponse | undefined): Role[] {
 }
 
 export const roleMeans: Record<Role, string> = {
-  STAFF: "Sees and moves orders at their locations.",
+  STAFF: "Can see and update orders at their locations.",
   MANAGER:
-    "Also the menu, guests, reports and settings of their locations, and inviting staff.",
+    "Can also manage the menu, guests, reports, and settings at their locations, and invite staff.",
   OWNER:
-    "Everything at every location: payments, the website, the team and the activity log.",
+    "Full access to every location, including payments, website, team, and activity log.",
 };
 
 const isActiveOwner = (person: AdminUserResponse) =>
@@ -67,7 +67,7 @@ const no = (why: string): Allowed => ({ ok: false, why });
 const yes: Allowed = { ok: true };
 
 export const LAST_OWNER_TEXT =
-  "This is the only owner who can sign in. The restaurant must keep one, so make someone else an owner first.";
+  "This is the only active owner. Make someone else an owner first.";
 
 /** Whether the signed-in person may change this person's role, and why not. */
 export function mayChangeRole(
@@ -79,9 +79,11 @@ export function mayChangeRole(
   const theirs = staffRole(person);
   if (!mine || !theirs || rolesOffered(me).length === 0)
     return no("Your role does not allow this.");
-  if (person.id === me?.id) return no("Nobody changes their own role.");
+  if (person.id === me?.id) return no("You can’t change your own role.");
   if (rank[theirs] > rank[mine])
-    return no(`Only an owner changes ${roleNames[theirs].toLowerCase()}s.`);
+    return no(
+      `Only an owner can change the role of ${roleNames[theirs].toLowerCase()}s.`,
+    );
   if (isLastOwner(person, team)) return no(LAST_OWNER_TEXT);
   return yes;
 }
@@ -96,14 +98,15 @@ export function mayChangeStatus(
   const theirs = staffRole(person);
   if (!mine || !theirs || rank[mine] < rank.MANAGER)
     return no("Your role does not allow this.");
-  if (person.id === me?.id) return no("Nobody disables their own account.");
-  if (rank[theirs] > rank[mine]) return no("Only an owner changes an owner.");
+  if (person.id === me?.id) return no("You can’t disable your own account.");
+  if (rank[theirs] > rank[mine])
+    return no("Only an owner can change an owner’s access.");
   if (
     mine === "MANAGER" &&
     theirs === "MANAGER" &&
     person.status === "DISABLED"
   )
-    return no("Only an owner enables a manager again.");
+    return no("Only an owner can enable a manager.");
   if (person.status === "ACTIVE" && isLastOwner(person, team))
     return no(LAST_OWNER_TEXT);
   return yes;
@@ -123,9 +126,9 @@ export function mayResetCodeApp(
   if (!mine || !theirs || rank[mine] < rank.MANAGER)
     return no("Your role does not allow this.");
   if (person.id === me?.id)
-    return no("Your own code app is under Settings, Security.");
+    return no("Manage your code app in Settings > Security.");
   if (rank[theirs] > rank[mine])
-    return no("Only an owner resets an owner’s code app.");
+    return no("Only an owner can reset an owner’s code app.");
   return yes;
 }
 
@@ -148,10 +151,10 @@ export function mayChangePin(
   if (!mine || !theirs || rank[mine] < rank.MANAGER)
     return no("Your role does not allow this.");
   if (person.id === me?.id)
-    return no("Your own PIN is under Settings, Security.");
-  if (theirs === "OWNER") return no("An owner sets their own PIN.");
+    return no("Change your PIN in Settings > Security.");
+  if (theirs === "OWNER") return no("Owners set their own PIN.");
   if (rank[theirs] >= rank[mine])
-    return no("Only an owner changes a manager’s PIN.");
+    return no("Only an owner can change a manager’s PIN.");
   return yes;
 }
 
@@ -180,21 +183,21 @@ export function teamProblem(error: unknown): string | undefined {
   if (!(error instanceof ApiProblem)) return undefined;
   switch (error.code) {
     case "USER_ALREADY_EXISTS":
-      return "Someone already has an account with this email address. If they are a guest of the restaurant, an owner can change their role instead of inviting them.";
+      return "This email already has an account. Use a different email.";
     case "EMAIL_ALREADY_SET":
-      return "This person already has an email address. They change it themselves after signing in.";
+      return "This person already has an email. They can change it after signing in.";
     case "STAFF_EMAIL_NOT_VERIFIED":
-      return "This person has not confirmed their email address yet. They need to use the link in the email they were sent, and then this will work.";
+      return "This person needs to confirm their email first, using the link they were sent.";
     case "LAST_OWNER":
       return LAST_OWNER_TEXT;
     case "ROLE_CHANGE_NOT_ALLOWED":
-      return "Your role does not allow this change. Only an owner makes someone a manager or an owner, and nobody changes their own role.";
+      return "Only an owner can make someone a manager or owner, and you can’t change your own role.";
     case "LOCATION_NOT_ASSIGNED":
-      return "This person also works at a location that is not yours, so only an owner can change them.";
+      return "This person also works at another location, so only an owner can change them.";
     case "SECOND_FACTOR_NOT_SET_UP":
-      return "This person has no code app, so there is nothing to reset. They sign in with their password.";
+      return "This person has no code app to reset.";
     case "INVITATION_RATE_LIMITED":
-      return "Too many invitations were sent today. Try again tomorrow.";
+      return "Too many invitations today. Try again tomorrow.";
     default:
       return undefined;
   }

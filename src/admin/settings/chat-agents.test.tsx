@@ -187,12 +187,12 @@ describe("what it says", () => {
     open();
     await screen.findByRole("switch");
     expect(
-      screen.getByText("Payouts, promo codes and the activity log"),
+      screen.getByText("Payouts, promo codes, and the activity log"),
     ).toBeVisible();
-    expect(screen.getByText("Change, add or delete anything")).toBeVisible();
+    expect(screen.getByText("Change, add, or delete anything")).toBeVisible();
     expect(
       screen.getByText(
-        "See guests’ email addresses, phone numbers or street addresses",
+        "See guests’ emails, phone numbers, or street addresses",
       ),
     ).toBeVisible();
   });

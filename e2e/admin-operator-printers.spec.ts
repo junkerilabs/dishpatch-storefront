@@ -93,7 +93,7 @@ for (const [role, name] of [
     ]) {
       await admin.goto(path);
       await expect(
-        admin.getByText("Your operator role opens only the printers"),
+        admin.getByText("You only have access to printers"),
       ).toBeVisible();
       await expect(bar(admin)).toContainText(name);
     }
@@ -101,7 +101,7 @@ for (const [role, name] of [
       admin,
       `admin-operator-printers-closed-${role.toLowerCase()}`,
     );
-    await admin.getByRole("link", { name: "Go to the printers" }).click();
+    await admin.getByRole("link", { name: "Go to printers" }).click();
     await expect(printer(admin, "Kitchen printer")).toBeVisible();
 
     // The backend refused none of it: nothing was asked that it refuses.
@@ -143,7 +143,7 @@ for (const [role, name] of [
     // A new login disconnects the printer: a code and a reason first.
     const pass = printer(admin, "Pass");
     const ask = admin.getByRole("dialog", {
-      name: "Enter a code and a reason",
+      name: "Enter code and reason",
     });
     const newLogin = async () => {
       await pass.getByRole("button", { name: "New login for Pass" }).click();
@@ -158,7 +158,7 @@ for (const [role, name] of [
     ).toBeVisible();
     expect((await seen(page)).changes).toEqual([]);
     await newLogin();
-    await ask.getByLabel("Code from your authenticator app").fill("123456");
+    await ask.getByLabel("Authenticator code").fill("123456");
     await ask.getByLabel("Reason").fill("The printer was swapped");
     await ask.getByRole("button", { name: "Continue" }).click();
     await expect(pass.getByText("stand-in-broker-password")).toBeVisible();
@@ -166,7 +166,7 @@ for (const [role, name] of [
     // Removing it a moment later: the code still counts, the reason is asked.
     await pass.getByRole("button", { name: "Remove Pass" }).click();
     await admin.getByRole("button", { name: "Remove printer" }).click();
-    const why = admin.getByRole("dialog", { name: "Give a reason" });
+    const why = admin.getByRole("dialog", { name: "Enter a reason" });
     await why.getByLabel("Reason").fill("Added by mistake");
     await why.getByRole("button", { name: "Continue" }).click();
     await expect(pass).toHaveCount(0);

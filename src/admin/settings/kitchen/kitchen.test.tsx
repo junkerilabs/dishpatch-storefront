@@ -569,7 +569,7 @@ describe("the devices", () => {
     );
     expect(
       await screen.findByText(
-        "This location does not have that yet. Ask Heyord to turn it on.",
+        "This isn’t turned on for this location. Contact Heyord support to turn it on.",
       ),
     ).toBeVisible();
   });
@@ -624,7 +624,7 @@ describe("the devices", () => {
       screen.getByRole("button", { name: "Generate code" }),
     );
     expect(
-      await screen.findByText(/Unpair one, or ask Heyord for more/),
+      await screen.findByText(/contact Heyord support to add more/),
     ).toBeVisible();
   });
 
@@ -710,7 +710,7 @@ describe("the devices", () => {
       screen.getByRole("button", { name: "Generate code" }),
     );
     expect(
-      await screen.findByText(/already has one of these\. Unpair it first/),
+      await screen.findByText(/already has one paired\. Unpair it/),
     ).toBeVisible();
   });
 

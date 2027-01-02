@@ -74,7 +74,7 @@ export function AdminGate({
     return (
       <main id="main" className="p-[clamp(16px,2.4vw,28px)]">
         <p role="status" className="text-mut">
-          Checking your session…
+          Loading…
         </p>
       </main>
     );
@@ -141,10 +141,7 @@ function CodeAppNeeded({
         {codes ? "Your recovery codes" : "Set up your code app"}
       </CardTitle>
       {codes ? null : (
-        <p>
-          {restaurant} asks everyone who works here for a code when they sign
-          in. Set yours up to carry on.
-        </p>
+        <p>{restaurant} requires a sign-in code for all staff.</p>
       )}
       <CodeAppSetup
         onCodes={() => {
@@ -179,17 +176,14 @@ function StaffOnly({
   return (
     <>
       <Eyebrow>Restaurant admin</Eyebrow>
-      <CardTitle>This page is for restaurant staff</CardTitle>
-      <p>
-        {email} is a guest account. It can order from {restaurant}, but it
-        cannot open the admin.
-      </p>
+      <CardTitle>Staff only</CardTitle>
+      <p>{email} is a guest account and can’t open the admin.</p>
       {failed ? <SignOutFailed /> : null}
       <a href="/" className={buttonClass("dark")}>
         Go to {restaurant}’s site
       </a>
       <Button busy={busy} onClick={() => void leave()}>
-        Sign in with a staff account
+        Sign in as staff
       </Button>
     </>
   );

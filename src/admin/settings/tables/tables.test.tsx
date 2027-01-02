@@ -183,7 +183,9 @@ it("says so when somebody else changed the rooms meanwhile", async () => {
   setup = { ...setup, rooms: setup.rooms.slice(0, 1) };
   version += 1;
   await user.click(screen.getByRole("button", layout));
-  expect(await screen.findByText(/It was changed after/)).toBeVisible();
+  expect(
+    await screen.findByText(/Load the newer version, then save again/),
+  ).toBeVisible();
   await user.click(screen.getByRole("button", layout));
   expect(
     await screen.findByText(/Someone else changed the rooms while you did/),

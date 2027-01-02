@@ -152,7 +152,7 @@ test("a manager makes a code to pair a kitchen screen with", async ({
 test("staff are told the kitchen's setup is not theirs", async ({ page }) => {
   await signIn(page, "staff", "stations");
   await expect(
-    page.getByText("This screen is not for your role"),
+    page.getByText("You don’t have access to this page"),
   ).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(0);
 });

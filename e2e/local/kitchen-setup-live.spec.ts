@@ -366,7 +366,7 @@ test("staff can't open the kitchen's setup", async ({ page }) => {
     if (tab === "stations") await open(page, accounts.staff, tab);
     else await page.goto(`/admin/settings?location=${locationId}&tab=${tab}`);
     await expect(
-      page.getByText("This screen is not for your role"),
+      page.getByText("You don’t have access to this page"),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Add a station" }),

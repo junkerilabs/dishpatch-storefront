@@ -324,9 +324,7 @@ it("keeps the dish when its photo fails, and does not add it twice", async () =>
       "Item saved, but not its photo. Try the photo again.",
     ),
   ).toBeVisible();
-  expect(
-    screen.getByText(/could not be sent to the picture storage/),
-  ).toBeVisible();
+  expect(screen.getByText(/Couldn’t upload the image/)).toBeVisible();
   expect(what()).toEqual(["create", "sign new", "storage image/png"]);
   // It is now the saved dish: saving again changes it instead of adding one.
   await userEvent.type(screen.getByLabelText("Name"), " (4)");
@@ -344,7 +342,7 @@ it("says photos are not available when the site has no picture storage", async (
   await show("i1");
   await userEvent.upload(screen.getByLabelText("Photo file"), png());
   expect(
-    await screen.findByText(/Photos are not available on this site yet/),
+    await screen.findByText(/Image uploads aren’t set up on this site yet/),
   ).toBeVisible();
   expect(screen.getByRole("button", { name: "Add photo" })).toBeDisabled();
   expect(what()).toEqual(["sign i1"]);
@@ -354,7 +352,7 @@ it.each([
   [
     "a GIF",
     () => new File(["x"], "a.gif", { type: "image/gif" }),
-    "Use a JPG, PNG or WebP picture.",
+    "Use a JPG, PNG, or WebP image.",
   ],
   [
     "more than 10 MB",
@@ -363,7 +361,7 @@ it.each([
       Object.defineProperty(file, "size", { value: 10 * 1024 * 1024 + 1 });
       return file;
     },
-    "This picture is over 10 MB. Use a smaller one.",
+    "Use an image up to 10 MB.",
   ],
 ])("refuses %s before anything is sent", async (_name, file, words) => {
   await show("i1");
@@ -382,11 +380,15 @@ it("refuses a picture over 10,000 pixels, and one the backend turns down", async
     close() {},
   } as ImageBitmap);
   await userEvent.upload(screen.getByLabelText("Photo file"), png());
-  expect(await screen.findByText(/over 10,000 pixels on a side/)).toBeVisible();
+  expect(
+    await screen.findByText(/up to 10,000 pixels on each side/),
+  ).toBeVisible();
   expect(calls).toEqual([]);
   signStatus = 422;
   await userEvent.upload(screen.getByLabelText("Photo file"), png());
-  expect(await screen.findByText(/The picture was not accepted/)).toBeVisible();
+  expect(
+    await screen.findByText(/Use a JPG, PNG, or WebP image up to 10 MB/),
+  ).toBeVisible();
 });
 
 it("changes a photo at once, with the item's version", async () => {

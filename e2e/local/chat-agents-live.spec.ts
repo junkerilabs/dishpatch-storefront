@@ -66,9 +66,7 @@ test("an owner lets a chat app in and disconnects it", async ({
   await expect(chat).toHaveAttribute("aria-checked", "true");
 
   await page.goto(authorize);
-  await page
-    .getByLabel("Your restaurant’s website")
-    .fill("demo.localhost:3200");
+  await page.getByLabel("Restaurant website").fill("demo.localhost:3200");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(
     page.getByRole("heading", { name: /^Let Example chat read / }),

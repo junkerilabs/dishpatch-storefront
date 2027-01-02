@@ -181,7 +181,7 @@ describe("the Team tab", () => {
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringMatching(/Olga Owner \(you\).*Owner.*Active/),
       expect.stringMatching(/Mia Manager.*Manager.*Active/),
-      expect.stringMatching(/Ned New.*Staff.*Invited.*Waiting since/),
+      expect.stringMatching(/Ned New.*Staff.*Invited.*Sent Dec/),
       expect.stringMatching(/Sam Staff.*Staff.*Active/),
     ]);
     expect(screen.queryByText("Gus Guest")).toBeNull();
@@ -195,26 +195,21 @@ describe("the Team tab", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Invite a person" }),
+      await screen.findByRole("button", { name: "Invite person" }),
     );
-    const dialog = screen.getByRole("dialog", { name: "Invite a person" });
+    const dialog = screen.getByRole("dialog", { name: "Invite person" });
     // Nothing is sent until the name and the address are there.
     await user.click(
       within(dialog).getByRole("button", { name: "Send invitation" }),
     );
-    expect(within(dialog).getByText("Enter the person’s name.")).toBeVisible();
-    expect(
-      within(dialog).getByText("Enter the person’s email address."),
-    ).toBeVisible();
+    expect(within(dialog).getByText("Enter a name.")).toBeVisible();
+    expect(within(dialog).getByText("Enter an email address.")).toBeVisible();
     expect(calls).toEqual([]);
 
     await user.type(within(dialog).getByLabelText("Name"), "Pat Cook");
-    await user.type(
-      within(dialog).getByLabelText("Email address"),
-      "pat@example.test",
-    );
+    await user.type(within(dialog).getByLabelText("Email"), "pat@example.test");
     await user.click(within(dialog).getByRole("radio", { name: "Manager" }));
-    expect(within(dialog).getByText(/Also the menu, guests/)).toBeVisible();
+    expect(within(dialog).getByText(/Can also manage the menu/)).toBeVisible();
     await user.click(
       within(dialog).getByRole("button", { name: "Send invitation" }),
     );
@@ -231,18 +226,15 @@ describe("the Team tab", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Invite a person" }),
+      await screen.findByRole("button", { name: "Invite person" }),
     );
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).queryByRole("radio")).toBeNull();
     expect(
-      within(dialog).getByText(/Only an owner invites a manager or an owner/),
+      within(dialog).getByText(/Only an owner can invite managers and owners/),
     ).toBeVisible();
     await user.type(within(dialog).getByLabelText("Name"), "Pat Cook");
-    await user.type(
-      within(dialog).getByLabelText("Email address"),
-      "pat@example.test",
-    );
+    await user.type(within(dialog).getByLabelText("Email"), "pat@example.test");
     await user.click(
       within(dialog).getByRole("button", { name: "Send invitation" }),
     );
@@ -256,19 +248,16 @@ describe("the Team tab", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Invite a person" }),
+      await screen.findByRole("button", { name: "Invite person" }),
     );
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("Name"), "Sam");
-    await user.type(
-      within(dialog).getByLabelText("Email address"),
-      "sam@example.test",
-    );
+    await user.type(within(dialog).getByLabelText("Email"), "sam@example.test");
     await user.click(
       within(dialog).getByRole("button", { name: "Send invitation" }),
     );
     expect(
-      await within(dialog).findByText(/already has an account with this email/),
+      await within(dialog).findByText(/This email already has an account/),
     ).toBeVisible();
     expect(push).not.toHaveBeenCalled();
   });
@@ -280,16 +269,16 @@ describe("a person's page", () => {
     showPerson("sam");
     await user.click(await screen.findByRole("radio", { name: "Manager" }));
     const dialog = screen.getByRole("dialog", {
-      name: "Make Sam Staff manager?",
+      name: "Change Sam Staff’s role to Manager?",
     });
     expect(
-      within(dialog).getByText(/signs them out on every device/),
+      within(dialog).getByText(/signed out on every device/),
     ).toBeVisible();
     expect(calls).toEqual([]);
     await user.click(
       within(dialog).getByRole("button", { name: "Change role" }),
     );
-    expect(await screen.findByText("Sam Staff is now manager.")).toBeVisible();
+    expect(await screen.findByText("Role changed to Manager.")).toBeVisible();
     expect(calls).toEqual(["role sam MANAGER"]);
     expect(screen.getByRole("radio", { name: "Manager" })).toBeChecked();
   });
@@ -310,7 +299,7 @@ describe("a person's page", () => {
     await user.click(await screen.findByRole("radio", { name: "Manager" }));
     await user.click(screen.getByRole("button", { name: "Change role" }));
     expect(
-      await screen.findByText(/has not confirmed their email address yet/),
+      await screen.findByText(/needs to confirm their email first/),
     ).toBeVisible();
     // The page behind the question still shows the role they have.
     expect(
@@ -321,14 +310,16 @@ describe("a person's page", () => {
   it("offers an owner nothing on their own page, the last owner least of all", async () => {
     showPerson("olga");
     expect(
-      await screen.findByText("Nobody changes their own role."),
+      await screen.findByText("You can’t change your own role."),
     ).toBeVisible();
     expect(
-      screen.getByText("Nobody disables their own account."),
+      screen.getByText("You can’t disable your own account."),
     ).toBeVisible();
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("button", { name: /account/ })).toBeNull();
-    expect(screen.getByText(/An owner works at every location/)).toBeVisible();
+    expect(
+      screen.getByText(/Owners have access to all locations/),
+    ).toBeVisible();
   });
 
   it("keeps the only owner who can sign in, for a second owner too", async () => {
@@ -339,7 +330,7 @@ describe("a person's page", () => {
     signedIn.profile = { id: "otto", roles: ["OWNER"] };
     showPerson("olga");
     expect(
-      await screen.findAllByText(/The restaurant must keep one/),
+      await screen.findAllByText(/This is the only active owner/),
     ).toHaveLength(2);
     expect(screen.queryByRole("radio")).toBeNull();
   });
@@ -357,9 +348,11 @@ describe("a person's page", () => {
 
     showPerson("olga");
     expect(
-      await screen.findByText("Only an owner changes owners."),
+      await screen.findByText("Only an owner can change the role of owners."),
     ).toBeVisible();
-    expect(screen.getByText("Only an owner changes an owner.")).toBeVisible();
+    expect(
+      screen.getByText("Only an owner can change an owner’s access."),
+    ).toBeVisible();
     expect(screen.queryByRole("button", { name: /account/ })).toBeNull();
   });
 
@@ -385,7 +378,7 @@ describe("a person's page", () => {
       within(dialog).getByRole("button", { name: "Reset code app" }),
     );
     expect(
-      await screen.findByText(/Sam Staff’s code app is reset/),
+      await screen.findByText(/Code app reset. Sam Staff now signs in/),
     ).toBeVisible();
     expect(calls).toEqual(["reset sam"]);
 
@@ -405,7 +398,7 @@ describe("a person's page", () => {
       ).toBeNull();
     let view = showPerson("olga");
     expect(
-      await screen.findByText("Your own code app is under Settings, Security."),
+      await screen.findByText("Manage your code app in Settings > Security."),
     ).toBeVisible();
     none();
     view.unmount();
@@ -418,7 +411,7 @@ describe("a person's page", () => {
     asManager();
     showPerson("olga");
     expect(
-      await screen.findByText("Only an owner resets an owner’s code app."),
+      await screen.findByText("Only an owner can reset an owner’s code app."),
     ).toBeVisible();
     none();
   });
@@ -445,7 +438,9 @@ describe("a person's page", () => {
     places = [];
     showPerson("sam");
     expect(
-      await screen.findByText(/has no location yet, so they see nothing/),
+      await screen.findByText(
+        /Select at least one location. They can’t see anything/,
+      ),
     ).toBeVisible();
   });
 
@@ -458,7 +453,9 @@ describe("a person's page", () => {
     const dialog = screen.getByRole("dialog", {
       name: "Disable Sam Staff’s account?",
     });
-    expect(within(dialog).getByText(/can no longer sign in/)).toBeVisible();
+    expect(
+      within(dialog).getByText(/can’t sign in until you enable/),
+    ).toBeVisible();
     await user.click(
       within(dialog).getByRole("button", { name: "Disable account" }),
     );
@@ -480,10 +477,8 @@ describe("a person's page", () => {
     address.search = "invited=1";
     showPerson("ned");
     expect(await screen.findByText("Invitation sent")).toBeVisible();
-    expect(screen.getByText(/Give them their locations below/)).toBeVisible();
-    expect(
-      screen.getByText(/They have not chosen a password yet/),
-    ).toBeVisible();
+    expect(screen.getByText(/Select their locations below/)).toBeVisible();
+    expect(screen.getByText(/Not accepted yet/)).toBeVisible();
     expect(screen.getByText("Invited")).toBeVisible();
   });
 
@@ -512,19 +507,19 @@ describe("an employee without an email", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Add an employee" }),
+      await screen.findByRole("button", { name: "Add employee" }),
     );
-    const dialog = screen.getByRole("dialog", { name: "Add an employee" });
+    const dialog = screen.getByRole("dialog", { name: "Add employee" });
     const add = within(dialog).getByRole("button", { name: "Add employee" });
     // The page's own location is offered first.
     await waitFor(() =>
-      expect(within(dialog).getByLabelText("Works at")).toHaveValue(
+      expect(within(dialog).getByLabelText("Location")).toHaveValue(
         "loc-maple",
       ),
     );
     await user.type(within(dialog).getByLabelText("PIN"), "40a");
     await user.click(add);
-    expect(within(dialog).getByText("Enter the person’s name.")).toBeVisible();
+    expect(within(dialog).getByText("Enter a name.")).toBeVisible();
     expect(within(dialog).getByText("Use 4 to 6 digits.")).toBeVisible();
     expect(calls).toEqual([]);
 
@@ -532,7 +527,7 @@ describe("an employee without an email", () => {
     await user.clear(within(dialog).getByLabelText("PIN"));
     await user.type(within(dialog).getByLabelText("PIN"), "4071");
     await user.selectOptions(
-      within(dialog).getByLabelText("Works at"),
+      within(dialog).getByLabelText("Location"),
       "Riverside",
     );
     await user.click(add);
@@ -549,7 +544,7 @@ describe("an employee without an email", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Add an employee" }),
+      await screen.findByRole("button", { name: "Add employee" }),
     );
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("Name"), "Ana Lopez");
@@ -567,7 +562,7 @@ describe("an employee without an email", () => {
     ana();
     showTeam();
     expect(
-      await screen.findByRole("row", { name: /Ana Lopez.*tills only.*Active/ }),
+      await screen.findByRole("row", { name: /Ana Lopez.*Till only.*Active/ }),
     ).toBeVisible();
   });
 
@@ -586,24 +581,22 @@ describe("an employee without an email", () => {
       screen.queryByRole("heading", { name: "Sign-in code app" }),
     ).toBeNull();
     const dialog = screen.getByRole("dialog", { name: "Remove Ana Lopez?" });
-    expect(
-      within(dialog).getByText(/hours stay on the time sheets/),
-    ).toBeVisible();
+    expect(within(dialog).getByText(/hours stay on time sheets/)).toBeVisible();
     await user.click(
       within(dialog).getByRole("button", { name: "Remove employee" }),
     );
     expect(
-      await screen.findByRole("button", { name: "Bring back" }),
+      await screen.findByRole("button", { name: "Restore employee" }),
     ).toBeVisible();
     expect(screen.getByText("Removed")).toBeVisible();
     // Neither says anything about somebody whose PIN no longer works.
     expect(screen.queryByText("Employee added")).toBeNull();
     expect(screen.queryByRole("button", { name: "Change PIN" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Bring back" }));
+    await user.click(screen.getByRole("button", { name: "Restore employee" }));
     await user.click(
       within(
-        screen.getByRole("dialog", { name: "Bring Ana Lopez back?" }),
-      ).getByRole("button", { name: "Bring back" }),
+        screen.getByRole("dialog", { name: "Restore Ana Lopez?" }),
+      ).getByRole("button", { name: "Restore employee" }),
     );
     expect(await screen.findByText("Active")).toBeVisible();
     expect(calls).toEqual(["status ana DISABLED", "status ana ACTIVE"]);
@@ -631,7 +624,7 @@ describe("an employee without an email", () => {
     await user.clear(within(dialog).getByLabelText("New PIN"));
     await user.type(within(dialog).getByLabelText("New PIN"), "925813");
     await user.click(save);
-    expect(await screen.findByText(/PIN changed. Tell Ana/)).toBeVisible();
+    expect(await screen.findByText(/PIN changed. Give Ana/)).toBeVisible();
     expect(calls).toEqual(["pin ana 1234", "pin ana 925813"]);
   });
 
@@ -639,9 +632,7 @@ describe("an employee without an email", () => {
     ana();
     const user = userEvent.setup();
     showPerson("ana");
-    await user.click(
-      await screen.findByRole("button", { name: "Add an email" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Add email" }));
     const dialog = screen.getByRole("dialog", {
       name: "Add Ana Lopez’s email",
     });
@@ -649,13 +640,8 @@ describe("an employee without an email", () => {
       name: "Send invitation",
     });
     await user.click(send);
-    expect(
-      within(dialog).getByText("Enter the person’s email address."),
-    ).toBeVisible();
-    await user.type(
-      within(dialog).getByLabelText("Email address"),
-      "ana@example.test",
-    );
+    expect(within(dialog).getByText("Enter an email address.")).toBeVisible();
+    await user.type(within(dialog).getByLabelText("Email"), "ana@example.test");
     refusal = "USER_ALREADY_EXISTS";
     await user.click(send);
     expect(
@@ -663,19 +649,17 @@ describe("an employee without an email", () => {
     ).toBeVisible();
     refusal = undefined;
     await user.click(send);
-    expect(
-      await screen.findByText(/ana@example.test gets an email with a link/),
-    ).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Add an email" })).toBeNull();
+    expect(await screen.findByText(/Sent to ana@example.test/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add email" })).toBeNull();
   });
 
   it("keeps PINs of owners and other managers from a manager", async () => {
     asManager();
     people.push(person("max", "Max Manager", "MANAGER"));
     for (const [id, why] of [
-      ["olga", "An owner sets their own PIN."],
-      ["max", "Only an owner changes a manager’s PIN."],
-      ["mia", "Your own PIN is under Settings, Security."],
+      ["olga", "Owners set their own PIN."],
+      ["max", "Only an owner can change a manager’s PIN."],
+      ["mia", "Change your PIN in Settings > Security."],
     ]) {
       const view = showPerson(id);
       expect(await screen.findByText(why)).toBeVisible();

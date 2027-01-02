@@ -31,7 +31,7 @@ const settingsTabs = [
   "security",
 ];
 const kitchen = "/admin/orders/kitchen";
-const notYours = "This screen is not for your role";
+const notYours = "You don’t have access to this page";
 
 /** Every answer of the backend that refused what a screen asked for. */
 function refusals(page: Page) {
@@ -135,7 +135,7 @@ test("a guest's account opens no screen of the admin", async ({ page }) => {
   for (const path of [...owner.map(([, path]) => path), kitchen]) {
     await page.goto(path);
     await expect(
-      page.getByRole("heading", { name: "This page is for restaurant staff" }),
+      page.getByRole("heading", { name: "Staff only" }),
     ).toBeVisible();
   }
 });

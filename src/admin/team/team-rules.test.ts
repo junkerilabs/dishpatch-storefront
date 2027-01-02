@@ -74,7 +74,7 @@ describe("changing a role", () => {
     expect(mayChangeRole(as("olga", "OWNER"), staff, team).ok).toBe(true);
     expect(mayChangeRole(as("olga", "OWNER"), owner, team)).toEqual({
       ok: false,
-      why: "Nobody changes their own role.",
+      why: "You can’t change your own role.",
     });
   });
 
@@ -82,7 +82,7 @@ describe("changing a role", () => {
     expect(mayChangeRole(as("mia", "MANAGER"), staff, team).ok).toBe(true);
     expect(mayChangeRole(as("mia", "MANAGER"), owner, team)).toEqual({
       ok: false,
-      why: "Only an owner changes owners.",
+      why: "Only an owner can change the role of owners.",
     });
   });
 
@@ -108,7 +108,7 @@ describe("disabling and enabling", () => {
   it("never lets a person disable themselves", () => {
     expect(mayChangeStatus(as("olga", "OWNER"), owner, team)).toEqual({
       ok: false,
-      why: "Nobody disables their own account.",
+      why: "You can’t disable your own account.",
     });
   });
 
@@ -122,7 +122,7 @@ describe("disabling and enabling", () => {
     const off = person("max", "MANAGER", { status: "DISABLED" });
     expect(mayChangeStatus(as("mia", "MANAGER"), off, team)).toEqual({
       ok: false,
-      why: "Only an owner enables a manager again.",
+      why: "Only an owner can enable a manager.",
     });
     expect(mayChangeStatus(as("olga", "OWNER"), off, team).ok).toBe(true);
   });

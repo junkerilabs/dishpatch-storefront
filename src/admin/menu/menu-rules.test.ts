@@ -82,6 +82,8 @@ describe("a refusal", () => {
     expect(menuProblem(problem(403, "FORBIDDEN"))).toContain("owner");
   });
   it("falls back to the admin's usual words", () => {
-    expect(menuProblem(new Error("offline"))).toContain("reach the server");
+    expect(menuProblem(new Error("offline"))).toContain(
+      "Can’t reach the server",
+    );
   });
 });

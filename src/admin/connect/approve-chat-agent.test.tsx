@@ -90,8 +90,8 @@ describe("the question", () => {
     ).toBeVisible();
     expect(screen.getByText("chatgpt.com")).toBeVisible();
     expect(screen.getByText(/Any app can call itself ChatGPT/)).toBeVisible();
-    expect(screen.getByText("Change, add or delete anything")).toBeVisible();
-    expect(await screen.findByText(/all of them/)).toBeVisible();
+    expect(screen.getByText("Change, add, or delete anything")).toBeVisible();
+    expect(await screen.findByText(/^All$|: All/)).toBeVisible();
     // The request goes to the backend exactly as it came.
     expect(sent).toEqual([{ what: "review", query }]);
   });
@@ -149,7 +149,7 @@ describe("the answer", () => {
     const user = userEvent.setup();
     open();
     await user.click(await screen.findByRole("button", { name: "Allow" }));
-    expect(await screen.findByText("That did not work")).toBeVisible();
+    expect(await screen.findByText("Something went wrong")).toBeVisible();
     expect(goTo).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Allow" }));
     await waitFor(() => expect(goTo).toHaveBeenCalled());
@@ -158,9 +158,9 @@ describe("the answer", () => {
 
 describe("when there is nothing to allow", () => {
   it.each([
-    [409, "PROGRAM_ACCESS_OFF", "Chat agents are off at Demo Diner"],
-    [503, "PROGRAM_ACCESS_NOT_AVAILABLE", "Chat agents are not available yet"],
-    [422, "INVALID_PROGRAM_REQUEST", "This link does not work"],
+    [409, "PROGRAM_ACCESS_OFF", "Chat agents are off"],
+    [503, "PROGRAM_ACCESS_NOT_AVAILABLE", "Chat agents aren’t available yet"],
+    [422, "INVALID_PROGRAM_REQUEST", "This link doesn’t work"],
   ])("says so for %i %s", async (status, code, title) => {
     review = () => refuse(status, code);
     open();
@@ -172,7 +172,7 @@ describe("when there is nothing to allow", () => {
     review = () => refuse(409, "PROGRAM_ACCESS_OFF");
     const { unmount } = open();
     expect(
-      await screen.findByRole("link", { name: "Settings, Security" }),
+      await screen.findByRole("link", { name: "Settings > Security" }),
     ).toHaveAttribute("href", "/admin/settings?tab=security");
     unmount();
     as("MANAGER");
@@ -185,7 +185,7 @@ describe("when there is nothing to allow", () => {
     vi.stubGlobal("location", { ...window.location, search: "" });
     open();
     expect(
-      screen.getByRole("heading", { name: "This link does not work" }),
+      screen.getByRole("heading", { name: "This link doesn’t work" }),
     ).toBeVisible();
     expect(sent).toEqual([]);
   });
@@ -195,7 +195,7 @@ describe("when there is nothing to allow", () => {
     const user = userEvent.setup();
     open();
     expect(
-      screen.getByRole("heading", { name: "Ask an owner or a manager" }),
+      screen.getByRole("heading", { name: "Ask an owner or manager" }),
     ).toBeVisible();
     expect(sent).toEqual([]);
     await user.click(

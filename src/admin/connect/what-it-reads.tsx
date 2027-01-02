@@ -5,18 +5,18 @@ import type { ReactNode } from "react";
 // follow the tools of its chat server (KAN-396 to KAN-398), and the last line
 // follows the ones that only an owner's chat agent may use.
 const reads = [
-  "Sales, orders and what is booked ahead",
-  "The menu, prices and what is sold out",
-  "Table bookings, reviews and rewards",
-  "Guests’ names, and what they ordered and spent",
+  "Sales, orders, and scheduled orders",
+  "Menu, prices, and sold-out items",
+  "Reservations, reviews, and rewards",
+  "Guests’ names, orders, and spending",
   "Refunds and card disputes",
-  "Opening hours, printers and whether ordering is paused",
+  "Opening hours, printers, and whether ordering is paused",
 ];
-const ownerReads = "Payouts, promo codes and the activity log";
+const ownerReads = "Payouts, promo codes, and the activity log";
 const cannot = [
-  "Change, add or delete anything",
-  "See guests’ email addresses, phone numbers or street addresses",
-  "See card details of any kind",
+  "Change, add, or delete anything",
+  "See guests’ emails, phone numbers, or street addresses",
+  "See any card details",
 ];
 
 function List({
@@ -58,7 +58,7 @@ export function WhatItReads({
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-x-6 gap-y-3 text-[15px]">
       <List
         heading={heading}
-        title="It can read"
+        title="Can read"
         lines={owner ? [...reads, ownerReads] : reads}
         icon={
           <CheckIcon
@@ -69,7 +69,7 @@ export function WhatItReads({
       />
       <List
         heading={heading}
-        title="It cannot"
+        title="Can’t"
         lines={cannot}
         icon={
           <XIcon

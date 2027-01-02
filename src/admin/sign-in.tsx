@@ -62,8 +62,8 @@ function BotCheck({
 /** A wrong code and one whose time ran out get the same answer from the backend. */
 const codeProblem = (byRecovery: boolean) =>
   byRecovery
-    ? "That recovery code is not right, or it was used before. Check it and try again."
-    : "That code is not right, or its time ran out. Try a new code.";
+    ? "That recovery code is incorrect or already used."
+    : "That code is incorrect or expired. Try a new one.";
 
 /**
  * Email and password for the restaurant's own people. A wrong email and a
@@ -171,9 +171,7 @@ export function SignIn({
       <CardTitle>{passed ? "Enter your code" : "Sign in"}</CardTitle>
       {ended && !problem && !passed ? (
         <Notice tone="info">
-          <p className="font-semibold">
-            Your session has ended. Sign in again to carry on where you were.
-          </p>
+          <p className="font-semibold">Your session ended. Sign in again.</p>
         </Notice>
       ) : null}
       {problem?.kind === "wait" ? (
@@ -283,7 +281,7 @@ export function SignIn({
           <p role="alert" className="text-[13px] font-semibold">
             {bot.missing
               ? checkNotLoaded
-              : (problem.text ?? "Complete the check, then sign in.")}
+              : (problem.text ?? "Complete the security check.")}
           </p>
         ) : null}
         <Button
@@ -304,7 +302,7 @@ export function SignIn({
               setProblem(undefined);
             }}
           >
-            {byRecovery ? "Use a code instead" : "Use a recovery code"}
+            {byRecovery ? "Use an app code" : "Use a recovery code"}
           </LinkButton>
           <LinkButton
             onClick={() => {
@@ -360,8 +358,8 @@ function ForgotPassword({
         <Eyebrow>Restaurant admin</Eyebrow>
         <CardTitle>Check your email</CardTitle>
         <p role="status">
-          If {email.trim()} has a staff account at {restaurant}, we have sent it
-          a link to choose a new password. The link works once.
+          If {email.trim()} has a staff account at {restaurant}, a reset link is
+          on its way.
         </p>
         <Button variant="dark" onClick={onBack}>
           Back to sign in
@@ -373,7 +371,7 @@ function ForgotPassword({
     event.preventDefault();
     if (busy || waiting) return;
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setFieldError("Enter your email address.");
+      setFieldError("Enter an email address.");
       return;
     }
     setFieldError(undefined);
@@ -390,7 +388,7 @@ function ForgotPassword({
       // Nothing here may tell whether the email has an account.
       setProblem(
         next.kind === "credentials"
-          ? { kind: "other", text: "The link could not be sent. Try again." }
+          ? { kind: "other", text: "Couldn’t send the link. Try again." }
           : next,
       );
       if (next.kind === "botCheck") setAskBot(true);
@@ -405,11 +403,7 @@ function ForgotPassword({
   return (
     <>
       <Eyebrow>Restaurant admin</Eyebrow>
-      <CardTitle>Reset your password</CardTitle>
-      <p className="text-ink2">
-        Enter the email you sign in with. We will send it a link to choose a new
-        password.
-      </p>
+      <CardTitle>Reset password</CardTitle>
       {problem?.kind === "wait" ? (
         <Notice quiet tone="warn">
           <p role="alert" className="font-semibold">
@@ -427,7 +421,7 @@ function ForgotPassword({
         // form itself. As a POST, the password never lands in the address.
         method="post"
         onSubmit={submit}
-        aria-label="Reset your password"
+        aria-label="Reset password"
         noValidate
         className="grid gap-4"
       >
@@ -449,7 +443,7 @@ function ForgotPassword({
           <div className="grid gap-1.5">
             <p className="text-[13px] font-semibold">
               {(problem?.kind === "botCheck" && problem.text) ||
-                "One more step: confirm you are a person, then send the link."}
+                "Complete the security check."}
             </p>
             <BotCheck
               ref={botCheck}
@@ -464,7 +458,7 @@ function ForgotPassword({
           busy={busy}
           disabled={waiting || (needsBot && !botToken)}
         >
-          {busy ? "Sending…" : "Send the link"}
+          {busy ? "Sending…" : "Send link"}
         </Button>
       </form>
       <LinkButton className="-my-2.5 justify-self-start" onClick={onBack}>

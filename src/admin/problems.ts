@@ -8,8 +8,7 @@ export function isEditConflict(error: unknown): error is ApiProblem {
 }
 
 export const EDIT_CONFLICT_TITLE = "Someone else changed this";
-export const EDIT_CONFLICT_TEXT =
-  "It was changed after you opened it. Load the newer version, then save again.";
+export const EDIT_CONFLICT_TEXT = "Load the newer version, then save again.";
 
 /** What to tell staff. Chosen by status and code, never by the server's text. */
 export function problemText(error: unknown): string {
@@ -17,34 +16,33 @@ export function problemText(error: unknown): string {
   if (error instanceof NotSent)
     return "Nothing was changed. This change needs a code and a reason.";
   if (!(error instanceof ApiProblem))
-    return "The admin could not reach the server. Check your connection and try again.";
+    return "Can’t reach the server. Check your connection and try again.";
   if (error.status === 412)
     return `${EDIT_CONFLICT_TITLE}. ${EDIT_CONFLICT_TEXT}`;
-  if (error.status === 428)
-    return "This change was sent without its version. Reload and try again.";
+  if (error.status === 428) return "Reload the page and try again.";
   if (error.status === 429)
     return error.retryAfter
       ? `Too many attempts. Try again in ${waitText(error.retryAfter)}.`
-      : "Too many attempts. Wait a little and try again.";
+      : "Too many attempts. Wait a few minutes and try again.";
   if (error.code === "OPERATOR_ACCESS_ENDED")
     return "This operator session has ended. Nothing was changed.";
   if (error.code === "EXTRA_NOT_ON")
-    return `This location does not have that yet. Ask ${platformName} to turn it on.`;
+    return `This isn’t turned on for this location. Contact ${platformName} support to turn it on.`;
   if (error.code === "DEVICE_LIMIT_REACHED")
-    return `This location can't have more devices. Unpair one, or ask ${platformName} for more.`;
+    return `Device limit reached. Unpair a device, or contact ${platformName} support to add more.`;
   if (error.code === "PROGRAM_ALREADY_PAIRED")
-    return "This location already has one of these. Unpair it first, then generate a new code.";
+    return "This location already has one paired. Unpair it, then generate a new code.";
   if (error.status === 403) return "Your role does not allow this.";
   if (error.status === 404)
     return "This no longer exists. It may have been removed.";
-  if (error.status === 401) return "Your session has ended. Sign in again.";
+  if (error.status === 401) return "Your session ended. Sign in again.";
   if (error.code === "VALIDATION_FAILED")
-    return "Some values were not accepted. Check the marked fields.";
+    return "Check the marked fields and try again.";
   // Cash belongs in the drawer of a till, where there is one.
   if (error.code === "ORDER_NOT_PAID")
-    return "This order is not paid yet. Take the payment at the till first, then try again.";
+    return "This order isn’t paid. Take payment at the till, then try again.";
   if (error.status >= 500)
-    return "The server had a problem. Try again, and quote the request ID if it keeps happening.";
+    return `Something went wrong. Try again. If it keeps happening, send ${platformName} support the request ID.`;
   return error.message;
 }
 

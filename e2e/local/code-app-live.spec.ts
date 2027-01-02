@@ -68,7 +68,7 @@ async function fillSignIn(page: Page, email: string) {
 async function openOwnSignIn(page: Page) {
   if (onPhone(page))
     await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("link", { name: "Your sign-in" }).click();
+  await page.getByRole("link", { name: "Security" }).click();
 }
 
 const card = (page: Page) =>
@@ -160,9 +160,7 @@ test("staff set a code app up, sign in with it, use a recovery code and turn it 
   await fillSignIn(page, accounts.staff);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByLabel("Code").fill(await app.next());
-  await expect(
-    page.getByRole("heading", { name: "Your sign-in" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Security" })).toBeVisible();
 
   // Out, and in again with a recovery code, which then no longer counts.
   await signOut(page);
@@ -201,9 +199,7 @@ test("staff set a code app up, sign in with it, use a recovery code and turn it 
   await signOut(page);
   await fillSignIn(page, accounts.staff);
   await pressSignIn(page).catch(() => {});
-  await expect(
-    page.getByRole("heading", { name: "Your sign-in" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Security" })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -229,7 +225,7 @@ test("a manager resets the app of someone who lost their phone", async ({
   await checkPage(page, "code-app-reset", false);
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Reset code app" }).click();
-  await expect(page.getByText(/code app is reset/)).toBeVisible();
+  await expect(page.getByText(/Code app reset\./)).toBeVisible();
   await checkPage(page, "code-app-reset-done");
   // A second time there is nothing to take off, and it says so.
   await card(page).getByRole("button", { name: "Reset code app" }).click();

@@ -35,7 +35,7 @@ const enter = async (address: string) => {
       <ChooseRestaurant />
     </Providers>,
   );
-  const field = screen.getByLabelText("Your restaurant’s website");
+  const field = screen.getByLabelText("Restaurant website");
   if (address) await userEvent.type(field, address);
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));
 };
@@ -77,16 +77,16 @@ describe("which restaurant", () => {
   it("goes nowhere without a whole address", async () => {
     await enter("momo");
     expect(
-      screen.getByText("Enter the whole address, such as example.com."),
+      screen.getByText("Enter a website address, such as example.com."),
     ).toBeVisible();
     expect(asked).toEqual([]);
     expect(goTo).not.toHaveBeenCalled();
   });
 
   it.each([
-    [404, "TENANT_NOT_FOUND", /^No restaurant is at this address\./],
-    [403, "TENANT_SUSPENDED", /site is paused right now/],
-    [500, "INTERNAL_ERROR", "The restaurant could not be looked up"],
+    [404, "TENANT_NOT_FOUND", /^No restaurant found at this address\./],
+    [403, "TENANT_SUSPENDED", /site is paused/],
+    [500, "INTERNAL_ERROR", "Restaurant could not be looked up"],
   ])("goes nowhere on %i %s", async (status, code, words) => {
     answer = () =>
       HttpResponse.json(

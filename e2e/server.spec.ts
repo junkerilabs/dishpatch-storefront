@@ -145,7 +145,7 @@ test("neither part loads the other's code", async ({ request }) => {
   // Words that only one part's code holds: a guest's forms and dish sheet,
   // and the admin's "someone else changed this" notice and its shell.
   const guestWords = ["Enter your name", "Add to order"];
-  const ownerWords = ["Someone else changed", "View my site"];
+  const ownerWords = ["Someone else changed", "View site"];
   const guestPages = ["/", "/menu", "/cart", "/checkout", "/track", "/sign-in"];
   const adminPages = [
     "/admin",
