@@ -248,7 +248,7 @@ test("a manager resets the app of someone who lost their phone", async ({
 /** Sets the signed-in person's code app up, and returns it. */
 async function turnOn(page: Page) {
   // The sign-in page's password box has the same name, so wait until it's gone.
-  await expect(page.getByRole("button", { name: "Sign in" })).toHaveCount(0);
+  await expect(page.getByLabel("Email")).toHaveCount(0);
   const start = page.getByRole("button", { name: "Set up" });
   const own = page.getByLabel("Password", { exact: true });
   await expect(start.or(own)).toBeVisible();
