@@ -543,7 +543,7 @@ function Hours({
           disabled={!file || !people || people.length === 0}
           onClick={() => setChoosing(true)}
         >
-          Choose what goes in…
+          Customize…
         </Button>
       </div>
       {cut ? <p className="text-ink2 px-4 pb-3 text-sm">{cut}</p> : null}

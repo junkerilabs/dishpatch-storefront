@@ -74,7 +74,7 @@ export function PayCard({
     try {
       await removePayRate(id, removing.id);
       await again();
-      setNote("Taken back.");
+      setNote("Rate removed.");
       setRemoving(undefined);
     } catch (error) {
       setProblem(payProblem(error) ?? problemText(error));
@@ -85,11 +85,7 @@ export function PayCard({
 
   return (
     <Card aria-labelledby="pay-title">
-      <CardHead
-        id="pay-title"
-        title="Pay"
-        sub="By the hour, for the labor cost beside your sales. It never shows on the till."
-      />
+      <CardHead id="pay-title" title="Pay" />
       <div className="grid gap-3 px-4 pb-4 text-sm">
         {note ? (
           <Notice tone="ok">
@@ -119,7 +115,7 @@ export function PayCard({
                   an hour since {dayText(now.startsOn)}
                 </>
               ) : (
-                "No hourly pay yet, so their hours are in no labor cost."
+                "Not set"
               )}
             </p>
             {data.mayChange ? (
@@ -136,8 +132,8 @@ export function PayCard({
             ) : (
               <p className="text-ink2">
                 {person.id === me?.id
-                  ? "An owner sets your pay."
-                  : "Only an owner changes it."}
+                  ? "Only an owner can change your pay."
+                  : "Only an owner can change this."}
               </p>
             )}
             {rates.length > 0 ? (
@@ -162,14 +158,16 @@ export function PayCard({
                         from {dayText(rate.startsOn)}
                         <span className="text-mut block text-[13px]">
                           {rate.endedAt
-                            ? `Taken back by ${rate.endedByName || "someone"}, ${when(rate.endedAt)}`
+                            ? `Removed by ${rate.endedByName || "someone"}, ${when(rate.endedAt)}`
                             : `Set by ${rate.setByName || "someone"}, ${when(rate.setAt)}`}
                         </span>
                       </span>
                       <span className="flex items-center gap-2">
-                        {standing === "now" ? <Chip tone="ok">Now</Chip> : null}
+                        {standing === "now" ? (
+                          <Chip tone="ok">Current</Chip>
+                        ) : null}
                         {standing === "later" ? (
-                          <Chip tone="info">Later</Chip>
+                          <Chip tone="info">Upcoming</Chip>
                         ) : null}
                         {data.mayChange && !rate.endedAt ? (
                           <LinkButton
@@ -179,7 +177,7 @@ export function PayCard({
                               setRemoving(rate);
                             }}
                           >
-                            Take back
+                            Remove
                             <span className="sr-only">
                               {" "}
                               {amount(rate)} from {dayText(rate.startsOn)}
@@ -211,9 +209,9 @@ export function PayCard({
       ) : null}
       <ConfirmDialog
         open={removing !== undefined}
-        title="Take this rate back?"
-        action="Take it back"
-        busyAction="Taking back…"
+        title="Remove this rate?"
+        action="Remove"
+        busyAction="Removing…"
         busy={busy}
         onConfirm={() => void remove()}
         onClose={() => setRemoving(undefined)}
@@ -226,9 +224,8 @@ export function PayCard({
         }
       >
         <p>
-          {amount(removing)} from {dayText(removing?.startsOn)} then counts for
-          no day, and the rate before it goes on. It stays in the list with your
-          name.
+          {amount(removing)} from {dayText(removing?.startsOn)}. The rate before
+          it applies again.
         </p>
       </ConfirmDialog>
     </Card>
@@ -299,7 +296,7 @@ function ChangePayDialog({
               <p>{problem}</p>
             </Notice>
           ) : null}
-          <Field label={`For an hour (${currency})`} error={errors.amount}>
+          <Field label={`Hourly rate (${currency})`} error={errors.amount}>
             {(field) => (
               <Input
                 {...field}
@@ -310,15 +307,7 @@ function ChangePayDialog({
               />
             )}
           </Field>
-          <Field
-            label="First day"
-            hint={
-              first
-                ? "Hours before this day have no cost, so you can choose an earlier one."
-                : "Hours before this day keep the pay they had."
-            }
-            error={errors.startsOn}
-          >
+          <Field label="Start date" error={errors.startsOn}>
             {(field) => (
               <Input
                 {...field}
@@ -333,8 +322,8 @@ function ChangePayDialog({
     >
       <p>
         {first
-          ? "It counts from the first day on."
-          : "It counts from the first day on, and another from that same day makes way for it."}
+          ? "Hours before the start date have no cost."
+          : "Hours before the start date keep the old rate."}
       </p>
     </ConfirmDialog>
   );
@@ -348,7 +337,6 @@ export function PayAccessCard({ person }: { person: AdminUserResponse }) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const allowed = pay.data?.data.seesPay ?? false;
-  const name = person.name || "this manager";
 
   async function change() {
     setBusy(true);
@@ -366,15 +354,15 @@ export function PayAccessCard({ person }: { person: AdminUserResponse }) {
   return (
     <Card>
       <CardHead
-        title="Sees what people earn"
+        title="Can see pay"
         sub={
           allowed
-            ? `${name} sees pay and labor cost at their own locations, and sets the pay of staff there.`
-            : `Off: ${name} sees hours only, and no pay.`
+            ? "Sees and sets staff pay at their locations."
+            : "Sees hours only."
         }
       >
         <Switch
-          label="Sees what people earn"
+          label="Can see pay"
           checked={allowed}
           disabled={busy || !pay.data}
           onClick={() => void change()}

@@ -105,9 +105,9 @@ export function FileDialog({
   async function save() {
     const found = {
       people:
-        some && ticked.size === 0 ? "Tick at least one person." : undefined,
+        some && ticked.size === 0 ? "Choose at least one person." : undefined,
       columns:
-        choice.columns.length === 0 ? "Tick at least one column." : undefined,
+        choice.columns.length === 0 ? "Choose at least one column." : undefined,
     };
     setMissing(found);
     setError(undefined);
@@ -143,7 +143,7 @@ export function FileDialog({
       fields={
         <>
           <Pick
-            label="One row for"
+            label="Rows"
             value={choice.rows}
             options={(["PEOPLE", "WEEKS", "SHIFTS"] as const).map((value) => ({
               value,
@@ -229,7 +229,7 @@ export function FileDialog({
         </>
       }
     >
-      <p>{period}. A shift that misses a time adds no hours.</p>
+      <p>{period}. Shifts with a missing time aren’t counted.</p>
     </ConfirmDialog>
   );
 }

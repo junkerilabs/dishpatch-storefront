@@ -301,10 +301,7 @@ export function NumberCard({
 
   return (
     <Card>
-      <CardHead
-        title="Employee number"
-        sub="What your payroll knows them by. It can go into the time sheet’s file."
-      />
+      <CardHead title="Employee number" sub="Used in payroll files." />
       <div className="grid gap-3 px-4 pb-4">
         {done ? (
           <Notice tone="ok">
