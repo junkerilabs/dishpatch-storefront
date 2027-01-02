@@ -6,6 +6,7 @@ export { getAnnouncementControllerMock } from './announcement-controller/announc
 export { getAppSignInControllerMock } from './app-sign-in-controller/app-sign-in-controller.msw'
 export { getAuditControllerMock } from './audit-controller/audit-controller.msw'
 export { getAuthenticatorControllerMock } from './authenticator-controller/authenticator-controller.msw'
+export { getAutomaticDiscountControllerMock } from './automatic-discount-controller/automatic-discount-controller.msw'
 export { getAutomaticEmailControllerMock } from './automatic-email-controller/automatic-email-controller.msw'
 export { getBirthdayTreatControllerMock } from './birthday-treat-controller/birthday-treat-controller.msw'
 export { getBrandingControllerMock } from './branding-controller/branding-controller.msw'

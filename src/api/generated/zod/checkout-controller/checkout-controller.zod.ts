@@ -11,6 +11,10 @@ import * as zod from 'zod';
 /**
  * An online order needs a total a card can be charged: a total above zero but below the currency's smallest card charge (0.50 USD) is refused with ORDER_BELOW_CARD_MINIMUM. A total of zero needs no payment, so the order goes to the restaurant at once.
  *
+ * Send the total the customer was shown as expectedTotal to be sure they pay no other: an order that comes to another one is refused with 409 ORDER_TOTAL_CHANGED, and the problem's total says what it costs now.
+ *
+ * An order that is not paid online waits for the restaurant (PENDING) when it is larger than usual, also where orders are accepted automatically.
+ *
  * A guest's order needs a Turnstile token (action guest-order) once the bot check at checkout is switched on; a storefront can send it from today. A signed-in customer never needs one.
  * @summary Place an order as a customer or a guest
  */
@@ -124,6 +128,7 @@ export const PlaceOrderBody = zod.object({
   "latitude": zod.number().min(placeOrderBodyDeliveryLatitudeMin).max(placeOrderBodyDeliveryLatitudeMax).optional(),
   "longitude": zod.number().min(placeOrderBodyDeliveryLongitudeMin).max(placeOrderBodyDeliveryLongitudeMax).optional()
 }).optional(),
+  "expectedTotal": zod.string().optional(),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "guest": zod.object({
   "email": zod.email().min(placeOrderBodyGuestEmailMin).max(placeOrderBodyGuestEmailMax),

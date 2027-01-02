@@ -9,7 +9,7 @@ import { coError, coInput, coLink, coStrip } from "./checkout-frame";
 import { fittingPlan, offersOf, useOrderPlan } from "./order-plan";
 import { couponMessage, quoteOf, useOrderQuote } from "./order-quote";
 import { requestedLabel, soonLine } from "./order-times";
-import { charged, money, OrderTotals } from "./order-totals";
+import { money, OrderTotals, offByChoice } from "./order-totals";
 import { paymentChoices } from "./payment-rules";
 
 /** How this order is planned: pickup or delivery, from where, and when. */
@@ -99,7 +99,7 @@ export function CartPrice({
           <Tag size={18} aria-hidden="true" className="shrink-0 text-brand" />
           <p role="status" className="m-0 flex-1">
             <b>{applied}</b>{" "}
-            {charged(shown?.discount)
+            {offByChoice(shown)
               ? "applied"
               : "is valid, but doesn't lower this total"}
           </p>
@@ -162,7 +162,7 @@ export function CartPrice({
         </div>
       )}
       <OrderTotals
-        quote={codeProblem && charged(shown?.discount) ? undefined : shown}
+        quote={codeProblem && offByChoice(shown) ? undefined : shown}
         busy={quote.status === "asking"}
       />
     </>

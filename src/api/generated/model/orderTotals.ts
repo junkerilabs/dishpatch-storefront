@@ -5,11 +5,17 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { OrderAutomaticDiscount } from './orderAutomaticDiscount';
 import type { OrderRewardOff } from './orderRewardOff';
 import type { OrderTaxExemption } from './orderTaxExemption';
+import type { QuotedSurcharge } from './quotedSurcharge';
 
 export interface OrderTotals {
+  /** What came off by itself, without staff or a code, already part of discount; absent for nothing */
+  automaticDiscounts?: OrderAutomaticDiscount[];
   creditCardSurcharge?: string;
+  /** What paying by credit card adds to the total of an order that still has to be paid online; absent when it adds nothing and once the order is paid. total leaves it out until a credit card was entered */
+  creditCardWouldAdd?: QuotedSurcharge;
   currency?: string;
   deliveryFee?: string;
   discount?: string;

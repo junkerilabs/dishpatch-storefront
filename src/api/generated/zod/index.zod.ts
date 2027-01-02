@@ -6,6 +6,7 @@ export * from './announcement-controller/announcement-controller.zod';
 export * from './app-sign-in-controller/app-sign-in-controller.zod';
 export * from './audit-controller/audit-controller.zod';
 export * from './authenticator-controller/authenticator-controller.zod';
+export * from './automatic-discount-controller/automatic-discount-controller.zod';
 export * from './automatic-email-controller/automatic-email-controller.zod';
 export * from './birthday-treat-controller/birthday-treat-controller.zod';
 export * from './branding-controller/branding-controller.zod';

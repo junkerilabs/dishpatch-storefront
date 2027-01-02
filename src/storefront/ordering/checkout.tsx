@@ -90,7 +90,12 @@ import {
   quoteOf,
   useOrderQuote,
 } from "./order-quote";
-import { charged, money, OrderTotals as Totals } from "./order-totals";
+import {
+  charged,
+  money,
+  offByChoice,
+  OrderTotals as Totals,
+} from "./order-totals";
 import {
   cardSetupOf,
   creditTotal,
@@ -1313,7 +1318,7 @@ export function Checkout({
                   />
                   <p role="status" className="m-0 flex-1">
                     <b>{applied}</b>{" "}
-                    {charged(shown?.discount)
+                    {offByChoice(shown)
                       ? "applied"
                       : "is valid, but doesn't lower this total"}
                   </p>
@@ -1466,9 +1471,7 @@ export function Checkout({
 
               <Totals
                 // A refused code takes nothing off, so its price goes with it.
-                quote={
-                  codeProblem && charged(shown?.discount) ? undefined : shown
-                }
+                quote={codeProblem && offByChoice(shown) ? undefined : shown}
                 busy={quote.status === "asking"}
                 tipPercent={typeof tipPick === "number" ? tipPick : undefined}
                 credit={credit}

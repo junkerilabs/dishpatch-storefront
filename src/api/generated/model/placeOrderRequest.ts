@@ -20,6 +20,7 @@ export interface PlaceOrderRequest {
      */
   couponCode?: string;
   delivery?: OrderDeliveryRequest;
+  expectedTotal?: string;
   fulfillment: PlaceOrderRequestFulfillment;
   guest?: GuestDetailsRequest;
   /**

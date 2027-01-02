@@ -216,6 +216,8 @@ const seedReviews = () => [
   },
 ];
 let reviewList = seedReviews();
+type MockDiscount = { id: string; version: number; archivedAt?: string };
+let discounts: MockDiscount[] = [];
 let coupons: MockCoupon[] = [];
 let couponUses: {
   couponId: string;
@@ -1148,6 +1150,7 @@ createServer(async (request, response) => {
     placeSettings = new Map();
     coupons = [];
     resetAutomaticEmails();
+    discounts = [];
     reviewList = seedReviews();
     couponUses = [];
     groupList = seedGroups();
@@ -2501,6 +2504,50 @@ createServer(async (request, response) => {
   if (automaticEmailRoutes(call)) return;
   // Payments: the Stripe account, payouts, refunds and flagged payments.
   if (paymentsRoutes(call)) return;
+  // Discounts without a code, for owners only. Orders here get none.
+  if (pathname.replace("/api/v1", "").startsWith("/automatic-discounts")) {
+    if (who.role !== "OWNER") return refuse(403, "FORBIDDEN");
+    const [, , id, action] = route.split(" ")[1].split("/");
+    if (!id && request.method === "GET") {
+      const off =
+        new URL(request.url ?? "", "http://mock").searchParams.get(
+          "archived",
+        ) === "true";
+      const content = discounts.filter(
+        (one) => Boolean(one.archivedAt) === off,
+      );
+      return send(200, {
+        content,
+        page: {
+          number: 0,
+          size: 20,
+          totalElements: content.length,
+          totalPages: 1,
+        },
+      });
+    }
+    if (!id) {
+      const made: MockDiscount = {
+        ...JSON.parse(body),
+        id: uuid(760 + discounts.length),
+        version: 0,
+      };
+      discounts.push(made);
+      return send(201, made, { ETag: `"${made.version}"` });
+    }
+    const discount = discounts.find((one) => one.id === id);
+    if (!discount) return refuse(404, "NOT_FOUND");
+    if (request.method !== "GET") {
+      if (header("if-match") !== `"${discount.version}"`)
+        return refuse(412, "PRECONDITION_FAILED");
+      if (request.method === "PUT") Object.assign(discount, JSON.parse(body));
+      else
+        discount.archivedAt =
+          action === "archive" ? new Date().toISOString() : undefined;
+      discount.version += 1;
+    }
+    return send(200, discount, { ETag: `"${discount.version}"` });
+  }
   // Promo codes, for owners only.
   if (pathname.replace("/api/v1", "").startsWith("/coupons")) {
     if (who.role !== "OWNER") return refuse(403, "FORBIDDEN");

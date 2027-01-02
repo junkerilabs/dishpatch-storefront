@@ -9,9 +9,12 @@ import type { LineCourse } from './lineCourse';
 import type { LineStation } from './lineStation';
 import type { OrderItemChange } from './orderItemChange';
 import type { OrderItemChoice } from './orderItemChoice';
+import type { OrderLineAutomaticDiscount } from './orderLineAutomaticDiscount';
 import type { OrderLineDiscount } from './orderLineDiscount';
 
 export interface OrderItem {
+  /** What came off the dish by itself, without staff or a code, as part of totals.discount; absent for nothing and for a discount on the whole order */
+  automaticDiscount?: OrderLineAutomaticDiscount;
   /** What the order's last change did to the line. Only in staff's answers; absent for nothing */
   change?: OrderItemChange;
   /** The course it is served with. Only in staff's answers; absent for none */

@@ -12,6 +12,7 @@ import type { Location, OrderResponse } from "@/api/generated/model";
 import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { askedFor } from "@/lib/asked-for";
+import { DiscountRows } from "@/lib/discount-rows";
 import { howPaid } from "@/lib/how-paid";
 import { lineOff } from "@/lib/line-off";
 import { formatMoney } from "@/lib/money";
@@ -556,20 +557,20 @@ export function TrackOrder({
               })}
             </ul>
             <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
-              {rows.map(
-                ([name, amount, show]) =>
-                  show &&
-                  amount !== undefined && (
-                    <div key={name} className="contents">
-                      <dt className="text-quiet">{name}</dt>
-                      <dd className="m-0 text-right">
-                        {name === "Discount" && !amount.startsWith("-")
-                          ? "−"
-                          : ""}
-                        {money(amount)}
-                      </dd>
-                    </div>
-                  ),
+              {rows.map(([name, amount, show]) =>
+                !show || amount === undefined ? null : name === "Discount" ? (
+                  <DiscountRows
+                    key={name}
+                    totals={totals ?? {}}
+                    labelClass="text-quiet"
+                    amountClass="m-0 text-right"
+                  />
+                ) : (
+                  <div key={name} className="contents">
+                    <dt className="text-quiet">{name}</dt>
+                    <dd className="m-0 text-right">{money(amount)}</dd>
+                  </div>
+                ),
               )}
               <dt className="mt-1.5 border-line border-t pt-2.5 font-bold text-[19px]">
                 Total

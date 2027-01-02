@@ -31,6 +31,7 @@ import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { askedFor } from "@/lib/asked-for";
+import { DiscountRows } from "@/lib/discount-rows";
 import { formatDate } from "@/lib/format";
 import { lineOff } from "@/lib/line-off";
 import { formatMoney } from "@/lib/money";
@@ -415,20 +416,19 @@ export function OrderPage() {
               </p>
             )}
             <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5 px-4 py-3.5 text-sm">
-              {rows.map(
-                ([name, amount, show]) =>
-                  show &&
-                  amount !== undefined && (
-                    <div key={name} className="contents">
-                      <dt className="text-mut">{name}</dt>
-                      <dd>
-                        {name === "Discount" && !amount.startsWith("-")
-                          ? "−"
-                          : ""}
-                        {money(amount)}
-                      </dd>
-                    </div>
-                  ),
+              {rows.map(([name, amount, show]) =>
+                !show || amount === undefined ? null : name === "Discount" ? (
+                  <DiscountRows
+                    key={name}
+                    totals={totals ?? {}}
+                    labelClass="text-mut"
+                  />
+                ) : (
+                  <div key={name} className="contents">
+                    <dt className="text-mut">{name}</dt>
+                    <dd>{money(amount)}</dd>
+                  </div>
+                ),
               )}
               {totals?.rewards?.map(({ kind, name, points, amount }) => (
                 <div key={kind} className="contents">

@@ -319,7 +319,7 @@ const listed = (names: string[]) =>
     : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 
 /** "3 items" for names that are not known or too many to say. */
-function named(
+export function named(
   ids: readonly string[],
   nameOf: (id: string) => string | undefined,
   noun: string,
