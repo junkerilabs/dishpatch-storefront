@@ -181,7 +181,7 @@ it("makes tables and the room larger and smaller", async () => {
   expect(saves[0]?.rooms[1]).toMatchObject(usual);
 
   // What another part of the page saves keeps them.
-  await user.click(screen.getByRole("switch", { name: "Ask how many guests" }));
+  await user.click(screen.getByRole("switch", { name: "Ask for guest count" }));
   await waitFor(() => expect(saves).toHaveLength(2));
   expect(saves[1]?.rooms).toEqual(saves[0]?.rooms);
 });
