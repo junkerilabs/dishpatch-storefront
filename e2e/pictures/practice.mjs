@@ -22,17 +22,17 @@ async function call(method, path, body, headers = {}) {
   if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${text.slice(0, 500)}`);
   return text ? JSON.parse(text) : undefined;
 }
+// A second restaurant, to compare with.
+sql(`insert into locations select (jsonb_populate_record(l, jsonb_build_object('id', gen_random_uuid(), 'slug', 'riverside', 'name', 'Riverside'))).* from locations l where slug = 'main' and not exists (select 1 from locations where slug = 'riverside')`);
+const other = sql("select id from locations where slug = 'riverside'");
+sql(`insert into user_locations (id, tenant_id, user_id, location_id) select gen_random_uuid(), u.tenant_id, u.id, '${other}' from users u where u.email in ('priya@demo.example') on conflict do nothing`);
+
 await call("GET", "/auth/csrf");
 const csrf = () => ({ "X-XSRF-TOKEN": jar["__Host-XSRF-TOKEN"] ?? jar["XSRF-TOKEN"] });
 const { accessToken } = await call("POST", "/auth/login", { email: "owner@demo.example", password }, csrf());
 const own = { Authorization: `Bearer ${accessToken}` };
 const get = (path) => call("GET", path, undefined, own);
 const [place] = (await get("/locations")).content;
-
-// A second restaurant, to compare with.
-sql(`insert into locations select (jsonb_populate_record(l, jsonb_build_object('id', gen_random_uuid(), 'slug', 'riverside', 'name', 'Riverside'))).* from locations l where slug = 'main' and not exists (select 1 from locations where slug = 'riverside')`);
-const other = sql("select id from locations where slug = 'riverside'");
-sql(`insert into user_locations (id, tenant_id, user_id, location_id) select gen_random_uuid(), u.tenant_id, u.id, '${other}' from users u where u.email in ('priya@demo.example') on conflict do nothing`);
 
 const team = Object.fromEntries((await get("/admin/users?size=50")).content.map((one) => [one.name, one.id]));
 // Chicago is six hours behind in December.
