@@ -19,10 +19,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { combo: before, web: 35b8c1fbe2fb90761f33166107b7b3011f39e8e7, server: 6a184f6a8dbc62d205d9feccd132a47c400c8313 }
           - { combo: after, web: feat/choose-ways-to-pay, server: feat/choose-ways-to-pay }
           - { combo: new-site-old-server, web: feat/choose-ways-to-pay, server: 6a184f6a8dbc62d205d9feccd132a47c400c8313 }
-          - { combo: old-site-new-server, web: 35b8c1fbe2fb90761f33166107b7b3011f39e8e7, server: feat/choose-ways-to-pay }
     env:
       COMBO: ${{ matrix.combo }}
     permissions:

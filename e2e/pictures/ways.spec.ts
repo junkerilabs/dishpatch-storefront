@@ -33,17 +33,17 @@ test("ways to pay", async ({ page }) => {
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
-    page.getByRole("heading", { name: "Ways to pay" }).first(),
+    page.getByRole("heading", { name: "Till payment methods" }).first(),
   ).toBeVisible();
-  const chips = page.getByRole("list", { name: "Always on the till" });
+  const chips = page.getByRole("list", { name: "Always on" });
   await expect(chips).toBeVisible();
   await shot(page, "start");
   const service = (name: string) =>
     page.getByRole("switch", { name: `Show ${name} on the till` });
   const add = async (name: string) => {
-    await page.getByRole("button", { name: "Add a way to pay" }).click();
-    await page.getByLabel("Name on the button").fill(name);
-    await page.getByRole("button", { name: "Add it" }).click();
+    await page.getByRole("button", { name: "Add payment method" }).click();
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill(name);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
   };
   if (combo === "after") {
     for (const name of ["Grubhub", "DoorDash", "Uber Eats"])
@@ -57,8 +57,9 @@ test("ways to pay", async ({ page }) => {
     await expect(service("Grubhub")).not.toBeChecked();
     await add("Uber Eats");
     await expect(
-      page.getByText("This one is under Delivery services."),
+      page.getByText("Turn this on under Delivery services."),
     ).toBeVisible();
+    await shot(page, "refused");
     await page.keyboard.press("Escape");
   } else await expect(chips).toContainText("Uber Eats");
   await add("House voucher");
