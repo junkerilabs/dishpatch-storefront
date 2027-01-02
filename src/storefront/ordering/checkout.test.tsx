@@ -1,6 +1,7 @@
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -1736,6 +1737,22 @@ describe("checkout with the card form on the page", () => {
     expect(paymentFailed).not.toHaveBeenCalled();
     expect(orders).toHaveLength(1);
     expect(orders[0].body).toMatchObject({ paymentMethod: "ONLINE" });
+  });
+
+  it("places one order when the button and a wallet end together", async () => {
+    const { orders } = backend({ order: awaitingCard() });
+    goodCard();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    await fill(user);
+    await pressWallet();
+    await act(async () => {
+      fireEvent.click(place());
+      await wallet.onConfirm?.({ paymentFailed: vi.fn() });
+    });
+    expect(await screen.findByText(/^Card form for order-1/)).toBeVisible();
+    expect(stripe.createConfirmationToken).toHaveBeenCalledTimes(1);
+    expect(orders).toHaveLength(1);
   });
 
   it("asks for a second press when a wallet moves the choice to paying online", async () => {

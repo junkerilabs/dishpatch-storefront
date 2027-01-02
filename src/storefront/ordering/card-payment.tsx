@@ -40,7 +40,7 @@ import {
   stripeTools,
   walletButtons,
 } from "./card-only";
-import { keepLinkForReturn } from "./order-attempt";
+import { keepLinkForReturn, linkOnReturn } from "./order-attempt";
 import {
   type CardSetup,
   type CreditTotal,
@@ -54,6 +54,10 @@ import { cardFormEnded, useSavedCards } from "./saved-card-session";
 
 /** How often a payment the bank is still processing is asked about. */
 export const processingPollMs = 5000;
+
+/** What a wallet's sheet may call done: the money came, or is on its way. */
+const through = (phase: PaymentPhase | undefined) =>
+  phase === "paid" || phase === "processing";
 
 type Payer = { orderId?: string; guestToken?: string };
 
@@ -185,13 +189,27 @@ export function CardPayment({
   // A payment the bank is still working on is asked about again, quietly.
   useEffect(() => {
     if (phase !== "processing") return;
-    const timer = setInterval(() => void start(), processingPollMs);
-    return () => clearInterval(timer);
+    // Each question waits for the last one's answer.
+    let timer: ReturnType<typeof setTimeout>;
+    let gone = false;
+    const wait = () => {
+      timer = setTimeout(async () => {
+        await start();
+        if (!gone) wait();
+      }, processingPollMs);
+    };
+    wait();
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
   }, [phase, start]);
 
   useEffect(() => {
     if (phase !== "paid" || told.current) return;
     told.current = true;
+    // Paid: the order's link no longer waits in this tab.
+    linkOnReturn();
     onPaid?.();
   }, [phase, onPaid]);
 
@@ -274,8 +292,8 @@ export function CardPayment({
         const next = phaseOf(data.status);
         setPhase(next);
         if (next === "bank")
-          return (await finishWithBank(data.clientSecret)) !== "pay";
-        return next !== "pay";
+          return through(await finishWithBank(data.clientSecret));
+        return through(next);
       } catch (problem) {
         refused(problem);
         return false;

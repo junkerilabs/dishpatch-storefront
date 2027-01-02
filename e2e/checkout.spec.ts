@@ -202,6 +202,8 @@ test("a guest has the order delivered: the address is checked, then priced", asy
 test("a guest orders for a later time the location offers", async ({
   page,
 }) => {
+  // Noon at the restaurant, so the evening's times are still to come.
+  await page.clock.setFixedTime(new Date(`${dayAhead(0)}T18:00:00Z`));
   await toCheckout(page);
   await expect(
     checkoutForm(page).getByText("As soon as possible", { exact: true }),
@@ -358,6 +360,8 @@ test("on the menu a guest plans the order and takes the running offer", async ({
   page,
   request,
 }) => {
+  // Noon at the restaurant, so the evening's times are still to come.
+  await page.clock.setFixedTime(new Date(`${dayAhead(0)}T18:00:00Z`));
   await request.post(`${mock}/test/announcements`, {
     data: [
       {

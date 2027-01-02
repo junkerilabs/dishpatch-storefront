@@ -14,12 +14,24 @@ export const maxPictureSide = 10_000;
 
 export type Size = { width: number; height: number };
 
-/** A picture's width and height, read in the browser. */
+/**
+ * A picture's width and height, read in the browser. An image that is never
+ * drawn gives them without being unpacked, which for one of 10,000 by 10,000
+ * would take 400 MB.
+ */
 export async function measure(file: Blob): Promise<Size> {
-  const bitmap = await createImageBitmap(file);
-  const size = { width: bitmap.width, height: bitmap.height };
-  bitmap.close();
-  return size;
+  const address = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise<unknown>((done, failed) => {
+      image.onload = done;
+      image.onerror = failed;
+      image.src = address;
+    });
+    return { width: image.naturalWidth, height: image.naturalHeight };
+  } finally {
+    URL.revokeObjectURL(address);
+  }
 }
 
 /**

@@ -8,7 +8,10 @@ import { nextCursor, nextPage } from "@/lib/paging";
 import { canRetry } from "@/lib/providers";
 import { applyFieldErrors } from "./form-errors";
 import { getClientConfig } from "./generated/endpoints/client-config-controller/client-config-controller";
-import { listOrders } from "./generated/endpoints/order-controller/order-controller";
+import {
+  getOrder,
+  listOrders,
+} from "./generated/endpoints/order-controller/order-controller";
 import { ApiProblem, setServerHeaders } from "./http";
 import { useIdempotencyKey } from "./idempotency";
 import { server } from "./mock-server";
@@ -181,4 +184,19 @@ it("fetches the CSRF cookie before a guest's first change, and sends it back", a
   await checkCart("loc", cart);
   expect(asked).toBe(1);
   expect(seen).toEqual(["csrf-9", "csrf-9", "csrf-9"]);
+});
+
+it("sends no call whose address climbs out of its place", async () => {
+  let sent = 0;
+  server.use(
+    http.get("*/api/v1/*", () => {
+      sent += 1;
+      return HttpResponse.json({});
+    }),
+  );
+  for (const id of ["../users/me", "..", "%2e%2e/users/me"])
+    await expect(getOrder(id)).rejects.toThrow("not valid");
+  expect(sent).toBe(0);
+  await getOrder("order-1");
+  expect(sent).toBe(1);
 });

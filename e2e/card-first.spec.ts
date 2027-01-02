@@ -61,12 +61,17 @@ test("the card form is on checkout, and one press places the order and pays", as
     },
   ]);
   await expect(total(page)).toHaveText("$13.50");
+  // A credit card pays a surcharge here: both totals are beside the button,
+  // and Stripe's fields and a wallet's sheet have the higher one.
+  await expect(
+    page.getByRole("button", { name: /Place pickup order/ }),
+  ).toContainText("$13.91 by credit card");
   // A card, Apple Pay and Google Pay, and nothing else: no Link, and nothing
   // the restaurant's Stripe Dashboard has switched on.
   expect(await page.evaluate("window.__elementsOptions")).toEqual([
     {
       mode: "payment",
-      amount: 1350,
+      amount: 1391,
       currency: "usd",
       allowedPaymentMethodTypes: ["card"],
     },
@@ -176,7 +181,7 @@ test("the card form follows the total", async ({ page }) => {
         }[]
       ).map((one) => one.amount),
     )
-    .toEqual([1550]);
+    .toEqual([1591]);
   // Paying at pickup needs no card.
   await page.getByRole("radio", { name: "Pay at pickup" }).check();
   await expect(page.getByLabel("Card number")).toHaveCount(0);
@@ -213,7 +218,7 @@ test("where cards alone are taken, the token is sent again after the bank's chec
   expect(await page.evaluate("window.__elementsOptions")).toEqual([
     {
       mode: "payment",
-      amount: 1350,
+      amount: 1391,
       currency: "usd",
       allowedPaymentMethodTypes: ["card"],
     },

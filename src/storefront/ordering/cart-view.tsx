@@ -11,7 +11,7 @@ import { useCustomer } from "@/storefront/customer";
 import { Photo } from "@/storefront/photo";
 import type { Dish } from "@/storefront/site/dishes";
 import { dishHref, lineHref, pages } from "@/storefront/site/pages";
-import { type CartCheck, useCartCheck } from "./cart-check";
+import { type CartCheck, linesOf, useCartCheck } from "./cart-check";
 import { CartPrice, cartTotal, PlanStrip, useCartPrice } from "./cart-price";
 import { cartProblem, goneLines } from "./cart-problems";
 import { type CartLine, cartCount, cartKeptForMs, useCart } from "./cart-store";
@@ -343,13 +343,15 @@ export function CartView({
   const price = useCartPrice(location, orderable);
   // A refused code is the code's problem: the order itself still passes.
   const total = cartTotal(price);
-  const priced =
+  // The server answers in the order the lines were sent.
+  const priced = linesOf(
     check.status === "priced"
       ? check.priced.lines
       : check.status === "asking"
         ? check.last?.lines
-        : undefined;
-  // The server answers in the order the lines were sent.
+        : undefined,
+    orderable,
+  );
   const pricedByKey = new Map(
     orderable.map((line, index) => [line.key, priced?.[index]]),
   );

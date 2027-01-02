@@ -376,7 +376,7 @@ export function DishSheetHost({
           onClose={close}
           onDone={(next) => {
             if (line) cart.replace(line.key, next);
-            else cart.add(next);
+            else cart.add(next, dish.maxQuantity);
             setSaid(
               line
                 ? `${dish.name} updated in your order.`

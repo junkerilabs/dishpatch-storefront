@@ -37,6 +37,17 @@ const cors = {
   "Access-Control-Allow-Headers": "content-type",
 };
 
+// The test page loads no pictures, so this one says at once how large it is.
+let picked = { width: 800, height: 600 };
+class PickedImage {
+  onload?: () => void;
+  naturalWidth = picked.width;
+  naturalHeight = picked.height;
+  set src(_: string) {
+    queueMicrotask(() => this.onload?.());
+  }
+}
+
 beforeEach(() => {
   roles = ["OWNER"];
   address.search = "location=loc&category=c1";
@@ -74,10 +85,8 @@ beforeEach(() => {
     },
   ];
   onMenu = [{ id: "i1", modifierGroupIds: ["g1"] }];
-  vi.stubGlobal(
-    "createImageBitmap",
-    vi.fn(async () => ({ width: 800, height: 600, close() {} })),
-  );
+  picked = { width: 800, height: 600 };
+  vi.stubGlobal("Image", PickedImage);
   URL.createObjectURL = vi.fn(() => "blob:picked");
   const note = async (what: string, request: Request) => {
     calls.push({
@@ -376,14 +385,11 @@ it.each([
 
 it("refuses a picture over 10,000 pixels, and one the backend turns down", async () => {
   await show("i1");
-  vi.mocked(createImageBitmap).mockResolvedValueOnce({
-    width: 12_000,
-    height: 10,
-    close() {},
-  } as ImageBitmap);
+  picked = { width: 12_000, height: 10 };
   await userEvent.upload(screen.getByLabelText("Photo file"), png());
   expect(await screen.findByText(/over 10,000 pixels on a side/)).toBeVisible();
   expect(calls).toEqual([]);
+  picked = { width: 800, height: 600 };
   signStatus = 422;
   await userEvent.upload(screen.getByLabelText("Photo file"), png());
   expect(await screen.findByText(/The picture was not accepted/)).toBeVisible();

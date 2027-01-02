@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type FocusEvent,
+  type FormEvent,
   useCallback,
   useEffect,
   useId,
@@ -42,7 +43,7 @@ import { fieldWords, readPhone } from "../phone";
 import { appearanceFrom } from "./card-look";
 import { cardTypes, stripeTools, walletButtons } from "./card-only";
 import { type CardFirst, CardPayment } from "./card-payment";
-import { checkBody, useCartCheck } from "./cart-check";
+import { checkBody, linesOf, useCartCheck } from "./cart-check";
 import { cartProblem } from "./cart-problems";
 import { cartCount, useCart } from "./cart-store";
 import {
@@ -443,7 +444,7 @@ export function Checkout({
       : check.status === "asking"
         ? check.last?.lines
         : undefined;
-  const priced = pricedLines?.length === lines.length ? pricedLines : undefined;
+  const priced = linesOf(pricedLines, lines);
 
   // Set here, not where the order is sent, so the order is kept and the cart
   // emptied even if the guest has left the page when the answer arrives.
@@ -594,7 +595,7 @@ export function Checkout({
     signedIn && (profile.phone || !typed.trim())
       ? undefined
       : readPhone(typed, country);
-  const submit = form.handleSubmit(async (values) => {
+  const send = form.handleSubmit(async (values) => {
     if (!locationId || !order) return;
     // A wallet's card is its own: only the form below has saved cards in it.
     if (
@@ -656,6 +657,7 @@ export function Checkout({
     // same lines ordered from another account are another order.
     const key = await idempotencyKeyFor({
       customer: profile?.id ?? null,
+      locationId,
       data,
     });
     await place_
@@ -695,6 +697,20 @@ export function Checkout({
       // The refusal is shown by the page: nothing more to do with it here.
       .catch(() => undefined);
   });
+
+  // The button and a wallet's sheet both end here. A second press while the
+  // first is on its way is the same order, so it does nothing.
+  const sending = useRef(false);
+  const submit = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      await send();
+    } finally {
+      sending.current = false;
+    }
+  };
 
   if (placed)
     return (

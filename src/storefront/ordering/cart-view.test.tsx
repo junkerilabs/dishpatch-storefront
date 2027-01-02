@@ -492,6 +492,7 @@ describe("your order", () => {
               HttpResponse.json({
                 lines: [
                   {
+                    itemId: "momo",
                     lineTotal: {
                       amount: `${body.lines[0].quantity}0.00`,
                       currency: "USD",

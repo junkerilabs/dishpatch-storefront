@@ -189,6 +189,10 @@ async function exchange(
   token: string | undefined,
   more: Record<string, string> = {},
 ): Promise<Answer> {
+  // An id from a page's address goes into the call's address as it is. One
+  // that climbs out of its place would make this another call.
+  if (/(^|\/)(\.|%2e){1,2}(\/|$)/i.test(url.split(/[?#]/)[0] ?? ""))
+    throw new Error("This address is not valid.");
   const headers = new Headers(options.headers);
   if (isServer && serverHeaders)
     for (const [name, value] of Object.entries(await serverHeaders()))
