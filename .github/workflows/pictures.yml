@@ -1,0 +1,83 @@
+name: Pictures
+
+# Pictures of the admin before and after, and the browser tests. Never merged.
+on:
+  push:
+    branches: [pictures/words-tonight]
+
+permissions: {}
+
+concurrency:
+  group: pictures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    name: pictures ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: after, ref: pictures/words-tonight }
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pics
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p e2e/pictures
+          cp pics/e2e/pictures/* e2e/pictures/ && cp pics/playwright.pictures.config.ts .
+          mv pics "$RUNNER_TEMP/pics-used"
+          npm run build:e2e
+      - name: Take the pictures
+        env:
+          SIDE: ${{ matrix.name }}
+        run: npx playwright test --config playwright.pictures.config.ts
+      - name: Write the pictures to the log
+        if: ${{ always() }}
+        run: |
+          for one in pictures/*.jpg; do
+            echo "@@picture $(basename "$one")"
+            base64 -w 4000 "$one"
+          done
+          echo "@@end"
+  tests:
+    name: tests ${{ matrix.project }} ${{ matrix.part }}
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, phone]
+        part: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:e2e
+      - env:
+          PROJECT: ${{ matrix.project }}
+          PART: ${{ matrix.part }}
+        run: npx playwright test --reporter=list --project="$PROJECT" --shard="$PART/5"
