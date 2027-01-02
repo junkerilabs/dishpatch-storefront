@@ -236,8 +236,8 @@ function Sessions() {
         }}
       >
         <p>
-          You’ll be signed out on all devices, including this one. Kitchen
-          displays signed in as you will stop showing orders.
+          You’ll be signed out on all devices, including this one. KDS devices
+          signed in as you will stop showing orders.
         </p>
       </ConfirmDialog>
     </Card>

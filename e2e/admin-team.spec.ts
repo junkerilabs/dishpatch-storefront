@@ -36,7 +36,7 @@ test("an owner invites a person, who accepts and signs in", async ({
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-team");
 
-  await page.getByRole("button", { name: "Invite team member" }).click();
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Invite team member" });
   await dialog.getByLabel("Name").fill("Pat Cook");
   // The address of someone already here is refused in plain words.
@@ -165,7 +165,7 @@ test("a manager invites staff only, and cannot change an owner", async ({
   const problems = watch(page);
   await page.goto(team);
   await signIn(page, "manager@demo.example");
-  await page.getByRole("button", { name: "Invite team member" }).click();
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Invite team member" });
   await expect(dialog.getByRole("radio")).toHaveCount(0);
   await expect(
@@ -188,19 +188,15 @@ test("a manager adds an employee with a PIN, changes it and removes them", async
   const problems = watch(page);
   await page.goto(team);
   await signIn(page, "manager@demo.example");
-  await page.getByRole("button", { name: "Add POS-only team member" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add POS-only team member" });
+  await page.getByRole("button", { name: "Add team member" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add team member" });
   await dialog.getByLabel("Name").fill("Ana Lopez");
   await dialog.getByLabel("PIN").fill("1234");
-  await dialog
-    .getByRole("button", { name: "Add POS-only team member" })
-    .click();
+  await dialog.getByRole("button", { name: "Add team member" }).click();
   await expect(dialog.getByText(/Choose a different one/)).toBeVisible();
   await checkPage(page, "admin-team-add-employee");
   await dialog.getByLabel("PIN").fill("4071");
-  await dialog
-    .getByRole("button", { name: "Add POS-only team member" })
-    .click();
+  await dialog.getByRole("button", { name: "Add team member" }).click();
 
   await expect(page.getByRole("heading", { name: "Ana Lopez" })).toBeVisible();
   await expect(page.getByText("Team member added")).toBeVisible();
