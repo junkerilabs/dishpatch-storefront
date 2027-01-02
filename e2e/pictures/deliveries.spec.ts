@@ -61,9 +61,9 @@ test("a delivery area and its fee, set in the portal", async ({ page }) => {
   await expect(page.getByText("isn’t on the map")).toHaveCount(0);
   await page.getByRole("button", { name: "Add zone" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Downtown");
-  await page.getByLabel(/^Radius/).fill("3");
-  await page.getByLabel(/^Delivery fee/).fill("4.50");
-  await page.getByLabel(/^Minimum order amount/).fill("5");
+  await page.getByLabel(/^Radius \(/).fill("3");
+  await page.getByLabel(/^Delivery fee \(/).fill("4.50");
+  await page.getByLabel(/^Minimum order amount \(/).fill("5");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Edit Downtown" }),

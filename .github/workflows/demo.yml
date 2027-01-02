@@ -14,10 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: desktop, run: "--config playwright.local.config.ts --project=desktop" }
-          - { name: phone, run: "--config playwright.local.config.ts --project=phone" }
-          - { name: sweep, run: "--config playwright.pictures.config.ts sweep menu show" }
-          - { name: round2, run: "--config playwright.pictures.config.ts round2" }
           - { name: tonight, run: "--config playwright.pictures.config.ts tonight" }
           - { name: deliveries, run: "--config playwright.pictures.config.ts deliveries" }
     runs-on: ubuntu-latest

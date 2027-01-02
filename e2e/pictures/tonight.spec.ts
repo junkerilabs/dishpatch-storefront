@@ -127,10 +127,12 @@ test("chilis on a choice, and a group archived and brought back", async ({ page,
   await card.getByRole("button", { name: /^Archive/ }).click();
   await dialog.getByRole("button", { name: /^Archive/ }).click();
   await expect(card).toHaveCount(0);
+  await page.getByRole("button", { name: "Archived", exact: true }).click();
   const gone = page.getByRole("region", { name: /^Archived (option groups|modifier sets)$/ });
   await expect(gone).toContainText("Spice test");
   await picture(page, "group-archived");
   await gone.getByRole("button", { name: /Spice test/ }).click();
+  await page.getByRole("button", { name: /^(Option groups|Modifiers)$/ }).click();
   await expect(hot).toContainText("2 chilis");
   console.log(`@@tn chilis ${JSON.stringify(faults)}`);
   expect(faults).toEqual([]);
