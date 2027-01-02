@@ -119,7 +119,7 @@ export function Campaigns({
         title={archived ? "Archived points campaigns" : "Points campaigns"}
         sub="Extra points on top of what the program gives: on some days, for some items, on a first order or a birthday."
       >
-        <span className="flex flex-none flex-wrap items-center gap-4">
+        <span className="flex flex-wrap items-center gap-4 sm:flex-none">
           <LinkButton onClick={() => setArchived(!archived)}>
             {archived ? "Show current campaigns" : "Show archived campaigns"}
           </LinkButton>
