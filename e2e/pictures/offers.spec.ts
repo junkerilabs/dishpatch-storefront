@@ -218,14 +218,12 @@ test("the owner sets the emails up", async ({ page }) => {
   await expect(page.getByRole("region", { name: "We miss you" })).toBeVisible();
   await both(page, "1-admin-all-off");
 
-  await page
-    .getByRole("link", { name: "Edit and preview We miss you" })
-    .click();
+  await page.getByRole("link", { name: "Edit We miss you" }).click();
   await expect(page.getByRole("switch")).toHaveCount(1);
   await page.getByRole("switch").click();
-  await page.getByLabel("Percent to take off").fill("15");
-  await page.getByLabel("Smallest order").fill("5");
-  await page.getByText("Remind them 3 days before").click();
+  await page.getByLabel("Percent", { exact: true }).fill("15");
+  await page.getByLabel("Minimum order").fill("5");
+  await page.getByText("Remind guests 3 days before").click();
   await expect(
     page.frameLocator("iframe").getByText("15% off your next order"),
   ).toBeVisible();
@@ -241,23 +239,23 @@ test("the owner sets the emails up", async ({ page }) => {
   });
   await page.setViewportSize(sizes.computer);
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText(/Saved. The email is on/)).toBeVisible();
+  await expect(page.getByText(/Saved. This email is on/)).toBeVisible();
 
   await page.goto("/admin/automatic-emails/birthday");
   await expect(page.getByRole("switch")).toHaveCount(1);
   await page.getByRole("switch").click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Choose the dish.")).toBeVisible();
+  await expect(page.getByText("Choose a dish.")).toBeVisible();
   await shot(page, "3-admin-birthday-dish-missing");
-  await page.getByLabel("Dish that is free").selectOption(dish.id);
+  await page.getByLabel("Dish", { exact: true }).selectOption(dish.id);
   await expect(
     page.frameLocator("iframe").getByText(`A free ${dish.name}`),
   ).toBeVisible();
   await both(page, "4-admin-birthday");
   await page.getByRole("button", { name: "Send me a test" }).click();
-  await expect(page.getByText(/Sent to owner@demo.example/)).toBeVisible();
+  await expect(page.getByText(/Test sent to owner@demo.example/)).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText(/Saved. The email is on/)).toBeVisible();
+  await expect(page.getByText(/Saved. This email is on/)).toBeVisible();
   for (const [slug, as] of [
     ["welcome", "5-admin-welcome"],
     ["thank-you", "6-admin-thank-you"],
@@ -266,14 +264,14 @@ test("the owner sets the emails up", async ({ page }) => {
     await expect(page.getByRole("switch")).toHaveCount(1);
     await page.getByRole("switch").click();
     if (slug === "thank-you") {
-      await page.getByLabel("After every how many orders").fill("2");
+      await page.getByLabel("Number of orders").fill("2");
       await page.getByRole("radio", { name: "Amount off" }).check();
-      await page.getByLabel("Amount to take off").fill("5");
+      await page.getByLabel("Amount", { exact: true }).fill("5");
     }
     await page.waitForTimeout(1200);
     await shot(page, `${as}-computer`);
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText(/Saved. The email is on/)).toBeVisible();
+    await expect(page.getByText(/Saved. This email is on/)).toBeVisible();
   }
 });
 
@@ -367,10 +365,10 @@ test("guests order, the emails go out, and a code works for its guest alone", as
   await expect(page.getByText(`${code} applied`)).toBeVisible();
   await fill(page, "Somebody Else", "someone.else@example.test");
   await expect(
-    page.getByText(/That code belongs to another email address/),
+    page.getByText(/This code is for a different email address/),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: `Go on without ${code}` }),
+    page.getByRole("button", { name: `Remove ${code}` }),
   ).toBeVisible();
   await both(page, "13-checkout-code-of-somebody-else");
   await page.getByLabel("Email").first().fill(gone);
@@ -396,16 +394,16 @@ test("guests order, the emails go out, and a code works for its guest alone", as
   const stop = /https?:\S+(\/offers\/stop\?token=\S+)/.exec(missed.Text)?.[1];
   await page.goto(stop ?? "/");
   await expect(
-    page.getByRole("heading", { name: "You won’t get our offers any more" }),
+    page.getByRole("heading", { name: "You’re unsubscribed" }),
   ).toBeVisible();
   await both(page, "15-offers-stopped");
   expect(sql(`select agreed from offer_consents where email='${gone}'`)).toBe(
     "f",
   );
   // Gmail's own button: no cookies, a form, the address in the header.
-  await page.getByRole("button", { name: "Send me offers again" }).click();
+  await page.getByRole("button", { name: "Resubscribe" }).click();
   await expect(
-    page.getByRole("heading", { name: "You get our offers again" }),
+    page.getByRole("heading", { name: "You’re subscribed" }),
   ).toBeVisible();
   const headers = await (
     await fetch(`http://localhost:8025/api/v1/message/${missed.ID}/headers`)
@@ -446,7 +444,7 @@ test("a customer switches offers on, adds a birthday and gets the treat", async 
   await expect(offers).toBeEnabled();
   await expect(offers).not.toBeChecked();
   const birthday = page.getByRole("region", { name: "Your birthday" });
-  await expect(birthday).toContainText("we email you a treat");
+  await expect(birthday).toContainText("Get a free");
   await both(page, "8-account-light");
 
   // The order's page, before the birthday is there.
@@ -454,7 +452,7 @@ test("a customer switches offers on, adds a birthday and gets the treat", async 
   await expect(offersBox(page)).toBeVisible();
   await place(page);
   await expect(
-    page.getByRole("heading", { name: "Add your birthday and get a treat" }),
+    page.getByRole("heading", { name: "Get a birthday treat" }),
   ).toBeVisible();
   await both(page, "9-order-placed-birthday-line");
 
