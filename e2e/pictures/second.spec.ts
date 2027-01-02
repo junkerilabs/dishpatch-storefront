@@ -31,7 +31,6 @@ async function signIn(page: Page, who: "owner" | "manager" = "owner") {
   await pressSignIn(page);
   await expect(page.locator("main")).toBeVisible();
 }
-test.describe.configure({ mode: "serial" });
 
 test("an automatic discount, from the admin to a placed order", async ({ page, request }) => {
   const [location] = (await (await request.get("/api/v1/locations")).json()).content;
@@ -43,9 +42,9 @@ test("an automatic discount, from the admin to a placed order", async ({ page, r
   const card = page.getByRole("region", { name: "Automatic discounts" });
   await expect(card.getByText("No automatic discounts yet.")).toBeVisible();
   await card.getByRole("link", { name: "Create discount" }).click();
-  await page.getByLabel("Name").fill("Opening week");
+  await page.getByLabel("Name", { exact: true }).fill("Opening week");
   await page.getByRole("radio", { name: "Percent off" }).first().check();
-  await page.getByLabel(/^Percent/).last().fill("10");
+  await page.getByRole("textbox", { name: "Discount percentage" }).fill("10");
   await both(page, "discount-new");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(card.getByRole("row").filter({ hasText: "Opening week" })).toBeVisible();
