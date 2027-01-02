@@ -177,7 +177,7 @@ test("a manager adds a printer step by step, with a second code after the first 
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel("CPU ID").fill("60A44C3B0A02");
   await page.getByLabel("Name", { exact: true }).fill("Bar");
-  await page.getByRole("checkbox", { name: "Receipts", exact: true }).check();
+  await page.getByRole("radio", { name: "Receipts", exact: true }).check();
   await page.getByRole("button", { name: "Add printer" }).click();
   await expect(page.getByText("Step 3 of 5: Connect")).toBeVisible();
   await page.reload();

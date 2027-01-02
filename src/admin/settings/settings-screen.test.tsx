@@ -578,13 +578,13 @@ describe("fees and tax", () => {
       within(gap).getByRole("row", { name: /Debit card/ }),
     ).toHaveTextContent("$41.72");
     await user.click(
-      screen.getByRole("button", { name: "I have read and accept this" }),
+      screen.getByRole("button", { name: "I have read this and accept it" }),
     );
     expect(
       await screen.findByText(/Accepted on December 20, 2026/),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "I have read and accept this" }),
+      screen.queryByRole("button", { name: "I have read this and accept it" }),
     ).toBeNull();
   });
 

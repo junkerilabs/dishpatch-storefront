@@ -213,7 +213,7 @@ test("an owner reads the fees and the plan, and accepts the surcharge notice", a
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-settings-fees");
   await page
-    .getByRole("button", { name: "I have read and accept this" })
+    .getByRole("button", { name: "I have read this and accept it" })
     .click();
   await expect(page.getByText(/^Accepted on /)).toBeVisible();
   await page.reload();

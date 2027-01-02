@@ -188,7 +188,7 @@ function Fees({
       </Card>
 
       <Card>
-        <CardHead title="Credit card surcharge" />
+        <CardHead title="Credit card surcharge notice" />
         <div className="grid gap-3 px-4 pb-4">
           {surcharge?.allowedHere === false ? (
             <Notice tone="info" quiet>
@@ -197,13 +197,14 @@ function Fees({
           ) : (
             <>
               <p>
-                Guests who pay by credit card pay a surcharge
+                With “guests pay a service fee and a credit card surcharge”, a
+                guest paying by credit card pays a surcharge
                 {percent(surcharge?.creditCardRate)
                   ? ` of ${percent(surcharge?.creditCardRate)}`
                   : ""}{" "}
-                on the food total. It may not cover the full processing fee.
-                Debit and prepaid cards are never surcharged, so you pay the
-                full processing fee on those.
+                on the food total. It may not cover the whole card processing
+                fee, and a debit or prepaid card is never surcharged, so the
+                restaurant pays the processing fee on those in full.
               </p>
               <Gap fees={data} currency={currency} />
               {failure ? (
@@ -222,7 +223,7 @@ function Fees({
               ) : (
                 <div className="flex flex-wrap items-center gap-3">
                   <Button variant="dark" busy={busy} onClick={accept}>
-                    {busy ? "Saving…" : "I have read and accept this"}
+                    {busy ? "Saving…" : "I have read this and accept it"}
                   </Button>
                   <span className="text-mut text-sm">
                     Accepting doesn’t turn the surcharge on.

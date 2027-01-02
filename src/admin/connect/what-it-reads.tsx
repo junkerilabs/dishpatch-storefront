@@ -10,7 +10,7 @@ const reads = [
   "Reservations, reviews, and rewards",
   "Guests’ names, orders, and spending",
   "Refunds and card disputes",
-  "Opening hours, printers, and whether ordering is paused",
+  "Business hours, printers, and whether ordering is paused",
 ];
 const ownerReads = "Payouts, promo codes, and the activity log";
 const cannot = [
