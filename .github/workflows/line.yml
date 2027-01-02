@@ -25,15 +25,15 @@ jobs:
           ssh -o StrictHostKeyChecking=accept-new runner@127.0.0.1 true
       - name: The website as it is now
         run: |
-          ssh runner@127.0.0.1 'sudo -n -u dishpatch -H sh -c "set -e; cd /opt/dishpatch/storefront; git fetch origin 35b8c1fbe2fb90761f33166107b7b3011f39e8e7; git checkout -B main 35b8c1fbe2fb90761f33166107b7b3011f39e8e7; git log -1 --oneline; sh deploy/deploy.sh"' > now.log 2>&1 && echo "@@ GOOD: website 35b8c1fb is running" || { tail -40 now.log; exit 1; }
+          ssh runner@127.0.0.1 'sudo -n -u dishpatch -H sh -c "set -e; cd /opt/dishpatch/storefront; git fetch origin 3b55ac17c578c1ff068291fc86e1ca617507a07b; git checkout -B main 3b55ac17c578c1ff068291fc86e1ca617507a07b; git log -1 --oneline; sh deploy/deploy.sh"' > now.log 2>&1 && echo "@@ GOOD: website 3b55ac17 is running" || { tail -40 now.log; exit 1; }
       - name: The update
         run: |
-          ssh runner@127.0.0.1 'sudo -n -u dishpatch -H sh -c "set -e; cd /opt/dishpatch/storefront; git fetch origin e3379889e56ee7ed89db4a92a92bc93aa828d8b4; git checkout -B main e3379889e56ee7ed89db4a92a92bc93aa828d8b4; git log -1 --oneline; sh deploy/deploy.sh"' && echo "GOOD: website e3379889 is running" || echo "BAD: website not updated"
+          ssh runner@127.0.0.1 'sudo -n -u dishpatch -H sh -c "set -e; cd /opt/dishpatch/storefront; git fetch origin 90fa55594fa9787d157a380956b5738298116738; git checkout -B main 90fa55594fa9787d157a380956b5738298116738; git log -1 --oneline; sh deploy/deploy.sh"' && echo "GOOD: website 90fa5559 is running" || echo "BAD: website not updated"
           echo "@@ $(docker ps --format '{{.Image}} {{.Status}}')"; curl -fsS -o /dev/null -w 'health %{http_code}\n' http://127.0.0.1:3100/api/health
       - name: And back
         run: |
           date -u +"@@ %T"
-          ssh runner@127.0.0.1 'sudo -n -u dishpatch -H sh -c "set -e; cd /opt/dishpatch/storefront; git fetch origin 35b8c1fbe2fb90761f33166107b7b3011f39e8e7; git checkout -B main 35b8c1fbe2fb90761f33166107b7b3011f39e8e7; git log -1 --oneline; sh deploy/deploy.sh"' && echo "GOOD: website 35b8c1fb is running again" || echo "BAD: website not put back"
+          ssh runner@127.0.0.1 'sudo -n -u dishpatch -H sh -c "set -e; cd /opt/dishpatch/storefront; git fetch origin 3b55ac17c578c1ff068291fc86e1ca617507a07b; git checkout -B main 3b55ac17c578c1ff068291fc86e1ca617507a07b; git log -1 --oneline; sh deploy/deploy.sh"' && echo "GOOD: website 3b55ac17 is running again" || echo "BAD: website not put back"
           date -u +"@@ %T"; echo "@@ $(docker ps --format '{{.Image}} {{.Status}}')"
       - name: A commit that isn't there
         run: |
