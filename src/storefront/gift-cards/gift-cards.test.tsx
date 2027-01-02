@@ -1,12 +1,14 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { server } from "@/api/mock-server";
 import { GiftCardBalance } from "./gift-card-balance";
+import { purchasePatienceMs } from "./gift-card-bought";
 import {
   codeAsTyped,
+  giftCardPaid,
   offerOf,
   readAmount,
   usualAmounts,
@@ -172,7 +174,7 @@ test("a card for somebody else is paid, and the page says where it went", async 
 test("a refused card says so, and what was typed is there after Change", async () => {
   backend();
   stripe.confirmPayment.mockResolvedValue({
-    error: { message: "Your card was declined." },
+    error: { type: "card_error", message: "Your card was declined." },
   });
   shop();
   await you();
@@ -218,6 +220,84 @@ test("whoever comes back from their bank unpaid can try again", async () => {
   ).toBeVisible();
   await press("Try again");
   expect(screen.getByRole("form", { name: "Buy a gift card" })).toBeVisible();
+});
+
+test("only a clear answer says whether a card is paid", () => {
+  expect(giftCardPaid("SUCCEEDED")).toBe(true);
+  for (const status of ["REQUIRES_PAYMENT_METHOD", "CANCELED"])
+    expect(giftCardPaid(status), status).toBe(false);
+  for (const status of [
+    undefined,
+    "PROCESSING",
+    "REQUIRES_ACTION",
+    "REQUIRES_CONFIRMATION",
+    "REQUIRES_CAPTURE",
+    "SOMETHING_NEW",
+  ])
+    expect(giftCardPaid(status), status).toBeUndefined();
+});
+
+test.each(["REQUIRES_ACTION", "SOMETHING_NEW"])(
+  "a payment that stands at %s is never said to be uncharged",
+  async (status) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      backend(status);
+      shop({ purchase: started.purchaseId, phone: "(217) 555-0100" });
+      expect(
+        await screen.findByText(/You don't need to pay again/),
+      ).toBeVisible();
+      await vi.advanceTimersByTimeAsync(purchasePatienceMs + 10_000);
+      expect(
+        await screen.findByRole("heading", { name: /not confirmed yet/ }),
+      ).toBeVisible();
+      expect(screen.getByRole("status")).toHaveTextContent("Don't pay again.");
+      expect(screen.getByRole("status")).toHaveTextContent("(217) 555-0100");
+      expect(screen.queryByText(/Nothing was charged/)).toBeNull();
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+
+      // The bank answered meanwhile.
+      backend("SUCCEEDED");
+      fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+      expect(
+        await screen.findByRole("heading", { name: "Thank you" }),
+      ).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+);
+
+test("a purchase that is not found is not said to be uncharged", async () => {
+  server.use(
+    http.get("*/api/v1/gift-card-purchases/gone", () =>
+      HttpResponse.json({ status: 404, code: "NOT_FOUND" }, { status: 404 }),
+    ),
+  );
+  shop({ purchase: "gone" });
+  expect(
+    await screen.findByRole("heading", { name: "Purchase not found" }),
+  ).toBeVisible();
+  expect(screen.queryByText(/Nothing was charged/)).toBeNull();
+  await press("Buy a gift card");
+  expect(screen.getByRole("form", { name: "Buy a gift card" })).toBeVisible();
+});
+
+test("a connection lost while paying asks how the payment stands", async () => {
+  backend("SUCCEEDED");
+  stripe.confirmPayment.mockResolvedValue({
+    error: { type: "api_connection_error", message: "Network error." },
+  });
+  shop();
+  await you();
+  await press("Continue to payment");
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Pay $50.00" }),
+  );
+  expect(
+    await screen.findByRole("heading", { name: "Thank you" }),
+  ).toBeVisible();
+  expect(screen.queryByText(/Nothing was charged/)).toBeNull();
 });
 
 test("the balance of a card is there by its code, and an unknown one says so", async () => {

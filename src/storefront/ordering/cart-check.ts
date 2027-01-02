@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { checkCart } from "@/api/generated/endpoints/cart-controller/cart-controller";
-import type { CartCheckResponse } from "@/api/generated/model";
+import type {
+  CartCheckResponse,
+  CartLineResponse,
+} from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import type { CartLine } from "./cart-store";
 
@@ -32,6 +35,19 @@ export const checkBody = (
     ...(line.note ? { specialInstructions: line.note } : {}),
   })),
 });
+
+/**
+ * The server's lines where each is the cart's line in the same place. While
+ * a changed cart is being priced, an older answer names other dishes.
+ */
+export const linesOf = (
+  priced: CartLineResponse[] | undefined,
+  lines: CartLine[],
+) =>
+  priced?.length === lines.length &&
+  lines.every((line, index) => priced[index]?.itemId === line.itemId)
+    ? priced
+    : undefined;
 
 /**
  * The server's prices for the cart. Quick changes send one request, once the

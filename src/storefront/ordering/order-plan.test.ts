@@ -31,15 +31,44 @@ describe("the order plan", () => {
   it("fits what the location offers", () => {
     const delivery = { fulfillment: "DELIVERY" } as const;
     const pickup = { fulfillment: "PICKUP" } as const;
-    expect(fittingPlan(delivery, { pickup: true, delivery: false })).toEqual(
-      pickup,
-    );
-    expect(fittingPlan(pickup, { pickup: false, delivery: true })).toEqual(
-      delivery,
-    );
-    expect(fittingPlan(delivery, { pickup: true, delivery: true })).toBe(
-      delivery,
-    );
+    expect(
+      fittingPlan(delivery, { pickup: true, delivery: false, later: true }),
+    ).toEqual(pickup);
+    expect(
+      fittingPlan(pickup, { pickup: false, delivery: true, later: true }),
+    ).toEqual(delivery);
+    expect(
+      fittingPlan(delivery, { pickup: true, delivery: true, later: true }),
+    ).toBe(delivery);
+  });
+});
+
+describe("a time kept from earlier", () => {
+  const kept = {
+    fulfillment: "PICKUP",
+    requestedTime: "2026-03-14T23:30:00Z",
+    couponCode: "MOMO",
+  } as const;
+  const before = Date.parse("2026-03-14T23:00:00Z");
+  const offers = { pickup: true, delivery: true, later: true };
+
+  it("stays while it is to come and the location takes later orders", () => {
+    expect(fittingPlan(kept, offers, before)).toBe(kept);
+  });
+
+  it("goes once it has passed, and nothing else with it", () => {
+    const after = Date.parse("2026-03-14T23:30:00Z");
+    expect(fittingPlan(kept, offers, after)).toEqual({
+      fulfillment: "PICKUP",
+      couponCode: "MOMO",
+    });
+  });
+
+  it("goes where the location takes no later orders any more", () => {
+    expect(fittingPlan(kept, { ...offers, later: false }, before)).toEqual({
+      fulfillment: "PICKUP",
+      couponCode: "MOMO",
+    });
   });
 });
 

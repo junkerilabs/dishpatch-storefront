@@ -36,9 +36,16 @@ const { emailSourceRoutes, resetEmailSources } = (await import(
 const { resetTenders, tenderRoutes } = (await import(
   new URL("./mock-tenders.ts", import.meta.url).href
 )) as typeof import("./mock-tenders");
-const { resetTime, timeRoutes } = (await import(
+const { payRoutes, resetPay, seesPay } = (await import(
+  new URL("./mock-pay.ts", import.meta.url).href
+)) as typeof import("./mock-pay");
+const { resetTime, sheetOf, timeRoutes } = (await import(
   new URL("./mock-time.ts", import.meta.url).href
 )) as typeof import("./mock-time");
+const { automaticEmailRoutes, birthdayTreat, resetAutomaticEmails } =
+  (await import(
+    new URL("./mock-automatic-emails.ts", import.meta.url).href
+  )) as typeof import("./mock-automatic-emails");
 const { kitchenRoutes, resetKitchen } = (await import(
   new URL("./mock-kitchen.ts", import.meta.url).href
 )) as typeof import("./mock-kitchen");
@@ -209,6 +216,8 @@ const seedReviews = () => [
   },
 ];
 let reviewList = seedReviews();
+type MockDiscount = { id: string; version: number; archivedAt?: string };
+let discounts: MockDiscount[] = [];
 let coupons: MockCoupon[] = [];
 let couponUses: {
   couponId: string;
@@ -1047,6 +1056,7 @@ const newAccount = () => ({
   phone: undefined as string | undefined,
   version: 1,
   orderUpdates: true,
+  marketingEmails: false,
   loyalty: "NOT_JOINED" as "NOT_JOINED" | "JOINED" | "LEFT",
   birthday: undefined as { month: number; day: number } | undefined,
   addresses: [] as MockAddress[],
@@ -1139,6 +1149,8 @@ createServer(async (request, response) => {
     uploads = new Map();
     placeSettings = new Map();
     coupons = [];
+    resetAutomaticEmails();
+    discounts = [];
     reviewList = seedReviews();
     couponUses = [];
     groupList = seedGroups();
@@ -1150,6 +1162,7 @@ createServer(async (request, response) => {
     resetTenders();
     resetEmailSources();
     resetTime();
+    resetPay();
     memberPoints = 175;
     resetRewards();
     resetSettings();
@@ -1612,6 +1625,18 @@ createServer(async (request, response) => {
       specialHours: guestView(slug, uuid(9)).specialHours,
     });
   if (route === "GET /loyalty/program") return send(200, guestProgram(slug));
+  // Stopping offers by the link in one of them needs no sign-in (KAN-514).
+  if (route === "GET /offer-emails/birthday-treat")
+    return send(200, birthdayTreat());
+  const offerLink =
+    /^POST \/offer-emails\/links\/([^/]+)\/(stop|restart)$/.exec(route);
+  if (offerLink)
+    return offerLink[1] === "good-token"
+      ? send(200, {
+          email: "c***@demo.example",
+          wanted: offerLink[2] === "restart",
+        })
+      : refuse(404, "NOT_FOUND");
   // Reviews of the first location: anyone reads those on the site; owners
   // and managers read the hidden ones too, add, hide, show and remove.
   if (pathname.startsWith(`/api/v1/locations/${uuid(9)}/reviews`)) {
@@ -2150,6 +2175,7 @@ createServer(async (request, response) => {
     phone: account.phone,
     emailVerified: !emailUnverified,
     roles: [who.role],
+    seesPay: seesPay(slug, who.role),
   });
   if (route === "PATCH /me") {
     if (header("if-match") !== `"${account.version}"`)
@@ -2202,10 +2228,18 @@ createServer(async (request, response) => {
   )
     return refuse(403, "FORBIDDEN");
   if (route === "GET /me/email-preferences")
-    return send(200, { orderUpdates: account.orderUpdates });
+    return send(200, {
+      orderUpdates: account.orderUpdates,
+      marketingEmails: account.marketingEmails,
+    });
   if (route === "PUT /me/email-preferences") {
-    account.orderUpdates = JSON.parse(body).orderUpdates;
-    return send(200, { orderUpdates: account.orderUpdates });
+    const choice = JSON.parse(body);
+    account.orderUpdates = choice.orderUpdates;
+    account.marketingEmails = choice.marketingEmails ?? account.marketingEmails;
+    return send(200, {
+      orderUpdates: account.orderUpdates,
+      marketingEmails: account.marketingEmails,
+    });
   }
   const programOn = guestProgram(slug).enabled;
   const standing = () => ({
@@ -2465,8 +2499,55 @@ createServer(async (request, response) => {
   if (tenderRoutes(call)) return;
   if (emailSourceRoutes(call)) return;
   if (timeRoutes(call)) return;
+  // Hourly pay and the labor cost, for an owner or a manager they allow.
+  if (payRoutes(call, sheetOf)) return;
+  if (automaticEmailRoutes(call)) return;
   // Payments: the Stripe account, payouts, refunds and flagged payments.
   if (paymentsRoutes(call)) return;
+  // Discounts without a code, for owners only. Orders here get none.
+  if (pathname.replace("/api/v1", "").startsWith("/automatic-discounts")) {
+    if (who.role !== "OWNER") return refuse(403, "FORBIDDEN");
+    const [, , id, action] = route.split(" ")[1].split("/");
+    if (!id && request.method === "GET") {
+      const off =
+        new URL(request.url ?? "", "http://mock").searchParams.get(
+          "archived",
+        ) === "true";
+      const content = discounts.filter(
+        (one) => Boolean(one.archivedAt) === off,
+      );
+      return send(200, {
+        content,
+        page: {
+          number: 0,
+          size: 20,
+          totalElements: content.length,
+          totalPages: 1,
+        },
+      });
+    }
+    if (!id) {
+      const made: MockDiscount = {
+        ...JSON.parse(body),
+        id: uuid(760 + discounts.length),
+        version: 0,
+      };
+      discounts.push(made);
+      return send(201, made, { ETag: `"${made.version}"` });
+    }
+    const discount = discounts.find((one) => one.id === id);
+    if (!discount) return refuse(404, "NOT_FOUND");
+    if (request.method !== "GET") {
+      if (header("if-match") !== `"${discount.version}"`)
+        return refuse(412, "PRECONDITION_FAILED");
+      if (request.method === "PUT") Object.assign(discount, JSON.parse(body));
+      else
+        discount.archivedAt =
+          action === "archive" ? new Date().toISOString() : undefined;
+      discount.version += 1;
+    }
+    return send(200, discount, { ETag: `"${discount.version}"` });
+  }
   // Promo codes, for owners only.
   if (pathname.replace("/api/v1", "").startsWith("/coupons")) {
     if (who.role !== "OWNER") return refuse(403, "FORBIDDEN");

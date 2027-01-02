@@ -2,11 +2,16 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { useListAdminLocations } from "@/api/generated/endpoints/location-management-controller/location-management-controller";
-import { useListLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import type { LocationSummary, ProfileResponse } from "@/api/generated/model";
 import { useSession } from "@/api/session";
 import { formatDate } from "@/lib/format";
-import { locationsFor, printersOnly, sectionAt } from "./permissions";
+import { fullPage, useEveryLocation } from "./every-page";
+import {
+  locationsFor,
+  printersOnly,
+  sectionAt,
+  worksHere,
+} from "./permissions";
 
 /**
  * The restaurant's locations this person may pick, by name. An operator who
@@ -15,9 +20,11 @@ import { locationsFor, printersOnly, sectionAt } from "./permissions";
  */
 export function useMyLocations(profile: ProfileResponse | undefined) {
   const fromAdmin = printersOnly(profile);
-  const page = { size: 50 };
-  const open = useListLocations(page, { query: { enabled: !fromAdmin } });
-  const admin = useListAdminLocations(page, { query: { enabled: fromAdmin } });
+  const open = useEveryLocation(!fromAdmin);
+  const admin = useListAdminLocations(
+    { size: fullPage },
+    { query: { enabled: fromAdmin } },
+  );
   const query = fromAdmin ? admin : open;
   const all: LocationSummary[] = query.data?.data.content ?? [];
   return {
@@ -28,6 +35,12 @@ export function useMyLocations(profile: ProfileResponse | undefined) {
     error: query.error,
     retry: () => void query.refetch(),
   };
+}
+
+/** Whether whoever is signed in works at the restaurant: see `worksHere`. */
+export function useWorksHere() {
+  const session = useSession();
+  return session.status === "signedIn" && worksHere(session.profile);
 }
 
 export type Chosen = {

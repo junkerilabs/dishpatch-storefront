@@ -125,6 +125,12 @@ beforeEach(() => {
         { id: "i2", categoryId: "c1", name: "Sel roti", version: 1 },
       ]),
     ),
+    http.get("*/api/v1/admin/automatic-emails", () =>
+      HttpResponse.json({ readers: 3, guestEmailsOff: false, emails: [] }),
+    ),
+    http.get("*/api/v1/automatic-discounts", () =>
+      HttpResponse.json({ content: [], page: { totalPages: 1 } }),
+    ),
     http.get("*/api/v1/coupons", ({ request }) => {
       const archived =
         new URL(request.url).searchParams.get("archived") === "true";
@@ -307,7 +313,8 @@ it("changes the view through the address", async () => {
   const user = userEvent.setup();
   show(<PromosScreen />);
   await screen.findByRole("link", { name: "WELCOME10" });
-  await user.click(screen.getByRole("button", { name: "Off" }));
+  const codes = screen.getByRole("region", { name: "Promo codes" });
+  await user.click(within(codes).getByRole("button", { name: "Off" }));
   expect(push).toHaveBeenCalledWith("/admin/promos?view=off");
 });
 

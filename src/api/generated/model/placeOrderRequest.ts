@@ -20,6 +20,7 @@ export interface PlaceOrderRequest {
      */
   couponCode?: string;
   delivery?: OrderDeliveryRequest;
+  expectedTotal?: string;
   fulfillment: PlaceOrderRequestFulfillment;
   guest?: GuestDetailsRequest;
   /**
@@ -27,6 +28,7 @@ export interface PlaceOrderRequest {
      * @maxItems 50
      */
   lines: OrderLineRequest[];
+  offersByEmail?: boolean;
   paymentMethod: PlaceOrderRequestPaymentMethod;
   /**
      * @minimum 0

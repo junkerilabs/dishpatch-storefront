@@ -1,6 +1,8 @@
 "use client";
 
 import { type FormEvent, useEffect, useId, useState } from "react";
+import { getBirthdayTreat } from "@/api/generated/endpoints/birthday-treat-controller/birthday-treat-controller";
+import { getMyLoyalty } from "@/api/generated/endpoints/loyalty-member-controller/loyalty-member-controller";
 import {
   changeEmailPreferences,
   getEmailPreferences,
@@ -10,6 +12,7 @@ import {
   getProfile,
   resendVerification,
 } from "@/api/generated/endpoints/profile-controller/profile-controller";
+import type { EmailPreferences, MemberView } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { changeOwnPassword, profileChanged, useSession } from "@/api/session";
 import { useCustomer } from "@/storefront/customer";
@@ -25,6 +28,7 @@ import {
 } from "./account-frame";
 import { accountProblem } from "./account-problems";
 import { Addresses } from "./addresses";
+import { Birthday } from "./birthday";
 import { saveProfile } from "./save-profile";
 import { SavedCards } from "./saved-cards";
 
@@ -303,59 +307,88 @@ function Password() {
   );
 }
 
-function OrderEmails() {
-  const [on, setOn] = useState<boolean>();
-  const [unread, setUnread] = useState(false);
+const switchBox =
+  "relative order-2 mt-0.5 h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-line transition-colors before:absolute before:top-0.5 before:left-0.5 before:size-6 before:rounded-full before:bg-card before:transition-transform checked:bg-brand checked:before:translate-x-5 disabled:opacity-60";
+
+/** Which optional emails the customer gets: about orders, and offers. */
+function Notifications({
+  restaurant,
+  choices,
+  onChoices,
+}: {
+  restaurant: string;
+  choices: EmailPreferences | "unread" | undefined;
+  onChoices: (choices: EmailPreferences) => void;
+}) {
   const { busy, outcome, send } = useSend();
   const id = useId();
+  const read = choices === "unread" ? undefined : choices;
 
-  useEffect(() => {
-    let current = true;
-    getEmailPreferences()
-      .then(({ data }) => current && setOn(data.orderUpdates))
-      .catch(() => current && setUnread(true));
-    return () => {
-      current = false;
-    };
-  }, []);
+  function choose(next: EmailPreferences) {
+    const before = read;
+    // Shown at once, and put back if the backend refuses.
+    onChoices(next);
+    void send(async () => {
+      const { data } = await changeEmailPreferences(next);
+      onChoices(data);
+      return "Saved.";
+    }).then((saved) => saved || (before && onChoices(before)));
+  }
 
   return (
     <section aria-labelledby={`${id}-h`} className={accountCard}>
       <h2 id={`${id}-h`} className={heading}>
         Notifications
       </h2>
-      {unread ? (
+      {choices === "unread" ? (
         <Said text="Your email settings couldn't be loaded. Reload the page to try again." />
       ) : (
-        <label className="flex min-h-[44px] cursor-pointer items-start justify-between gap-3">
-          <input
-            type="checkbox"
-            role="switch"
-            aria-checked={on ?? false}
-            className="relative order-2 mt-0.5 h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-line transition-colors before:absolute before:top-0.5 before:left-0.5 before:size-6 before:rounded-full before:bg-card before:transition-transform checked:bg-brand checked:before:translate-x-5 disabled:opacity-60"
-            checked={on ?? false}
-            disabled={on === undefined || busy}
-            onChange={(event) => {
-              const next = event.target.checked;
-              const before = on;
-              // Shown at once, and put back if the backend refuses.
-              setOn(next);
-              void send(async () => {
-                const { data } = await changeEmailPreferences({
-                  orderUpdates: next,
-                });
-                setOn(data.orderUpdates);
-                return "Saved.";
-              }).then((saved) => saved || setOn(before));
-            }}
-          />
-          <span className="grid gap-0.5">
-            <span className="font-bold">Order updates by email</span>
-            <span className={note}>
-              When your order is accepted, ready or on its way.
+        <>
+          <label className="flex min-h-[44px] cursor-pointer items-start justify-between gap-3">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={read?.orderUpdates ?? false}
+              className={switchBox}
+              checked={read?.orderUpdates ?? false}
+              disabled={!read || busy}
+              onChange={(event) => {
+                // Offers left out stay as they are.
+                choose({ ...read, orderUpdates: event.target.checked });
+              }}
+            />
+            <span className="grid gap-0.5">
+              <span className="font-bold">Order updates by email</span>
+              <span className={note}>
+                When your order is accepted, ready or on its way.
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
+          <label className="flex min-h-[44px] cursor-pointer items-start justify-between gap-3">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={read?.marketingEmails ?? false}
+              className={switchBox}
+              checked={read?.marketingEmails ?? false}
+              disabled={!read || read.marketingEmails === undefined || busy}
+              onChange={(event) => {
+                choose({
+                  orderUpdates: read?.orderUpdates ?? true,
+                  marketingEmails: event.target.checked,
+                });
+              }}
+            />
+            <span className="grid gap-0.5">
+              <span className="font-bold">Offers by email</span>
+              <span className={note}>
+                {read && read.marketingEmails === undefined
+                  ? "Confirm your email address first."
+                  : `Offers from ${restaurant}.`}
+              </span>
+            </span>
+          </label>
+        </>
       )}
       <Said ok={outcome?.ok} text={outcome?.text} />
     </section>
@@ -363,14 +396,68 @@ function OrderEmails() {
 }
 
 /**
- * The signed-in person's own details and settings. Saved addresses and order
- * emails belong to customers: the backend keeps none for someone who works
+ * The emails the customer chose, and the birthday treat that comes with the
+ * offers while the restaurant gives one.
+ */
+function Emails({ restaurant }: { restaurant: string }) {
+  const [choices, setChoices] = useState<EmailPreferences | "unread">();
+  const [treat, setTreat] = useState<string>();
+  const [member, setMember] = useState<MemberView>();
+
+  useEffect(() => {
+    let current = true;
+    getEmailPreferences()
+      .then(({ data }) => current && setChoices(data))
+      .catch(() => current && setChoices("unread"));
+    getBirthdayTreat()
+      .then(async ({ data }) => {
+        if (!data.treat) return;
+        const standing = await getMyLoyalty();
+        if (!current) return;
+        setTreat(data.treat);
+        setMember(standing.data);
+      })
+      // The treat is an extra: without it the page is whole.
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  return (
+    <>
+      <Notifications
+        restaurant={restaurant}
+        choices={choices}
+        onChoices={setChoices}
+      />
+      {treat && member && (
+        <div id="birthday" className="scroll-mt-4">
+          <Birthday
+            member={member}
+            treat={treat}
+            offersOn={
+              choices !== "unread" && choices?.marketingEmails !== false
+            }
+            onSaved={setMember}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * The signed-in person's own details and settings. Saved addresses and
+ * optional emails belong to customers: the backend keeps none for someone who works
  * here, so they are not shown them.
  */
 export function Account({
+  restaurant,
   countryCode,
   locations,
 }: {
+  restaurant: string;
   countryCode: string;
   /** Each location keeps its own saved cards. */
   locations: { id?: string; name?: string }[];
@@ -390,7 +477,7 @@ export function Account({
           <>
             <Addresses countryCode={countryCode} />
             <SavedCards locations={locations} />
-            <OrderEmails />
+            <Emails restaurant={restaurant} />
           </>
         ) : (
           <Password />

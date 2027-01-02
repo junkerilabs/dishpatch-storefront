@@ -3,6 +3,14 @@ export function tenantFromHost(host: string | null) {
   return host?.match(/^([a-z0-9-]+)\.localhost(?::\d+)?$/)?.[1];
 }
 
+/**
+ * Whether this server takes a restaurant's name from a .localhost address. A
+ * server that guests reach does not: it knows restaurants by their verified
+ * domains alone. "preview" is a live server that is not open to search yet.
+ */
+const takesLocalNames = () =>
+  !["production", "preview"].includes(process.env.SITE_ENVIRONMENT ?? "");
+
 /** Headers a caller may not set for itself: this server sets them. */
 export const forwardingHeaderNames = [
   "x-tenant",
@@ -30,7 +38,7 @@ export function tenantHeaders(host: string | null, protocol: string) {
   // site and answers "Invalid CORS request".
   headers["X-Forwarded-Port"] =
     host.match(/:(\d+)$/)?.[1] ?? (scheme === "https" ? "443" : "80");
-  const slug = tenantFromHost(host);
+  const slug = takesLocalNames() ? tenantFromHost(host) : undefined;
   if (slug) headers["X-Tenant"] = slug;
   return headers;
 }
@@ -56,9 +64,12 @@ export function backendHeaders(
   request: { get(name: string): string | null },
   protocol: string,
 ) {
+  // Like the address below, the scheme is believed only from a front door of
+  // ours. Without one the header is the caller's own.
+  const behind = Number(process.env.TRUSTED_PROXY_HOPS ?? 0) >= 1;
   const headers = tenantHeaders(
     request.get("host"),
-    request.get("x-forwarded-proto") ?? protocol,
+    (behind && request.get("x-forwarded-proto")) || protocol,
   );
   const address = clientAddress(request.get("x-forwarded-for"));
   if (address) headers["X-Forwarded-For"] = address;

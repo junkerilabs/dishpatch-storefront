@@ -1,6 +1,6 @@
 "use client";
 
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { forgotPassword } from "@/api/generated/endpoints/sign-in-controller/sign-in-controller";
@@ -8,6 +8,7 @@ import { signIn } from "@/api/session";
 import { Button, LinkButton } from "@/components/admin/button";
 import { Field, Input } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
+import { BotCheck as Check } from "@/components/bot-check";
 import {
   InputOTP,
   InputOTPGroup,
@@ -49,7 +50,7 @@ function BotCheck({
   ref: React.Ref<TurnstileInstance | null>;
 }) {
   return (
-    <Turnstile
+    <Check
       ref={ref}
       siteKey={siteKey}
       onSuccess={onToken}

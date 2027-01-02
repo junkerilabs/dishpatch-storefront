@@ -17,16 +17,26 @@ const onResize = (changed: () => void) => {
 };
 
 /**
+ * Whether the check must be the small one: it is 300 px wide otherwise, which
+ * a card on a narrow phone has no room for. `room` is the window it needs.
+ */
+export const useSmallCheck = (room = 382) =>
+  useSyncExternalStore(
+    onResize,
+    () => window.innerWidth < room,
+    () => false,
+  );
+
+/**
  * The bot check of a form that signs someone in or creates an account, and of
  * the app's forms: shown from the first try, and good for one try. `action`
- * ties its token to the form it was made on. The check is 300 px wide, which a
- * card on a narrow phone has no room for: `room` is the window it needs, and
- * a smaller one gets the small check.
+ * ties its token to the form it was made on, and a window with less than `room`
+ * gets the small check.
  */
 export function useBotCheck(
   siteKey: string | undefined,
   action: AppForm,
-  room = 382,
+  room?: number,
 ) {
   const widget = useRef<TurnstileInstance | null>(null);
   const drawn = useRef(false);
@@ -35,11 +45,7 @@ export function useBotCheck(
   const [state, setState] = useState<"working" | "asking" | "failed">(
     "working",
   );
-  const compact = useSyncExternalStore(
-    onResize,
-    () => window.innerWidth < room,
-    () => false,
-  );
+  const compact = useSmallCheck(room);
 
   // A script that is blocked or never answers reports nothing.
   const working = siteKey !== undefined && !token && state === "working";

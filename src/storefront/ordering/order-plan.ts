@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { z } from "zod";
+import type { Location } from "@/api/generated/model";
 
 // How the guest wants this order: collected or brought, now or at a time.
 // Kept for the visit only, per location, so the menu, the cart and checkout
@@ -29,14 +30,29 @@ export function readPlan(text: string | null): OrderPlan {
   }
 }
 
+/** What the location offers now, for `fittingPlan`. */
+export const offersOf = (location: Location | undefined) => ({
+  pickup: location?.acceptsPickup !== false,
+  delivery: location?.acceptsDelivery === true,
+  later: location?.scheduledOrders?.enabled === true,
+});
+
 /**
  * The plan that fits what the location offers: a location that only
- * delivers gets a delivery, and one that only hands over gets a pickup.
+ * delivers gets a delivery, and one that only hands over gets a pickup. A time
+ * kept from earlier is let go once it has passed, and where the location
+ * takes no later orders any more.
  */
 export function fittingPlan(
-  plan: OrderPlan,
-  offers: { pickup: boolean; delivery: boolean },
+  kept: OrderPlan,
+  offers: ReturnType<typeof offersOf>,
+  now = Date.now(),
 ): OrderPlan {
+  const { requestedTime, ...rest } = kept;
+  const plan =
+    requestedTime && (!offers.later || Date.parse(requestedTime) <= now)
+      ? rest
+      : kept;
   if (plan.fulfillment === "DELIVERY" && !offers.delivery)
     return offers.pickup
       ? { fulfillment: "PICKUP", couponCode: plan.couponCode }
@@ -81,8 +97,10 @@ export function useOrderPlan(locationId: string | undefined) {
     () => pickup,
   );
   const set = useCallback(
-    (next: OrderPlan) => {
+    (change: OrderPlan | ((now: OrderPlan) => OrderPlan)) => {
       if (!key) return;
+      const next =
+        typeof change === "function" ? change(snapshot(key)) : change;
       const text = JSON.stringify(next);
       try {
         sessionStorage.setItem(key, text);

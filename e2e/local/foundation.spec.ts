@@ -75,7 +75,9 @@ test("a guest places an order, and the owner signs in and sees it", async ({
   await page.getByRole("button", { name: /^Add / }).first().click();
   await expect(page.locator("output")).toContainText("$");
   await page.getByLabel("Name").fill(guest);
-  await page.getByLabel("Email").fill("e2e-guest@demo.example");
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill("e2e-guest@demo.example");
   await page.getByLabel("Phone").fill("+12175550123");
   const order = page.waitForResponse(
     (response) =>

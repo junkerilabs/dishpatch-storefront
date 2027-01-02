@@ -64,6 +64,9 @@ export function CheckoutLoyalty({
   const [loaded, setLoaded] = useState<Loaded>();
   const [points, setPoints] = useState("");
 
+  // Read again when the backend refuses the choice: the points it was made
+  // with may be spent by now.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a refusal starts it
   useEffect(() => {
     let live = true;
     Promise.all([
@@ -85,7 +88,7 @@ export function CheckoutLoyalty({
     return () => {
       live = false;
     };
-  }, [locationId]);
+  }, [locationId, problem]);
 
   if (!loaded) return null;
   const { member, rewards, program } = loaded;

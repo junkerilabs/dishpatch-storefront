@@ -21,6 +21,7 @@ import type {
 } from "@/api/generated/model";
 import { buttonClass } from "@/components/admin/button";
 import { Card, CardHead } from "@/components/admin/card";
+import { useWorksHere } from "../locations";
 import { useNow } from "../orders/use-open-orders";
 import {
   dishesNeed,
@@ -71,6 +72,7 @@ export function NeedsYou({
   const flagged = useListFlaggedPayments(flaggedQuery, {
     query: {
       queryKey: getListFlaggedPaymentsQueryKey(flaggedQuery),
+      enabled: useWorksHere(),
       refetchInterval,
     },
   });

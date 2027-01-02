@@ -5,17 +5,33 @@
  * Online ordering, menus and kitchen printing for restaurants.
  * OpenAPI spec version: 0.1.0-SNAPSHOT
  */
+import type { ExportTimeSheetColumnsItem } from './exportTimeSheetColumnsItem';
+import type { ExportTimeSheetFormat } from './exportTimeSheetFormat';
 import type { ExportTimeSheetRows } from './exportTimeSheetRows';
 
 export type ExportTimeSheetParams = {
-  /** Any day of the first week; today when absent */
+  /** The first day. Without a last day, any day of the first week, or today when left out */
   from?: string;
+  /** The last day, 12 months after the first at most. Left out, the time sheet has whole weeks */
+  to?: string;
   /**
-   * How many weeks
+   * How many weeks, when there is no last day
    * @minimum 1
    * @maximum 5
    */
   weeks?: number;
   /** What each row is */
   rows?: ExportTimeSheetRows;
+  /** What the file says, always in the same order. Left out, it has the usual columns. Times of day are only for a row of one shift */
+  columns?: ExportTimeSheetColumnsItem[];
+  /**
+   * Only these people; everybody when left out
+   * @minItems 0
+   * @maxItems 200
+   */
+  userId?: string[];
+  /** Whether the file also has the other locations: an owner's are all, a manager's those they manage */
+  everyLocation?: boolean;
+  /** What the file is */
+  format?: ExportTimeSheetFormat;
 };

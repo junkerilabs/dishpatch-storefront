@@ -17,6 +17,7 @@ import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Segmented } from "@/components/admin/segmented";
 import { Switch } from "@/components/admin/switch";
+import { everyOrder, fullPage } from "../../every-page";
 import { refused, useSave } from "../../menu/menu-dialogs";
 import { openStatuses, tableLabel } from "../../orders/order-rules";
 import { useUnsavedChanges } from "../../use-unsaved-changes";
@@ -513,12 +514,14 @@ function Layout({
 
 /** The tables where guests are now, which can't be taken away. */
 function useTaken(locationId: string): ReadonlySet<string> {
-  const refetch = { query: { refetchInterval: 30_000 } };
-  const orders = useListOrders(
-    { statuses: [...openStatuses], locationId, size: 100 },
-    refetch,
-  );
-  const sittings = useListTableSittings(locationId, refetch);
+  const refetchInterval = 30_000;
+  const query = { statuses: [...openStatuses], locationId, size: fullPage };
+  const orders = useListOrders(query, {
+    query: { ...everyOrder(query), refetchInterval },
+  });
+  const sittings = useListTableSittings(locationId, {
+    query: { refetchInterval },
+  });
   return new Set([
     ...(orders.data?.data.orders ?? []).flatMap(({ table }) => table?.id ?? []),
     ...(sittings.data?.data ?? []).flatMap(({ tableId }) => tableId ?? []),

@@ -25,7 +25,7 @@ async function toCheckout(page: Page, from = site) {
   await expect(sheet).toBeHidden();
   await page.goto(`${from}/checkout`);
   await page.getByLabel("Full name").fill("Asha Rai");
-  await page.getByLabel("Email").fill("asha@example.test");
+  await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
   await page.getByLabel("Mobile number").fill("(217) 555-0123");
   await expect(
     page.getByRole("radio", { name: "Credit or debit card" }),
@@ -61,12 +61,17 @@ test("the card form is on checkout, and one press places the order and pays", as
     },
   ]);
   await expect(total(page)).toHaveText("$13.50");
+  // A credit card pays a surcharge here: both totals are beside the button,
+  // and Stripe's fields and a wallet's sheet have the higher one.
+  await expect(
+    page.getByRole("button", { name: /Place pickup order/ }),
+  ).toContainText("$13.91 by credit card");
   // A card, Apple Pay and Google Pay, and nothing else: no Link, and nothing
   // the restaurant's Stripe Dashboard has switched on.
   expect(await page.evaluate("window.__elementsOptions")).toEqual([
     {
       mode: "payment",
-      amount: 1350,
+      amount: 1391,
       currency: "usd",
       allowedPaymentMethodTypes: ["card"],
     },
@@ -85,6 +90,16 @@ test("the card form is on checkout, and one press places the order and pays", as
       },
     },
   });
+  // Two buttons of one size, and far enough apart to read as two.
+  const [apple, google] = await Promise.all(
+    ["Apple Pay", "Google Pay"].map((name) =>
+      page.getByRole("button", { name }).boundingBox(),
+    ),
+  );
+  if (!apple || !google) throw new Error("A wallet's button is missing.");
+  expect(google.x - apple.x - apple.width).toBeCloseTo(14, 0);
+  expect(google.width).toBeCloseTo(apple.width, 0);
+  expect([apple.height, google.height]).toEqual([52, 52]);
   await expect(
     page.getByText(/Card details go straight to our payment provider/),
   ).toBeVisible();
@@ -176,7 +191,7 @@ test("the card form follows the total", async ({ page }) => {
         }[]
       ).map((one) => one.amount),
     )
-    .toEqual([1550]);
+    .toEqual([1591]);
   // Paying at pickup needs no card.
   await page.getByRole("radio", { name: "Pay at pickup" }).check();
   await expect(page.getByLabel("Card number")).toHaveCount(0);
@@ -211,7 +226,7 @@ test("where cards alone are taken, the token is sent again after the bank's chec
   expect(await page.evaluate("window.__elementsOptions")).toEqual([
     {
       mode: "payment",
-      amount: 1350,
+      amount: 1391,
       currency: "usd",
       allowedPaymentMethodTypes: ["card"],
     },
@@ -285,7 +300,7 @@ for (const way of ["Credit or debit card", "Pay at pickup"])
       // The order before this one is over, and nothing of it is left here.
       await expect(page.getByText(/Order A-200|Order received/)).toHaveCount(0);
       await page.getByLabel("Full name").fill("Asha Rai");
-      await page.getByLabel("Email").fill("asha@example.test");
+      await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
       await page.getByLabel("Mobile number").fill("(217) 555-0123");
       await page.getByRole("radio", { name: way }).check();
       if (way !== "Pay at pickup")

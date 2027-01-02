@@ -17,6 +17,7 @@ import { ProblemNotice } from "@/components/admin/problem-notice";
 import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { platformName } from "@/lib/platform";
+import { useWorksHere } from "../locations";
 import { cardWords, feePayerWords, percent } from "./settings-rules";
 import { TaxRate } from "./tax-rate";
 
@@ -86,6 +87,7 @@ function Fees({
   zone: string | undefined;
   currency: string | undefined;
 }) {
+  const worksHere = useWorksHere();
   const fees = useGetOwnLocationFeePayer(locationId);
   const queries = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -219,6 +221,10 @@ function Fees({
                     })}
                     . To turn it on, contact {platformName} support.
                   </p>
+                </Notice>
+              ) : !worksHere ? (
+                <Notice tone="info" quiet>
+                  <p>Only an owner can accept this.</p>
                 </Notice>
               ) : (
                 <div className="flex flex-wrap items-center gap-3">

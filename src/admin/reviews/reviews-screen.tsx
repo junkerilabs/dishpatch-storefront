@@ -30,6 +30,7 @@ import { StatBand } from "@/components/admin/stat-band";
 import { Switch } from "@/components/admin/switch";
 import { readReviews } from "@/storefront/site/reviews";
 import { useMyLocations, useScreenLocation } from "../locations";
+import { worksHere } from "../permissions";
 import {
   checkForm,
   emptyForm,
@@ -220,10 +221,12 @@ export function ReviewsScreen() {
             ))}
           </FilterSelect>
         ) : null}
-        <a href="#add-review" className={buttonClass("primary")}>
-          <PlusIcon aria-hidden="true" className="size-[18px]" />
-          Add review
-        </a>
+        {worksHere(profile) ? (
+          <a href="#add-review" className={buttonClass("primary")}>
+            <PlusIcon aria-hidden="true" className="size-[18px]" />
+            Add review
+          </a>
+        ) : null}
       </PageHeader>
       {stats.length > 0 ? (
         <StatBand label={`Reviews for ${location?.name}`} stats={stats} />
@@ -333,15 +336,17 @@ export function ReviewsScreen() {
 
         <div className="grid min-w-0 gap-[clamp(14px,1.8vw,20px)]">
           <div>
-            <AddReview
-              key={locationId}
-              locationId={locationId}
-              timeZone={timeZone}
-              onAdded={async (words) => {
-                setSaid(words);
-                await refresh();
-              }}
-            />
+            {worksHere(profile) ? (
+              <AddReview
+                key={locationId}
+                locationId={locationId}
+                timeZone={timeZone}
+                onAdded={async (words) => {
+                  setSaid(words);
+                  await refresh();
+                }}
+              />
+            ) : null}
           </div>
           <Card aria-labelledby="review-preview">
             <CardHead

@@ -6,19 +6,21 @@ import type { Location, PlaceOrderRequest } from "@/api/generated/model";
 import { checkBody } from "./cart-check";
 import type { CartLine } from "./cart-store";
 import { coError, coInput, coLink, coStrip } from "./checkout-frame";
-import { fittingPlan, useOrderPlan } from "./order-plan";
-import { couponMessage, quoteOf, useOrderQuote } from "./order-quote";
+import { fittingPlan, offersOf, useOrderPlan } from "./order-plan";
+import {
+  couponMessage,
+  quoteOf,
+  useBetterDiscount,
+  useOrderQuote,
+} from "./order-quote";
 import { requestedLabel, soonLine } from "./order-times";
-import { charged, money, OrderTotals } from "./order-totals";
+import { money, OrderTotals, offByChoice } from "./order-totals";
 import { paymentChoices } from "./payment-rules";
 
 /** How this order is planned: pickup or delivery, from where, and when. */
 export function PlanStrip({ location }: { location: Location }) {
   const stored = useOrderPlan(location.id);
-  const plan = fittingPlan(stored.plan, {
-    pickup: location.acceptsPickup !== false,
-    delivery: location.acceptsDelivery === true,
-  });
+  const plan = fittingPlan(stored.plan, offersOf(location));
   const [now] = useState(() => new Date());
   const delivery = plan.fulfillment === "DELIVERY";
   return (
@@ -51,10 +53,7 @@ export function useCartPrice(
   lines: CartLine[],
 ) {
   const stored = useOrderPlan(location?.id);
-  const plan = fittingPlan(stored.plan, {
-    pickup: location?.acceptsPickup !== false,
-    delivery: location?.acceptsDelivery === true,
-  });
+  const plan = fittingPlan(stored.plan, offersOf(location));
   const method = paymentChoices(location?.paymentMethods, plan.fulfillment)[0]
     ?.value;
   const priceable =
@@ -77,14 +76,19 @@ export function useCartPrice(
     couponCode && quote.status === "refused"
       ? couponMessage(quote.problem.code)
       : undefined;
+  const setCode = (next: string | undefined) =>
+    stored.set({ ...plan, couponCode: next });
+  const betterDiscount = useBetterDiscount(quote, couponCode, () =>
+    setCode(undefined),
+  );
   return {
     priceable,
     quote,
     shown: order ? quoteOf(quote) : undefined,
     code: couponCode,
     codeProblem,
-    setCode: (next: string | undefined) =>
-      stored.set({ ...plan, couponCode: next }),
+    betterDiscount,
+    setCode,
   };
 }
 
@@ -95,7 +99,7 @@ export function CartPrice({
 }) {
   const id = useId();
   const [typed, setTyped] = useState("");
-  const { quote, shown, code, codeProblem, setCode } = price;
+  const { quote, shown, code, codeProblem, betterDiscount, setCode } = price;
   const applied =
     code && quote.status === "quoted" && !codeProblem ? code : undefined;
   return (
@@ -105,7 +109,7 @@ export function CartPrice({
           <Tag size={18} aria-hidden="true" className="shrink-0 text-brand" />
           <p role="status" className="m-0 flex-1">
             <b>{applied}</b>{" "}
-            {charged(shown?.discount)
+            {offByChoice(shown)
               ? "applied"
               : "is valid, but doesn't lower this total"}
           </p>
@@ -154,12 +158,43 @@ export function CartPrice({
             role="status"
             className={`${coError} empty:hidden`}
           >
-            {codeProblem}
+            {codeProblem ?? betterDiscount}
           </p>
+          {codeProblem && code && (
+            <RefusedCode
+              code={code}
+              onRemove={() => {
+                setCode(undefined);
+                setTyped("");
+              }}
+            />
+          )}
         </div>
       )}
-      <OrderTotals quote={shown} busy={quote.status === "asking"} />
+      <OrderTotals
+        quote={codeProblem && offByChoice(shown) ? undefined : shown}
+        busy={quote.status === "asking"}
+      />
     </>
+  );
+}
+
+/** The way on with a refused code, which may have come from a link. */
+export function RefusedCode({
+  code,
+  onRemove,
+}: {
+  code: string;
+  onRemove: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={`${coLink} justify-self-start`}
+      onClick={onRemove}
+    >
+      Remove <span className="sr-only">{code}</span>
+    </button>
   );
 }
 

@@ -457,6 +457,16 @@ describe("an operator inside the restaurant", () => {
     );
   });
 
+  it("is not shown an error for what is the restaurant's own people's", async () => {
+    show();
+    expect(
+      await screen.findByText(
+        "Only restaurant staff can see flagged payments.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/could not be loaded/)).toBeNull();
+  });
+
   it("opens a payout's page", async () => {
     render(
       <Providers>

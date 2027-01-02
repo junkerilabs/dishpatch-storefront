@@ -41,6 +41,8 @@ export default defineConfig({
     env: {
       API_ORIGIN: api.origin,
       TRUSTED_PROXY_HOPS: "0",
+      // The builders' pages, which are off on a real site.
+      THEME_TOKENS_PAGE: "1",
       // The address for all restaurants: the backend takes no name before
       // "localhost" as its PROGRAM_APPROVAL_PAGE.
       PAYMENTS_RETURN_ORIGIN: "http://localhost:3200",

@@ -11,14 +11,14 @@ import { useCustomer } from "@/storefront/customer";
 import { Photo } from "@/storefront/photo";
 import type { Dish } from "@/storefront/site/dishes";
 import { dishHref, lineHref, pages } from "@/storefront/site/pages";
-import { type CartCheck, useCartCheck } from "./cart-check";
+import { type CartCheck, linesOf, useCartCheck } from "./cart-check";
 import { CartPrice, cartTotal, PlanStrip, useCartPrice } from "./cart-price";
 import { cartProblem, goneLines } from "./cart-problems";
 import { type CartLine, cartCount, cartKeptForMs, useCart } from "./cart-store";
 import { coCard, coLink, coStrip, Fact } from "./checkout-frame";
 import { NoOrders } from "./no-orders";
 import { OrderDetails } from "./order-details";
-import { fittingPlan, useOrderPlan } from "./order-plan";
+import { fittingPlan, offersOf, useOrderPlan } from "./order-plan";
 import { requestedLabel, soonLine } from "./order-times";
 import { ordersOff } from "./payment-rules";
 
@@ -209,10 +209,7 @@ function PlanCard({
   mapsKey: string | undefined;
 }) {
   const stored = useOrderPlan(location.id);
-  const plan = fittingPlan(stored.plan, {
-    pickup: location.acceptsPickup !== false,
-    delivery: location.acceptsDelivery === true,
-  });
+  const plan = fittingPlan(stored.plan, offersOf(location));
   const [now] = useState(() => new Date());
   const delivery = plan.fulfillment === "DELIVERY";
   return (
@@ -346,13 +343,15 @@ export function CartView({
   const price = useCartPrice(location, orderable);
   // A refused code is the code's problem: the order itself still passes.
   const total = cartTotal(price);
-  const priced =
+  // The server answers in the order the lines were sent.
+  const priced = linesOf(
     check.status === "priced"
       ? check.priced.lines
       : check.status === "asking"
         ? check.last?.lines
-        : undefined;
-  // The server answers in the order the lines were sent.
+        : undefined,
+    orderable,
+  );
   const pricedByKey = new Map(
     orderable.map((line, index) => [line.key, priced?.[index]]),
   );
@@ -515,10 +514,7 @@ export function CartView({
 
   const count = cartCount(cart.cart);
   const delivery =
-    fittingPlan(stored.plan, {
-      pickup: location?.acceptsPickup !== false,
-      delivery: location?.acceptsDelivery === true,
-    }).fulfillment === "DELIVERY";
+    fittingPlan(stored.plan, offersOf(location)).fulfillment === "DELIVERY";
   const from =
     manyLocations && restaurant && location?.name
       ? `${restaurant} · ${location.name}`

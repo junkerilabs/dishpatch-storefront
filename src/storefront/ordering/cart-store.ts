@@ -49,13 +49,23 @@ const sameLine = (a: NewLine, b: NewLine) =>
   a.choiceIds.length === b.choiceIds.length &&
   [...a.choiceIds].sort().join() === [...b.choiceIds].sort().join();
 
-/** Adds a line, or raises the quantity of the same dish with the same choices. */
-export function withLine(lines: CartLine[], line: NewLine): CartLine[] {
+/**
+ * Adds a line, or raises the quantity of the same dish with the same choices,
+ * up to the most that one line of it may have.
+ */
+export function withLine(
+  lines: CartLine[],
+  line: NewLine,
+  most = 999,
+): CartLine[] {
   const twin = lines.find((other) => sameLine(other, line));
   if (twin)
     return lines.map((other) =>
       other === twin
-        ? { ...other, quantity: Math.min(999, other.quantity + line.quantity) }
+        ? {
+            ...other,
+            quantity: Math.min(most, other.quantity + line.quantity),
+          }
         : other,
     );
   return [...lines, { ...line, key: crypto.randomUUID() }];
@@ -135,7 +145,8 @@ export function useCart(locationId: string | undefined) {
     () => ({
       cart,
       count: cartCount(cart),
-      add: (line: NewLine) => change((lines) => withLine(lines, line)),
+      add: (line: NewLine, most?: number) =>
+        change((lines) => withLine(lines, line, most)),
       replace: (lineKey: string, line: NewLine) =>
         change((lines) => withChangedLine(lines, lineKey, line)),
       setQuantity: (lineKey: string, quantity: number) =>

@@ -656,15 +656,21 @@ function TryAddress({ place }: { place: AdminLocation }) {
     setFailure(undefined);
     setAnswer(undefined);
     try {
-      const response = await checkDelivery(place.id ?? "", {
-        address: {
-          line1: address.line1.trim(),
-          city: address.city.trim(),
-          region: address.region.trim(),
-          postalCode: address.postalCode.trim(),
-          countryCode: place.address?.countryCode ?? "US",
+      const response = await checkDelivery(
+        place.id ?? "",
+        {
+          address: {
+            line1: address.line1.trim(),
+            city: address.city.trim(),
+            region: address.region.trim(),
+            postalCode: address.postalCode.trim(),
+            countryCode: place.address?.countryCode ?? "US",
+          },
+          // The website's own question, so asked as its guests ask it. The
+          // backend does not take it from an operator.
         },
-      });
+        { asGuest: true },
+      );
       setAnswer(response.data);
     } catch (error) {
       setFailure(error);

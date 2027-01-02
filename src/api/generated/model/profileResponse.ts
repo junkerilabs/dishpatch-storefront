@@ -15,4 +15,5 @@ export interface ProfileResponse {
   name?: string;
   phone?: string;
   roles?: ProfileResponseRolesItem[];
+  seesPay?: boolean;
 }

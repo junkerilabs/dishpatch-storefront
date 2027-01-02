@@ -7,7 +7,6 @@ import { useState } from "react";
 import {
   getListUsersQueryKey,
   inviteUser,
-  useListUsers,
 } from "@/api/generated/endpoints/user-management-controller/user-management-controller";
 import type { AdminUserResponse, ProfileResponse } from "@/api/generated/model";
 import { Button, linkClass } from "@/components/admin/button";
@@ -19,6 +18,7 @@ import { Field, Input } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
 import { Pick } from "@/components/admin/pick";
 import { formatDate } from "@/lib/format";
+import { useEveryUser } from "../every-page";
 import { adminHref } from "../locations";
 import { type Role, roleNames } from "../permissions";
 import { problemText } from "../problems";
@@ -33,13 +33,10 @@ import {
   teamProblem,
 } from "./team-rules";
 
-const everyone = { size: 200 };
-const waiting = { size: 200, invited: true };
-
 /** The team and who among them has not accepted their invitation yet. */
 export function useTeam() {
-  const all = useListUsers(everyone);
-  const invited = useListUsers(waiting);
+  const all = useEveryUser();
+  const invited = useEveryUser({ invited: true });
   return {
     team: all.data ? teamOf(all.data.data.content ?? []) : undefined,
     waiting: new Set(

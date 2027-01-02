@@ -1,9 +1,10 @@
 "use client";
 
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { sendContactMessage } from "@/api/generated/endpoints/contact-message-controller/contact-message-controller";
 import type { SendContactMessageRequestSubject } from "@/api/generated/model";
+import { BotCheck } from "@/components/bot-check";
 import { area, input } from "@/storefront/fields";
 import { readPhone } from "@/storefront/phone";
 import { type ContactProblem, contactProblem } from "./contact-problems";
@@ -206,10 +207,12 @@ export function ContactForm({
         {fieldError("message")}
       </label>
       {turnstileSiteKey && (
-        <Turnstile
+        <BotCheck
           ref={botCheck}
           siteKey={turnstileSiteKey}
+          options={{ action: "contact-message" }}
           onSuccess={setBotToken}
+          onExpire={() => setBotToken(undefined)}
         />
       )}
       {problem && !problem.field && (

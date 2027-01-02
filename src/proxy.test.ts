@@ -56,8 +56,11 @@ describe("search engines", () => {
   });
 });
 
-describe("the page of admin components", () => {
-  const request = () => new NextRequest("http://demo.localhost:3000/admin/kit");
+describe.each([
+  ["the page of admin components", "/admin/kit"],
+  ["the first ordering page", "/order-proof"],
+])("%s", (_page, path) => {
+  const request = () => new NextRequest(`http://demo.localhost:3000${path}`);
 
   it("is not found on a site that has not switched it on", async () => {
     const backend = vi.spyOn(globalThis, "fetch");

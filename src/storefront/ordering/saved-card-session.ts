@@ -35,6 +35,15 @@ export function useSavedCards({
   const [form, setForm] = useState<CardForm>();
   const [round, setRound] = useState(0);
 
+  // Another person, or another location's cards: the last one's secret goes
+  // before anything is drawn with it, and the form is made again without it.
+  const whose = `${customer ?? ""} ${locationId ?? ""}`;
+  const [madeFor, setMadeFor] = useState(whose);
+  if (whose !== madeFor) {
+    setMadeFor(whose);
+    setForm((last) => (last?.secret ? noSecret(last) : last));
+  }
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new round asks for a new secret
   useEffect(() => {
     if (wait) return;

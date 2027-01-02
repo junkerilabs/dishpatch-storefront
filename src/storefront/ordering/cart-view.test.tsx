@@ -194,6 +194,43 @@ describe("your order, with the location's details", () => {
     );
   });
 
+  it("keeps the price on show when a code is refused and a discount comes off by itself", async () => {
+    priceWith();
+    const named = {
+      ...quoted,
+      discount: "9.11",
+      total: "909.09",
+      automaticDiscounts: [{ name: "Opening week", amount: "9.11" }],
+    };
+    const asked = quoteWith((body) =>
+      body.couponCode
+        ? HttpResponse.json({ code: "COUPON_SAVES_LESS" }, { status: 422 })
+        : HttpResponse.json(named),
+    );
+    saved([line("a", "momo")]);
+    full();
+    const user = userEvent.setup();
+    expect(await screen.findByText("Opening week")).toBeVisible();
+    await user.type(
+      screen.getByRole("textbox", { name: "Promo code" }),
+      "MOMO10",
+    );
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(
+      await screen.findByText("This order already has a better discount."),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByTestId("total")).toHaveTextContent("$909.09"),
+    );
+    expect(screen.getByText("Opening week")).toBeVisible();
+    // The code is let go, so checkout opens with the better discount.
+    await waitFor(() => expect(asked.at(-1)).not.toHaveProperty("couponCode"));
+    expect(sessionStorage.getItem(planKey("loc"))).not.toContain("MOMO10");
+    expect(
+      screen.getByText("This order already has a better discount."),
+    ).toBeVisible();
+  });
+
   it("shows only the subtotal for a delivery, whose address is checked at checkout", async () => {
     priceWith();
     const asked = quoteWith();
@@ -490,6 +527,7 @@ describe("your order", () => {
               HttpResponse.json({
                 lines: [
                   {
+                    itemId: "momo",
                     lineTotal: {
                       amount: `${body.lines[0].quantity}0.00`,
                       currency: "USD",

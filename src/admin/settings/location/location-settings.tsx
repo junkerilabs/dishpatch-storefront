@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { platformName } from "@/lib/platform";
+import { useWorksHere } from "../../locations";
 import { Details } from "./details";
 import { Hours } from "./hours";
 import { chargesNoTax } from "./location-rules";
@@ -42,6 +43,7 @@ export function LocationSettings({
   owner: boolean;
   uploadOrigin: string;
 }) {
+  const worksHere = useWorksHere();
   const { admin, place, shared } = useLocation(locationId);
 
   return (
@@ -125,7 +127,7 @@ export function LocationSettings({
             shared={shared}
             uploadOrigin={uploadOrigin}
           />
-          {owner ? (
+          {owner && worksHere ? (
             <Archive
               place={place}
               etag={shared.etag}

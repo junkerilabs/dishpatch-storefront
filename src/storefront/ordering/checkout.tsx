@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { Elements } from "@stripe/react-stripe-js";
 import type {
   Appearance,
@@ -15,6 +15,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type FocusEvent,
+  type FormEvent,
   useCallback,
   useEffect,
   useId,
@@ -26,9 +27,11 @@ import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { applyFieldErrors } from "@/api/form-errors";
 import { usePlaceOrder } from "@/api/generated/endpoints/checkout-controller/checkout-controller";
+import { getEmailPreferences } from "@/api/generated/endpoints/order-email-settings-controller/order-email-settings-controller";
 import type { Location, PlaceOrderRequest } from "@/api/generated/model";
 import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
+import { BotCheck } from "@/components/bot-check";
 import { formatMoney } from "@/lib/money";
 import { pointsWords } from "@/storefront/account/rewards-rules";
 import { saveProfile } from "@/storefront/account/save-profile";
@@ -42,7 +45,8 @@ import { fieldWords, readPhone } from "../phone";
 import { appearanceFrom } from "./card-look";
 import { cardTypes, stripeTools, walletButtons } from "./card-only";
 import { type CardFirst, CardPayment } from "./card-payment";
-import { checkBody, useCartCheck } from "./cart-check";
+import { checkBody, linesOf, useCartCheck } from "./cart-check";
+import { RefusedCode } from "./cart-price";
 import { cartProblem } from "./cart-problems";
 import { cartCount, useCart } from "./cart-store";
 import {
@@ -77,18 +81,25 @@ import {
   idempotencyKeyFor,
   keepPlacedOrder,
   type PlacedOrder,
-  placedOrder,
+  placedOrderOf,
 } from "./order-attempt";
-import { fittingPlan, useOrderPlan } from "./order-plan";
+import { fittingPlan, offersOf, useOrderPlan } from "./order-plan";
 import {
   couponMessage,
   loyaltyMessage,
   quoteOf,
+  useBetterDiscount,
   useOrderQuote,
 } from "./order-quote";
-import { charged, money, OrderTotals as Totals } from "./order-totals";
+import {
+  charged,
+  money,
+  offByChoice,
+  OrderTotals as Totals,
+} from "./order-totals";
 import {
   cardSetupOf,
+  creditTotal,
   minorUnits,
   ordersOff,
   paymentChoices,
@@ -146,12 +157,15 @@ function Placed({
   locationId,
   helpPhone,
   onAnother,
+  more,
   card,
 }: {
   placed: PlacedOrder;
   locationId: string | undefined;
   helpPhone: string | undefined;
   onAnother: () => void;
+  /** There are dishes in the cart for another order. */
+  more: boolean;
   /** The card was entered on checkout, before this order existed. */
   card?: Omit<CardFirst, "amount" | "currency" | "label" | "wait">;
 }) {
@@ -163,6 +177,11 @@ function Placed({
   const [paid, setPaid] = useState(false);
   const toPay = placed.payment === "AWAITING_CARD_PAYMENT" && !paid;
   const units = minorUnits(placed.totals?.total, placed.totals?.currency);
+  const credit = creditTotal(
+    placed.totals?.total,
+    placed.surcharge,
+    placed.totals?.currency,
+  );
   const cardFirst: CardFirst | undefined =
     card && units && placed.totals?.currency
       ? {
@@ -198,6 +217,11 @@ function Placed({
       )}
       <p className="m-0">
         {toPay ? "Total to pay" : "Total"}: <b>{total}</b>
+        {toPay && credit && (
+          <>
+            , or <b>{formatMoney(credit)}</b> with a credit card
+          </>
+        )}
         {placed.payment === "CASH_DUE" && " · pay when you get your order"}
       </p>
       {toPay && placed.surchargeNote && (
@@ -214,7 +238,16 @@ function Placed({
           helpPhone={helpPhone}
           onPaid={markPaid}
           card={cardFirst}
+          credit={credit}
         />
+      )}
+      {toPay && more && (
+        // Only when asked for: the order that waits may be the one they want.
+        <p className="m-0 text-[14px] text-quiet">
+          <button type="button" className={coLink} onClick={onAnother}>
+            Check out your cart instead
+          </button>
+        </p>
       )}
       {!toPay && (placed.guestToken || placed.id) && (
         <Link className="sf-btn sf-btn-p" href={trackHref(placed)}>
@@ -267,13 +300,10 @@ export function Checkout({
   const staff = session.status === "signedIn" && !signedIn;
   const [now] = useState(() => asked ?? new Date());
 
-  const offersPickup = location?.acceptsPickup !== false;
-  const offersDelivery = location?.acceptsDelivery === true;
+  const offers = offersOf(location);
+  const { pickup: offersPickup, delivery: offersDelivery } = offers;
   const stored = useOrderPlan(locationId);
-  const plan = fittingPlan(stored.plan, {
-    pickup: offersPickup,
-    delivery: offersDelivery,
-  });
+  const plan = fittingPlan(stored.plan, offers, now.getTime());
   const { fulfillment, requestedTime } = plan;
   const delivery = fulfillment === "DELIVERY";
   // With the location's `cardPayment`, the card form is on this page.
@@ -310,8 +340,13 @@ export function Checkout({
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const [kept, setKept] = useState<PlacedOrder>();
-  // An order placed before a reload is still waiting here.
-  useEffect(() => setKept(placedOrder()), []);
+  // An order placed before a reload is still waiting here, for whoever placed
+  // it: a sign-in or a sign-out lets it go.
+  const customerId = profile?.id;
+  const known = session.status !== "loading";
+  useEffect(() => {
+    if (known) setKept(placedOrderOf(locationId, customerId));
+  }, [known, locationId, customerId]);
   const lines = cart.cart.lines;
   // A paid order has its own page. With dishes in the cart again, this is the
   // next order, not that one.
@@ -331,6 +366,22 @@ export function Checkout({
   );
   const [loyalty, setLoyalty] = useState<LoyaltyChoice>({});
   const [noteOpen, setNoteOpen] = useState(false);
+  // Never ticked beforehand. A customer who already gets offers isn't asked.
+  const [offersByEmail, setOffersByEmail] = useState(false);
+  const [asksForOffers, setAsksForOffers] = useState(false);
+  useEffect(() => {
+    let current = true;
+    setOffersByEmail(false);
+    setAsksForOffers(known && !customerId);
+    if (customerId)
+      getEmailPreferences()
+        .then(({ data }) => current && setAsksForOffers(!data.marketingEmails))
+        // Ordering goes on without the box.
+        .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [customerId, known]);
   const [codeTyped, setCodeTyped] = useState("");
   // A code applied in the cart comes along, and one applied here goes back.
   const code = plan.couponCode;
@@ -378,7 +429,22 @@ export function Checkout({
     code,
     loyalty,
   ]);
-  const quote = useOrderQuote(placed ? undefined : locationId, order);
+  // A code may be one guest's own, so it is checked with their details as soon
+  // as they are complete: a wrong address is said before they press.
+  const [name, email, phoneTyped] = useWatch({
+    control,
+    name: ["name", "email", "phone"],
+  });
+  const guest = useMemo((): PlaceOrderRequest["guest"] => {
+    if (!code || signedIn || !phoneTyped.trim()) return undefined;
+    const number = readPhone(phoneTyped, country);
+    return number.ok &&
+      schema.shape.name.safeParse(name).success &&
+      schema.shape.email.safeParse(email).success
+      ? { name, email, phone: number.number }
+      : undefined;
+  }, [code, signedIn, name, email, phoneTyped, country]);
+  const quote = useOrderQuote(placed ? undefined : locationId, order, guest);
   const shown = order ? quoteOf(quote) : undefined;
 
   // A tip picked by percentage is that share of the subtotal, and follows
@@ -399,6 +465,9 @@ export function Checkout({
   }, [tipPick, setFocus]);
   const refusal = quote.status === "refused" ? quote.problem : undefined;
   const codeProblem = code ? couponMessage(refusal?.code) : undefined;
+  const betterDiscount = useBetterDiscount(quote, code, () =>
+    setCode(undefined),
+  );
   const loyaltyProblem =
     loyalty.rewardId || loyalty.redeemPoints
       ? loyaltyMessage(refusal?.code)
@@ -417,7 +486,7 @@ export function Checkout({
       : check.status === "asking"
         ? check.last?.lines
         : undefined;
-  const priced = pricedLines?.length === lines.length ? pricedLines : undefined;
+  const priced = linesOf(pricedLines, lines);
 
   // Set here, not where the order is sent, so the order is kept and the cart
   // emptied even if the guest has left the page when the answer arrives.
@@ -425,7 +494,18 @@ export function Checkout({
 
   // Stripe's fields are made for the amount the guest sees, and follow it:
   // when these options change, Elements is updated with the new amount.
-  const cardUnits = minorUnits(shown?.total, shown?.currency);
+  // Which card it is, credit or debit, is known only once it pays. Where the
+  // restaurant adds a surcharge, Stripe is told the credit card's amount: a
+  // wallet's sheet then never names less than what is charged.
+  const credit =
+    paymentMethod === "ONLINE"
+      ? creditTotal(
+          shown?.total,
+          shown?.creditCardSurcharge?.amount,
+          shown?.currency,
+        )
+      : undefined;
+  const cardUnits = credit?.units ?? minorUnits(shown?.total, shown?.currency);
   const cardCurrency = shown?.currency?.toLowerCase();
   const [cardStripe, setCardStripe] = useState<Promise<Stripe | null>>();
   const [cardLook, setCardLook] = useState<Appearance>();
@@ -492,9 +572,17 @@ export function Checkout({
   /** The card form shows: there is something to pay, and Stripe is here. */
   const cardHere = Boolean(cardSetup && cardUnits && cardStripe && cardOptions);
   const surcharge = shown?.creditCardSurcharge;
-  const surchargeNote = surcharge?.disclosure
-    ? `${surcharge.disclosure}${charged(surcharge.amount) ? ` (${money(surcharge.amount, shown?.currency)})` : ""}`
-    : undefined;
+  /** What to say of the surcharge beside a placed order with this total. */
+  const surchargeFor = (total: string | undefined) => {
+    if (!surcharge?.disclosure) return undefined;
+    // Its amount was for the price shown, and is not known for another.
+    if (!charged(surcharge.amount) || total !== shown?.total)
+      return { surchargeNote: surcharge.disclosure };
+    return {
+      surchargeNote: `${surcharge.disclosure} (${money(surcharge.amount, shown?.currency)})`,
+      surcharge: surcharge.amount,
+    };
+  };
   const place_ = usePlaceOrder<ApiProblem>({
     request: { asGuest: !signedIn },
     mutation: {
@@ -506,9 +594,15 @@ export function Checkout({
         // at as soon as possible, with no code.
         stored.set({ fulfillment });
         const quotedTotal = seenTotal.current;
+        const whose = { locationId, customer: profile?.id };
         if (order.payment === "AWAITING_CARD_PAYMENT") {
           sentOk.current = true;
-          setKept(keepPlacedOrder(order, quotedTotal, surchargeNote));
+          setKept(
+            keepPlacedOrder(order, quotedTotal, {
+              ...surchargeFor(order.totals?.total),
+              ...whose,
+            }),
+          );
           return;
         }
         if (
@@ -519,7 +613,7 @@ export function Checkout({
           // The price moved: say so here before the guest goes on. The
           // order's link stays in memory only.
           setKept({
-            ...keepPlacedOrder(order, quotedTotal),
+            ...keepPlacedOrder(order, quotedTotal, whose),
             guestToken: order.guestToken,
           });
           return;
@@ -543,7 +637,7 @@ export function Checkout({
     signedIn && (profile.phone || !typed.trim())
       ? undefined
       : readPhone(typed, country);
-  const submit = form.handleSubmit(async (values) => {
+  const send = form.handleSubmit(async (values) => {
     if (!locationId || !order) return;
     // A wallet's card is its own: only the form below has saved cards in it.
     if (
@@ -600,11 +694,13 @@ export function Checkout({
       ...(values.note.trim()
         ? { specialInstructions: values.note.trim() }
         : {}),
+      ...(asksForOffers && offersByEmail ? { offersByEmail } : {}),
     };
     // Whose order it is goes into the key's digest, and is not sent: the
     // same lines ordered from another account are another order.
     const key = await idempotencyKeyFor({
       customer: profile?.id ?? null,
+      locationId,
       data,
     });
     await place_
@@ -645,6 +741,20 @@ export function Checkout({
       .catch(() => undefined);
   });
 
+  // The button and a wallet's sheet both end here. A second press while the
+  // first is on its way is the same order, so it does nothing.
+  const sending = useRef(false);
+  const submit = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      await send();
+    } finally {
+      sending.current = false;
+    }
+  };
+
   if (placed)
     return (
       <div className={`${frame} grid gap-6`}>
@@ -653,6 +763,7 @@ export function Checkout({
           placed={placed}
           locationId={locationId}
           helpPhone={location?.phone}
+          more={lines.length > 0}
           onAnother={() => {
             forgetPlacedOrder();
             setKept(undefined);
@@ -677,6 +788,13 @@ export function Checkout({
         <p role="status" className="m-0 font-bold text-[19px]">
           Order received. Opening your order…
         </p>
+      </div>
+    );
+  // An order may still be waiting here for whoever is signed in.
+  if (lines.length === 0 && !known)
+    return (
+      <div className={`${frame} grid gap-4`} aria-busy>
+        <h1 className={title}>Checkout</h1>
       </div>
     );
   if (lines.length === 0)
@@ -986,6 +1104,20 @@ export function Checkout({
                     </p>
                   </>
                 )}
+                {asksForOffers && (
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                    <input
+                      type="checkbox"
+                      className="size-5 shrink-0 accent-(--sf-pri)"
+                      checked={offersByEmail}
+                      onChange={(event) =>
+                        setOffersByEmail(event.target.checked)
+                      }
+                    />
+                    Email me offers from{" "}
+                    {restaurant ?? location?.name ?? "the restaurant"}
+                  </label>
+                )}
               </Step>
 
               <Step number={3} id={`${ids}-pay`} title="Payment">
@@ -1022,7 +1154,20 @@ export function Checkout({
                         if (filled && passes && (!phone || phone.ok)) {
                           setWalletAgain(false);
                           walletTotal.current = quotedTotal;
-                          event.resolve();
+                          event.resolve(
+                            credit && {
+                              lineItems: [
+                                {
+                                  name: "Your order",
+                                  amount: credit.units - credit.surchargeUnits,
+                                },
+                                {
+                                  name: "Credit card surcharge",
+                                  amount: credit.surchargeUnits,
+                                },
+                              ],
+                            },
+                          );
                         } else {
                           // The price is still on its way: the same words.
                           if (filled && !passes) setWalletAgain(true);
@@ -1177,7 +1322,7 @@ export function Checkout({
                   />
                   <p role="status" className="m-0 flex-1">
                     <b>{applied}</b>{" "}
-                    {charged(shown?.discount)
+                    {offByChoice(shown)
                       ? "applied"
                       : "is valid, but doesn't lower this total"}
                   </p>
@@ -1231,8 +1376,17 @@ export function Checkout({
                     role="status"
                     className={`${coError} empty:hidden`}
                   >
-                    {codeProblem}
+                    {codeProblem ?? betterDiscount}
                   </p>
+                  {codeProblem && code && (
+                    <RefusedCode
+                      code={code}
+                      onRemove={() => {
+                        setCode(undefined);
+                        setCodeTyped("");
+                      }}
+                    />
+                  )}
                 </div>
               )}
 
@@ -1320,9 +1474,11 @@ export function Checkout({
               )}
 
               <Totals
-                quote={shown}
+                // A refused code takes nothing off, so its price goes with it.
+                quote={codeProblem && offByChoice(shown) ? undefined : shown}
                 busy={quote.status === "asking"}
                 tipPercent={typeof tipPick === "number" ? tipPick : undefined}
+                credit={credit}
               />
               {delivery && !address && (
                 <p role="status" className="m-0 text-[14px] text-quiet">
@@ -1348,10 +1504,12 @@ export function Checkout({
                 </p>
               )}
               {turnstileSiteKey && (
-                <Turnstile
+                <BotCheck
                   ref={botCheck}
                   siteKey={turnstileSiteKey}
+                  options={{ action: "guest-order" }}
                   onSuccess={setBotToken}
+                  onExpire={() => setBotToken(undefined)}
                 />
               )}
               {failure && (
@@ -1380,7 +1538,7 @@ export function Checkout({
                 }
                 className="sf-btn w-full cursor-pointer flex-wrap justify-between gap-x-3 gap-y-0 whitespace-normal border-0 bg-brand py-2 text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <span>
+                <span className="flex-[1_1_96px] text-left">
                   {cardBusy
                     ? "Checking your card…"
                     : place_.isPending
@@ -1391,7 +1549,16 @@ export function Checkout({
                           ? "Place delivery order"
                           : "Place pickup order"}
                 </span>
-                {total && <span>{total}</span>}
+                {total && (
+                  <span className="text-right">
+                    {total}
+                    {credit && (
+                      <span className="block text-[13px]">
+                        {formatMoney(credit)} by credit card
+                      </span>
+                    )}
+                  </span>
+                )}
               </button>
               {(legal?.termsUrl || legal?.privacyUrl) && (
                 <p className="m-0 text-center text-[13px] text-quiet">

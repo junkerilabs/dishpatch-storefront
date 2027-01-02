@@ -1,4 +1,12 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import type { ReactNode } from "react";
@@ -702,18 +710,58 @@ describe("checkout", () => {
       backend();
       sessionStorage.setItem(
         "dishpatch.checkout.placed",
-        JSON.stringify({ id: "order-1", orderNumber: "A-7", payment }),
+        JSON.stringify({
+          id: "order-1",
+          orderNumber: "A-7",
+          payment,
+          locationId: "loc",
+          at: Date.now(),
+        }),
       );
-      show();
+      const user = show();
       if (payment === "PAID") {
         expect(await screen.findByTestId("total")).toHaveTextContent("$13.53");
         expect(screen.queryByText(/Order A-7/)).toBeNull();
-      } else
+      } else {
         expect(
           await screen.findByText("Order A-7 is ready to pay"),
         ).toBeVisible();
+        // It never stands in the way of the next one.
+        await user.click(
+          screen.getByRole("button", { name: "Check out your cart instead" }),
+        );
+        expect(await screen.findByTestId("total")).toHaveTextContent("$13.53");
+        expect(screen.queryByText(/Order A-7/)).toBeNull();
+      }
     },
   );
+
+  it.each([
+    ["another customer's", { customer: "c2" }, true],
+    ["from hours ago", { at: Date.now() - 2 * 60 * 60 * 1000 }, true],
+    ["of a version that kept no time", { at: undefined }, true],
+    ["another location's", { locationId: "other" }, false],
+  ])("shows no order that is %s", async (_which, change, forgotten) => {
+    backend();
+    sessionStorage.setItem(
+      "dishpatch.checkout.placed",
+      JSON.stringify({
+        id: "order-1",
+        orderNumber: "A-7",
+        payment: "AWAITING_CARD_PAYMENT",
+        guestToken: "link-1",
+        locationId: "loc",
+        at: Date.now(),
+        ...change,
+      }),
+    );
+    show();
+    expect(await screen.findByTestId("total")).toHaveTextContent("$13.53");
+    expect(screen.queryByText(/Order A-7/)).toBeNull();
+    expect(sessionStorage.getItem("dishpatch.checkout.placed") === null).toBe(
+      forgotten,
+    );
+  });
 
   it("says so before payment when the placed total differs from the quote", async () => {
     backend({
@@ -949,8 +997,10 @@ describe("checkout", () => {
     };
     const checks: unknown[] = [];
     server.use(
-      http.get("*/api/v1/me/addresses", () =>
-        HttpResponse.json({
+      http.get("*/api/v1/me/addresses", ({ request }) => {
+        // As many as the account's own page shows.
+        expect(new URL(request.url).searchParams.get("size")).toBe("50");
+        return HttpResponse.json({
           content: [
             {
               id: "home",
@@ -965,8 +1015,8 @@ describe("checkout", () => {
               isDefault: true,
             },
           ],
-        }),
-      ),
+        });
+      }),
       http.post(
         "*/api/v1/locations/loc/delivery-check",
         async ({ request }) => {
@@ -1218,15 +1268,17 @@ describe("checkout", () => {
         roles: ["CUSTOMER"],
       },
     };
+    let reads = 0;
     server.use(
-      http.get("*/api/v1/loyalty/me", () =>
-        HttpResponse.json({
+      http.get("*/api/v1/loyalty/me", () => {
+        reads += 1;
+        return HttpResponse.json({
           programEnabled: true,
           status: "JOINED",
           balance: 175,
           balanceValue: "5.00",
-        }),
-      ),
+        });
+      }),
       http.get("*/api/v1/loyalty/me/rewards", () =>
         HttpResponse.json({
           rewards: [
@@ -1271,6 +1323,8 @@ describe("checkout", () => {
     ).toBeVisible();
     expect(quotes.at(-1)).toMatchObject({ rewardId: "r1" });
     expect(pay()).toBeDisabled();
+    // The points may be spent elsewhere by now: they are read again.
+    await waitFor(() => expect(reads).toBe(2));
     // Points go in whole steps, and never together with a reward.
     await user.type(screen.getByLabelText("Or use points"), "120");
     expect(screen.getByRole("button", { name: "Use points" })).toBeDisabled();
@@ -1417,6 +1471,164 @@ describe("when an order attempt ends", () => {
     expect(orders[0].key).toBeTruthy();
     expect(orders[1].key).toBe(orders[0].key);
     expect(kept()).not.toBeNull();
+  });
+});
+
+describe("offers by email", () => {
+  const box = () =>
+    screen.queryByRole("checkbox", { name: "Email me offers from Momo House" });
+
+  it("asks a guest with an empty box, and sends a yes only when they tick it", async () => {
+    const { orders } = backend();
+    const user = show({
+      restaurant: "Momo House",
+      location: { ...location, paymentMethods: { cashOnPickup: true } },
+    });
+    expect(box()).not.toBeChecked();
+    await fill(user);
+    const place = await screen.findByRole("button", {
+      name: /Place pickup order/,
+    });
+    await waitFor(() => expect(place).toBeEnabled());
+    await user.click(place);
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).not.toHaveProperty("offersByEmail");
+  });
+
+  it("sends the yes with the order", async () => {
+    const { orders } = backend();
+    const user = show({
+      restaurant: "Momo House",
+      location: { ...location, paymentMethods: { cashOnPickup: true } },
+    });
+    await fill(user);
+    await user.click(box() as HTMLElement);
+    const place = await screen.findByRole("button", {
+      name: /Place pickup order/,
+    });
+    await waitFor(() => expect(place).toBeEnabled());
+    await user.click(place);
+    await waitFor(() => expect(orders).toHaveLength(1));
+    expect(orders[0].body).toMatchObject({ offersByEmail: true });
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+    [undefined, true],
+  ])("a customer whose choice is %s is asked: %s", async (chosen, asked) => {
+    session = {
+      status: "signedIn",
+      profile: {
+        id: "u1",
+        name: "Asha Rai",
+        email: "asha@example.test",
+        phone: "+12175550123",
+        roles: ["CUSTOMER"],
+      },
+    };
+    backend();
+    let read = false;
+    server.use(
+      http.get("*/api/v1/me/email-preferences", () => {
+        read = true;
+        return HttpResponse.json({
+          orderUpdates: true,
+          marketingEmails: chosen,
+        });
+      }),
+    );
+    show({ restaurant: "Momo House" });
+    expect(box()).toBeNull();
+    await waitFor(() => expect(read).toBe(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(box() !== null).toBe(asked);
+  });
+
+  it("checks a guest's own code against their email before they order", async () => {
+    const { quotes } = backend({
+      quote: (body) =>
+        (body.guest as { email?: string } | undefined)?.email ===
+        "asha@example.test"
+          ? HttpResponse.json(
+              { code: "COUPON_NOT_FOR_GUEST", status: 422 },
+              { status: 422 },
+            )
+          : HttpResponse.json(
+              body.couponCode
+                ? { ...quoteBase, discount: "1.25", total: "12.28" }
+                : quoteBase,
+            ),
+    });
+    const user = show();
+    await screen.findByTestId("total");
+    expect(quotes[0]).not.toHaveProperty("guest");
+    await user.type(screen.getByLabelText("Promo code"), "K7QX2MPA");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText("Discount")).toBeVisible();
+    await fill(user);
+    expect(
+      await screen.findByText(/This code is for a different email address/),
+    ).toBeVisible();
+    expect(pay()).toBeDisabled();
+    expect(screen.queryByText("Discount")).toBeNull();
+    // Someone else's code is no dead end.
+    await user.click(screen.getByRole("button", { name: "Remove K7QX2MPA" }));
+    await waitFor(() => expect(pay()).toBeEnabled());
+    expect(quotes.at(-1)).not.toHaveProperty("couponCode");
+  });
+});
+
+describe("a code beside a discount that comes off by itself", () => {
+  const named = {
+    ...quoteBase,
+    discount: "2.00",
+    total: "11.53",
+    automaticDiscounts: [{ name: "Opening week", amount: "2.00" }],
+  };
+  const quoting = (code: (body: { couponCode?: string }) => Response) => {
+    const quotes: object[] = [];
+    backend({
+      quote: (body) => {
+        quotes.push(body);
+        return (body as { couponCode?: string }).couponCode
+          ? code(body as { couponCode?: string })
+          : HttpResponse.json(named);
+      },
+    });
+    return quotes;
+  };
+
+  it("lets a code go that saves less, and the order can be placed", async () => {
+    const quotes = quoting(() =>
+      HttpResponse.json({ code: "COUPON_SAVES_LESS" }, { status: 422 }),
+    );
+    const user = show();
+    expect(await screen.findByText("Opening week")).toBeVisible();
+    await fill(user);
+    await user.type(screen.getByLabelText("Promo code"), "SMALL");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(
+      await screen.findByText("This order already has a better discount."),
+    ).toBeVisible();
+    await waitFor(() => expect(pay()).toBeEnabled());
+    expect(screen.getByText("Opening week")).toBeVisible();
+    expect(screen.getByTestId("total")).toHaveTextContent("$11.53");
+    expect(quotes.at(-1)).not.toHaveProperty("couponCode");
+  });
+
+  it("takes a code that saves more in its place", async () => {
+    quoting(() =>
+      HttpResponse.json({ ...quoteBase, discount: "5.00", total: "8.53" }),
+    );
+    const user = show();
+    expect(await screen.findByText("Opening week")).toBeVisible();
+    await user.type(screen.getByLabelText("Promo code"), "BIG");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText("Discount")).toBeVisible();
+    expect(screen.getByText("applied", { exact: false })).toBeVisible();
+    expect(screen.queryByText("Opening week")).toBeNull();
+    expect(screen.getByTestId("total")).toHaveTextContent("$8.53");
   });
 });
 
@@ -1607,7 +1819,10 @@ describe("checkout with the card form on the page", () => {
       await screen.findByTestId("total");
       await waitFor(() => expect(placeOrder()).toBeEnabled());
       await user.click(placeOrder());
-      expect(await screen.findByText(/The card form timed out/)).toBeVisible();
+      // Found anew each time: the page draws it again with the new form.
+      await waitFor(() =>
+        expect(screen.getByText(/The card form timed out/)).toBeVisible(),
+      );
       await waitFor(() =>
         expect(elementsOptions.at(-1)).toMatchObject({
           customerSessionClientSecret: "secret-2",
@@ -1685,6 +1900,22 @@ describe("checkout with the card form on the page", () => {
     expect(orders[0].body).toMatchObject({ paymentMethod: "ONLINE" });
   });
 
+  it("places one order when the button and a wallet end together", async () => {
+    const { orders } = backend({ order: awaitingCard() });
+    goodCard();
+    const user = show({ location: withCards });
+    await screen.findByText("Card fields");
+    await fill(user);
+    await pressWallet();
+    await act(async () => {
+      fireEvent.click(place());
+      await wallet.onConfirm?.({ paymentFailed: vi.fn() });
+    });
+    expect(await screen.findByText(/^Card form for order-1/)).toBeVisible();
+    expect(stripe.createConfirmationToken).toHaveBeenCalledTimes(1);
+    expect(orders).toHaveLength(1);
+  });
+
   it("asks for a second press when a wallet moves the choice to paying online", async () => {
     backend();
     const user = show({ location: withCards });
@@ -1719,6 +1950,77 @@ describe("checkout with the card form on the page", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "The total changed while you were checking out. It is now $14.91.",
     );
+  });
+
+  describe("where a credit card pays a surcharge", () => {
+    const withSurcharge = (body: Record<string, unknown>) =>
+      HttpResponse.json(
+        body.paymentMethod === "ONLINE"
+          ? {
+              ...quoteBase,
+              creditCardSurcharge: {
+                amount: "0.41",
+                disclosure: "Credit cards pay 3% more.",
+              },
+            }
+          : quoteBase,
+      );
+
+    it("names both totals before the guest pays, and only for a card", async () => {
+      backend({ quote: withSurcharge });
+      const user = show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(screen.getByTestId("total")).toHaveTextContent("$13.53");
+      expect(
+        screen.getByText("Total with a credit card").nextSibling,
+      ).toHaveTextContent("$13.94");
+      expect(place()).toHaveTextContent("$13.53$13.94 by credit card");
+      await user.click(screen.getByRole("radio", { name: /Pay at pickup/ }));
+      await waitFor(() =>
+        expect(screen.queryByText("Total with a credit card")).toBeNull(),
+      );
+      expect(place()).not.toHaveTextContent("credit card");
+    });
+
+    it("shows a wallet the credit card's amount and what it is made of", async () => {
+      backend({ quote: withSurcharge });
+      const user = show({ location: withCards });
+      await screen.findByText("Card fields");
+      expect(elementsOptions.at(-1)).toMatchObject({ amount: 1394 });
+      await fill(user);
+      const event = await pressWallet();
+      expect(event.resolve).toHaveBeenCalledWith({
+        lineItems: [
+          { name: "Your order", amount: 1353 },
+          { name: "Credit card surcharge", amount: 41 },
+        ],
+      });
+    });
+
+    it("says both again beside the placed order, and no amount once the price moved", async () => {
+      goodCard();
+      backend({ quote: withSurcharge, order: awaitingCard() });
+      const user = show({ location: withCards });
+      await screen.findByText("Card fields");
+      await fill(user);
+      await user.click(place());
+      expect(await screen.findByText(/Total to pay/)).toHaveTextContent(
+        "Total to pay: $13.53, or $13.94 with a credit card",
+      );
+      expect(screen.getByText(/pay 3% more/)).toHaveTextContent("($0.41)");
+
+      cleanup();
+      sessionStorage.clear();
+      backend({ quote: withSurcharge, order: awaitingCard("14.91") });
+      const next = show({ location: withCards });
+      await screen.findByText("Card fields");
+      await fill(next);
+      await next.click(place());
+      expect(await screen.findByText(/Total to pay/)).toHaveTextContent(
+        /^Total to pay: \$14\.91$/,
+      );
+      expect(screen.getByText(/pay 3% more/)).not.toHaveTextContent("$");
+    });
   });
 
   it("places no order when the card cannot be read", async () => {

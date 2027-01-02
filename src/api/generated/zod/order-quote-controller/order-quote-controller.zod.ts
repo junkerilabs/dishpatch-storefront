@@ -113,6 +113,7 @@ export const QuoteOrderBody = zod.object({
   "latitude": zod.number().min(quoteOrderBodyDeliveryLatitudeMin).max(quoteOrderBodyDeliveryLatitudeMax).optional(),
   "longitude": zod.number().min(quoteOrderBodyDeliveryLongitudeMin).max(quoteOrderBodyDeliveryLongitudeMax).optional()
 }).optional(),
+  "expectedTotal": zod.string().optional(),
   "fulfillment": zod.enum(['PICKUP', 'DELIVERY', 'FOR_HERE']),
   "guest": zod.object({
   "email": zod.email().min(quoteOrderBodyGuestEmailMin).max(quoteOrderBodyGuestEmailMax),
@@ -125,6 +126,7 @@ export const QuoteOrderBody = zod.object({
   "quantity": zod.int().min(quoteOrderBodyLinesItemQuantityMin).max(quoteOrderBodyLinesItemQuantityMax).optional(),
   "specialInstructions": zod.string().min(quoteOrderBodyLinesItemSpecialInstructionsMin).max(quoteOrderBodyLinesItemSpecialInstructionsMax).regex(quoteOrderBodyLinesItemSpecialInstructionsRegExp).optional()
 })).min(quoteOrderBodyLinesMin).max(quoteOrderBodyLinesMax),
+  "offersByEmail": zod.boolean().optional(),
   "paymentMethod": zod.enum(['ONLINE', 'CASH_ON_PICKUP', 'CASH_ON_DELIVERY', 'CASH_AT_TILL', 'CARD_AT_TILL', 'GRUBHUB', 'DOORDASH', 'UBER_EATS', 'CUSTOM_TENDER', 'SPLIT', 'GIFT_CARD', 'ELSEWHERE']),
   "redeemPoints": zod.int().min(quoteOrderBodyRedeemPointsMin).max(quoteOrderBodyRedeemPointsMax).optional(),
   "requestedTime": zod.iso.datetime({"offset":true}).optional(),

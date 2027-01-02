@@ -45,7 +45,7 @@ async function order(page: Page, dish: { id: string; name: string }) {
       .locator("xpath=following-sibling::dd[1]"),
   ).toHaveText(`$${quote.tax}`);
   await page.getByLabel("Full name").fill("Tax test");
-  await page.getByLabel("Email").fill("e2e-tax@example.test");
+  await page.getByLabel("Email", { exact: true }).fill("e2e-tax@example.test");
   await page.getByLabel("Mobile number").fill("+12175550142");
   const placing = page.waitForResponse(
     (response) =>

@@ -1,5 +1,7 @@
 import type { OrderQuoteResponse } from "@/api/generated/model";
+import { DiscountRows } from "@/lib/discount-rows";
 import { formatMoney } from "@/lib/money";
+import type { CreditTotal } from "./payment-rules";
 
 export const money = (
   amount: string | undefined,
@@ -9,15 +11,28 @@ export const money = (
 export const charged = (amount: string | undefined) =>
   amount !== undefined && !/^-?0*(\.0*)?$/.test(amount);
 
+const cents = (amount: string | undefined) =>
+  Math.abs(Math.round(Number(amount ?? 0) * 100));
+/** Whether more is off than the discounts that come off by themselves. */
+export const offByChoice = (quote: OrderQuoteResponse | undefined) =>
+  cents(quote?.discount) >
+  (quote?.automaticDiscounts ?? []).reduce(
+    (sum, { amount }) => sum + cents(amount),
+    0,
+  );
+
 export function OrderTotals({
   quote,
   busy,
   tipPercent,
+  credit,
 }: {
   quote: OrderQuoteResponse | undefined;
   busy: boolean;
   /** The percentage the guest picked for the tip, named beside it. */
   tipPercent?: number;
+  /** What a credit card pays, when it is not the total. */
+  credit?: CreditTotal;
 }) {
   if (!quote) return null;
   const { currency } = quote;
@@ -37,18 +52,20 @@ export function OrderTotals({
   return (
     <div className={busy ? "opacity-60" : ""} aria-busy={busy}>
       <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2">
-        {rows.map(
-          ([name, amount, show]) =>
-            show &&
-            amount !== undefined && (
-              <div key={name} className="contents">
-                <dt className="text-quiet">{name}</dt>
-                <dd className="m-0 text-right">
-                  {name === "Discount" && !amount.startsWith("-") ? "−" : ""}
-                  {money(amount, currency)}
-                </dd>
-              </div>
-            ),
+        {rows.map(([name, amount, show]) =>
+          !show || amount === undefined ? null : name === "Discount" ? (
+            <DiscountRows
+              key={name}
+              totals={quote}
+              labelClass="text-quiet"
+              amountClass="m-0 text-right"
+            />
+          ) : (
+            <div key={name} className="contents">
+              <dt className="text-quiet">{name}</dt>
+              <dd className="m-0 text-right">{money(amount, currency)}</dd>
+            </div>
+          ),
         )}
         {/* One row, so the line above it runs unbroken from edge to edge. */}
         <div className="col-span-2 mt-2 flex justify-between gap-3 border-line border-t pt-3.5 font-bold text-[19px]">
@@ -57,6 +74,12 @@ export function OrderTotals({
             {money(quote.total, currency)}
           </dd>
         </div>
+        {credit && (
+          <div className="col-span-2 flex justify-between gap-3 font-bold">
+            <dt>Total with a credit card</dt>
+            <dd className="m-0 text-right">{formatMoney(credit)}</dd>
+          </div>
+        )}
       </dl>
       {quote.creditCardSurcharge?.disclosure && (
         // Apart from the total, in the backend's own words.

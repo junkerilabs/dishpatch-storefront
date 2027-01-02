@@ -34,7 +34,7 @@ import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Switch } from "@/components/admin/switch";
 import type { Palette } from "@/storefront/theme/schema";
 import { adminHref, useMyLocations, useScreenLocation } from "../locations";
-import { atLeast } from "../permissions";
+import { atLeast, worksHere } from "../permissions";
 import { isEditConflict, problemText } from "../problems";
 import {
   pictureAccept,
@@ -120,7 +120,9 @@ export function Website({
           <Brand palette={palette} uploadOrigin={uploadOrigin} owner={owner} />
         </div>
       </div>
-      {owner ? <DesignRequests timeZone={location?.timeZone} /> : null}
+      {owner && worksHere(me) ? (
+        <DesignRequests timeZone={location?.timeZone} />
+      ) : null}
       <Announcements />
     </PageMain>
   );

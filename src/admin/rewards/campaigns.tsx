@@ -116,10 +116,10 @@ export function Campaigns({
     <Card aria-labelledby="program-campaigns">
       <CardHead
         id="program-campaigns"
-        title={archived ? "Archived campaigns" : "Campaigns"}
+        title={archived ? "Archived points campaigns" : "Points campaigns"}
         sub="Extra points on certain days, items, first orders or birthdays."
       >
-        <span className="flex flex-none flex-wrap items-center gap-4">
+        <span className="flex flex-wrap items-center gap-4 sm:flex-none">
           <LinkButton onClick={() => setArchived(!archived)}>
             {archived ? "Show current campaigns" : "Show archived campaigns"}
           </LinkButton>

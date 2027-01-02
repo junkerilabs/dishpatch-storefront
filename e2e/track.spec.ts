@@ -15,7 +15,7 @@ async function placeCashOrder(page: Page) {
   await expect(sheet).toBeHidden();
   await page.goto("/checkout");
   await page.getByLabel("Full name").fill("Asha Rai");
-  await page.getByLabel("Email").fill("asha@example.test");
+  await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
   await page.getByLabel("Mobile number").fill("+12175550123");
   await page.getByRole("button", { name: /Place pickup order/ }).click();
   await expect(page).toHaveURL(/\/orders\/lookup\?token=link-200$/);

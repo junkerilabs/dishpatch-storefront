@@ -28,7 +28,9 @@ export async function siteFor(
 ): Promise<Site> {
   const [restaurant, locations, theme] = await Promise.all([
     getRestaurant(),
-    listLocations().then((response) => response.data.content ?? []),
+    listLocations({ size: 100 }).then(
+      (response) => response.data.content ?? [],
+    ),
     loadTheme(config.look.theme),
   ]);
   const location = chosenLocation(locations, chosenId);

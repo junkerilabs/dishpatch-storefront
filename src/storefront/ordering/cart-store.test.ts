@@ -54,6 +54,13 @@ describe("the saved cart", () => {
     expect(cartCount({ v: 1, savedAt: 0, lines })).toBe(3);
   });
 
+  it("adds no more of a dish than one line of it may have", () => {
+    const five = withLine([], line("momo", { quantity: 5 }), 6);
+    expect(withLine(five, line("momo", { quantity: 5 }), 6)[0]?.quantity).toBe(
+      6,
+    );
+  });
+
   it("changes a line in place", () => {
     let lines = withLine([], line("momo"));
     lines = withLine(lines, line("soup"));

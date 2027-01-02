@@ -4,17 +4,22 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { getBirthdayTreat } from "@/api/generated/endpoints/birthday-treat-controller/birthday-treat-controller";
 import { getGuestOrderByLink } from "@/api/generated/endpoints/guest-order-controller/guest-order-controller";
+import { getMyLoyalty } from "@/api/generated/endpoints/loyalty-member-controller/loyalty-member-controller";
 import { getOrder } from "@/api/generated/endpoints/order-controller/order-controller";
 import type { Location, OrderResponse } from "@/api/generated/model";
 import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
 import { askedFor } from "@/lib/asked-for";
+import { DiscountRows } from "@/lib/discount-rows";
 import { howPaid } from "@/lib/how-paid";
 import { lineOff } from "@/lib/line-off";
 import { formatMoney } from "@/lib/money";
+import { midSentence } from "@/storefront/account/rewards-rules";
 import { CardPayment } from "@/storefront/ordering/card-payment";
 import { Fact } from "@/storefront/ordering/checkout-frame";
+import { linkOnReturn } from "@/storefront/ordering/order-attempt";
 import { Icon } from "@/storefront/sections/icons";
 import { phoneLabel } from "@/storefront/site/location-lines";
 import { pages } from "@/storefront/site/pages";
@@ -42,6 +47,34 @@ function useHidden() {
     return () => document.removeEventListener("visibilitychange", read);
   }, []);
   return hidden;
+}
+
+/**
+ * What guests get by email for their birthday, if anything, and whether this
+ * customer can still add theirs.
+ */
+function useBirthdayTreat(status: ReturnType<typeof useSession>["status"]) {
+  const [treat, setTreat] = useState<string>();
+  const [addsBirthday, setAddsBirthday] = useState(false);
+  useEffect(() => {
+    if (status === "loading") return;
+    let current = true;
+    setAddsBirthday(false);
+    getBirthdayTreat()
+      .then(async ({ data }) => {
+        if (!current) return;
+        setTreat(data.treat);
+        if (!data.treat || status !== "signedIn") return;
+        const standing = await getMyLoyalty();
+        if (current) setAddsBirthday(!standing.data.birthMonth);
+      })
+      // An extra on this page: without it nothing is missing.
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [status]);
+  return { treat, addsBirthday };
 }
 
 const card =
@@ -99,6 +132,7 @@ export function TrackOrder({
   const orderId = orderIdFrom(asked.get("order"));
   const session = useSession();
   const hidden = useHidden();
+  const { treat, addsBirthday } = useBirthdayTreat(session.status);
   const [paying, setPaying] = useState(false);
   const ready = token ? true : orderId ? session.status === "signedIn" : false;
 
@@ -120,6 +154,13 @@ export function TrackOrder({
           ),
     refetchIntervalInBackground: true,
   });
+
+  // Back from the bank's own page, without the order's link in the address.
+  const fromBank = !token && !orderId && asked.has("payment_intent");
+  useEffect(() => {
+    const link = fromBank ? orderLinkFrom(linkOnReturn() ?? null) : undefined;
+    if (link) router.replace(`${pathname}?token=${encodeURIComponent(link)}`);
+  }, [fromBank, pathname, router]);
 
   const timeZone = location?.timeZone;
   const time = (at: string | undefined) => {
@@ -516,20 +557,20 @@ export function TrackOrder({
               })}
             </ul>
             <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
-              {rows.map(
-                ([name, amount, show]) =>
-                  show &&
-                  amount !== undefined && (
-                    <div key={name} className="contents">
-                      <dt className="text-quiet">{name}</dt>
-                      <dd className="m-0 text-right">
-                        {name === "Discount" && !amount.startsWith("-")
-                          ? "−"
-                          : ""}
-                        {money(amount)}
-                      </dd>
-                    </div>
-                  ),
+              {rows.map(([name, amount, show]) =>
+                !show || amount === undefined ? null : name === "Discount" ? (
+                  <DiscountRows
+                    key={name}
+                    totals={totals ?? {}}
+                    labelClass="text-quiet"
+                    amountClass="m-0 text-right"
+                  />
+                ) : (
+                  <div key={name} className="contents">
+                    <dt className="text-quiet">{name}</dt>
+                    <dd className="m-0 text-right">{money(amount)}</dd>
+                  </div>
+                ),
               )}
               <dt className="mt-1.5 border-line border-t pt-2.5 font-bold text-[19px]">
                 Total
@@ -584,11 +625,37 @@ export function TrackOrder({
               </h2>
               <p className="m-0 text-[15px]">
                 We emailed a link to this page to {guestEmail}. Create an
-                account to check out faster next time.
+                account to check out faster next time
+                {treat
+                  ? `, and get ${midSentence(treat)} for your birthday`
+                  : ""}
+                .
               </p>
               <div className="mt-1">
                 <Link className="sf-btn sf-btn-o min-h-12" href={registerHref}>
                   Create an account
+                </Link>
+              </div>
+            </section>
+          )}
+
+          {treat && addsBirthday && pages.account && !tracking.cancelled && (
+            <section
+              aria-labelledby="track-birthday"
+              className="grid gap-2.5 rounded-panel bg-band p-[clamp(18px,2.2cqi,26px)] print:hidden"
+            >
+              <h2 id="track-birthday" className={panelTitle}>
+                Get a birthday treat
+              </h2>
+              <p className="m-0 text-[15px]">
+                Add your birthday and get {midSentence(treat)} by email.
+              </p>
+              <div className="mt-1">
+                <Link
+                  className="sf-btn sf-btn-o min-h-12"
+                  href={`${pages.account}#birthday`}
+                >
+                  Add your birthday
                 </Link>
               </div>
             </section>

@@ -69,3 +69,14 @@ test("an app in one store has one link, and only a store's page is one", () => {
   expect(appleAppLinks(restaurant)).toBeFalsy();
   expect(androidAppLinks(restaurant)).toBeFalsy();
 });
+
+test.each([
+  ["an Apple id", { iosAppId: "com.momohouse.app" }],
+  ["an Apple id", { iosAppId: "AB12CD34EF.*" }],
+  ["a package", { androidPackage: "com.momohouse.app,evil" }],
+  ["a fingerprint", { androidCertificates: ["AB:CD"] }],
+])("what is not %s opens no links: %j", (_, change) => {
+  const restaurant = { ...on, app: { ...app, ...change } };
+  if ("iosAppId" in change) expect(appleAppLinks(restaurant)).toBeFalsy();
+  else expect(androidAppLinks(restaurant)).toBeFalsy();
+});

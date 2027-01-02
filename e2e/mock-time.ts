@@ -114,16 +114,30 @@ function responseOf(shift: Shift): TimeEntryResponse {
   };
 }
 
-function sheet(from: string | null, count: number) {
-  const first = Date.parse(`${from ?? WEEK}T00:00:00Z`);
-  const weeks = Array.from({ length: count }, (_, index) =>
-    new Date(first + index * 7 * 24 * 60 * 60_000).toISOString().slice(0, 10),
+const DAY = 24 * 60 * 60_000;
+const plus = (day: string, days: number) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY)
+    .toISOString()
+    .slice(0, 10);
+
+/** Any days from the first to the last one, or whole weeks without a last. */
+export function sheetOf(search: URLSearchParams) {
+  const asked = search.get("from") ?? WEEK;
+  const last =
+    search.get("to") ?? plus(asked, Number(search.get("weeks") ?? 1) * 7 - 1);
+  const monday = plus(
+    asked,
+    -((new Date(`${asked}T00:00:00Z`).getUTCDay() + 6) % 7),
   );
-  const shown = weeks.includes(WEEK) ? shifts : [];
+  const weeks: string[] = [];
+  for (let week = monday; week <= last; week = plus(week, 7)) weeks.push(week);
+  const shown = shifts.filter(({ date }) => date >= asked && date <= last);
   const limit = (settings.overtimeAfterHours ?? 1000) * 60;
   return {
     timeZone,
     overtimeAfterHours: settings.overtimeAfterHours,
+    from: asked,
+    to: last,
     weeks,
     people: [DEV, MAYA].flatMap((userId) => {
       const own = shown
@@ -262,10 +276,15 @@ export function timeRoutes({
         .map(responseOf)
         .filter(({ problems = [] }) => problems.length > 0),
     });
-  else if (what === "time-sheet")
-    send(200, sheet(search.get("from"), Number(search.get("weeks") ?? 1)));
+  else if (what === "time-sheet") send(200, sheetOf(search));
   else if (what === "time-sheet/export")
-    send(200, { Employee: search.get("rows") });
+    send(
+      200,
+      { Employee: search.get("rows") },
+      {
+        "Content-Disposition": `attachment; filename="${search.get("rows") === "SHIFTS" ? "shifts" : "hours"}-${sheetOf(search).from}-to-${sheetOf(search).to}.${search.get("format") === "XLSX" ? "xlsx" : "csv"}"`,
+      },
+    );
   else if (what === "time-clock-settings") {
     if (method === "PUT" && role !== "OWNER") {
       refuse(403, "FORBIDDEN");

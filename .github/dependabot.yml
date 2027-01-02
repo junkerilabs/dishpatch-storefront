@@ -23,3 +23,13 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  # The container's base image, which is pinned to a digest.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: build
+      include: scope

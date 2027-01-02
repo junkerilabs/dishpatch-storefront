@@ -1,7 +1,6 @@
 "use client";
 
 import { useListAuditEvents } from "@/api/generated/endpoints/audit-controller/audit-controller";
-import { useListUsers } from "@/api/generated/endpoints/user-management-controller/user-management-controller";
 import type { AuditEventResponse } from "@/api/generated/model";
 import { Card } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
@@ -9,6 +8,7 @@ import { DataTable } from "@/components/admin/data-table";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { Pager } from "@/components/admin/pager";
 import { formatDate } from "@/lib/format";
+import { useEveryUser } from "../every-page";
 import { useListParams } from "../use-list-params";
 import { actionWords, actorWords, outcomeWords } from "./settings-rules";
 
@@ -25,7 +25,7 @@ export function ActivityLog() {
     size: pageSize,
   });
   // The log names people by id. The team list gives their names.
-  const people = useListUsers({ size: 200 });
+  const people = useEveryUser();
   const names = new Map(
     (people.data?.data.content ?? []).flatMap((person) =>
       person.id ? [[person.id, person.name || person.email || ""]] : [],

@@ -85,7 +85,7 @@ test("an owner makes a promo code, a guest uses it at checkout, and the owner sw
   await apply(guest, "Winter20");
   await expect(total(guest)).toHaveText("$11.00");
   await guest.getByLabel("Full name").fill("Asha Rai");
-  await guest.getByLabel("Email").fill("asha@example.test");
+  await guest.getByLabel("Email", { exact: true }).fill("asha@example.test");
   await guest.getByLabel("Mobile number").fill("+12175550123");
   await guest.getByRole("button", { name: /Place pickup order/ }).click();
   await expect(guest).toHaveURL(/\/orders\//);
@@ -136,7 +136,10 @@ test("an owner makes a promo code, a guest uses it at checkout, and the owner sw
   ).toBeDisabled();
 
   // And it comes back from "Off".
-  await page.getByRole("button", { name: "Off", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Promo codes" })
+    .getByRole("button", { name: "Off", exact: true })
+    .click();
   await expect(page).toHaveURL(/view=off/);
   await page
     .getByRole("switch", {
@@ -202,4 +205,45 @@ test("a manager is told that promo codes are an owner's", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Create promo code" }),
   ).toHaveCount(0);
+});
+
+test("an owner makes an automatic discount and switches it off", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page);
+  const card = page.getByRole("region", { name: "Automatic discounts" });
+  await expect(card.getByText("No automatic discounts yet.")).toBeVisible();
+  await card.getByRole("link", { name: "Create discount" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Create discount" }),
+  ).toBeVisible();
+  await page.getByLabel("Name").fill("Momo for two");
+  await page.getByRole("radio", { name: "Buy one, get one" }).check();
+  await page.getByLabel("Search the menu").fill("chicken");
+  await page.getByRole("checkbox", { name: "Chicken momo" }).first().check();
+  await page.getByRole("radio", { name: "Set hours" }).check();
+  await page.getByLabel("From", { exact: true }).fill("16:00");
+  await page.getByLabel("To", { exact: true }).fill("18:00");
+  await expect(page.getByTestId("discount-summary")).toContainText(
+    /get 1 free4:00 PM to 6:00 PM/,
+  );
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-discount-new");
+  await page.getByRole("button", { name: "Save" }).click();
+
+  const made = card.getByRole("row").filter({ hasText: "Momo for two" });
+  await expect(made).toContainText("4:00 PM to 6:00 PM");
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-discounts");
+  await made.getByRole("link", { name: "Momo for two" }).click();
+  await expect(page.getByRole("textbox", { name: "Name" })).toHaveValue(
+    "Momo for two",
+  );
+  await page.goBack();
+  await made.getByRole("switch", { name: "Momo for two" }).click();
+  await expect(card.getByText("No automatic discounts yet.")).toBeVisible();
+  await card.getByRole("button", { name: "Off", exact: true }).click();
+  await expect(made).toBeVisible();
+  expect(problems).toEqual([]);
 });

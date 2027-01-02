@@ -19,7 +19,7 @@ async function toCheckout(page: Page) {
 }
 const fill = async (page: Page, phone = "+12175550123") => {
   await page.getByLabel("Full name").fill("Asha Rai");
-  await page.getByLabel("Email").fill("asha@example.test");
+  await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
   await page.getByLabel("Mobile number").fill(phone);
 };
 // The page a guest came from can stay in the document, hidden, so what is
@@ -202,6 +202,8 @@ test("a guest has the order delivered: the address is checked, then priced", asy
 test("a guest orders for a later time the location offers", async ({
   page,
 }) => {
+  // Noon at the restaurant, so the evening's times are still to come.
+  await page.clock.setFixedTime(new Date(`${dayAhead(0)}T18:00:00Z`));
   await toCheckout(page);
   await expect(
     checkoutForm(page).getByText("As soon as possible", { exact: true }),
@@ -358,6 +360,8 @@ test("on the menu a guest plans the order and takes the running offer", async ({
   page,
   request,
 }) => {
+  // Noon at the restaurant, so the evening's times are still to come.
+  await page.clock.setFixedTime(new Date(`${dayAhead(0)}T18:00:00Z`));
   await request.post(`${mock}/test/announcements`, {
     data: [
       {
