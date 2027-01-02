@@ -8,7 +8,6 @@ import { Card } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { Field, Input } from "@/components/admin/field";
-import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Switch } from "@/components/admin/switch";
 import {
@@ -66,7 +65,7 @@ export function WaysToPay({
   if (error)
     return (
       <ProblemNotice
-        title="The ways to pay could not be loaded"
+        title="Payment methods could not be loaded"
         error={error}
         onRetry={() => void reload()}
       />
@@ -74,7 +73,7 @@ export function WaysToPay({
   if (loading || !saved)
     return (
       <p role="status" className="text-mut">
-        Loading the ways to pay…
+        Loading payment methods…
       </p>
     );
 
@@ -87,7 +86,7 @@ export function WaysToPay({
       <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
         <div className="min-w-0">
           <h2 className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em]">
-            Ways to pay
+            Till payment methods
           </h2>
           <p className="text-mut mt-1">{locationName}</p>
         </div>
@@ -98,7 +97,7 @@ export function WaysToPay({
           onClick={() => setNaming("new")}
         >
           <PlusIcon aria-hidden="true" className="size-[18px]" />
-          Add a way to pay
+          Add payment method
         </Button>
       </div>
       {full ? (
@@ -120,29 +119,23 @@ export function WaysToPay({
         />
       ) : null}
 
-      {tenders.length === 0 ? (
-        <Notice tone="info" title="None of your own yet" quiet>
-          <p>Add one for anything else, such as a house gift voucher.</p>
-        </Notice>
-      ) : (
-        <TenderList
-          tenders={tenders}
-          busy={direct.busy}
-          full={full !== undefined}
-          save={(edit) => direct.save(() => change(edit))}
-          onRename={setNaming}
-        />
-      )}
+      <TenderList
+        tenders={tenders}
+        busy={direct.busy}
+        full={full !== undefined}
+        save={(edit) => direct.save(() => change(edit))}
+        onRename={setNaming}
+      />
 
       <Card
         aria-labelledby="built-in-title"
         className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5"
       >
         <h3 id="built-in-title" className="text-[17px] font-bold">
-          Always on the till
+          Always on
         </h3>
         <ul
-          aria-label="Always on the till"
+          aria-labelledby="built-in-title"
           className="m-0 flex list-none flex-wrap gap-2 p-0"
         >
           {[
@@ -184,9 +177,6 @@ function DeliveryServices({
         <h3 id="services-title" className="text-[17px] font-bold">
           Delivery services
         </h3>
-        <p className="text-mut text-sm">
-          Switch on the ones you use, for orders your staff type in.
-        </p>
       </div>
       <ul aria-labelledby="services-title" className="m-0 list-none p-0">
         {deliveryServices.map(({ id, name }) => {
@@ -245,12 +235,14 @@ function TenderList({
     <Card aria-labelledby="tenders-title">
       <div className="px-5 pt-5 pb-2">
         <h3 id="tenders-title" className="text-[17px] font-bold">
-          Your own
+          Custom
         </h3>
-        <p className="text-mut text-sm">
-          Staff write down that an order was paid this way. Nothing is charged.
-        </p>
       </div>
+      {tenders.length === 0 ? (
+        <p className="text-mut border-line border-t px-5 py-4">
+          No custom payment methods
+        </p>
+      ) : null}
       <p className="sr-only" role="status">
         {reorder.said}
       </p>
@@ -262,7 +254,7 @@ function TenderList({
         ref={(node) => {
           reorder.container.current = node;
         }}
-        aria-label="Your own ways to pay"
+        aria-label="Custom payment methods"
         className="m-0 list-none p-0"
       >
         {reorder.order.map((tender, index) => (
@@ -280,16 +272,9 @@ function TenderList({
             >
               <GripVerticalIcon aria-hidden="true" />
             </button>
-            <span className="min-w-0 flex-[1_1_180px]">
-              <b className="block text-[17px] [overflow-wrap:anywhere]">
-                {tender.name}
-              </b>
-              <span className="text-mut block text-sm">
-                {tender.shown
-                  ? "On the till"
-                  : "Hidden. Past orders keep its name."}
-              </span>
-            </span>
+            <b className="min-w-0 flex-[1_1_180px] text-[17px] [overflow-wrap:anywhere]">
+              {tender.name}
+            </b>
             <span className="flex items-center gap-2">
               <Switch
                 label={`Show ${tender.name} on the till`}
@@ -360,8 +345,8 @@ function NameDialog({
   return (
     <ConfirmDialog
       open
-      title={tender ? `Rename ${tender.name}` : "Add a way to pay"}
-      action={tender ? "Save name" : "Add it"}
+      title={tender ? `Rename ${tender.name}` : "Add payment method"}
+      action={tender ? "Save" : "Add"}
       busyAction="Saving…"
       variant="dark"
       busy={busy}
@@ -382,11 +367,7 @@ function NameDialog({
       fields={
         <>
           {refused(problem)}
-          <Field
-            label="Name on the button"
-            hint={`Up to ${nameMax} letters`}
-            error={nameError}
-          >
+          <Field label="Name" error={nameError}>
             {(props) => (
               <Input
                 {...props}
@@ -399,12 +380,6 @@ function NameDialog({
           </Field>
         </>
       }
-    >
-      <p>
-        {tender
-          ? "Orders already paid this way keep the old name."
-          : "Such as a house gift voucher. The till has its button within a minute."}
-      </p>
-    </ConfirmDialog>
+    />
   );
 }

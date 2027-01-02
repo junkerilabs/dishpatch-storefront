@@ -55,31 +55,32 @@ const show = () =>
       <WaysToPay locationId="loc" locationName="Downtown" />
     </Providers>,
   );
-const list = () => screen.findByRole("list", { name: "Your own ways to pay" });
+const list = () =>
+  screen.findByRole("list", { name: "Custom payment methods" });
 
 it("adds one, which shows on the till at once", async () => {
   const user = userEvent.setup();
   show();
   await list();
-  await user.click(screen.getByRole("button", { name: "Add a way to pay" }));
+  await user.click(screen.getByRole("button", { name: "Add payment method" }));
   const dialog = await screen.findByRole("dialog");
-  const name = within(dialog).getByLabelText("Name on the button");
+  const name = within(dialog).getByLabelText("Name");
   for (const [typed, why] of [
-    [" ", "Give it a name."],
-    ["credit card", "The till has a button for this already."],
-    ["doordash", "This one is under Delivery services."],
-    ["house VOUCHER", "Another way to pay has this name."],
-    ["Campus Eats", "A hidden way to pay has this name."],
+    [" ", "Enter a name."],
+    ["credit card", "This payment method is always on."],
+    ["doordash", "Turn this on under Delivery services."],
+    ["house VOUCHER", "This name is already used."],
+    ["Campus Eats", "Turn that one on instead."],
   ]) {
     await user.clear(name);
     await user.type(name, typed);
-    await user.click(within(dialog).getByRole("button", { name: "Add it" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add" }));
     expect(within(dialog).getByText(why, { exact: false })).toBeVisible();
   }
   expect(saves).toEqual([]);
   await user.clear(name);
   await user.type(name, " Staff meal ");
-  await user.click(within(dialog).getByRole("button", { name: "Add it" }));
+  await user.click(within(dialog).getByRole("button", { name: "Add" }));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(saves).toEqual([
@@ -113,9 +114,9 @@ it("puts a delivery service on the till and takes it off again", async () => {
     "House voucher",
     "Campus Eats",
   ]);
-  expect(
-    screen.getByRole("list", { name: "Always on the till" }),
-  ).toHaveTextContent(/^CashCard$/);
+  expect(screen.getByRole("list", { name: "Always on" })).toHaveTextContent(
+    /^CashCard$/,
+  );
 });
 
 it("names all three as always there while the backend can't choose", async () => {
@@ -123,9 +124,9 @@ it("names all three as always there while the backend can't choose", async () =>
   show();
   await list();
   expect(screen.queryByText("Delivery services")).toBeNull();
-  expect(
-    screen.getByRole("list", { name: "Always on the till" }),
-  ).toHaveTextContent("CashCardGrubhubDoorDashUber Eats");
+  expect(screen.getByRole("list", { name: "Always on" })).toHaveTextContent(
+    "CashCardGrubhubDoorDashUber Eats",
+  );
 });
 
 it("hides one, shows one again and renames one", async () => {
@@ -146,10 +147,10 @@ it("hides one, shows one again and renames one", async () => {
 
   await user.click(screen.getByRole("button", { name: "Rename Campus Eats" }));
   const dialog = await screen.findByRole("dialog");
-  const name = within(dialog).getByLabelText("Name on the button");
+  const name = within(dialog).getByLabelText("Name");
   await user.clear(name);
   await user.type(name, "Campus Dining");
-  await user.click(within(dialog).getByRole("button", { name: "Save name" }));
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(saves.at(-1)?.[1].name).toBe("Campus Dining"));
 });
 
@@ -178,7 +179,7 @@ it("says that somebody else changed them, and starts from the newer list", async
   });
   await user.click(voucher);
   expect(
-    await screen.findByText(/Someone else changed the ways to pay/),
+    await screen.findByText(/Someone else changed these settings/),
   ).toBeVisible();
   expect(await list()).toHaveTextContent("Late one");
   await user.click(voucher);
@@ -194,7 +195,7 @@ it("adds no more than the till shows", async () => {
   show();
   await list();
   expect(
-    screen.getByRole("button", { name: "Add a way to pay" }),
+    screen.getByRole("button", { name: "Add payment method" }),
   ).toBeDisabled();
-  expect(screen.getByText(/shows at most 15 of your own/)).toBeVisible();
+  expect(screen.getByText(/up to 15 custom payment methods/)).toBeVisible();
 });

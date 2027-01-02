@@ -7,7 +7,7 @@ import type {
 import { ApiProblem } from "@/api/http";
 import { problemText } from "../../problems";
 
-// The words and rules of the Ways to pay part of Settings (KAN-461). The
+// The words and rules of the Till payment methods part of Settings (KAN-461). The
 // backend takes a location's own ways to pay whole and in order, so every
 // change here is a function from the newest list read to the one to save.
 
@@ -65,27 +65,27 @@ export function nameProblem(
   name: string,
 ) {
   const wanted = name.trim().toLowerCase();
-  if (!wanted) return "Give it a name.";
+  if (!wanted) return "Enter a name.";
   // The backend refuses these names.
   if ([...builtIn, "Credit card"].some((one) => one.toLowerCase() === wanted))
-    return "The till has a button for this already.";
+    return "This payment method is always on.";
   if (deliveryServices.some((one) => one.name.toLowerCase() === wanted))
-    return "This one is under Delivery services.";
+    return "Turn this on under Delivery services.";
   const same = tenders.find(
     (one) => one.id !== id && one.name.trim().toLowerCase() === wanted,
   );
   if (!same) return undefined;
   return same.shown
-    ? "Another way to pay has this name."
-    : "A hidden way to pay has this name. Show that one again.";
+    ? "This name is already used."
+    : "This name is already used. Turn that one on instead.";
 }
 
 /** Why no more can be shown on the till, or nothing. */
 export const fullProblem = (tenders: readonly CustomTenderRequest[]) =>
   tenders.filter(({ shown }) => shown).length >= shownMax
-    ? `The till shows at most ${shownMax} of your own. Hide one first.`
+    ? `You can turn on up to ${shownMax} custom payment methods.`
     : tenders.length >= listMax
-      ? `You have ${listMax} already. Rename a hidden one that was never used.`
+      ? `You can add up to ${listMax} custom payment methods.`
       : undefined;
 
 /** Why the list was not saved. */
@@ -96,6 +96,6 @@ export function tenderProblem(error: unknown): string {
       error.code === "STALE_VERSION" ||
       error.code === "CUSTOM_TENDERS_INVALID")
   )
-    return "Someone else changed the ways to pay a moment ago. The newer list is loaded; try again.";
+    return "Someone else changed these settings. Check them and try again.";
   return problemText(error);
 }
