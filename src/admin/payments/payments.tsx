@@ -34,7 +34,7 @@ import { type Stat, StatBand } from "@/components/admin/stat-band";
 import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { platformName } from "@/lib/platform";
-import { adminHref, useScreenLocation } from "../locations";
+import { adminHref, useScreenLocation, useWorksHere } from "../locations";
 import { atLeast } from "../permissions";
 import { ConnectStripe } from "./connect-stripe";
 import {
@@ -514,8 +514,12 @@ function NeedsYou({
   account: PaymentAccountResponse | undefined;
 }) {
   const query = { size: 50 };
+  const worksHere = useWorksHere();
   const flagged = useListFlaggedPayments(query, {
-    query: { queryKey: getListFlaggedPaymentsQueryKey(query) },
+    query: {
+      queryKey: getListFlaggedPaymentsQueryKey(query),
+      enabled: worksHere,
+    },
   });
   // The list covers all the person's locations: this screen is about one.
   const here = flagged.data?.data.content.filter(
@@ -541,6 +545,10 @@ function NeedsYou({
             error={flagged.error}
             onRetry={() => flagged.refetch()}
           />
+        ) : !here && !worksHere ? (
+          <p className="text-ink2">
+            Flagged payments are for the restaurant’s own people.
+          </p>
         ) : !here ? (
           <p className="text-mut" aria-busy>
             Loading…

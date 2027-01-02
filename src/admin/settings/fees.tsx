@@ -17,6 +17,7 @@ import { ProblemNotice } from "@/components/admin/problem-notice";
 import { formatDate } from "@/lib/format";
 import { formatMoney } from "@/lib/money";
 import { platformName } from "@/lib/platform";
+import { useWorksHere } from "../locations";
 import { cardWords, feePayerWords, percent } from "./settings-rules";
 import { TaxRate } from "./tax-rate";
 
@@ -86,6 +87,7 @@ function Fees({
   zone: string | undefined;
   currency: string | undefined;
 }) {
+  const worksHere = useWorksHere();
   const fees = useGetOwnLocationFeePayer(locationId);
   const queries = useQueryClient();
   const [busy, setBusy] = useState(false);
@@ -226,6 +228,13 @@ function Fees({
                     })}
                     . {platformName} can now set this option when you ask for
                     it.
+                  </p>
+                </Notice>
+              ) : !worksHere ? (
+                <Notice tone="info" quiet>
+                  <p>
+                    Not accepted yet. Only an owner of the restaurant accepts
+                    it, signed in as themselves.
                   </p>
                 </Notice>
               ) : (

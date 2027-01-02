@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { useListLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import {
   assign,
   getLocationsQueryKey,
@@ -30,6 +29,7 @@ import { Pick } from "@/components/admin/pick";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { formatDate } from "@/lib/format";
 import { platformName } from "@/lib/platform";
+import { useEveryLocation } from "../every-page";
 import { adminHref } from "../locations";
 import { atLeast, type Role, roleNames } from "../permissions";
 import { problemText } from "../problems";
@@ -159,7 +159,7 @@ function RoleCard({
 /** The locations a person works at. Only an owner gives or takes one away. */
 function LocationsCard({ person }: { person: AdminUserResponse }) {
   const id = person.id ?? "";
-  const all = useListLocations({ size: 50 });
+  const all = useEveryLocation();
   const theirs = useLocations(id);
   const queries = useQueryClient();
   const [busy, setBusy] = useState<string>();

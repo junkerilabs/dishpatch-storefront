@@ -12,6 +12,7 @@ import {
 import type { OrderSummaryResponse } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { formatDate } from "@/lib/format";
+import { everyOrder, fullPage } from "../every-page";
 import { useScreenLocation } from "../locations";
 import {
   heldRows,
@@ -87,7 +88,7 @@ export function useOpenOrders(show: Filter) {
   const zoneOf = (order: { locationId?: string }) =>
     locations.find((one) => one.id === order.locationId)?.timeZone ??
     location?.timeZone;
-  const query = { statuses: [...openStatuses], locationId, size: 100 };
+  const query = { statuses: [...openStatuses], locationId, size: fullPage };
   const queries = useQueryClient();
   const refresh = () =>
     queries.invalidateQueries({ queryKey: getListOrdersQueryKey(query) });
@@ -98,6 +99,7 @@ export function useOpenOrders(show: Filter) {
   );
   const orders = useListOrders(query, {
     query: {
+      ...everyOrder(query),
       enabled: ready,
       refetchInterval: ({ state }) =>
         live && state.status === "success" ? checkEveryMs : refreshEveryMs,

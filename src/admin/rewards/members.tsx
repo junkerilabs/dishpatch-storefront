@@ -28,6 +28,7 @@ import { FilterSelect, SearchBox } from "@/components/admin/filters";
 import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
+import { useWorksHere } from "../locations";
 import { usePromoSetting } from "../promos/use-promo-setting";
 import {
   activityWords,
@@ -290,8 +291,9 @@ function Waiting({
   ready: boolean;
 }) {
   const queries = useQueryClient();
+  const worksHere = useWorksHere();
   const list = useListPendingLoyaltyAdjustments(undefined, {
-    query: { enabled: ready },
+    query: { enabled: ready && worksHere },
   });
   const waiting = (list.data?.data ?? []).filter(
     (one) => !one.status || one.status === "PENDING",

@@ -25,7 +25,12 @@ import { SearchBox } from "@/components/admin/filters";
 import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { formatMoney } from "@/lib/money";
-import { adminHref, useMyLocations, useScreenLocation } from "../locations";
+import {
+  adminHref,
+  useMyLocations,
+  useScreenLocation,
+  useWorksHere,
+} from "../locations";
 import { atLeast } from "../permissions";
 import { useListParams } from "../use-list-params";
 import {
@@ -362,6 +367,7 @@ function GuestPanel({
   locationId: string | undefined;
   closeHref: string;
 }) {
+  const here = useWorksHere();
   const read = useGetCustomer(customerId);
   const detail = read.data?.data;
   const customer = detail?.customer;
@@ -530,7 +536,7 @@ function GuestPanel({
           <p className="text-mut text-sm">No orders to show.</p>
         )}
       </section>
-      {customer.userId && owner ? (
+      {customer.userId && owner && here ? (
         <Account
           userId={customer.userId}
           name={customer.name ?? "this guest"}

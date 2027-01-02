@@ -14,7 +14,6 @@ import {
   reprintOrder,
   useListOrderPrintJobs,
 } from "@/api/generated/endpoints/print-job-controller/print-job-controller";
-import { useListLocations } from "@/api/generated/endpoints/public-location-controller/public-location-controller";
 import type {
   OrderStatusRequestStatus,
   OrderSummaryResponse,
@@ -35,6 +34,7 @@ import { askedFor } from "@/lib/asked-for";
 import { formatDate } from "@/lib/format";
 import { lineOff } from "@/lib/line-off";
 import { formatMoney } from "@/lib/money";
+import { useEveryLocation } from "../every-page";
 import { listHref } from "../list-params";
 import { useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
@@ -102,7 +102,7 @@ export function OrderPage() {
   const locationId = order?.locationId ?? "";
   // Every time on this page is the restaurant's own clock, whatever the
   // device is set to. Until the location's zone is known, no time is shown.
-  const places = useListLocations({ size: 50 });
+  const places = useEveryLocation();
   const timeZone = places.data?.data.content?.find(
     (place) => place.id === locationId,
   )?.timeZone;

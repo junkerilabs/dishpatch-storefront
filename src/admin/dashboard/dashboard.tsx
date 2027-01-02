@@ -21,6 +21,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { formatMoney } from "@/lib/money";
+import { everyOrder, fullPage } from "../every-page";
 import { adminHref, useScreenLocation } from "../locations";
 import { openStatuses, sortOpen } from "../orders/order-rules";
 import { atLeast } from "../permissions";
@@ -71,10 +72,18 @@ export function Dashboard() {
     { ...range, locationId },
     { query: { enabled: ready, placeholderData: (previous) => previous } },
   );
-  const open = useListOrders(
-    { statuses: [...openStatuses], locationId, size: 100 },
-    { query: { enabled: ready, refetchInterval: 15_000 } },
-  );
+  const openOrders = {
+    statuses: [...openStatuses],
+    locationId,
+    size: fullPage,
+  };
+  const open = useListOrders(openOrders, {
+    query: {
+      ...everyOrder(openOrders),
+      enabled: ready,
+      refetchInterval: 15_000,
+    },
+  });
   const orders = open.data && sortOpen(open.data.data.orders ?? []);
   const data = report.data?.data;
   const currencies = withOrders(data?.currencies);

@@ -295,6 +295,16 @@ export function homeFor(profile: ProfileResponse | undefined) {
 }
 
 /**
+ * Whether the person works at the restaurant. The backend keeps these from
+ * every operator, whatever they may do besides, so their window does not
+ * offer them: accepting the surcharge notice, archiving a location, asking
+ * for a design, adding a review, flagged payments, points that wait for a
+ * manager, and what a guest's account says about its sign-in.
+ */
+export const worksHere = (profile: ProfileResponse | undefined) =>
+  roleOf(profile) !== undefined && !operatorOf(profile);
+
+/**
  * Only an owner opens a new location or changes the restaurant's branding.
  * Connecting a Stripe account the restaurant already has takes the owner's
  * own Stripe sign-in, so no operator does it either.
