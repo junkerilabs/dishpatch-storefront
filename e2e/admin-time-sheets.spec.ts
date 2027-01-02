@@ -107,7 +107,7 @@ test("the owner chooses overtime, and a payroll file covers two weeks", async ({
   await expect(card).toContainText("After 45 hours in a week");
   await expect(hours(page, /Maya/)).toContainText("2 h 00 min");
 
-  await page.getByLabel("Dates").selectOption("Custom dates");
+  await page.getByLabel("Dates", { exact: true }).selectOption("Custom dates");
   await page.getByLabel("First day").fill("2026-12-21");
   await page.getByLabel("Last day").fill("2027-01-03");
   await checkPage(page, "admin-time-sheets-dates");
