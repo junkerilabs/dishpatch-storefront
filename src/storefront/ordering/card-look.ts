@@ -1,11 +1,18 @@
 import type { Appearance } from "@stripe/stripe-js";
 
 /**
- * The room between Stripe's fields, and between the Apple Pay and Google Pay
- * buttons. Google asks for 8 px around its button and Apple for a tenth of
- * its height; at just that, two dark buttons side by side read as one.
+ * Apple Pay and Google Pay stand two of Stripe's units apart. At Stripe's own
+ * 4 px that is 8 px, the least Google allows, and two dark buttons read as
+ * one. Nothing else moves them, so the unit is larger and the card's fields,
+ * which are measured in it too, are given the room they had.
  */
-const gap = "12px";
+const spacing = {
+  spacingUnit: "7px",
+  gridColumnSpacing: "12px",
+  gridRowSpacing: "12px",
+  labelSpacing: "4px",
+};
+const rules = { ".Input": { padding: "12px" } };
 
 /** The theme's colours and corners, for Stripe's own fields and buttons. */
 export function appearanceFrom(element: Element | null): Appearance {
@@ -19,10 +26,10 @@ export function appearanceFrom(element: Element | null): Appearance {
     colorTextSecondary: read("--sf-mut"),
     borderRadius: read("--sf-rb"),
     fontFamily: read("--sf-font-body"),
-    gridColumnSpacing: gap,
-    gridRowSpacing: gap,
+    ...spacing,
   };
   return {
+    rules,
     variables: Object.fromEntries(
       // Stripe wants plain values: leave out what the theme does not set
       // or sets with a CSS function Stripe cannot read.
