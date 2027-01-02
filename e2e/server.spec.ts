@@ -39,6 +39,43 @@ test("a caller cannot name another tenant", async ({ request }) => {
   }
 });
 
+test("passes a change on whole, and no body over the limit", async ({
+  request,
+}) => {
+  const check =
+    "/api/v1/locations/00000000-0000-4000-8000-000000000010/cart-check";
+  const over = await request.post(check, {
+    headers: { "Content-Type": "application/json" },
+    data: Buffer.alloc(5 * 1024 * 1024, "x"),
+  });
+  expect(over.status()).toBe(413);
+  expect(await over.json()).toMatchObject({ code: "REQUEST_TOO_LARGE" });
+});
+
+test("passes on no address that leads out of the API", async ({ request }) => {
+  for (const path of ["/api/v1/..%2f..%2ftest%2fseen", "/api/v1/..%5cseen"])
+    expect((await request.get(path)).status(), path).toBe(400);
+});
+
+test("no cache keeps a page about one person, or its address", async ({
+  request,
+}) => {
+  for (const path of [
+    "/checkout",
+    "/account",
+    "/orders/lookup?token=link-1",
+    "/reset-password?token=abc",
+    "/admin",
+  ]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["cache-control"], path).toBe("private, no-store");
+    expect(headers["referrer-policy"], path).toBe("strict-origin");
+  }
+  // The menu is everybody's.
+  const menu = (await request.get("/menu")).headers();
+  expect(menu["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+});
+
 const lotus = { Host: "lotus.localhost:3100" };
 
 test("two restaurants never see each other's name, menu or session", async ({
