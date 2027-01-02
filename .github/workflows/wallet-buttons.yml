@@ -45,3 +45,5 @@ jobs:
           name: pictures
           path: real-out/
           retention-days: 3
+      - if: ${{ always() }}
+        run: cd real-out && for f in *.png; do echo "PIC-START $f"; base64 -w 3000 "$f" | sed 's/^/PIC:/'; echo "PIC-END"; done
