@@ -1,0 +1,8 @@
+
+Running 1 test using 1 worker
+
+[WebServer] ⨯ [ResponseAborted]
+[WebServer] ⨯ [ResponseAborted]
+  ✓  1 [desktop] › e2e/pictures/labor-cost.spec.ts:25:1 › dates, the file, pay and labor cost with the real server (12.1s)
+
+  1 passed (13.9s)

@@ -1,0 +1,2 @@
+sales 17|12857.00
+{"workedMinutes":10485,"overtimeMinutes":600,"withoutRateMinutes":1200,"cost":"2775.22","netSales":"9703.00","share":"0.2860"} 2

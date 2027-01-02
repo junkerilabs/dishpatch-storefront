@@ -1,0 +1,9 @@
+﻿Employee,Week starting,Regular hours,Overtime hours,Total hours,Shifts not counted,Cash tips
+Demo Manager,2026-12-14,12.00,0.00,12.00,0,
+Demo Manager,2026-12-21,12.00,0.00,12.00,0,
+Dev Shah,2026-12-14,28.75,0.00,28.75,0,
+Dev Shah,2026-12-21,30.00,0.00,30.00,1,
+Maya Rai,2026-12-14,22.00,5.00,27.00,0,
+Maya Rai,2026-12-21,40.00,5.00,45.00,0,
+Priya Lama,2026-12-14,10.00,0.00,10.00,0,
+Priya Lama,2026-12-21,10.00,0.00,10.00,0,

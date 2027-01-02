@@ -1,0 +1,200 @@
+==> /tmp/mvn.txt <==
+ 
+ a71e8e796aa0 Extracting 1B
+ a71e8e796aa0 Extracting 1B
+ a71e8e796aa0 Pull complete 0B
+ 88fd012a6f18 Pull complete 0B
+ cbdfa47d949d Extracting 1B
+ cbdfa47d949d Extracting 1B
+ cbdfa47d949d Extracting 1B
+ 873803346d99 Extracting 1B
+ cbdfa47d949d Pull complete 0B
+ 873803346d99 Pull complete 0B
+ 387ca713888d Pull complete 0B
+ 9c1f5d46005a Pull complete 0B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 1B
+ ada86e5bad4b Extracting 2B
+ ada86e5bad4b Extracting 2B
+ ada86e5bad4b Extracting 2B
+ ada86e5bad4b Extracting 2B
+ ada86e5bad4b Extracting 2B
+ ada86e5bad4b Extracting 2B
+ ada86e5bad4b Extracting 2B
+ ada86e5bad4b Extracting 2B
+ ada86e5bad4b Extracting 2B
+ ada86e5bad4b Extracting 3B
+ ada86e5bad4b Extracting 3B
+ ada86e5bad4b Extracting 3B
+ ada86e5bad4b Extracting 3B
+ ada86e5bad4b Extracting 3B
+ ada86e5bad4b Extracting 3B
+ ada86e5bad4b Extracting 3B
+ ada86e5bad4b Extracting 3B
+ ada86e5bad4b Extracting 3B
+ ada86e5bad4b Extracting 3B
+ ada86e5bad4b Extracting 4B
+ ada86e5bad4b Extracting 4B
+ ada86e5bad4b Extracting 4B
+ ada86e5bad4b Extracting 4B
+ ada86e5bad4b Extracting 4B
+ ada86e5bad4b Extracting 4B
+ ada86e5bad4b Extracting 4B
+ ada86e5bad4b Extracting 4B
+ ada86e5bad4b Pull complete 0B
+ b6c4ca832db2 Pull complete 0B
+ 1722ddc50835 Pull complete 0B
+ df96906c2f7d Extracting 1B
+ df96906c2f7d Extracting 1B
+ df96906c2f7d Pull complete 0B
+ 13f77fc91c49 Extracting 1B
+ 13f77fc91c49 Extracting 1B
+ 13f77fc91c49 Extracting 1B
+ 13f77fc91c49 Extracting 1B
+ 13f77fc91c49 Extracting 1B
+ 13f77fc91c49 Extracting 1B
+ 13f77fc91c49 Extracting 1B
+ 13f77fc91c49 Extracting 1B
+ 13f77fc91c49 Extracting 1B
+ 13f77fc91c49 Extracting 1B
+ 13f77fc91c49 Extracting 2B
+ 13f77fc91c49 Extracting 2B
+ 13f77fc91c49 Extracting 2B
+ 13f77fc91c49 Extracting 2B
+ 13f77fc91c49 Extracting 2B
+ 13f77fc91c49 Extracting 2B
+ 13f77fc91c49 Extracting 2B
+ 13f77fc91c49 Extracting 2B
+ 13f77fc91c49 Extracting 2B
+ 13f77fc91c49 Extracting 2B
+ 13f77fc91c49 Pull complete 0B
+ 4f4fb700ef54 Pull complete 0B
+ 83985d25fe70 Extracting 1B
+ 83985d25fe70 Pull complete 0B
+ 93304245597c Pull complete 0B
+ Image postgis/postgis:18-3.7 Pulled 
+ Network dishpatch_default Creating 
+ Network dishpatch_default Created 
+ Volume dishpatch_postgres18-data Creating 
+ Volume dishpatch_postgres18-data Created 
+ Container dishpatch-postgres-1 Creating 
+ Container dishpatch-mailpit-1 Creating 
+ Container dishpatch-mailpit-1 Created 
+ Container dishpatch-postgres-1 Created 
+ Container dishpatch-postgres-1 Starting 
+ Container dishpatch-mailpit-1 Starting 
+ Container dishpatch-postgres-1 Started 
+ Container dishpatch-mailpit-1 Started 
+ Container dishpatch-mailpit-1 Waiting 
+ Container dishpatch-postgres-1 Waiting 
+ Container dishpatch-mailpit-1 Healthy 
+ Container dishpatch-postgres-1 Healthy 
+
+==> /tmp/build.txt <==
+s/[id]
+│ └ ◐ /admin/payments/payouts/[id]
+├ ◐ /admin/payments/stripe
+├ ◐ /admin/promos
+├   /admin/promos/campaigns/[id]
+│ └ ◐ /admin/promos/campaigns/[id]
+├ ◐ /admin/promos/campaigns/new
+├   /admin/promos/codes/[id]
+│ └ ◐ /admin/promos/codes/[id]
+├ ◐ /admin/promos/codes/new
+├ ◐ /admin/promos/members
+├   /admin/promos/members/[userId]
+│ └ ◐ /admin/promos/members/[userId]
+├ ◐ /admin/promos/program
+├   /admin/promos/rewards/[id]
+│ └ ◐ /admin/promos/rewards/[id]
+├ ◐ /admin/promos/rewards/new
+├ ◐ /admin/reports
+├ ◐ /admin/reset-password
+├ ◐ /admin/reviews
+├ ◐ /admin/settings
+├ ◐ /admin/settings/locations/new
+├   /admin/settings/team/[id]
+│ └ ◐ /admin/settings/team/[id]
+├ ◐ /admin/time-sheets
+├ ◐ /admin/website
+├   /admin/website/announcements/[id]
+│ └ ◐ /admin/website/announcements/[id]
+├ ◐ /admin/website/announcements/new
+├ ○ /api/health
+├ ƒ /api/v1/[...path]
+├   /app-check/[form]
+│ └ ◐ /app-check/[form]
+├ ◐ /cart
+├ ◐ /checkout
+├ ◐ /confirm-email
+├ ○ /connect
+├ ◐ /contact
+├ ◐ /forgot-password
+├ ◐ /gift-cards
+├ ◐ /locations
+├ ◐ /menu
+├ ◐ /order-proof
+├ ◐ /orders/lookup
+├   /preview/[token]
+│ └ ◐ /preview/[token]
+├ ◐ /preview/announcement
+├ ◐ /preview/dish
+├ ◐ /register
+├ ◐ /reservations
+├ ◐ /reserve
+├ ◐ /reset-password
+├ ƒ /robots.txt
+├ ƒ /settings/payments
+├ ƒ /settings/payments/connected
+├ ƒ /settings/payments/leave
+├ ƒ /settings/payments/refresh
+├ ◐ /sign-in
+├ ƒ /sitemap.xml
+├   /theme-tokens/[theme]
+│ ├ ◐ /theme-tokens/[theme]
+│ ├ ○ /theme-tokens/himal
+│ ├ ○ /theme-tokens/corner
+│ └ ○ [+18 more paths]
+├   /theme-tokens/[theme]/footers
+│ ├ ◐ /theme-tokens/[theme]/footers
+│ ├ ○ /theme-tokens/himal/footers
+│ ├ ○ /theme-tokens/corner/footers
+│ └ ○ [+18 more paths]
+├   /theme-tokens/[theme]/headers
+│ ├ ◐ /theme-tokens/[theme]/headers
+│ ├ ○ /theme-tokens/himal/headers
+│ ├ ○ /theme-tokens/corner/headers
+│ └ ○ [+18 more paths]
+├   /theme-tokens/[theme]/info-sections
+│ ├ ◐ /theme-tokens/[theme]/info-sections
+│ ├ ○ /theme-tokens/himal/info-sections
+│ ├ ○ /theme-tokens/corner/info-sections
+│ └ ○ [+18 more paths]
+├   /theme-tokens/[theme]/menu-sections
+│ ├ ◐ /theme-tokens/[theme]/menu-sections
+│ ├ ○ /theme-tokens/himal/menu-sections
+│ ├ ○ /theme-tokens/corner/menu-sections
+│ └ ○ [+18 more paths]
+├   /theme-tokens/[theme]/tops
+│ ├ ◐ /theme-tokens/[theme]/tops
+│ ├ ○ /theme-tokens/himal/tops
+│ ├ ○ /theme-tokens/corner/tops
+│ └ ○ [+18 more paths]
+└ ◐ /verify-email
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+
