@@ -54,6 +54,7 @@ jobs:
           key = base64.b64encode(b"\x1a\x20" + secrets.token_bytes(32)).decode()
           put("SECRETS_KEYSET", json.dumps({"primaryKeyId": key_id, "key": [{"keyData": {"typeUrl": "type.googleapis.com/google.crypto.tink.AesGcmKey", "value": key, "keyMaterialType": "SYMMETRIC"}, "status": "ENABLED", "keyId": key_id, "outputPrefixType": "TINK"}]}, separators=(",", ":")))
           put("DISHPATCH_SEED_PASSWORD", seed)
+          put("GUEST_ORDER_URL", "http://demo.localhost:3200/orders/lookup")
           put("TURNSTILE_ENABLED", "false")
           put("PROGRAM_APPROVAL_PAGE", "http://localhost:3200/connect")
           put("CSRF_OLD_COOKIE_NAME", "false")
