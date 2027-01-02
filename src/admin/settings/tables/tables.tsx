@@ -71,13 +71,7 @@ type Asking = "room" | "rename" | "remove-room" | "courses" | "charge";
  * A location's rooms and tables as staff see them on the till, and how a
  * table is served (KAN-485), from the board "Admin: tables".
  */
-export function Tables({
-  locationId,
-  locationName,
-}: {
-  locationId: string;
-  locationName: string;
-}) {
+export function Tables({ locationId }: { locationId: string }) {
   const { read, loading, error, reload, change } = useDiningSetup(locationId);
   const [asking, setAsking] = useState<Asking>();
   const direct = useSave(() => {}, tablesProblem);
@@ -85,7 +79,7 @@ export function Tables({
   if (error)
     return (
       <ProblemNotice
-        title="The tables could not be loaded"
+        title="Tables could not be loaded"
         error={error}
         onRetry={() => void reload()}
       />
@@ -93,7 +87,7 @@ export function Tables({
   if (loading || !read)
     return (
       <p role="status" className="text-mut">
-        Loading the tables…
+        Loading tables…
       </p>
     );
 
@@ -111,60 +105,48 @@ export function Tables({
   return (
     <div className="grid max-w-[1040px] gap-5">
       <Card className="flex items-center justify-between gap-4 px-5 py-3">
-        <div>
-          <h2 className="text-[17px] font-bold">Serve guests at tables</h2>
-          <p className="text-mut text-sm">
-            {on
-              ? "The till opens with the rooms below."
-              : "While it is off, the till takes every order at the counter and shows no tables."}
-          </p>
-        </div>
+        <h2 className="text-[17px] font-bold">Table service</h2>
         <Switch
-          label="Serve guests at tables"
+          label="Table service"
           checked={on}
           disabled={direct.busy}
           onClick={() => void save((now) => ({ ...now, tablesOn: !on }))}
         />
       </Card>
       {refused(direct.problem)}
-      <Layout
-        read={read}
-        locationId={locationId}
-        locationName={locationName}
-        change={change}
-      />
+      <Layout read={read} locationId={locationId} change={change} />
       <div className="grid items-start gap-4 lg:grid-cols-[1.3fr_1fr]">
         <Card aria-labelledby="serve-title" className="px-5 pt-4 pb-2">
           <h3 id="serve-title" className="pb-2.5 text-[17px] font-bold">
-            When staff serve a table
+            Service options
           </h3>
           <Row
-            title="Ask how many guests"
-            text="Before the first dish."
+            title="Ask for guest count"
+            text="When a table is opened"
             checked={service.askGuests}
             busy={direct.busy}
             onClick={() => serve({ askGuests: !service.askGuests })}
           />
           <Row
-            title="Put dishes on seats"
-            text="Staff can split the bill by seat."
+            title="Order by seat"
+            text="Lets staff split the bill by seat"
             checked={service.seats}
             busy={direct.busy}
             onClick={() => serve({ seats: !service.seats })}
           />
           <Row
-            title="Send food in courses"
-            text={courses || "No courses yet."}
+            title="Courses"
+            text={courses || "No courses yet"}
             checked={service.courses}
             busy={direct.busy}
             onClick={() => serve({ courses: !service.courses })}
           >
             <LinkButton onClick={() => setAsking("courses")}>
-              Change the courses
+              Edit courses
             </LinkButton>
           </Row>
           <Row
-            title="Service charge for a large group"
+            title="Service charge"
             text={chargeWords(setupOf(read).serviceCharge)}
             checked={read.serviceCharge !== undefined}
             busy={direct.busy}
@@ -176,7 +158,7 @@ export function Tables({
           >
             {read.serviceCharge ? (
               <LinkButton onClick={() => setAsking("charge")}>
-                Change the service charge
+                Edit service charge
               </LinkButton>
             ) : null}
           </Row>
@@ -238,12 +220,10 @@ function Row({
 function Layout({
   read,
   locationId,
-  locationName,
   change,
 }: {
   read: DiningSetupResponse;
   locationId: string;
-  locationName: string;
   change: ChangeSetup;
 }) {
   /** Each state of the plan since it was last saved, the newest last. */
@@ -330,11 +310,8 @@ function Layout({
       <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
         <div>
           <h2 className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em]">
-            Tables
+            Floor plan
           </h2>
-          <p className="text-mut mt-1">
-            {locationName} · the rooms and tables staff see on the till
-          </p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -353,7 +330,7 @@ function Layout({
             disabled={steps.length === 0}
             onClick={submit}
           >
-            Save the layout
+            Save layout
           </Button>
         </div>
       </div>
@@ -392,7 +369,7 @@ function Layout({
             onClick={() => setAsking("room")}
           >
             <PlusIcon aria-hidden="true" className="size-[18px]" />
-            Add a room
+            Add room
           </Button>
         </div>
         {room ? (
@@ -410,7 +387,7 @@ function Layout({
                 }
               />
               <div className="border-line flex flex-wrap items-center gap-2 border-t px-4 py-3">
-                <b className="pr-1 text-[15px]">Add a table</b>
+                <b className="pr-1 text-[15px]">Add table</b>
                 {shapes.map(({ value, label }) => (
                   <Button
                     key={value}
@@ -466,17 +443,17 @@ function Layout({
               <div className="grid content-start gap-3 p-4">
                 <h3 className="text-[17px] font-bold">{room.name}</h3>
                 <p className="text-mut text-sm">
-                  Choose a table to change it, or drag it to its place.
+                  Select a table to edit it, or drag it to move it.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={() => setAsking("rename")}>
-                    Rename the room
+                    Rename room
                   </Button>
                   <Button
                     variant="danger"
                     onClick={() => setAsking("remove-room")}
                   >
-                    Remove the room
+                    Remove room
                   </Button>
                 </div>
               </div>
@@ -484,15 +461,8 @@ function Layout({
           </div>
         ) : (
           <div className="p-5">
-            <Notice
-              tone="info"
-              title={`${locationName} has no rooms yet`}
-              quiet
-            >
-              <p>
-                Add one for each part of the restaurant where guests sit, such
-                as Dining room or Patio. Then place its tables as they stand.
-              </p>
+            <Notice tone="info" title="No rooms yet" quiet>
+              <p>Add a room, such as Dining room or Patio, then add tables.</p>
             </Notice>
           </div>
         )}
@@ -520,7 +490,7 @@ function Layout({
         <ConfirmDialog
           open
           title={`Remove ${room.name}?`}
-          action="Remove the room"
+          action="Remove room"
           busyAction="Removing…"
           busy={false}
           disabled={room.tables.some(({ id }) => id && taken.has(id))}
@@ -532,8 +502,8 @@ function Layout({
         >
           <p>
             {room.tables.some(({ id }) => id && taken.has(id))
-              ? "Guests sit there now. Wait until they left."
-              : `It and its ${room.tables.length} ${room.tables.length === 1 ? "table" : "tables"} are gone from the till once you save the layout. Past orders keep their table's name.`}
+              ? "Guests are seated in this room."
+              : `This also removes its ${room.tables.length} ${room.tables.length === 1 ? "table" : "tables"} when you save the layout.`}
           </p>
         </ConfirmDialog>
       ) : null}
@@ -773,9 +743,7 @@ function TableForm({
           </Select>
         )}
       </Field>
-      <p className="text-mut text-sm">
-        Drag the table to place it, or move it with the arrow keys.
-      </p>
+      <p className="text-mut text-sm">Drag to move, or use the arrow keys.</p>
       <div className="flex gap-2">
         <Button onClick={onCopy}>Copy</Button>
         <Button variant="danger" disabled={guests} onClick={onRemove}>
@@ -783,10 +751,7 @@ function TableForm({
         </Button>
       </div>
       <p className="text-mut text-sm">
-        {guests
-          ? "Guests sit here now, so it can’t be removed."
-          : "A table with guests can’t be removed."}{" "}
-        Past orders keep its name.
+        {guests ? "Guests are seated here, so it can’t be removed." : null}
       </p>
     </div>
   );
@@ -809,8 +774,8 @@ function RoomDialog({
   return (
     <ConfirmDialog
       open
-      title={first ? `Rename ${first}` : "Add a room"}
-      action={first ? "Save name" : "Add the room"}
+      title={first ? `Rename ${first}` : "Add room"}
+      action={first ? "Save" : "Add room"}
       busyAction="Saving…"
       variant="dark"
       busy={false}
@@ -821,7 +786,7 @@ function RoomDialog({
         onDone(name.trim());
       }}
       fields={
-        <Field label="Name" hint="Such as Dining room or Patio." error={error}>
+        <Field label="Name" hint="For example, Dining room" error={error}>
           {(props) => (
             <Input
               {...props}
@@ -836,9 +801,7 @@ function RoomDialog({
           )}
         </Field>
       }
-    >
-      <p>Staff see it on the till, above its tables.</p>
-    </ConfirmDialog>
+    ></ConfirmDialog>
   );
 }
 
@@ -892,7 +855,7 @@ function LongStay({
           );
           if (long < 1 || tooLong <= long || tooLong > minutesMax)
             return setError(
-              `Use whole minutes, up to ${minutesMax}, and a later time for red than for yellow.`,
+              `Enter whole numbers up to ${minutesMax}. The red timer must be longer than the yellow timer.`,
             );
           void save(() =>
             change((now) => ({
@@ -906,12 +869,10 @@ function LongStay({
           );
         }}
       >
-        <h3 className="text-[17px] font-bold">
-          When a table has been here long
-        </h3>
+        <h3 className="text-[17px] font-bold">Table timers</h3>
         {refused(problem)}
-        {box("long", "Time turns yellow after")}
-        {box("tooLong", "Time turns red after", error)}
+        {box("long", "Yellow timer")}
+        {box("tooLong", "Red timer", error)}
         <Button
           type="submit"
           variant="dark"

@@ -144,8 +144,7 @@ function Details({ countryCode }: { countryCode: string }) {
         {profile?.emailVerified === false && (
           <>
             <p className={note}>
-              This address is not confirmed yet. Use the link in the email we
-              sent you.
+              Not confirmed yet. Use the link in the email we sent you.
             </p>
             <Said ok={resend.outcome?.ok} text={resend.outcome?.text} />
             <button
@@ -155,11 +154,11 @@ function Details({ countryCode }: { countryCode: string }) {
               onClick={() =>
                 void resend.send(async () => {
                   await resendVerification();
-                  return "We sent the link again. Check your inbox.";
+                  return "Link sent. Check your inbox.";
                 })
               }
             >
-              {resend.busy ? "Sending…" : "Send the link again"}
+              {resend.busy ? "Sending…" : "Resend link"}
             </button>
           </>
         )}
@@ -179,7 +178,7 @@ function Email() {
     const address = newEmail.trim();
     const sent = await send(async () => {
       await changeEmail({ currentPassword, newEmail: address });
-      return `We sent a link to ${address}. Your email changes only once that link is opened. Until then you sign in with the address you use now.`;
+      return `Open the link we sent to ${address} to finish. Until then, sign in with your current email.`;
     });
     if (sent) {
       setNewEmail("");
@@ -222,7 +221,7 @@ function Email() {
           disabled={busy}
           className={`${accountPrimary} justify-self-start`}
         >
-          {busy ? "Sending…" : "Send the link"}
+          {busy ? "Sending…" : "Send link"}
         </button>
       </form>
     </section>
@@ -240,7 +239,7 @@ function Password() {
     event.preventDefault();
     const changed = await send(async () => {
       await changeOwnPassword({ currentPassword, newPassword });
-      return "Your password is changed. Your other devices have been signed out.";
+      return "Password changed. Your other devices were signed out.";
     });
     if (changed) {
       setCurrentPassword("");
@@ -253,10 +252,7 @@ function Password() {
       <h2 id={`${id}-h`} className={heading}>
         Change password
       </h2>
-      <p className={note}>
-        Changing your password signs you out on your other devices. You stay
-        signed in here.
-      </p>
+      <p className={note}>This signs you out on your other devices.</p>
       <form onSubmit={save} className="grid gap-4">
         <label className={accountLabel}>
           Current password
@@ -329,7 +325,7 @@ function OrderEmails() {
         Notifications
       </h2>
       {unread ? (
-        <Said text="We could not read your email settings. Reload the page to try again." />
+        <Said text="Your email settings couldn't be loaded. Reload the page to try again." />
       ) : (
         <label className="flex min-h-[44px] cursor-pointer items-start justify-between gap-3">
           <input
@@ -349,17 +345,14 @@ function OrderEmails() {
                   orderUpdates: next,
                 });
                 setOn(data.orderUpdates);
-                return data.orderUpdates
-                  ? "Order update emails are on."
-                  : "Order update emails are off.";
+                return "Saved.";
               }).then((saved) => saved || setOn(before));
             }}
           />
           <span className="grid gap-0.5">
             <span className="font-bold">Order updates by email</span>
             <span className={note}>
-              Emails when your order is accepted, ready or on its way. This
-              doesn’t change the confirmation, or a cancellation.
+              When your order is accepted, ready or on its way.
             </span>
           </span>
         </label>

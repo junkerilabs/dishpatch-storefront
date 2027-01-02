@@ -90,7 +90,7 @@ test("a party over the largest size is told to call", async () => {
   show();
   await userEvent.click(screen.getByRole("radio", { name: "7 or more" }));
   expect(screen.getByRole("status")).toHaveTextContent(
-    "Tables for 7 or more are not booked online. Please call Maple Avenue on (217) 555-0100.",
+    "For 7 or more guests, call Maple Avenue at (217) 555-0100.",
   );
   expect(
     screen.queryByRole("button", { name: /^Confirm reservation/ }),
@@ -149,7 +149,7 @@ test("one press makes one booking, with the same key when it is sent again", asy
   );
   // The connection dropped: every word stays, and the guest presses again.
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    /will not book twice/,
+    /won't be booked twice/,
   );
   expect(screen.getByLabelText("Full name")).toHaveValue("Asha Rai");
   fail = false;
@@ -162,11 +162,11 @@ test("one press makes one booking, with the same key when it is sent again", asy
   expect(screen.getByRole("status")).toHaveTextContent(
     "4 guests · Saturday, March 14 at 7:00 pm",
   );
-  expect(screen.getByText(/A confirmation is on its way to/)).toHaveTextContent(
+  expect(screen.getByText(/We emailed a confirmation to/)).toHaveTextContent(
     "asha@example.test",
   );
   expect(
-    screen.getByRole("link", { name: "See or cancel this booking" }),
+    screen.getByRole("link", { name: "View or cancel booking" }),
   ).toHaveAttribute("href", "/reservations?token=link-1");
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBeTruthy();
@@ -225,7 +225,7 @@ test("a time taken a moment ago is explained, and the others are offered", async
     screen.getByRole("button", { name: /^Confirm reservation/ }),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "That time was taken a moment ago. Here are the times still open: please pick another.",
+    "That time was just booked. Please pick another.",
   );
   await expect
     .poll(() => screen.queryByRole("button", { name: "7:00 pm" }))

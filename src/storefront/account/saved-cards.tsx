@@ -128,7 +128,7 @@ export function SavedCards({ locations }: { locations: Place[] }) {
       setOpenId(undefined);
       setSaid({
         ok: true,
-        text: `${cardName(card)} is offered first at checkout from now on.`,
+        text: `${cardName(card)} is now your default card.`,
       });
     } catch (error) {
       setSaid({ ok: false, text: accountProblem(error) });
@@ -164,19 +164,15 @@ export function SavedCards({ locations }: { locations: Place[] }) {
         Payment methods
       </h2>
       {unread === "failed" && (
-        <Said text="We could not read your saved cards. Reload the page to try again." />
+        <Said text="Your saved cards couldn't be loaded. Reload the page to try again." />
       )}
       {unread === "unconfirmed" && (
         <p className="m-0 text-quiet">
-          Confirm your email address to save cards: use the link in the email we
-          sent you.
+          To save cards, confirm your email with the link we sent you.
         </p>
       )}
       {cards?.length === 0 && !unread && (
-        <p className="m-0 text-quiet">
-          No saved cards yet. Add one here, or save it when you pay, to check
-          out faster.
-        </p>
+        <p className="m-0 text-quiet">No saved cards yet.</p>
       )}
       {cards && cards.length > 0 && (
         <ul className="m-0 grid list-none p-0">

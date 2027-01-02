@@ -186,31 +186,29 @@ describe("the brand", () => {
   it("has no theme or layout controls, and no accent colour", async () => {
     showSite();
     const brand = await screen.findByRole("region", { name: "Brand" });
-    await within(brand).findByLabelText("Main colour");
+    await within(brand).findByLabelText("Brand color");
     expect(screen.queryByText(/accent/i)).not.toBeInTheDocument();
     expect(
       screen.queryByLabelText(/theme|layout|font/i),
     ).not.toBeInTheDocument();
   });
 
-  it("shows the colour's contrast on a button before saving", async () => {
+  it("shows the color on a button before saving, and whether it can be read", async () => {
     const user = userEvent.setup();
     showSite();
-    const colour = await screen.findByLabelText("Main colour");
+    const colour = await screen.findByLabelText("Brand color");
     const button = screen.getByRole("region", {
-      name: "The colour on a button",
+      name: "Button preview",
     });
     expect(colour).toHaveValue("#C2380F");
-    expect(button).toHaveTextContent(
-      /Contrast \d+\.\d to 1: the button’s words are easy to read\./,
-    );
+    expect(button).toHaveTextContent(/Easy to read/);
     expect(within(button).getByText("Order now")).toHaveStyle({
       background: "#C2380F",
     });
     await user.clear(colour);
     await user.type(colour, "#FFE08A");
     expect(button).toHaveTextContent(
-      /#FFE08A is too faint next to your site’s background, so the\s+site shows it as #[0-9A-F]{6}\./,
+      /#FFE08A is hard to see on your site, so it shows as\s+#[0-9A-F]{6}\./,
     );
     expect(sent).toEqual([]);
   });
@@ -218,17 +216,15 @@ describe("the brand", () => {
   it("saves the colour and the links with the version it read", async () => {
     const user = userEvent.setup();
     showSite();
-    const colour = await screen.findByLabelText("Main colour");
+    const colour = await screen.findByLabelText("Brand color");
     await user.clear(colour);
     await user.type(colour, "1b64be");
     await user.type(
-      screen.getByLabelText("Terms page"),
+      screen.getByLabelText("Terms page (optional)"),
       "https://namche.example/terms",
     );
     await user.click(screen.getByRole("button", { name: "Save brand" }));
-    expect(
-      await screen.findByText("Saved. Your site shows it now."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
     expect(sent).toEqual([
       {
         method: "PUT",
@@ -246,14 +242,19 @@ describe("the brand", () => {
   it("does not save a colour or a link that is not one", async () => {
     const user = userEvent.setup();
     showSite();
-    const colour = await screen.findByLabelText("Main colour");
+    const colour = await screen.findByLabelText("Brand color");
     await user.clear(colour);
     await user.type(colour, "blue");
-    await user.type(screen.getByLabelText("Terms page"), "namche.example");
+    await user.type(
+      screen.getByLabelText("Terms page (optional)"),
+      "namche.example",
+    );
     await user.click(screen.getByRole("button", { name: "Save brand" }));
-    expect(screen.getByText(/Use a colour like #B3261E/)).toBeInTheDocument();
     expect(
-      screen.getByText("Use a full address that starts with https://"),
+      screen.getByText(/Enter a color code, such as #B3261E/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Enter a URL that starts with https://"),
     ).toBeInTheDocument();
     expect(sent).toEqual([]);
   });
@@ -272,7 +273,7 @@ describe("the brand", () => {
     );
     const user = userEvent.setup();
     showSite();
-    await screen.findByLabelText("Main colour");
+    await screen.findByLabelText("Brand color");
     await user.click(screen.getByRole("button", { name: "Save brand" }));
     expect(
       await screen.findByText("Someone else changed this"),
@@ -287,19 +288,17 @@ describe("the brand", () => {
       new File(["<svg/>"], "logo.svg", { type: "image/svg+xml" }),
     );
     expect(
-      await screen.findByText(
-        "An SVG logo is not taken. Save it as a PNG or WebP and upload that.",
-      ),
+      await screen.findByText("SVG files aren’t supported. Use a PNG or WebP."),
     ).toBeInTheDocument();
   });
 
   it("is read by a manager and changed only by an owner", async () => {
     manager();
     showSite();
-    expect(await screen.findByLabelText("Main colour")).toBeDisabled();
-    expect(screen.getByLabelText("Terms page")).toBeDisabled();
+    expect(await screen.findByLabelText("Brand color")).toBeDisabled();
+    expect(screen.getByLabelText("Terms page (optional)")).toBeDisabled();
     expect(
-      screen.getByText("Only an owner changes the brand"),
+      screen.getByText("Only an owner can edit the brand"),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Save brand" }),
@@ -307,7 +306,7 @@ describe("the brand", () => {
     expect(screen.queryByLabelText("Logo file")).not.toBeInTheDocument();
     // Announcements are a manager's too.
     expect(
-      await screen.findByRole("link", { name: "New message" }),
+      await screen.findByRole("link", { name: "Add announcement" }),
     ).toBeInTheDocument();
   });
 });
@@ -332,7 +331,7 @@ describe("a location's announcements", () => {
     expect(row(/Free delivery/)).toHaveTextContent("Announcement bar");
     expect(row(/Free delivery/)).toHaveTextContent("Always, every page");
     expect(row(/Free delivery/)).toHaveTextContent("Draft");
-    expect(screen.getByText("3 of 20 announcements used.")).toBeInTheDocument();
+    expect(screen.getByText("3 of 20 used")).toBeInTheDocument();
   });
 
   it("switches one off without changing anything else", async () => {
@@ -366,10 +365,10 @@ describe("a location's announcements", () => {
     }));
     showSite();
     expect(
-      await screen.findByText("20 of 20: this location is full"),
+      await screen.findByText("Announcement limit reached"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "New message" }),
+      screen.queryByRole("link", { name: "Add announcement" }),
     ).not.toBeInTheDocument();
   });
 });
@@ -378,30 +377,21 @@ describe("the announcement editor", () => {
   it("starts each type from what the backend uses for it", async () => {
     const user = userEvent.setup();
     showEditor();
-    expect(await screen.findByLabelText("Shown on")).toHaveValue("HOME_PAGE");
-    expect(screen.getByLabelText("How often a guest sees it")).toHaveValue(
-      "ONCE_PER_VISIT",
-    );
+    expect(await screen.findByLabelText("Pages")).toHaveValue("HOME_PAGE");
+    expect(screen.getByLabelText("Frequency")).toHaveValue("ONCE_PER_VISIT");
     expect(screen.getByLabelText("Promo code")).toBeInTheDocument();
-    expect(screen.getByLabelText("Picture file")).toBeInTheDocument();
+    expect(screen.getByLabelText("Image file")).toBeInTheDocument();
 
     await user.click(screen.getByRole("radio", { name: "Alert pop-up" }));
-    expect(screen.getByLabelText("Shown on")).toHaveValue("EVERY_PAGE");
-    expect(screen.getByLabelText("How often a guest sees it")).toHaveValue(
-      "ONCE_PER_VISIT",
-    );
+    expect(screen.getByLabelText("Pages")).toHaveValue("EVERY_PAGE");
+    expect(screen.getByLabelText("Frequency")).toHaveValue("ONCE_PER_VISIT");
     expect(screen.queryByLabelText("Promo code")).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Only an offer pop-up can show a promo code."),
-    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("radio", { name: "Announcement bar" }));
-    expect(screen.getByLabelText("Shown on")).toHaveValue("EVERY_PAGE");
-    expect(screen.getByLabelText("How often a guest sees it")).toHaveValue(
-      "ALWAYS",
-    );
+    expect(screen.getByLabelText("Pages")).toHaveValue("EVERY_PAGE");
+    expect(screen.getByLabelText("Frequency")).toHaveValue("ALWAYS");
     // A bar shows no picture.
-    expect(screen.queryByLabelText("Picture file")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Image file")).not.toBeInTheDocument();
   });
 
   it("saves a new one as a draft, with its dates in the location's time", async () => {
@@ -409,13 +399,13 @@ describe("the announcement editor", () => {
     const user = userEvent.setup();
     showEditor();
     await user.type(await screen.findByLabelText("Title"), "Closing early");
-    await user.type(screen.getByLabelText("Words"), "At 4 PM.");
+    await user.type(screen.getByLabelText("Message"), "At 4 PM.");
     await user.click(screen.getByRole("radio", { name: "Alert pop-up" }));
     await user.type(screen.getByLabelText("Start date"), "2026-12-23");
     await user.type(screen.getByLabelText("End date"), "2026-12-24");
     await user.type(screen.getByLabelText("End time"), "16:00");
     await user.click(screen.getByRole("checkbox", { name: "Thursday" }));
-    await user.click(screen.getByRole("button", { name: "Save as a draft" }));
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
     await vi.waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({
       method: "POST",
@@ -444,12 +434,12 @@ describe("the announcement editor", () => {
     const user = userEvent.setup();
     showEditor();
     await user.type(await screen.findByLabelText("Title"), "Closing early");
-    await user.type(screen.getByLabelText("Words"), "At 4 PM.");
+    await user.type(screen.getByLabelText("Message"), "At 4 PM.");
     await user.type(screen.getByLabelText("Start date"), "2026-12-24");
     await user.type(screen.getByLabelText("End date"), "2026-12-23");
-    await user.click(screen.getByRole("button", { name: "Save as a draft" }));
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
     expect(
-      screen.getByText("It has to end after it starts."),
+      screen.getByText("The end must be after the start."),
     ).toBeInTheDocument();
     expect(sent).toEqual([]);
   });
@@ -462,14 +452,10 @@ describe("the announcement editor", () => {
     expect(screen.getByLabelText("Promo code")).toHaveValue("MOMO18");
     expect(screen.getByRole("checkbox", { name: "Monday" })).toBeChecked();
     await user.type(title, "!");
-    await user.click(screen.getByRole("button", { name: "Save and show" }));
-    expect(
-      await screen.findByText(
-        "Saved. Guests see it when its days and dates say so.",
-      ),
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Saved.")).toBeInTheDocument();
     await user.type(title, "!");
-    await user.click(screen.getByRole("button", { name: "Save and show" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await vi.waitFor(() => expect(sent).toHaveLength(2));
     expect(
       sent.map((one) => [one.match, (one.body as { title: string }).title]),
@@ -487,7 +473,7 @@ describe("the announcement editor", () => {
       row.id === "a1" ? { ...row, body: "Three plates." } : row,
     );
     await user.type(title, "!");
-    await user.click(screen.getByRole("button", { name: "Save and show" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(
       await screen.findByText("Someone else changed this"),
     ).toBeInTheDocument();
@@ -499,12 +485,11 @@ describe("the announcement editor", () => {
     const user = userEvent.setup();
     showEditor("a1");
     await user.click(
-      await screen.findByRole("button", { name: "Remove this announcement" }),
+      await screen.findByRole("button", { name: "Remove announcement" }),
     );
     await user.click(
-      await screen.findByRole("button", {
+      within(await screen.findByRole("dialog")).getByRole("button", {
         name: "Remove announcement",
-        hidden: true,
       }),
     );
     await vi.waitFor(() =>
@@ -518,7 +503,7 @@ describe("the announcement editor", () => {
   it("says when the announcement is not there", async () => {
     showEditor("gone");
     expect(
-      await screen.findByText("This announcement is not there"),
+      await screen.findByText("Announcement not found"),
     ).toBeInTheDocument();
   });
 
@@ -529,10 +514,8 @@ describe("the announcement editor", () => {
     }));
     showEditor();
     expect(
-      await screen.findByText("This location is full"),
+      await screen.findByText("Announcement limit reached"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Save as a draft" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeDisabled();
   });
 });

@@ -61,7 +61,7 @@ export function CoursesDialog({
     <ConfirmDialog
       open
       title="Courses"
-      action="Save courses"
+      action="Save"
       busyAction="Saving…"
       variant="dark"
       busy={busy}
@@ -102,14 +102,14 @@ export function CoursesDialog({
                   }
                 />
                 <IconButton
-                  label={`Serve ${course.name} earlier`}
+                  label={`Move ${course.name} up`}
                   disabled={index === 0}
                   onClick={() => edit(move(courses, index, index - 1))}
                 >
                   <ArrowUpIcon aria-hidden="true" />
                 </IconButton>
                 <IconButton
-                  label={`Serve ${course.name} later`}
+                  label={`Move ${course.name} down`}
                   disabled={index === courses.length - 1}
                   onClick={() => edit(move(courses, index, index + 1))}
                 >
@@ -135,11 +135,11 @@ export function CoursesDialog({
             }
           >
             <PlusIcon aria-hidden="true" className="size-[18px]" />
-            Add a course
+            Add course
           </Button>
           {categories.length > 0 ? (
             <div className="grid gap-2">
-              <b className="text-[15px]">What comes with which course</b>
+              <b className="text-[15px]">Categories</b>
               {categories.map(({ id = "", name = "" }) => (
                 <label
                   key={id}
@@ -183,8 +183,8 @@ export function CoursesDialog({
       }
     >
       <p>
-        The kitchen gets the first course with the order, and each later one
-        when staff send it. Staff can change the course of any dish.
+        The first course goes to the kitchen with the order. Staff send the
+        rest.
       </p>
     </ConfirmDialog>
   );
@@ -218,11 +218,11 @@ export function ChargeDialog({
       percent:
         /^\d{1,2}(\.\d{1,2})?$/.test(percent.trim()) && share > 0 && share <= 50
           ? undefined
-          : "Use a percent up to 50, such as 18.",
+          : "Enter a percentage up to 50, such as 18.",
       guests:
         guests.trim() === "" || /^[1-9]\d{0,2}$/.test(guests.trim())
           ? undefined
-          : "Use a whole number of guests, or leave it empty.",
+          : "Enter a whole number, or leave this blank.",
     };
     setErrors(found);
     if (found.percent || found.guests) return;
@@ -242,7 +242,7 @@ export function ChargeDialog({
     <ConfirmDialog
       open
       title="Service charge"
-      action="Save service charge"
+      action="Save"
       busyAction="Saving…"
       variant="dark"
       busy={busy}
@@ -252,8 +252,8 @@ export function ChargeDialog({
         <>
           {refused(problem)}
           <Field
-            label="Percent of the food and drinks"
-            hint="After any discount."
+            label="Percentage"
+            hint="Of food and drinks, after discounts"
             error={errors.percent}
           >
             {(props) => (
@@ -267,8 +267,8 @@ export function ChargeDialog({
             )}
           </Field>
           <Field
-            label="Added by itself from how many guests"
-            hint="Leave it empty if only staff should add it."
+            label="Add automatically for parties of"
+            hint="Leave blank to let staff add it."
             error={errors.guests}
           >
             {(props) => (
@@ -282,7 +282,7 @@ export function ChargeDialog({
             )}
           </Field>
           <Check
-            label="Tax the service charge like the food"
+            label="Tax the service charge"
             checked={taxed}
             onChange={(event) => setTaxed(event.target.checked)}
           />
@@ -290,8 +290,7 @@ export function ChargeDialog({
       }
     >
       <p>
-        It is a line of its own on the bill. Many states tax a charge that
-        guests can’t turn down. Ask your accountant what yours does.
+        Many states tax mandatory service charges. Check with your accountant.
       </p>
     </ConfirmDialog>
   );

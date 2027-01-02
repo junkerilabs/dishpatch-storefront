@@ -256,7 +256,7 @@ export function DataTable<T extends RowData>({
         <div className="px-4 pb-4">
           <ProblemNotice
             error={error}
-            title="This list could not be refreshed"
+            title="Couldn’t refresh"
             onRetry={onRetry}
           />
         </div>

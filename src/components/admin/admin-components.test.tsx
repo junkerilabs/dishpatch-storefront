@@ -201,13 +201,13 @@ describe("Chip and Notice", () => {
 
 describe("problems", () => {
   it("are told in plain words, chosen by status and code", () => {
-    expect(problemText(new Error("boom"))).toMatch(/could not reach/);
+    expect(problemText(new Error("boom"))).toMatch(/Can’t reach the server/);
     expect(problemText(problem(403))).toBe("Your role does not allow this.");
     expect(problemText(problem(412))).toMatch(/Someone else changed this/);
     expect(problemText(problem(429, {}, { "Retry-After": "45" }))).toBe(
       "Too many attempts. Try again in 45 seconds.",
     );
-    expect(problemText(problem(429))).toMatch(/Wait a little/);
+    expect(problemText(problem(429))).toMatch(/Wait a few minutes/);
     expect(problemText(problem(422, { code: "VALIDATION_FAILED" }))).toMatch(
       /marked fields/,
     );

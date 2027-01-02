@@ -97,49 +97,43 @@ export function ApproveChatAgent({ restaurant }: { restaurant: string }) {
 
   if (!manager)
     return stop(
-      "Ask an owner or a manager",
-      <p>A staff account cannot connect a chat agent to {restaurant}.</p>,
+      "Ask an owner or manager",
+      <p>Staff accounts can’t connect a chat agent.</p>,
     );
 
   const problem = review.error ?? failure;
   const code = query === "" ? "INVALID_PROGRAM_REQUEST" : codeOf(problem);
   if (code === "PROGRAM_ACCESS_OFF")
     return stop(
-      `Chat agents are off at ${restaurant}`,
+      "Chat agents are off",
       owner ? (
         <p>
-          Turn them on under{" "}
+          Turn them on in{" "}
           <Link href="/admin/settings?tab=security" className={linkClass}>
-            Settings, Security
+            Settings &gt; Security
           </Link>
-          . Then connect again from the chat app.
+          , then connect again from the chat app.
         </p>
       ) : (
-        <p>
-          An owner can turn them on under Settings, Security. Then connect again
-          from the chat app.
-        </p>
+        <p>An owner can turn them on in Settings &gt; Security.</p>
       ),
     );
   if (code === "PROGRAM_ACCESS_NOT_AVAILABLE")
     return stop(
-      "Chat agents are not available yet",
-      <p>{restaurant} cannot be connected to a chat app for now.</p>,
+      "Chat agents aren’t available yet",
+      <p>{restaurant} can’t connect to a chat app yet.</p>,
     );
   if (code === "INVALID_PROGRAM_REQUEST")
     return stop(
-      "This link does not work",
-      <p>
-        It is not complete, or the chat app is not known here. Nothing was
-        connected. Start again from the chat app.
-      </p>,
+      "This link doesn’t work",
+      <p>Nothing was connected. Start again from the chat app.</p>,
     );
   if (review.error)
     return (
       <SignInFrame>
         <CardTitle>Connect a chat agent</CardTitle>
         <ProblemNotice
-          title="The request could not be read"
+          title="Request could not be loaded"
           error={review.error}
           onRetry={() => void review.refetch()}
         />
@@ -153,7 +147,7 @@ export function ApproveChatAgent({ restaurant }: { restaurant: string }) {
         <CardTitle>Connect a chat agent</CardTitle>
         <p role="status" className="text-mut">
           {review.fetchStatus === "paused"
-            ? "You are offline. This goes on when the connection is back."
+            ? "You’re offline. Waiting for a connection…"
             : "Loading…"}
         </p>
       </SignInFrame>
@@ -167,20 +161,20 @@ export function ApproveChatAgent({ restaurant }: { restaurant: string }) {
       </CardTitle>
       <Notice tone="warn" quiet>
         <p>
-          This takes you back to <b className="break-all">{back}</b>. Any app
-          can call itself {asked.programName}, so go on only if that is where
-          you came from.
+          You’ll return to <b className="break-all">{back}</b>. Any app can call
+          itself {asked.programName}, so allow only if that’s where you came
+          from.
         </p>
       </Notice>
       <WhatItReads owner={owner} heading="h2" />
       <p className="text-[15px]">
         <b>{locations.length === 1 ? "Location" : "Locations"}:</b>{" "}
         {owner && locations.length !== 1
-          ? "all of them"
-          : locations.map(({ name }) => name).join(", ") || "none"}
+          ? "All"
+          : locations.map(({ name }) => name).join(", ") || "None"}
       </p>
       {failure ? (
-        <ProblemNotice title="That did not work" error={failure} />
+        <ProblemNotice title="Something went wrong" error={failure} />
       ) : null}
       <div className="grid gap-2">
         <Button
@@ -200,7 +194,7 @@ export function ApproveChatAgent({ restaurant }: { restaurant: string }) {
         </Button>
       </div>
       <p className="text-mut text-sm">
-        You can disconnect it at any time under Settings, Security.
+        Disconnect anytime in Settings &gt; Security.
       </p>
       {account}
     </SignInFrame>

@@ -35,7 +35,7 @@ function Password() {
         : next.length < 8
           ? "Use at least 8 characters."
           : next !== String(form.get("again"))
-            ? "The two new passwords are not the same."
+            ? "Passwords don’t match."
             : undefined,
     };
     setErrors(found);
@@ -59,17 +59,17 @@ function Password() {
   return (
     <Card>
       <CardHead
-        title="Your password"
-        sub="Changing it signs you out on every other device. You stay signed in here."
+        title="Password"
+        sub="Changing it signs out your other devices."
       />
       <form
         onSubmit={save}
         noValidate
-        aria-label="Change your password"
+        aria-label="Change password"
         className="grid max-w-md gap-4 px-4 pb-4"
       >
         {failure ? (
-          <ProblemNotice title="The password was not changed" error={failure} />
+          <ProblemNotice title="Password not changed" error={failure} />
         ) : null}
         {done ? (
           <Notice tone="ok">
@@ -88,7 +88,7 @@ function Password() {
         </Field>
         <Field
           label="New password"
-          hint="At least 8 characters."
+          hint="At least 8 characters"
           error={errors.new}
         >
           {(field) => (
@@ -100,7 +100,7 @@ function Password() {
             />
           )}
         </Field>
-        <Field label="New password again">
+        <Field label="Confirm new password">
           {(field) => (
             <Input
               {...field}
@@ -138,7 +138,7 @@ function TillPin() {
     const found = !/^[0-9]{4,6}$/.test(pin)
       ? { pin: "Use 4 to 6 digits." }
       : pin !== String(form.get("pinAgain"))
-        ? { again: "The two PINs are not the same." }
+        ? { again: "PINs don’t match." }
         : {};
     setErrors(found);
     setFailure(undefined);
@@ -166,25 +166,25 @@ function TillPin() {
   } as const;
   return (
     <Card>
-      <CardHead title="Your till PIN" />
+      <CardHead title="POS PIN" />
       <form
         onSubmit={save}
         noValidate
-        aria-label="Your till PIN"
+        aria-label="POS PIN"
         className="grid max-w-md gap-4 px-4 pb-4"
       >
         {failure ? (
-          <ProblemNotice title="The PIN was not saved" error={failure} />
+          <ProblemNotice title="PIN not saved" error={failure} />
         ) : null}
         {done ? (
           <Notice tone="ok">
             <p>PIN saved.</p>
           </Notice>
         ) : null}
-        <Field label="New PIN" hint="4 to 6 digits." error={errors.pin}>
+        <Field label="New PIN" hint="4 to 6 digits" error={errors.pin}>
           {(field) => <Input {...field} {...input} name="pin" />}
         </Field>
-        <Field label="New PIN again" error={errors.again}>
+        <Field label="Confirm new PIN" error={errors.again}>
           {(field) => <Input {...field} {...input} name="pinAgain" />}
         </Field>
         <div>
@@ -215,10 +215,7 @@ function Sessions() {
   }
   return (
     <Card>
-      <CardHead
-        title="Signed-in devices"
-        sub="Use this if a phone or tablet you were signed in on is lost, or you signed in somewhere you should not have."
-      />
+      <CardHead title="Signed-in devices" />
       <div className="px-4 pb-4">
         <Button variant="danger" onClick={() => setAsking(true)}>
           Sign out everywhere
@@ -239,9 +236,8 @@ function Sessions() {
         }}
       >
         <p>
-          You are signed out on every device, this one too, and sign in again
-          with your password. A kitchen tablet signed in as you stops showing
-          orders until someone signs in on it.
+          You’ll be signed out on all devices, including this one. KDS devices
+          signed in as you will stop showing orders.
         </p>
       </ConfirmDialog>
     </Card>
@@ -269,16 +265,13 @@ export function Security({
       {manager ? <ChatAgents owner={owner} /> : null}
       {owner ? (
         <Card>
-          <CardHead
-            title="Activity log"
-            sub="Who signed in, and who changed what, at this restaurant."
-          />
+          <CardHead title="Activity log" />
           <div className="px-4 pb-4">
             <Link
               href={adminHref("/activity", locationId)}
               className={buttonClass("outline")}
             >
-              Open the activity log
+              View activity log
             </Link>
           </div>
         </Card>

@@ -66,7 +66,7 @@ test("the console opens the admin, and a bar on every screen says whose session 
     /Ends at \d{1,2}:\d{2} [AP]M · (59|60) minutes left/,
   );
   await expect(
-    bar(admin).getByRole("button", { name: "Leave this restaurant" }),
+    bar(admin).getByRole("button", { name: "Leave restaurant" }),
   ).toBeVisible();
   await checkPage(admin, "admin-operator-dashboard");
 
@@ -107,7 +107,7 @@ test("the console opens the admin, and a bar on every screen says whose session 
   await expect(admin.getByRole("heading", { name: /Kitchen/ })).toBeVisible();
   await expect(bar(admin)).toContainText("Asha Karki");
   await expect(
-    bar(admin).getByRole("button", { name: "Leave this restaurant" }),
+    bar(admin).getByRole("button", { name: "Leave restaurant" }),
   ).toBeVisible();
   await checkPage(admin, "admin-operator-kitchen", false);
 
@@ -123,9 +123,7 @@ test("the console opens the admin, and a bar on every screen says whose session 
   // A screen that is closed to operators says so.
   await admin.goto("/admin/activity");
   await expect(bar(admin)).toContainText("Asha Karki");
-  await expect(
-    admin.getByText("This screen is closed to operators"),
-  ).toBeVisible();
+  await expect(admin.getByText("Operators can’t open this page")).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -135,14 +133,10 @@ test("a page at another origin cannot hand the admin a code", async ({
   // The same console page, served from an origin the site does not trust.
   // It does not wait to be asked: it sends good codes at the window.
   const admin = await openAdmin(page, "&blind=1", "http://127.0.0.1:4010");
-  await expect(
-    admin.getByText("Waiting for the console’s code."),
-  ).toBeVisible();
+  await expect(admin.getByText("Waiting for the console.")).toBeVisible();
   await expect(page.getByText("sent")).toBeVisible();
   await admin.waitForTimeout(1500);
-  await expect(
-    admin.getByText("Waiting for the console’s code."),
-  ).toBeVisible();
+  await expect(admin.getByText("Waiting for the console.")).toBeVisible();
   await expect(bar(admin)).toHaveCount(0);
   // No code reached the backend, and the admin never asked that page for one.
   expect((await seen(page)).takeOverAuthorization).toEqual([]);
@@ -162,23 +156,23 @@ test("a code that was used already says so plainly", async ({
 
   const again = await openAdmin(await context.newPage(), `&code=${code}`);
   await expect(
-    again.getByRole("heading", { name: "That code no longer works" }),
+    again.getByRole("heading", { name: "Code expired" }),
   ).toBeVisible();
   await expect(again.getByRole("main").getByRole("alert")).toHaveText(
-    "A code works once, for a minute. This one was used already or is too old. Go back to the console and open this restaurant’s admin again.",
+    "Each code works once, for 1 minute. Open this restaurant again from the console.",
   );
   await expect(bar(again)).toHaveCount(0);
   await expect(again.getByLabel("Password")).toHaveCount(0);
   await checkPage(again, "admin-operator-used-code");
   // The first window is still the operator's.
-  await first.getByRole("link", { name: "See orders" }).click();
+  await first.getByRole("link", { name: "View orders" }).click();
   await expect(first.getByRole("heading", { name: "Orders" })).toBeVisible();
 });
 
 test("the admin opened without the console takes no code", async ({ page }) => {
   await page.goto("/admin/operator-access");
   await expect(
-    page.getByRole("heading", { name: "Open the admin from the console" }),
+    page.getByRole("heading", { name: "Open from the console" }),
   ).toBeVisible();
   await expect(page.getByLabel("Password")).toHaveCount(0);
   await checkPage(page, "admin-operator-not-opened");
@@ -191,14 +185,14 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   const problems = watch(admin);
   await openOrder(admin, "A-102");
 
-  // Cancelling asks the order's own question first, as it does for staff.
+  // Canceling asks the order's own question first, as it does for staff.
   await admin.getByRole("button", { name: "Cancel order" }).click();
   const cancel = admin.getByRole("dialog", { name: "Cancel order #A-102?" });
   await cancel.getByLabel("Reason").fill("Out of momo");
   await cancel.getByRole("button", { name: "Cancel order" }).click();
 
   // Then the operator's: a code from their app, and why.
-  const ask = admin.getByRole("dialog", { name: "Enter a code and a reason" });
+  const ask = admin.getByRole("dialog", { name: "Enter code and reason" });
   await expect(ask).toBeVisible();
   await checkPage(admin, "admin-operator-code-and-reason", false);
   // Closing it sends nothing.
@@ -212,19 +206,17 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   expect((await seen(page)).changes).toEqual([]);
 
   await cancel.getByRole("button", { name: "Cancel order" }).click();
-  await ask.getByLabel("Code from your authenticator app").fill("000000");
+  await ask.getByLabel("Authenticator code").fill("000000");
   const reason = "The owner asked – café closed early, 100% back";
   await ask.getByLabel("Reason").fill(reason);
   await ask.getByRole("button", { name: "Continue" }).click();
-  await expect(ask).toContainText(
-    "That code is not right, or it was used before.",
-  );
+  await expect(ask).toContainText("That code is incorrect or already used.");
   expect((await seen(page)).changes).toEqual([]);
-  await ask.getByLabel("Code from your authenticator app").fill("123456");
+  await ask.getByLabel("Authenticator code").fill("123456");
   await ask.getByRole("button", { name: "Continue" }).click();
   await expect(ask).toBeHidden();
-  await expect(admin.getByRole("region", { name: "History" })).toContainText(
-    "Confirmed → Cancelled",
+  await expect(admin.getByRole("region", { name: "Activity" })).toContainText(
+    "Confirmed → Canceled",
   );
   // The reason reached the backend whole, percent-encoded on the way.
   const { changes } = await seen(page);
@@ -236,17 +228,15 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   await openOrder(admin, "A-101");
   await admin
     .getByRole("region", { name: /^Refunds?$/ })
-    .getByRole("button", { name: "Refund this order" })
+    .getByRole("button", { name: "Refund order" })
     .click();
   await admin.getByRole("button", { name: "Refund $12.50" }).click();
-  const why = admin.getByRole("dialog", { name: "Give a reason" });
-  await expect(why.getByLabel("Code from your authenticator app")).toHaveCount(
-    0,
-  );
+  const why = admin.getByRole("dialog", { name: "Enter a reason" });
+  await expect(why.getByLabel("Authenticator code")).toHaveCount(0);
   await why.getByLabel("Reason").fill("Charged twice");
   await why.getByRole("button", { name: "Continue" }).click();
   await expect(admin.getByRole("region", { name: /^Refunds?$/ })).toContainText(
-    "The refund of $12.50 is on its way to the guest's card.",
+    "Refund of $12.50 sent.",
   );
   expect((await seen(page)).changes[1]).toMatchObject({
     change: expect.stringMatching(/^POST \/orders\/[^/]+\/refunds$/),
@@ -263,7 +253,7 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   await why.getByLabel("Reason").fill("Guest called to cancel");
   await why.getByRole("button", { name: "Continue" }).click();
   await expect(ask.getByLabel("Reason")).toHaveValue("Guest called to cancel");
-  await ask.getByLabel("Code from your authenticator app").fill("123456");
+  await ask.getByLabel("Authenticator code").fill("123456");
   await ask.getByRole("button", { name: "Continue" }).click();
   await expect(ask).toBeHidden();
   // The question closes before the change is sent.
@@ -292,43 +282,41 @@ test("an operator sees a location's payment account and payouts, and starts Stri
   await admin.waitForLoadState("networkidle");
   await admin.goto(`/admin/payments?location=${downtown}`);
   await expect(bar(admin)).toContainText("Asha Karki");
-  await expect(admin.getByText("Payouts are on")).toBeVisible();
+  await expect(admin.getByText("Payouts on")).toBeVisible();
   await expect(admin.getByRole("region", { name: "Payouts" })).toBeVisible();
   await checkPage(admin, "admin-operator-payments");
   await admin.goto(`/admin/payments/payouts/po_1?location=${downtown}`);
   await expect(
     admin.getByRole("heading", { level: 1, name: /^Payout of / }),
   ).toBeVisible();
-  await expect(admin.getByText("Only an owner sees payouts")).toHaveCount(0);
+  await expect(admin.getByText("Only owners can see payouts")).toHaveCount(0);
 
   // A location without an account: the set-up, and not the owner's own
   // existing account.
   await admin.goto(`/admin/payments?location=${riverside}`);
-  await expect(admin.getByText("Card payments are not set up")).toBeVisible();
+  await expect(admin.getByText("Set up card payments")).toBeVisible();
   await expect(
     admin.getByRole("button", {
-      name: "Connect a Stripe account you already have",
+      name: "Connect existing account",
     }),
   ).toHaveCount(0);
   await expect(
-    admin.getByText(
-      "Only the owner connects a Stripe account the restaurant already has.",
-    ),
+    admin.getByText("Only the owner can connect an existing account."),
   ).toBeVisible();
   await checkPage(admin, "admin-operator-stripe-start");
 
   // Starting it asks for a code and a reason. Closing the question sends
   // nothing and leaves the page as it was.
-  const start = admin.getByRole("button", { name: "Set up with Stripe" });
+  const start = admin.getByRole("button", { name: "Set up Stripe" });
   await start.click();
-  const ask = admin.getByRole("dialog", { name: "Enter a code and a reason" });
+  const ask = admin.getByRole("dialog", { name: "Enter code and reason" });
   await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(ask).toBeHidden();
   await expect(start).toBeEnabled();
   expect((await seen(page)).changes).toEqual([]);
 
   await start.click();
-  await ask.getByLabel("Code from your authenticator app").fill("123456");
+  await ask.getByLabel("Authenticator code").fill("123456");
   await ask.getByLabel("Reason").fill("The owner asked us to start it");
   await ask.getByRole("button", { name: "Continue" }).click();
   await expect(
@@ -351,7 +339,7 @@ test("an operator sees a location's payment account and payouts, and starts Stri
     `${site}/admin/payments/stripe?location=${riverside}&back=return`,
   );
   await expect(
-    admin.getByRole("heading", { name: "The set-up is not finished yet" }),
+    admin.getByRole("heading", { name: "Setup isn’t finished" }),
   ).toBeVisible();
   await expect(bar(admin)).toContainText("Asha Karki");
   expect(problems).toEqual([]);
@@ -402,7 +390,7 @@ test("an operator and a staff member in two tabs of one browser stay themselves"
     .click({ timeout: 2000 })
     .catch(() => {});
   await expect(
-    admin.getByRole("heading", { name: "This operator session has ended" }),
+    admin.getByRole("heading", { name: "Operator session ended" }),
   ).toBeVisible();
   await expect(bar(admin)).toHaveCount(0);
   await expect(admin.getByRole("heading", { name: "Orders" })).toHaveCount(0);
@@ -414,7 +402,7 @@ test("an operator and a staff member in two tabs of one browser stay themselves"
   await page.close();
   await admin.reload();
   await expect(
-    admin.getByRole("heading", { name: "Open the admin from the console" }),
+    admin.getByRole("heading", { name: "Open from the console" }),
   ).toBeVisible();
   await expect(admin.getByText("Demo Owner")).toHaveCount(0);
   await expect(admin.getByLabel("Password")).toHaveCount(0);
@@ -436,9 +424,7 @@ test("leaving ends the session and leaves a staff member signed in", async ({
   const staff = await context.newPage();
   await signInAsOwner(staff);
   const admin = await openAdmin(page);
-  await bar(admin)
-    .getByRole("button", { name: "Leave this restaurant" })
-    .click();
+  await bar(admin).getByRole("button", { name: "Leave restaurant" }).click();
   await expect(
     admin.getByRole("heading", { name: "You left Namche Kitchen" }),
   ).toBeVisible();
@@ -455,7 +441,7 @@ test("the session ends by itself when its time is up", async ({ page }) => {
   const admin = await openAdmin(page, "&seconds=4");
   await expect(bar(admin)).toContainText("Less than a minute left");
   await expect(
-    admin.getByRole("heading", { name: "This operator session has ended" }),
+    admin.getByRole("heading", { name: "Operator session ended" }),
   ).toBeVisible({ timeout: 10_000 });
   await expect(admin.getByRole("heading", { name: "Dashboard" })).toHaveCount(
     0,

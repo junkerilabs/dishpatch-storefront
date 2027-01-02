@@ -62,8 +62,12 @@ export function FlaggedPage() {
       <PageMain>
         {crumb}
         <PageHeader title="Flagged payments" />
-        <Notice tone="info" quiet title="Only a manager or an owner sees these">
-          <p>Ask a manager to look at a payment that seems wrong.</p>
+        <Notice
+          tone="info"
+          quiet
+          title="Only managers and owners can see flagged payments"
+        >
+          <p>Ask a manager to review a payment.</p>
         </Notice>
       </PageMain>
     );
@@ -76,24 +80,12 @@ export function FlaggedPage() {
   return (
     <PageMain>
       {crumb}
-      <PageHeader
-        title="Flagged payments"
-        sub={
-          location
-            ? `Payments at ${location.name} that need a person to look at them`
-            : undefined
-        }
-      />
-      <Notice tone="info" quiet title="Writing a note moves no money">
-        <p>
-          A flag is cleared by writing down what was done about it. That keeps
-          the note with the payment and takes it off this list. It does not
-          refund or release anything: to give money back, open the order and
-          refund it there.
-        </p>
+      <PageHeader title="Flagged payments" />
+      <Notice tone="info" quiet title="Clearing a flag doesn’t refund money">
+        <p>To refund, open the order.</p>
       </Notice>
       {done ? (
-        <Notice tone="ok" title="Noted">
+        <Notice tone="ok">
           <p>{done}</p>
         </Notice>
       ) : null}
@@ -109,10 +101,7 @@ export function FlaggedPage() {
         </p>
       ) : here.length === 0 ? (
         <Card className="px-4 py-6 text-center">
-          <p className="font-bold">No payment is flagged</p>
-          <p className="text-ink2 text-sm">
-            When the server is unsure about a payment, it shows up here.
-          </p>
+          <p className="font-bold">No flagged payments</p>
         </Card>
       ) : (
         <ul aria-label="Flagged payments" className="grid gap-3">
@@ -125,8 +114,8 @@ export function FlaggedPage() {
                 onResolved={(gone) => {
                   setDone(
                     gone
-                      ? `Someone else already cleared the flag on the payment of ${amountOf(flag)}.`
-                      : `The flag on the payment of ${amountOf(flag)} is cleared and your note is kept with it.`,
+                      ? `Someone else already cleared the flag on the ${amountOf(flag)} payment.`
+                      : `Flag cleared on the ${amountOf(flag)} payment. Note saved.`,
                   );
                   void queries.invalidateQueries({
                     queryKey: ["/api/v1/payments/flagged"],
@@ -139,8 +128,8 @@ export function FlaggedPage() {
       )}
       {more ? (
         <p className="text-mut text-sm">
-          These are the {SIZE} oldest flags across your locations. Clear some to
-          see the next ones.
+          Showing the {SIZE} oldest flags across all locations. Clear some to
+          see more.
         </p>
       ) : null}
     </PageMain>
@@ -164,7 +153,7 @@ function Flag({
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string>();
-  const title = `A payment of ${amountOf(flag)} was flagged`;
+  const title = `${amountOf(flag)} payment flagged`;
 
   async function save() {
     const resolution = note.trim();
@@ -201,15 +190,13 @@ function Flag({
             href={adminHref(`/orders/${flag.orderId}`, locationId)}
             className={linkClass}
           >
-            Open the order
+            View order
           </Link>
         ) : null}
         {open ? null : (
           <Button variant="outline" onClick={() => setOpen(true)}>
-            Write down what was done{" "}
-            <span className="sr-only">
-              about the payment of {amountOf(flag)}
-            </span>
+            Add note{" "}
+            <span className="sr-only">for the {amountOf(flag)} payment</span>
           </Button>
         )}
       </div>
@@ -223,16 +210,14 @@ function Flag({
           }}
         >
           {failure ? (
-            <Notice title="The note was not saved">
+            <Notice title="Note not saved">
               <p>{failure}</p>
             </Notice>
           ) : null}
           <Field
             label="What was done"
-            hint={`For example: "Refunded the guest from the order" or "Checked in Stripe, the fee is there now". ${FLAG_NOTE_MAX - note.length} characters left.`}
-            error={
-              missing ? "Write what was done about this payment." : undefined
-            }
+            hint={`Example: Refunded the guest from the order. ${FLAG_NOTE_MAX - note.length} characters left.`}
+            error={missing ? "Enter what was done." : undefined}
           >
             {(props) => (
               <Textarea
@@ -250,7 +235,7 @@ function Flag({
           </Field>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="dark" busy={busy}>
-              Save the note and clear the flag
+              Save and clear flag
             </Button>
             <Button
               variant="outline"

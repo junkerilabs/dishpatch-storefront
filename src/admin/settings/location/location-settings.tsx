@@ -64,18 +64,18 @@ export function LocationSettings({
             href="/admin/settings/locations/new"
             className={buttonClass("ghost")}
           >
-            Add a location
+            Create location
           </Link>
         ) : null}
       </nav>
 
       {admin.isPending ? (
         <p role="status" className="text-mut">
-          Loading the location…
+          Loading location…
         </p>
       ) : admin.isError || !place ? (
         <ProblemNotice
-          title="The location could not be loaded"
+          title="Location could not be loaded"
           error={admin.error}
           onRetry={() => void admin.refetch()}
         />
@@ -83,21 +83,18 @@ export function LocationSettings({
         <>
           {(place.weeklyHours ?? []).length === 0 ? (
             <Notice tone="warn" quiet>
-              <p>
-                {place.name} has no opening hours yet, so it is closed and takes
-                no orders. Set its hours below.
-              </p>
+              <p>Set business hours to start taking orders.</p>
             </Notice>
           ) : null}
           {chargesNoTax(place) ? (
             <Notice tone="warn" quiet>
               <p>
-                {place.name} charges guests no sales tax: its rate is 0.{" "}
+                No sales tax is charged at this location.{" "}
                 <Link
                   href={`${settingsOf(place.id)}&tab=fees`}
                   className={linkClass}
                 >
-                  {owner ? "Set the tax rate" : "See the tax rate"}
+                  {owner ? "Set tax rate" : "View tax rate"}
                 </Link>
               </p>
             </Notice>
@@ -176,14 +173,11 @@ function Archive({
 
   return (
     <Card aria-labelledby="archive-title">
-      <CardHead
-        id="archive-title"
-        title="Archive this location"
-        sub="For a location that has closed for good."
-      />
+      <CardHead id="archive-title" title="Deactivate location" />
       <div className="grid gap-3 px-4 pb-4">
         <p className="text-ink2 text-sm">
-          An archived location leaves your site and every list here.
+          Removes it from your site. Use this when a location closes
+          permanently.
         </p>
         <Button
           variant="danger"
@@ -193,32 +187,31 @@ function Archive({
             setAsking(true);
           }}
         >
-          Archive {place.name}
+          Deactivate {place.name}
         </Button>
       </div>
       <ConfirmDialog
         open={asking}
-        title={`Archive ${place.name ?? "this location"}?`}
-        action="Archive location"
-        busyAction="Archiving…"
+        title={`Deactivate ${place.name ?? "this location"}?`}
+        action="Deactivate location"
+        busyAction="Deactivating…"
         busy={busy}
         error={failure}
-        errorTitle="Not archived"
+        errorTitle="Not deactivated"
         onConfirm={() => void archive()}
         onClose={() => setAsking(false)}
       >
         <ul className="m-0 grid list-disc gap-1 pl-5">
-          <li>Guests can no longer see it or order from it.</li>
-          <li>It leaves every list in the admin, with its hours and zones.</li>
-          <li>Links to it stop working, and its web name stays taken.</li>
+          <li>Guests can’t see it or order from it.</li>
+          <li>Links to it stop working.</li>
           {last ? (
             <li>
-              It is your only location, so your site takes no orders at all.
+              It’s your only location, so your site will stop taking orders.
             </li>
           ) : null}
         </ul>
         <p className="mt-2">
-          Only {platformName} can bring an archived location back.
+          To reactivate it, contact {platformName} support.
         </p>
       </ConfirmDialog>
     </Card>

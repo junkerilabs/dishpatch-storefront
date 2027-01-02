@@ -35,53 +35,51 @@ test("an owner hides a review and it leaves the storefront, then adds one", asyn
   const stats = page
     .getByLabel("Reviews for Downtown", { exact: true })
     .first();
-  await expect(stats).toContainText("of 2 added for Downtown");
+  await expect(stats).toContainText("of 2 added");
   // The preview shows what the site shows.
-  const preview = page.getByRole("region", { name: "On your site" });
+  const preview = page.getByRole("region", { name: "Website preview" });
   await expect(preview.getByText("Quick pickup, hot food.")).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-reviews");
 
   // Hidden: kept in the list, gone from the preview and from the site.
   await list
-    .getByRole("switch", { name: "Sam’s review is on the site" })
+    .getByRole("switch", { name: "Show Sam’s review on website" })
     .click();
   await expect(
-    list.getByRole("switch", { name: "Sam’s review is on the site" }),
+    list.getByRole("switch", { name: "Show Sam’s review on website" }),
   ).not.toBeChecked();
   await expect(list.getByText("Quick pickup, hot food.")).toBeVisible();
   await expect(preview.getByText("Quick pickup, hot food.")).toHaveCount(0);
   await guest.reload();
   await expect(guest.getByText("The momo are worth the trip.")).toBeVisible();
   await expect(guest.getByText("Quick pickup, hot food.")).toHaveCount(0);
-  await page.getByRole("button", { name: "On the site" }).click();
+  await page.getByRole("button", { name: "On website" }).click();
   await expect(page).toHaveURL(/view=site/);
   await expect(list.getByText("Quick pickup, hot food.")).toHaveCount(0);
   await page.getByRole("button", { name: "All", exact: true }).click();
 
   // Shown again with one press.
   await list
-    .getByRole("switch", { name: "Sam’s review is on the site" })
+    .getByRole("switch", { name: "Show Sam’s review on website" })
     .click();
   await expect(
-    list.getByRole("switch", { name: "Sam’s review is on the site" }),
+    list.getByRole("switch", { name: "Show Sam’s review on website" }),
   ).toBeChecked();
   await guest.reload();
   await expect(guest.getByText("Quick pickup, hot food.")).toBeVisible();
 
   // Adding one: the form checks first, then the guest's words are on the site.
-  const form = page.getByRole("region", { name: "Add a review" });
+  const form = page.getByRole("region", { name: "Add review" });
   await form.getByRole("button", { name: "Add review" }).click();
-  await expect(form.getByText("Paste what they wrote.")).toBeVisible();
-  await form.getByLabel("Reviewer’s name").fill("Meera J.");
+  await expect(form.getByText("Enter the review.")).toBeVisible();
+  await form.getByLabel("Reviewer name").fill("Meera J.");
   await form.getByRole("radio", { name: "5 stars" }).check();
-  await form
-    .getByLabel("What they wrote")
-    .fill("Thali for two fed three of us.");
+  await form.getByLabel("Review text").fill("Thali for two fed three of us.");
   await form.getByRole("radio", { name: "Yelp" }).check();
   await form.getByRole("button", { name: "Add review" }).click();
   await expect(
-    form.getByText("Meera J.’s review is added and is on the site."),
+    form.getByText("Meera J.’s review added to your website."),
   ).toBeVisible();
   await expect(list.getByText("Thali for two fed three of us.")).toBeVisible();
   await guest.reload();
@@ -92,7 +90,7 @@ test("an owner hides a review and it leaves the storefront, then adds one", asyn
   const dialog = page.getByRole("dialog", {
     name: "Remove Meera J.’s review?",
   });
-  await expect(dialog).toContainText("cannot be brought back");
+  await expect(dialog).toContainText("This can’t be undone.");
   await dialog.getByRole("button", { name: "Remove review" }).click();
   await expect(list.getByText("Thali for two fed three of us.")).toHaveCount(0);
   expect(await fits(page)).toBe(true);
@@ -106,6 +104,6 @@ test("a manager manages reviews too; staff do not get the screen", async ({
   await expect(
     page
       .getByRole("region", { name: "Reviews for Downtown" })
-      .getByRole("switch", { name: "Pema’s review is on the site" }),
+      .getByRole("switch", { name: "Show Pema’s review on website" }),
   ).toBeChecked();
 });

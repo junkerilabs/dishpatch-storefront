@@ -56,12 +56,12 @@ describe("distance", () => {
     expect(reachWords(ring("A", 3219), "miles")).toBe("Up to 2 miles");
     expect(reachWords(ring("A", 1609), "miles")).toBe("Up to 1 mile");
     expect(reachWords(ring("A", 2500), "km")).toBe("Up to 2.5 km");
-    expect(reachWords({ kind: "AREA" }, "km")).toBe("A drawn area");
+    expect(reachWords({ kind: "AREA" }, "km")).toBe("Drawn area");
   });
 });
 
 describe("what a zone charges", () => {
-  it("uses the location’s fee and smallest delivery order where its own is empty", () => {
+  it("uses default fee and smallest delivery order where its own is empty", () => {
     expect(termsOf(ring("A", 1000), place)).toMatchObject({
       feeWords: "$3.99",
       minimumWords: "$12.00",
@@ -94,7 +94,7 @@ describe("what a zone charges", () => {
         place,
       ),
     ).toEqual([
-      "Zone B reaches further than Zone A and costs less, so guests inside Zone A pay Zone B’s $2.00 unless their order is below its smallest order.",
+      "Zone B covers Zone A and costs less, so guests in Zone A pay $2.00.",
     ]);
     // An area's reach is not compared.
     expect(
@@ -159,8 +159,8 @@ describe("the form", () => {
 
   it("checks a zone before it is sent", () => {
     expect(checkZone(emptyZone, "miles", [])).toEqual({
-      name: "Give the zone a name, such as Zone A.",
-      distance: "Enter the distance in miles, such as 2 or 2.5.",
+      name: "Enter a name, such as Zone A.",
+      distance: "Enter a distance in miles, such as 2.5.",
     });
     expect(
       checkZone(
@@ -175,14 +175,14 @@ describe("the form", () => {
         [ring("Zone A", 1000)],
       ),
     ).toEqual({
-      name: "Another zone already has this name.",
-      distance: "A zone reaches 62.14 miles at most.",
-      fee: "Enter an amount, such as 3.99, or leave this empty.",
-      minimum: "Enter an amount, such as 15, or leave this empty.",
+      name: "Another zone has this name.",
+      distance: "Enter 62.14 miles or less.",
+      fee: "Enter an amount, such as 3.99, or leave this blank.",
+      minimum: "Enter an amount, such as 15, or leave this blank.",
     });
     expect(
       checkZone({ ...emptyZone, name: "Old town", kind: "AREA" }, "km", []),
-    ).toEqual({ boundary: "An area needs at least three corners." });
+    ).toEqual({ boundary: "Add at least 3 corners." });
     expect(
       checkZone({ ...emptyZone, name: "B", distance: "2.5" }, "km", []),
     ).toEqual({});
@@ -241,15 +241,15 @@ describe("answers", () => {
     ).toEqual({
       tone: "ok",
       title: "Zone A",
-      text: "A guest at this address pays a $3.99 delivery fee, with a smallest order of $15.00.",
+      text: "Delivery fee $3.99, minimum order $15.00",
     });
     expect(
       checkWords({ deliverable: false, reason: "OUTSIDE_DELIVERY_ZONES" })
         .title,
-    ).toBe("Outside every zone");
+    ).toBe("Outside delivery zones");
     expect(
       checkWords({ deliverable: false, reason: "DELIVERY_NOT_OFFERED" }).title,
-    ).toBe("No delivery");
+    ).toBe("Delivery is off");
   });
 
   it("explains the refusals it knows", () => {

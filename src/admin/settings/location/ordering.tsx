@@ -76,13 +76,13 @@ const schema = z
       context.addIssue({
         code: "custom",
         path: ["tips"],
-        message: `Up to ${TIPS_MAX} whole percentages from 1 to 100, such as 10, 15, 20.`,
+        message: `Enter up to ${TIPS_MAX} whole numbers from 1 to 100, such as 10, 15, 20.`,
       });
     else if (values.tipsEnabled && tips.length === 0)
       context.addIssue({
         code: "custom",
         path: ["tips"],
-        message: "Enter at least one percentage, or switch tips off.",
+        message: "Enter at least one percentage, or turn off tips.",
       });
   });
 type Values = z.infer<typeof schema>;
@@ -220,11 +220,11 @@ export function Ordering({
     save.touched();
     form.setValue(name, !values[name], { shouldDirty: true });
   };
-  const row = (name: Flag, label: string, says: string) => (
+  const row = (name: Flag, label: string, says?: string) => (
     <li className="border-line flex items-center justify-between gap-4 border-t py-2">
       <div>
         <b className="block">{label}</b>
-        <span className="text-mut text-sm">{says}</span>
+        {says ? <span className="text-mut text-sm">{says}</span> : null}
       </div>
       <Switch label={label} checked={values[name]} onClick={() => flip(name)} />
     </li>
@@ -232,7 +232,7 @@ export function Ordering({
   const input = (
     name: Exclude<keyof Values, Flag>,
     label: string,
-    hint: string,
+    hint?: string,
     more: { inputMode: "decimal" | "numeric" | "text" } = {
       inputMode: "numeric",
     },
@@ -259,48 +259,29 @@ export function Ordering({
 
   return (
     <Card aria-labelledby="ordering-title">
-      <CardHead
-        id="ordering-title"
-        title="Ordering"
-        sub={`How ${place.name ?? "this location"} takes orders online.`}
-      />
+      <CardHead id="ordering-title" title="Ordering" />
       <form onSubmit={submit} noValidate className="grid gap-4 px-4 pb-4">
         {save.notices}
         <ul className="m-0 list-none p-0">
-          {row(
-            "acceptingOrders",
-            "Take online orders",
-            "Off, guests still see the menu and cannot order, whatever the hours, until this is switched on again.",
-          )}
-          {row(
-            "acceptsPickup",
-            "Pickup",
-            "Guests can order to collect at the counter.",
-          )}
-          {row(
-            "acceptsDelivery",
-            "Delivery",
-            "Guests can order to their address.",
-          )}
+          {row("acceptingOrders", "Online ordering")}
+          {row("acceptsPickup", "Pickup")}
+          {row("acceptsDelivery", "Delivery")}
           {row(
             "autoAcceptOrders",
-            "Accept orders automatically",
-            "New orders are accepted by themselves, card orders once paid, and guests get their confirmation at once. Off, each order waits for someone to accept it. A change counts for new orders only.",
+            "Auto-accept orders",
+            "New orders go to the kitchen without staff review.",
           )}
         </ul>
         {noWay ? (
           <Notice tone="warn" quiet>
-            <p>With pickup and delivery both off, guests cannot order.</p>
+            <p>Turn on pickup or delivery so guests can order.</p>
           </Notice>
         ) : null}
 
         <fieldset className="m-0 grid min-w-0 gap-1 border-0 p-0">
-          <legend className="p-0 text-[15px] font-bold">Ways to pay</legend>
-          <p className="text-mut text-sm">
-            Guests choose from these at checkout.
-          </p>
+          <legend className="p-0 text-[15px] font-bold">Payment methods</legend>
           <Check
-            label="Card, when ordering"
+            label="Card"
             checked={values.online}
             onChange={() => flip("online")}
           />
@@ -316,12 +297,12 @@ export function Ordering({
           />
           {values.online ? (
             <p className="text-mut text-sm">
-              Cards also need card payments set up, under Payments.
+              Card payments must be set up in Payments.
             </p>
           ) : null}
           {noPay ? (
             <Notice tone="warn" quiet>
-              <p>With no way to pay, guests cannot check out.</p>
+              <p>Choose a payment method so guests can check out.</p>
             </Notice>
           ) : null}
         </fieldset>
@@ -330,81 +311,65 @@ export function Ordering({
           <ul className="m-0 list-none p-0">
             {row(
               "laterOrders",
-              "Orders for later",
-              "Guests can choose a later pickup or delivery time within your opening hours, even when you are closed at the moment. Off, every order is for as soon as possible.",
+              "Allow order scheduling",
+              "Let guests choose a later pickup or delivery time.",
             )}
           </ul>
           {values.laterOrders
-            ? input(
-                "daysAhead",
-                "Days ahead",
-                `How many days after today guests can order for, from 1 to ${DAYS_AHEAD_MAX}.`,
-              )
+            ? input("daysAhead", "Maximum days ahead", `1 to ${DAYS_AHEAD_MAX}`)
             : null}
         </div>
 
         <div className="grid gap-2">
-          <ul className="m-0 list-none p-0">
-            {row(
-              "tipsEnabled",
-              "Tips",
-              "Guests are offered a tip at checkout.",
-            )}
-          </ul>
+          <ul className="m-0 list-none p-0">{row("tipsEnabled", "Tips")}</ul>
           {values.tipsEnabled
-            ? input(
-                "tips",
-                "Tip percentages",
-                "The choices guests are offered, such as 10, 15, 20.",
-                { inputMode: "text" },
-              )
+            ? input("tips", "Tip percentages", "For example, 10, 15, 20", {
+                inputMode: "text",
+              })
             : null}
         </div>
 
         <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {input("preparationMinutes", "Prep time (minutes)")}
+          {input(
+            "pickupPreparationMinutes",
+            "Pickup prep time (minutes)",
+            "Optional",
+          )}
+          {input(
+            "deliveryPreparationMinutes",
+            "Delivery prep time (minutes)",
+            "Optional. Include driving time.",
+          )}
           {input(
             "minOrderAmount",
-            `Smallest order (${currency})`,
-            "Guests cannot check out below this. 0 for none.",
-            { inputMode: "decimal" },
+            `Minimum order amount (${currency})`,
+            undefined,
+            {
+              inputMode: "decimal",
+            },
           )}
           {input(
             "pickupMinOrderAmount",
-            `Smallest pickup order (${currency})`,
-            "Leave empty to use the smallest order.",
+            `Minimum pickup order amount (${currency})`,
+            "Optional",
             { inputMode: "decimal" },
           )}
           {input(
             "deliveryMinOrderAmount",
-            `Smallest delivery order (${currency})`,
-            "Leave empty to use the smallest order. A delivery zone can set its own.",
+            `Minimum delivery order amount (${currency})`,
+            "Optional. Delivery zones can override this.",
             { inputMode: "decimal" },
           )}
           {input(
             "deliveryFee",
             `Delivery fee (${currency})`,
-            "Added to a delivery order. A delivery zone can set its own.",
+            "Delivery zones can override this.",
             { inputMode: "decimal" },
           )}
           {input(
-            "preparationMinutes",
-            "Preparation time (minutes)",
-            "How long guests are told an order takes.",
-          )}
-          {input(
-            "pickupPreparationMinutes",
-            "Pickup preparation (minutes)",
-            "Leave empty to use the preparation time.",
-          )}
-          {input(
-            "deliveryPreparationMinutes",
-            "Delivery preparation (minutes)",
-            "Leave empty to use the preparation time. Include the drive.",
-          )}
-          {input(
             "lastOrderBufferMinutes",
-            "Last order before closing (minutes)",
-            "Ordering stops this long before closing. 0 takes orders until closing.",
+            "Cutoff time before closing (minutes)",
           )}
         </div>
 
@@ -414,7 +379,7 @@ export function Ordering({
           </Button>
           {save.saved && !isDirty ? (
             <Notice tone="ok" className="py-2">
-              <p>Saved. It counts for orders placed from now on.</p>
+              <p>Saved.</p>
             </Notice>
           ) : null}
         </div>

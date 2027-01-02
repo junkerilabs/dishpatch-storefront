@@ -160,30 +160,25 @@ it("lists the reviews, on the site and hidden, with the server's counts", async 
   ).toBeVisible();
   expect(
     within(hannah).getByRole("switch", {
-      name: "Hannah W.’s review is on the site",
+      name: "Show Hannah W.’s review on website",
     }),
   ).toBeChecked();
   const carol = list.getByText("Carol D.").closest("li") as HTMLElement;
   expect(within(carol).getByText("Hidden")).toBeVisible();
   expect(
     within(carol).getByRole("switch", {
-      name: "Carol D.’s review is on the site",
+      name: "Show Carol D.’s review on website",
     }),
   ).not.toBeChecked();
-  expect(
-    list.getByText(
-      /There is no approval queue: a review is on the site or hidden/,
-    ),
-  ).toBeVisible();
 
   // Counts come from the server; it gives no average, so none is shown.
   const stats = await screen.findByLabelText("Reviews for Downtown", {
     selector: "dl",
   });
-  await within(stats).findByText("of 2 added for Downtown");
-  expect(within(stats).getByText("On your site").nextSibling).toHaveTextContent(
-    "1",
-  );
+  await within(stats).findByText("of 2 added");
+  expect(
+    within(stats).getByText("On your website").nextSibling,
+  ).toHaveTextContent("1");
   expect(within(stats).getByText("Hidden").nextSibling).toHaveTextContent("1");
   expect(within(stats).getByText("Dec 19")).toBeVisible();
   expect(screen.queryByText(/Average/)).toBeNull();
@@ -192,7 +187,7 @@ it("lists the reviews, on the site and hidden, with the server's counts", async 
 it("previews what the site shows: only what is switched on", async () => {
   show();
   const preview = within(
-    await screen.findByRole("region", { name: "On your site" }),
+    await screen.findByRole("region", { name: "Website preview" }),
   );
   expect(
     await preview.findByText("Best momo I have had outside Kathmandu."),
@@ -208,7 +203,7 @@ it("hides a review with the version it has now, and shows it again", async () =>
   const list = await listed();
   await user.click(
     await list.findByRole("switch", {
-      name: "Hannah W.’s review is on the site",
+      name: "Show Hannah W.’s review on website",
     }),
   );
   await waitFor(() =>
@@ -220,17 +215,17 @@ it("hides a review with the version it has now, and shows it again", async () =>
   );
   await waitFor(() =>
     expect(
-      list.getByRole("switch", { name: "Hannah W.’s review is on the site" }),
+      list.getByRole("switch", { name: "Show Hannah W.’s review on website" }),
     ).not.toBeChecked(),
   );
   // With nothing switched on, the site leaves the section out.
   expect(
     await screen.findByText(
-      "With no review switched on, your site leaves the section out.",
+      "No reviews to show. Your website hides this section.",
     ),
   ).toBeVisible();
   await user.click(
-    list.getByRole("switch", { name: "Carol D.’s review is on the site" }),
+    list.getByRole("switch", { name: "Show Carol D.’s review on website" }),
   );
   await waitFor(() =>
     expect(calls).toContainEqual({
@@ -248,11 +243,11 @@ it("says so when someone else changed the review", async () => {
   const list = await listed();
   await user.click(
     await list.findByRole("switch", {
-      name: "Hannah W.’s review is on the site",
+      name: "Show Hannah W.’s review on website",
     }),
   );
   expect(
-    await screen.findByText(/Someone else changed this review just now/),
+    await screen.findByText(/Someone else changed this review/),
   ).toBeVisible();
 });
 
@@ -267,7 +262,7 @@ it("removes a review after asking", async () => {
     name: "Remove Carol D.’s review?",
   });
   expect(
-    within(dialog).getByText(/cannot be brought back.+hide it instead/),
+    within(dialog).getByText(/can’t be undone.+hide it instead/),
   ).toBeVisible();
   expect(calls).toEqual([]);
   await user.click(
@@ -283,30 +278,24 @@ it("adds a review with the guest's words, after checking the form", async () => 
   // The form is for one location, so it waits for the location.
   await (await listed()).findByText("Hannah W.");
   const form = within(
-    await screen.findByRole("region", { name: "Add a review" }),
+    await screen.findByRole("region", { name: "Add review" }),
   );
   expect(
-    form.getByText(
-      /Use their words exactly: do not shorten, correct or improve them/,
-    ),
+    form.getByText("Copy a real guest review exactly as posted."),
   ).toBeVisible();
   await waitFor(() =>
     expect(form.getByRole("button", { name: "Add review" })).toBeEnabled(),
   );
   await user.click(form.getByRole("button", { name: "Add review" }));
-  expect(
-    form.getByText("Give the reviewer’s name as it was posted."),
-  ).toBeVisible();
-  expect(
-    form.getByText("Choose the stars they gave, from 1 to 5."),
-  ).toBeVisible();
-  expect(form.getByText("Paste what they wrote.")).toBeVisible();
+  expect(form.getByText("Enter the reviewer’s name.")).toBeVisible();
+  expect(form.getByText("Choose a rating.")).toBeVisible();
+  expect(form.getByText("Enter the review.")).toBeVisible();
   expect(calls).toEqual([]);
 
-  await user.type(form.getByLabelText("Reviewer’s name"), "Meera J.");
+  await user.type(form.getByLabelText("Reviewer name"), "Meera J.");
   await user.click(form.getByRole("radio", { name: /^4\s*stars$/ }));
   await user.type(
-    form.getByLabelText("What they wrote"),
+    form.getByLabelText("Review text"),
     "Thali for two fed three of us.",
   );
   expect(form.getByText("30 of 5,000 characters")).toBeVisible();
@@ -315,7 +304,7 @@ it("adds a review with the guest's words, after checking the form", async () => 
   await user.click(form.getByRole("radio", { name: "Yelp" }));
   await user.click(form.getByRole("button", { name: "Add review" }));
   expect(
-    await form.findByText("Meera J.’s review is added and is on the site."),
+    await form.findByText("Meera J.’s review added to your website."),
   ).toBeVisible();
   expect(calls).toEqual([
     {
@@ -331,7 +320,7 @@ it("adds a review with the guest's words, after checking the form", async () => 
     },
   ]);
   // The form is empty for the next one, and the list has the new review.
-  expect(form.getByLabelText("Reviewer’s name")).toHaveValue("");
+  expect(form.getByLabelText("Reviewer name")).toHaveValue("");
   expect(await (await listed()).findByText("Meera J.")).toBeVisible();
 });
 
@@ -341,20 +330,18 @@ it("adds a review hidden when it is not to be shown straight away", async () => 
   // The form is for one location, so it waits for the location.
   await (await listed()).findByText("Hannah W.");
   const form = within(
-    await screen.findByRole("region", { name: "Add a review" }),
+    await screen.findByRole("region", { name: "Add review" }),
   );
   await waitFor(() =>
     expect(form.getByRole("button", { name: "Add review" })).toBeEnabled(),
   );
-  await user.type(form.getByLabelText("Reviewer’s name"), "Luis M.");
+  await user.type(form.getByLabelText("Reviewer name"), "Luis M.");
   await user.click(form.getByRole("radio", { name: /^5\s*stars$/ }));
-  await user.type(form.getByLabelText("What they wrote"), "Still hot.");
-  await user.click(
-    form.getByRole("checkbox", { name: "Show it on the site straight away" }),
-  );
+  await user.type(form.getByLabelText("Review text"), "Still hot.");
+  await user.click(form.getByRole("checkbox", { name: "Show on website" }));
   await user.click(form.getByRole("button", { name: "Add review" }));
   expect(
-    await form.findByText(/Luis M.’s review is added and hidden/),
+    await form.findByText(/Luis M.’s review added and hidden/),
   ).toBeVisible();
   expect(calls.map(({ what }) => what)).toEqual(["add loc", "change new"]);
   expect(calls[1]).toMatchObject({ body: { hidden: true }, ifMatch: '"0"' });

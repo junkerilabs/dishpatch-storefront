@@ -17,12 +17,12 @@ test("points read in words and with their sign", () => {
   expect(signed(-1200)).toBe("−1,200");
 });
 
-test("a cancelled or refunded order's points read clearly", () => {
+test("a canceled or refunded order's points read clearly", () => {
   expect(historyLine({ type: "EARN_REVERSAL" })).toBe(
-    "Points taken back: the order was cancelled or refunded",
+    "Points taken back: the order was canceled or refunded",
   );
   expect(historyLine({ type: "REDEEM_REVERSAL" })).toBe(
-    "Points returned: the order was cancelled or refunded",
+    "Points returned: the order was canceled or refunded",
   );
   expect(historyLine({ type: "REDEEM", rewardName: "Free chiya" })).toBe(
     "Used for Free chiya",

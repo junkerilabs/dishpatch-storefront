@@ -139,8 +139,8 @@ export function ReviewsScreen() {
       await updateReview(locationId, id, { hidden }, ifMatch(etagOf(current)));
       setSaid(
         hidden
-          ? `${review.reviewerName}’s review is hidden. It is kept here and is not on the site.`
-          : `${review.reviewerName}’s review is on the site.`,
+          ? `${review.reviewerName}’s review is hidden.`
+          : `${review.reviewerName}’s review is on your website.`,
       );
     } catch (error) {
       setProblem(reviewProblem(error));
@@ -156,7 +156,7 @@ export function ReviewsScreen() {
     setRemoveError(undefined);
     try {
       await removeReview(locationId, removing.id);
-      setSaid(`${removing.reviewerName}’s review is removed.`);
+      setSaid(`${removing.reviewerName}’s review removed.`);
       setRemoving(undefined);
       await refresh();
     } catch (error) {
@@ -170,11 +170,11 @@ export function ReviewsScreen() {
     ...(shownCount !== undefined
       ? [
           {
-            label: "On your site",
+            label: "On your website",
             value: shownCount.toLocaleString("en-US"),
             note:
               allCount !== undefined
-                ? `of ${allCount.toLocaleString("en-US")} added for ${location?.name}`
+                ? `of ${allCount.toLocaleString("en-US")} added`
                 : undefined,
           },
         ]
@@ -184,7 +184,6 @@ export function ReviewsScreen() {
           {
             label: "Hidden",
             value: (allCount - shownCount).toLocaleString("en-US"),
-            note: "kept here, not on the site",
           },
         ]
       : []),
@@ -205,10 +204,7 @@ export function ReviewsScreen() {
 
   return (
     <PageMain>
-      <PageHeader
-        title="Reviews"
-        sub="What guests said elsewhere, shown in the reviews section of your site"
-      >
+      <PageHeader title="Reviews">
         {locations.length > 1 ? (
           <FilterSelect
             aria-label="Location"
@@ -226,7 +222,7 @@ export function ReviewsScreen() {
         ) : null}
         <a href="#add-review" className={buttonClass("primary")}>
           <PlusIcon aria-hidden="true" className="size-[18px]" />
-          Add a review
+          Add review
         </a>
       </PageHeader>
       {stats.length > 0 ? (
@@ -238,15 +234,14 @@ export function ReviewsScreen() {
           <CardHead
             id="review-list"
             title={`Reviews for ${location?.name ?? "this location"}`}
-            sub="Newest first. There is no approval queue: a review is on the site or hidden."
           >
             <Segmented
-              label="Which reviews to list"
+              label="Show"
               value={view}
               onChange={(next) => router.push(href({ view: next }))}
               options={[
                 { value: "all", label: "All" },
-                { value: "site", label: "On the site" },
+                { value: "site", label: "On website" },
               ]}
             />
           </CardHead>
@@ -255,7 +250,7 @@ export function ReviewsScreen() {
           </p>
           {problem ? (
             <div className="px-4 pb-3">
-              <Notice tone="bad" title="That did not work">
+              <Notice tone="bad" title="Not saved">
                 <p>{problem}</p>
               </Notice>
             </div>
@@ -264,17 +259,17 @@ export function ReviewsScreen() {
             <div className="px-4 pb-4">
               <ProblemNotice
                 error={list.error}
-                title="The reviews could not be loaded"
+                title="Reviews could not be loaded"
                 onRetry={() => list.refetch()}
               />
             </div>
           ) : !reviews ? (
-            <p className="text-mut px-4 pb-4 text-sm">Loading the reviews…</p>
+            <p className="text-mut px-4 pb-4 text-sm">Loading reviews…</p>
           ) : reviews.length === 0 ? (
             <p className="text-mut px-4 pb-4 text-sm">
               {view === "site"
-                ? "No review is on the site."
-                : "No reviews yet. Add one a guest has already posted elsewhere."}
+                ? "No reviews on your website."
+                : "No reviews yet."}
             </p>
           ) : (
             <ul className="divide-line border-line m-0 list-none divide-y border-t p-0">
@@ -305,10 +300,10 @@ export function ReviewsScreen() {
                   </div>
                   <div className="flex flex-none items-center gap-2">
                     <span aria-hidden="true" className="text-sm font-bold">
-                      {review.hidden ? "Hidden" : "On the site"}
+                      {review.hidden ? "Hidden" : "On website"}
                     </span>
                     <Switch
-                      label={`${review.reviewerName}’s review is on the site`}
+                      label={`Show ${review.reviewerName}’s review on website`}
                       checked={!review.hidden}
                       disabled={busy !== undefined}
                       onClick={() => turn(review, !review.hidden)}
@@ -341,7 +336,6 @@ export function ReviewsScreen() {
             <AddReview
               key={locationId}
               locationId={locationId}
-              locationName={location?.name ?? "this location"}
               timeZone={timeZone}
               onAdded={async (words) => {
                 setSaid(words);
@@ -352,8 +346,8 @@ export function ReviewsScreen() {
           <Card aria-labelledby="review-preview">
             <CardHead
               id="review-preview"
-              title="On your site"
-              sub="The reviews section shows the newest six that are switched on, like this. Hidden ones stay in this list and nowhere else."
+              title="Website preview"
+              sub="Your website shows the 6 newest reviews."
             >
               <a
                 href="/"
@@ -361,14 +355,14 @@ export function ReviewsScreen() {
                 rel="noreferrer"
                 className="text-sm font-bold whitespace-nowrap underline underline-offset-[3px]"
               >
-                See the site
+                View website
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </CardHead>
             <div className="grid gap-3 px-4 pb-4">
               {preview.length === 0 ? (
                 <p className="text-mut text-sm">
-                  With no review switched on, your site leaves the section out.
+                  No reviews to show. Your website hides this section.
                 </p>
               ) : (
                 preview.map((review) => (
@@ -404,14 +398,13 @@ export function ReviewsScreen() {
         busyAction="Removing…"
         busy={busy !== undefined}
         error={removeError}
-        errorTitle="The review was not removed"
+        errorTitle="Review not removed"
         onConfirm={() => void remove()}
         onClose={() => setRemoving(undefined)}
       >
         <p>
-          It is taken off this list and off your site, and cannot be brought
-          back; you would have to add it again. To keep it but not show it, hide
-          it instead.
+          This can’t be undone. To keep it off your website only, hide it
+          instead.
         </p>
       </ConfirmDialog>
     </PageMain>
@@ -421,12 +414,10 @@ export function ReviewsScreen() {
 /** The form for one review a guest already posted somewhere else. */
 function AddReview({
   locationId,
-  locationName,
   timeZone,
   onAdded,
 }: {
   locationId: string;
-  locationName: string;
   timeZone: string;
   onAdded: (words: string) => Promise<void>;
 }) {
@@ -451,7 +442,7 @@ function AddReview({
     setBusy(true);
     try {
       const added = await addReview(locationId, checked.request);
-      let words = `${checked.request.reviewerName}’s review is added and is on the site.`;
+      let words = `${checked.request.reviewerName}’s review added to your website.`;
       if (!form.show) {
         // The backend adds every review as shown; this one is hidden at once.
         await updateReview(
@@ -460,7 +451,7 @@ function AddReview({
           { hidden: true },
           ifMatch(etagOf(added)),
         );
-        words = `${checked.request.reviewerName}’s review is added and hidden. Switch it on when you want it on the site.`;
+        words = `${checked.request.reviewerName}’s review added and hidden.`;
       }
       setTyped(undefined);
       setDone(words);
@@ -476,8 +467,8 @@ function AddReview({
     <Card aria-labelledby="add-review" className="scroll-mt-4">
       <CardHead
         id="add-review"
-        title="Add a review"
-        sub="Copy one a guest already posted. Use their words exactly: do not shorten, correct or improve them."
+        title="Add review"
+        sub="Copy a real guest review exactly as posted."
       />
       <fieldset
         disabled={busy || !locationId}
@@ -489,11 +480,11 @@ function AddReview({
           </Notice>
         ) : null}
         {problem ? (
-          <Notice tone="bad" title="The review was not added">
+          <Notice tone="bad" title="Review not added">
             <p>{problem}</p>
           </Notice>
         ) : null}
-        <Field label="Reviewer’s name" error={errors.name}>
+        <Field label="Reviewer name" error={errors.name}>
           {(props) => (
             <Input
               {...props}
@@ -522,7 +513,7 @@ function AddReview({
           }))}
         />
         <Field
-          label="What they wrote"
+          label="Review text"
           hint={lengthWords(form.body)}
           error={errors.body}
         >
@@ -535,11 +526,7 @@ function AddReview({
             />
           )}
         </Field>
-        <Field
-          label="Date posted"
-          hint={`For ${locationName}. Change the location at the top of the page.`}
-          error={errors.date}
-        >
+        <Field label="Date posted" error={errors.date}>
           {(props) => (
             <Input
               {...props}
@@ -550,13 +537,13 @@ function AddReview({
           )}
         </Field>
         <Pick
-          label="Where it was posted"
+          label="Source"
           value={form.source}
           onChange={(next) => set("source", next)}
           options={sources}
         />
         <Check
-          label="Show it on the site straight away"
+          label="Show on website"
           checked={form.show}
           onChange={(event) => set("show", event.target.checked)}
         />

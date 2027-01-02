@@ -23,7 +23,6 @@ export function SignInFrame({
       </main>
       {restaurant ? (
         <footer className="text-ink2 px-6 py-5 text-center text-sm">
-          Here to order food?{" "}
           <a
             href="/"
             className="inline-flex min-h-11 items-center font-bold text-inherit underline underline-offset-[3px]"

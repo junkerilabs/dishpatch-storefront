@@ -36,7 +36,7 @@ const menu = new Map(
   ].map((one) => [one.id, one]),
 );
 
-test("an order is in progress until it is collected, delivered or cancelled", () => {
+test("an order is in progress until it is collected, delivered or canceled", () => {
   expect(inProgress({ status: "PREPARING" })).toBe(true);
   expect(inProgress({ status: "READY_FOR_PICKUP" })).toBe(true);
   for (const status of ["PICKED_UP", "DELIVERED", "CANCELLED"] as const)

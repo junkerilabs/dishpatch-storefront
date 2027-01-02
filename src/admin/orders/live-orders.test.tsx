@@ -123,7 +123,7 @@ const show = () =>
       <LiveOrders />
     </Providers>,
   );
-const table = () => screen.findByRole("table", { name: "Open orders" });
+const table = () => screen.findByRole("table", { name: "Active orders" });
 const rowOf = async (number: string) =>
   within(await table()).getByRole("row", { name: new RegExp(`#${number}`) });
 
@@ -164,7 +164,7 @@ describe("the live orders list", () => {
     expect(row).toHaveTextContent("Paid");
     expect(within(row).getByText("New")).toBeVisible();
     expect(
-      within(row).getByRole("button", { name: /Start preparing/ }),
+      within(row).getByRole("button", { name: /Mark as in progress/ }),
     ).toBeVisible();
     // There is no Accept or Decline anywhere.
     expect(screen.queryByRole("button", { name: /Accept|Decline/ })).toBeNull();
@@ -181,9 +181,7 @@ describe("the live orders list", () => {
     const row = await rowOf("1047");
     expect(within(row).queryByRole("button")).toBeNull();
     expect(row).toHaveTextContent("Not paid yet");
-    expect(row).toHaveTextContent(
-      "Waiting for the card payment. It can only wait or be cancelled.",
-    );
+    expect(row).toHaveTextContent("Awaiting payment");
   });
 
   it("filters by stage, with counts, and keeps the filter in the address", async () => {
@@ -191,12 +189,12 @@ describe("the live orders list", () => {
     const { rerender } = show();
     await table();
     const filter = (name: RegExp) => screen.getByRole("radio", { name });
-    expect(filter(/All open 4/)).toBeChecked();
+    expect(filter(/All active 4/)).toBeChecked();
     expect(filter(/New 2/)).toBeVisible();
-    expect(filter(/Preparing 1/)).toBeVisible();
+    expect(filter(/In progress 1/)).toBeVisible();
     expect(filter(/Ready 1/)).toBeVisible();
     expect(filter(/Out for delivery 0/)).toBeVisible();
-    await user.click(filter(/Preparing 1/));
+    await user.click(filter(/In progress 1/));
     expect(push).toHaveBeenCalledWith("/admin/orders?show=preparing");
     rerender(
       <Providers>
@@ -279,18 +277,14 @@ describe("the live orders list", () => {
     );
     const other = within(table).getByRole("row", { name: /1053/ });
     expect(other).toHaveTextContent("Guest");
-    expect(other).toHaveTextContent("From the other till, #1182");
+    expect(other).toHaveTextContent("From the other POS, #1182");
     expect(screen.queryByText("Account deleted")).toBeNull();
   });
 
   it("says so when nothing is open", async () => {
     list = [];
     show();
-    expect(
-      await screen.findByText(
-        "No open orders. New ones show here by themselves.",
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText("No active orders.")).toBeVisible();
   });
 });
 
@@ -314,12 +308,14 @@ describe("moving an order along", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     await waitFor(async () =>
       expect(
-        within(await rowOf("1046")).getByRole("button", { name: /Mark ready/ }),
+        within(await rowOf("1046")).getByRole("button", {
+          name: /Mark as ready/,
+        }),
       ).toBeVisible(),
     );
     expect(sent).toEqual([{ status: "PREPARING", version: '"4"' }]);
@@ -343,18 +339,20 @@ describe("moving an order along", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     expect(
       await screen.findByText(
-        "Order 1046 was already moved on by someone else: it is now preparing.",
+        "Someone else already updated order 1046. It’s now in progress.",
       ),
     ).toBeVisible();
     expect(changes).toBe(0);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(
-      within(await rowOf("1046")).getByRole("button", { name: /Mark ready/ }),
+      within(await rowOf("1046")).getByRole("button", {
+        name: /Mark as ready/,
+      }),
     ).toBeVisible();
   });
 
@@ -377,12 +375,12 @@ describe("moving an order along", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     expect(
       await screen.findByText(
-        /already moved on by someone else: it is now preparing/,
+        /Someone else already updated order \d+\. It’s now in progress\./,
       ),
     ).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -408,11 +406,11 @@ describe("moving an order along", () => {
     list[1] = { ...list[1], status: "PREPARING" };
     follow.mock.calls[0][1].onNews();
     const ready = await within(await rowOf("1046")).findByRole("button", {
-      name: /Mark ready/,
+      name: /Mark as ready/,
     });
     fireEvent.click(ready);
     expect(
-      await screen.findByText(/already moved on by someone else/),
+      await screen.findByText(/Someone else already updated order/),
     ).toBeVisible();
     // Once it has been there for a while, the press is meant.
     await new Promise((done) => setTimeout(done, settleMs));
@@ -438,9 +436,9 @@ describe("moving an order along", () => {
     );
     show();
     const row = within(await rowOf("1046"));
-    fireEvent.click(row.getByRole("button", { name: /Start preparing/ }));
+    fireEvent.click(row.getByRole("button", { name: /Mark as in progress/ }));
     const ready = await within(await rowOf("1046")).findByRole("button", {
-      name: /Mark ready/,
+      name: /Mark as ready/,
     });
     await waitFor(() => expect(ready).toBeEnabled());
     fireEvent.click(ready);
@@ -477,12 +475,12 @@ describe("moving an order along", () => {
     );
     const user = userEvent.setup();
     show();
-    for (const name of [/Start preparing/, /Mark ready/, /Picked up/])
+    for (const name of [/Mark as in progress/, /Mark as ready/, /Picked up/])
       await user.click(
         await within(await rowOf("1046")).findByRole("button", { name }),
       );
     const row = await rowOf("1046");
-    expect(await within(row).findByText("No longer open")).toBeVisible();
+    expect(await within(row).findByText("Closed")).toBeVisible();
     expect(within(row).queryByRole("button")).toBeNull();
   });
 
@@ -502,15 +500,15 @@ describe("moving an order along", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("The order was not changed");
+    expect(alert).toHaveTextContent("Order not updated");
     expect(alert).toHaveTextContent("Request ID: req-7");
   });
 
-  it("sends staff to the till when the order has to be paid there first", async () => {
+  it("sends staff to the POS when the order has to be paid there first", async () => {
     server.use(
       http.get("*/api/v1/orders/new", () =>
         HttpResponse.json(list[1], { headers: { ETag: '"4"' } }),
@@ -526,11 +524,11 @@ describe("moving an order along", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This order is not paid yet. Take the payment at the till first",
+      "This order isn’t paid. Take payment at the POS",
     );
   });
 });
@@ -543,9 +541,7 @@ describe("keeping up", () => {
       ),
     );
     show();
-    expect(
-      await screen.findByText("The orders could not be loaded"),
-    ).toBeVisible();
+    expect(await screen.findByText("Orders could not be loaded")).toBeVisible();
     expect(screen.getByText("Connection lost")).toBeVisible();
   });
 });
@@ -568,7 +564,7 @@ describe("orders asked for a set time", () => {
     show();
     const all = within(await table()).getAllByRole("row");
     const heading = all.findIndex((row) =>
-      row.textContent?.includes("For later · not to start yet"),
+      row.textContent?.includes("Scheduled for later"),
     );
     // Every order for now comes before the heading, the later one after it.
     expect(heading).toBe(all.length - 2);
@@ -588,7 +584,7 @@ describe("orders asked for a set time", () => {
     show();
     const row = await rowOf("1051");
     expect(row).toHaveTextContent(/For today at|For tomorrow at/);
-    expect(screen.queryByText("For later · not to start yet")).toBeNull();
+    expect(screen.queryByText("Scheduled for later")).toBeNull();
   });
 
   it("writes the day of an order further ahead with its capital", async () => {
@@ -609,7 +605,7 @@ describe("orders asked for a set time", () => {
   it("leaves a list of orders for now as it was", async () => {
     show();
     await table();
-    expect(screen.queryByText("For later · not to start yet")).toBeNull();
+    expect(screen.queryByText("Scheduled for later")).toBeNull();
     expect(screen.queryByText(/^For (today|tomorrow)/)).toBeNull();
   });
 });

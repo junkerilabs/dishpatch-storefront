@@ -21,7 +21,7 @@ export function OrdersViews({
   return (
     <>
       <Segmented
-        label="Which orders"
+        label="Active or past orders"
         value={view}
         onChange={(next) =>
           go({ q: "", filters: { view: next === "past" ? "past" : "" } })
@@ -29,7 +29,7 @@ export function OrdersViews({
         options={[
           {
             value: "open",
-            label: open === undefined ? "Open" : `Open ${open}`,
+            label: open === undefined ? "Active" : `Active ${open}`,
           },
           { value: "past", label: "Past" },
         ]}

@@ -9,26 +9,22 @@ import { problemText } from "../problems";
 
 export type Kind = CouponRequest["type"];
 
-export const kinds: readonly { value: Kind; label: string; hint: string }[] = [
+export const kinds: readonly { value: Kind; label: string }[] = [
   {
     value: "PERCENTAGE",
     label: "Percent off",
-    hint: "A share off the order, such as 10%.",
   },
   {
     value: "FIXED_AMOUNT",
     label: "Amount off",
-    hint: "A set amount off the order, such as $5.",
   },
   {
     value: "SPEND_X_GET_Y",
     label: "Spend and save",
-    hint: "An amount off once the order reaches a spend, such as $5 off $30.",
   },
   {
     value: "FREE_ITEM",
     label: "Free item",
-    hint: "One menu item free when it is in the order.",
   },
 ];
 
@@ -201,11 +197,11 @@ export function checkForm(
 ): { request?: CouponRequest; errors: FormErrors } {
   const errors: FormErrors = {};
   const code = form.code.trim();
-  if (!code) errors.code = "Give the code guests will type.";
-  else if (/\s/.test(code)) errors.code = "A code cannot have spaces.";
-  else if (code.length > 50) errors.code = "A code is at most 50 characters.";
+  if (!code) errors.code = "Enter a code.";
+  else if (/\s/.test(code)) errors.code = "Remove the spaces.";
+  else if (code.length > 50) errors.code = "Use 50 characters or fewer.";
   if (form.description.length > 500)
-    errors.description = "The note is at most 500 characters.";
+    errors.description = "Use 500 characters or fewer.";
 
   const terms: Partial<CouponRequest> = {};
   const positive = (text: string) => {
@@ -215,26 +211,26 @@ export function checkForm(
   if (form.kind === "PERCENTAGE") {
     terms.percentOff = typedPercent(form.percentOff);
     if (!terms.percentOff)
-      errors.percentOff = "Give a share from 0.01 to 100, such as 10.";
+      errors.percentOff = "Enter a percentage from 0.01 to 100.";
   }
   if (form.kind === "FIXED_AMOUNT" || form.kind === "SPEND_X_GET_Y") {
     terms.amountOff = positive(form.amountOff);
     if (!terms.amountOff)
-      errors.amountOff = "Give an amount more than zero, such as 5.00.";
+      errors.amountOff = "Enter an amount above 0, such as 5.00.";
   }
   if (form.kind === "SPEND_X_GET_Y") {
     terms.minimumSpend = positive(form.minimumSpend);
     if (!terms.minimumSpend)
-      errors.minimumSpend = "Give the spend that earns it, such as 30.00.";
+      errors.minimumSpend = "Enter an amount above 0, such as 30.00.";
     else if (
       terms.amountOff &&
       Number(terms.amountOff) > Number(terms.minimumSpend)
     )
-      errors.amountOff = "The amount off cannot be more than the spend.";
+      errors.amountOff = "The discount can’t be more than the minimum spend.";
   }
   if (form.kind === "FREE_ITEM") {
     if (form.freeItemId) terms.freeItemId = form.freeItemId;
-    else errors.freeItemId = "Choose the item that is free.";
+    else errors.freeItemId = "Choose an item.";
   }
 
   const optional = (
@@ -252,34 +248,33 @@ export function checkForm(
   if (form.kind === "PERCENTAGE" || form.kind === "FREE_ITEM")
     optional(
       "maximumDiscount",
-      "Give an amount more than zero, or leave it empty for no cap.",
+      "Enter an amount above 0, or leave blank.",
       false,
     );
-  optional("minimumOrder", "Give an amount, such as 20.00.", true);
+  optional("minimumOrder", "Enter an amount, such as 20.00.", true);
 
   const start = momentOf(form.startDate, form.startTime, timeZone);
-  if (!start) errors.startDate = "Give the day and time it starts.";
+  if (!start) errors.startDate = "Enter a start date and time.";
   let end: Date | undefined;
   if (form.endDate) {
     end = momentOf(form.endDate, form.endTime, timeZone);
-    if (!end) errors.endDate = "Give the time it ends, or clear the end date.";
+    if (!end) errors.endDate = "Enter an end time, or clear the end date.";
     else if (start && end <= start)
-      errors.endDate = "It must end after it starts.";
+      errors.endDate = "The end must be after the start.";
   }
 
   for (const field of ["maxUses", "maxUsesPerCustomer"] as const) {
     if (!form[field].trim()) continue;
     const count = typedCount(form[field]);
     if (count) terms[field] = count;
-    else errors[field] = "Give a whole number of 1 or more, or leave it empty.";
+    else errors[field] = "Enter a whole number of 1 or more, or leave blank.";
   }
   if (
     terms.maxUses &&
     terms.maxUsesPerCustomer &&
     terms.maxUsesPerCustomer > terms.maxUses
   )
-    errors.maxUsesPerCustomer =
-      "One guest cannot use it more often than everyone together.";
+    errors.maxUsesPerCustomer = "Uses per guest can’t be more than total uses.";
 
   if (Object.keys(errors).length > 0 || !start) return { errors };
   return {
@@ -372,7 +367,7 @@ function scope(terms: Terms, words: Words) {
   return parts.length > 0 ? parts.join(" and ") : undefined;
 }
 
-/** "10% off the order", "$5.00 off when the order reaches $30.00". */
+/** "10% off the order", "$5.00 off when spending $30.00 or more". */
 export function offerWords(terms: Terms, words: Words): string {
   const on = scope(terms, words);
   const cap = terms.maximumDiscount
@@ -384,7 +379,7 @@ export function offerWords(terms: Terms, words: Words): string {
     case "FIXED_AMOUNT":
       return `${money(terms.amountOff, words.currency)} off ${on ?? "the order"}`;
     case "SPEND_X_GET_Y":
-      return `${money(terms.amountOff, words.currency)} off when ${on ? `${on} come` : "the order comes"} to ${money(terms.minimumSpend, words.currency)} or more`;
+      return `${money(terms.amountOff, words.currency)} off when spending ${money(terms.minimumSpend, words.currency)} or more${on ? ` on ${on}` : ""}`;
     case "FREE_ITEM": {
       const item =
         (terms.freeItemId && words.itemName(terms.freeItemId)) ?? "item";
@@ -429,7 +424,7 @@ export function limitWords(terms: Terms, words: Words): string[] {
     );
   if (terms.customerIds?.length)
     limits.push(
-      `For ${terms.customerIds.length} chosen ${terms.customerIds.length === 1 ? "guest" : "guests"}`,
+      `For ${terms.customerIds.length} selected ${terms.customerIds.length === 1 ? "guest" : "guests"}`,
     );
   if (terms.maxUsesPerCustomer)
     limits.push(
@@ -439,7 +434,7 @@ export function limitWords(terms: Terms, words: Words): string[] {
     );
   if (terms.maxUses)
     limits.push(
-      `${terms.maxUses.toLocaleString("en-US")} ${terms.maxUses === 1 ? "use" : "uses"} in all`,
+      `${terms.maxUses.toLocaleString("en-US")} ${terms.maxUses === 1 ? "use" : "uses"} total`,
     );
   return limits;
 }
@@ -548,29 +543,29 @@ export const discountWords = (stats: CodeStats) =>
 /** The export holds the newest uses only, up to this many. */
 export const exportLimit = 10_000;
 
-/** What the export file holds, said before it is downloaded. */
+/** Says that the export leaves out the oldest uses, when it does. */
 export function exportWords(stats: CodeStats | undefined) {
   const total = stats ? stats.held + stats.used + stats.released : undefined;
   if (total !== undefined && total > exportLimit)
-    return `The file stops at ${exportLimit.toLocaleString("en-US")} uses: it has the newest ${exportLimit.toLocaleString("en-US")} of this code’s ${total.toLocaleString("en-US")}.`;
-  return `The file has one row for each use: when, the order, the guest, where the use stands and the discount. It stops at the newest ${exportLimit.toLocaleString("en-US")} uses.`;
+    return `The export has the newest ${exportLimit.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} uses.`;
+  return undefined;
 }
 
 export const useStatusWords = {
-  RESERVED: "Waiting for payment",
+  RESERVED: "Awaiting payment",
   USED: "Used",
-  RELEASED: "Given back",
+  RELEASED: "Canceled or unpaid",
 } as const;
 
 /** What to tell the owner when the backend refuses a code. */
 export function promoProblem(error: unknown): string {
   if (error instanceof ApiProblem) {
     if (error.code === "COUPON_CODE_TAKEN")
-      return "Another code already has this name, also among the switched-off ones. Capitals do not count. Choose another name.";
+      return "This code already exists, and may be turned off. Enter a different code.";
     if (error.code === "COUPON_TARGET_NOT_FOUND")
-      return "A location, item or category this code names no longer exists. Untick it and save again.";
+      return "A selected location, item or category no longer exists. Clear it and save again.";
     if (error.code === "COUPON_TERMS_INVALID")
-      return "These terms do not fit this kind of code. Check the amounts, dates and limits, then save again.";
+      return "Check the amounts, dates and limits, then save again.";
   }
   return problemText(error);
 }

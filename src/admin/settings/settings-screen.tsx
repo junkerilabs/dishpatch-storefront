@@ -89,22 +89,14 @@ export function SettingsScreen({
           </TabPanel>
           <TabPanel value="printers">
             {locationId ? (
-              <Printers
-                key={locationId}
-                locationId={locationId}
-                locationName={location?.name ?? "this location"}
-              />
+              <Printers key={locationId} locationId={locationId} />
             ) : (
               <NoLocation ready={ready} />
             )}
           </TabPanel>
           <TabPanel value="stations">
             {locationId ? (
-              <Stations
-                key={locationId}
-                locationId={locationId}
-                locationName={location?.name ?? "this location"}
-              />
+              <Stations key={locationId} locationId={locationId} />
             ) : (
               <NoLocation ready={ready} />
             )}
@@ -114,7 +106,6 @@ export function SettingsScreen({
               <div key={locationId} className="grid gap-4">
                 <Devices
                   locationId={locationId}
-                  locationName={location?.name ?? "this location"}
                   timeZone={location?.timeZone}
                 />
                 {owner ? <TakeOffApproval locationId={locationId} /> : null}
@@ -125,11 +116,7 @@ export function SettingsScreen({
           </TabPanel>
           <TabPanel value="tables">
             {locationId ? (
-              <Tables
-                key={locationId}
-                locationId={locationId}
-                locationName={location?.name ?? "this location"}
-              />
+              <Tables key={locationId} locationId={locationId} />
             ) : (
               <NoLocation ready={ready} />
             )}
@@ -148,17 +135,12 @@ export function SettingsScreen({
           <TabPanel value="emails">
             {locationId ? (
               <div className="grid gap-4">
-                <OrderEmails
-                  key={locationId}
-                  locationId={locationId}
-                  locationName={location?.name ?? "this location"}
-                />
+                <OrderEmails key={locationId} locationId={locationId} />
                 {/* The kitchen's setup is closed to operators, and so is this. */}
                 {operatorOf(profile) ? null : (
                   <EmailSources
                     key={`sources-${locationId}`}
                     locationId={locationId}
-                    locationName={location?.name ?? "this location"}
                     timeZone={location?.timeZone}
                   />
                 )}
@@ -208,11 +190,11 @@ function NoLocation({ ready, owner }: { ready: boolean; owner?: boolean }) {
     );
   return (
     <Notice tone="info" quiet>
-      <p>There is no location to show settings for.</p>
+      <p>No locations yet.</p>
       {owner ? (
         <p className="mt-1">
           <Link href="/admin/settings/locations/new" className={linkClass}>
-            Add a location
+            Create location
           </Link>
         </p>
       ) : null}

@@ -491,20 +491,21 @@ export function planProblem(
 ): { text: string; key?: string } | undefined {
   const tables = rooms.flatMap((room) => room.tables);
   const nameless = tables.find(({ name }) => !name.trim());
-  if (nameless) return { text: "Give every table a name.", key: nameless.key };
+  if (nameless)
+    return { text: "Enter a name for every table.", key: nameless.key };
   const twin = tables.find((table, index) =>
     tables.slice(0, index).some(({ name }) => same(name, table.name)),
   );
   if (twin)
     return {
-      text: `Two tables are called ${twin.name.trim()}. Give one another name.`,
+      text: `Two tables are named ${twin.name.trim()}. Rename one.`,
       key: twin.key,
     };
   if (tables.length > tablesMax)
-    return { text: `A location can have ${tablesMax} tables.` };
+    return { text: `You’ve reached the limit of ${tablesMax} tables.` };
   const empty = rooms.find((room) => room.tables.length === 0);
   return empty
-    ? { text: `${empty.name} has no table. Add one, or remove the room.` }
+    ? { text: `Add a table to ${empty.name}, or remove the room.` }
     : undefined;
 }
 
@@ -514,7 +515,7 @@ export const roomNameProblem = (
   others: readonly PlanRoom[],
 ): string | undefined =>
   !name.trim()
-    ? "Give the room a name."
+    ? "Enter a name."
     : others.some((room) => same(room.name, name))
       ? "Another room has this name."
       : undefined;
@@ -524,11 +525,11 @@ export function coursesProblem(
   courses: readonly DiningCourseRequest[],
 ): string | undefined {
   if (courses.some(({ name }) => !name.trim()))
-    return "Give every course a name.";
+    return "Enter a name for every course.";
   const twin = courses.find((course, index) =>
     courses.slice(0, index).some(({ name }) => same(name, course.name)),
   );
-  return twin && `Two courses are called ${twin.name.trim()}.`;
+  return twin && `Two courses are named ${twin.name.trim()}. Rename one.`;
 }
 
 /** Gives a category to one course, away from any other; none for no course. */
@@ -548,10 +549,10 @@ export const giveCategory = (
 /** "18% from 6 guests", as the switch for it says. */
 export const chargeWords = (charge: DiningServiceChargeRequest | undefined) =>
   !charge
-    ? "Off. Staff can't add one."
+    ? "Off"
     : charge.fromGuests
-      ? `${Number(charge.percent)}% by itself from ${charge.fromGuests} guests. Staff can add it to others.`
-      : `${Number(charge.percent)}%, when staff add it.`;
+      ? `${Number(charge.percent)}% for parties of ${charge.fromGuests} or more`
+      : `${Number(charge.percent)}%, added by staff`;
 
 /** Somebody else changed the rooms while this plan was open. */
 export class PlanChanged extends Error {}
@@ -559,6 +560,6 @@ export class PlanChanged extends Error {}
 /** Why the backend refused, in this page's words. */
 export function tablesProblem(error: unknown) {
   if (error instanceof PlanChanged)
-    return "Someone else changed the rooms while you did. Press Undo until this goes away, or load the page again, and make your change once more.";
+    return "Someone else changed the rooms. Reload the page and make your change again.";
   return problemText(error);
 }

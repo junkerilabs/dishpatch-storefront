@@ -188,7 +188,7 @@ function DeliveryServices({
             >
               <b className="text-[17px]">{name}</b>
               <Switch
-                label={`Show ${name} on the till`}
+                label={`Show ${name} on the POS`}
                 checked={shown}
                 disabled={busy}
                 onClick={() => onShow(id, !shown)}
@@ -247,8 +247,7 @@ function TenderList({
         {reorder.said}
       </p>
       <p id="tender-move-help" className="sr-only">
-        Drag to move, or press the up and down arrow keys. The new order is
-        saved by itself.
+        Drag to move, or press the up and down arrow keys.
       </p>
       <ul
         ref={(node) => {
@@ -277,7 +276,7 @@ function TenderList({
             </b>
             <span className="flex items-center gap-2">
               <Switch
-                label={`Show ${tender.name} on the till`}
+                label={`Show ${tender.name} on the POS`}
                 checked={tender.shown}
                 disabled={busy || (full && !tender.shown)}
                 onClick={() =>

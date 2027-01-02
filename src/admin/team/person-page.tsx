@@ -47,8 +47,7 @@ import {
   tillOnly,
 } from "./team-rules";
 
-const SIGNS_OUT =
-  "It signs them out on every device at once, and they sign in again.";
+const SIGNS_OUT = "They’ll be signed out on every device.";
 
 /** A person's role, changed after a question that says it signs them out. */
 function RoleCard({
@@ -77,7 +76,7 @@ function RoleCard({
     try {
       await changeUserRole(person.id, { role: picked });
       await refresh();
-      setDone(`${name} is now ${roleNames[picked].toLowerCase()}.`);
+      setDone(`Role changed to ${roleNames[picked]}.`);
       setPicked(undefined);
     } catch (error) {
       setProblem(teamProblem(error) ?? problemText(error));
@@ -97,11 +96,11 @@ function RoleCard({
         ) : null}
         {tillOnly(person) ? (
           <p>
-            <b>Staff.</b> They need an email before they can have another role.
+            <b>Staff.</b> Add an email to change their role.
           </p>
         ) : allowed.ok ? (
           <Pick
-            label={`${name}’s role`}
+            label="Role"
             value={current}
             onChange={(role) => {
               setDone(undefined);
@@ -128,7 +127,7 @@ function RoleCard({
       </div>
       <ConfirmDialog
         open={Boolean(picked)}
-        title={picked ? `Make ${name} ${roleNames[picked].toLowerCase()}?` : ""}
+        title={picked ? `Change ${name}’s role to ${roleNames[picked]}?` : ""}
         action="Change role"
         busyAction="Changing…"
         variant="dark"
@@ -140,7 +139,7 @@ function RoleCard({
         }}
         fields={
           problem ? (
-            <Notice title="The role was not changed">
+            <Notice title="Role not changed">
               <p>{problem}</p>
             </Notice>
           ) : undefined
@@ -164,15 +163,12 @@ function LocationsCard({ person }: { person: AdminUserResponse }) {
   const queries = useQueryClient();
   const [busy, setBusy] = useState<string>();
   const [failure, setFailure] = useState<unknown>();
-  const name = person.name || person.email || "This person";
 
   if (staffRole(person) === "OWNER")
     return (
       <Card>
         <CardHead title="Locations" />
-        <p className="px-4 pb-4">
-          An owner works at every location. There is nothing to choose.
-        </p>
+        <p className="px-4 pb-4">Owners have access to all locations.</p>
       </Card>
     );
 
@@ -192,17 +188,14 @@ function LocationsCard({ person }: { person: AdminUserResponse }) {
 
   return (
     <Card>
-      <CardHead
-        title="Locations"
-        sub={`${name} sees and works with these locations only. A change counts at once.`}
-      />
+      <CardHead title="Locations" />
       <div className="grid gap-1 px-4 pb-4">
         {failure ? (
-          <ProblemNotice title="The location was not changed" error={failure} />
+          <ProblemNotice title="Location not changed" error={failure} />
         ) : null}
         {theirs.isError ? (
           <ProblemNotice
-            title="Their locations could not be loaded"
+            title="Locations could not be loaded"
             error={theirs.error}
             onRetry={() => void theirs.refetch()}
           />
@@ -226,11 +219,10 @@ function LocationsCard({ person }: { person: AdminUserResponse }) {
             {given.size === 0 ? (
               <Notice tone="warn" quiet>
                 <p>
-                  {name} has no location yet, so{" "}
+                  Select at least one location.{" "}
                   {tillOnly(person)
-                    ? "their PIN works on no till"
-                    : "they see nothing after signing in"}
-                  . Tick at least one.
+                    ? "Their PIN won’t work without one."
+                    : "They can’t see anything without one."}
                 </p>
               </Notice>
             ) : null}
@@ -242,35 +234,29 @@ function LocationsCard({ person }: { person: AdminUserResponse }) {
 }
 
 const disableWords = (name: string) => ({
-  title: "Access",
-  nowOn: `Disabling keeps ${name}’s role and locations, and stops them signing in.`,
-  nowOff: `${name} cannot sign in. Their role and locations are kept.`,
-  on: "Enable account",
-  off: "Disable account",
-  askOn: `Enable ${name}’s account?`,
-  askOff: `Disable ${name}’s account?`,
-  turningOn: "Enabling…",
-  turningOff: "Disabling…",
+  on: "Reactivate account",
+  off: "Deactivate account",
+  askOn: `Reactivate ${name}’s account?`,
+  askOff: `Deactivate ${name}’s account?`,
+  turningOn: "Reactivating…",
+  turningOff: "Deactivating…",
   meansOn:
-    "They can sign in again with their password, with the role and locations they had.",
+    "They can sign in again with the same password, role, and locations.",
   meansOff:
-    "They can no longer sign in. It signs them out on every device at once, and they stay out until the account is enabled again.",
+    "They’ll be signed out on every device and can’t sign in until you reactivate the account.",
 });
 
 /** The same for someone who only has a PIN: there is no account to speak of. */
 const removeWords = (name: string) => ({
-  title: "Remove",
-  nowOn: `When ${name} no longer works here. Their hours stay on the time sheets.`,
-  nowOff: `${name} was removed, so their PIN no longer works. Their hours are still on the time sheets.`,
-  on: "Bring back",
-  off: "Remove employee",
-  askOn: `Bring ${name} back?`,
-  askOff: `Remove ${name}?`,
-  turningOn: "Bringing back…",
-  turningOff: "Removing…",
-  meansOn: "Their PIN works again at the locations they had.",
+  on: "Reactivate team member",
+  off: "Deactivate team member",
+  askOn: `Reactivate ${name}?`,
+  askOff: `Deactivate ${name}?`,
+  turningOn: "Reactivating…",
+  turningOff: "Deactivating…",
+  meansOn: "Their PIN will work again at the same locations.",
   meansOff:
-    "Their PIN stops working at once. Their hours stay on the time sheets, and you can bring them back.",
+    "Their PIN will stop working. Their hours stay on time sheets, and you can reactivate them later.",
 });
 
 /** Disables or enables a person's account, or removes an employee. */
@@ -318,10 +304,7 @@ function AccessCard({
 
   return (
     <Card>
-      <CardHead
-        title={words.title}
-        sub={disabled ? words.nowOff : words.nowOn}
-      />
+      <CardHead title="Access" />
       <div className="grid gap-2 px-4 pb-4">
         {allowed.ok ? (
           <div>
@@ -392,15 +375,15 @@ function CodeAppCard({
   return (
     <Card>
       <CardHead
-        title="Sign-in code app"
-        sub={`Reset it if ${name} lost their phone and has no recovery codes.`}
+        title="Two-step verification"
+        sub={`Reset only if ${name} lost their phone and recovery codes.`}
       />
       <div className="grid gap-3 px-4 pb-4">
         {done ? (
           <Notice tone="ok">
             <p>
-              {name}’s code app is reset. They sign in with their password and
-              can set it up again.
+              Two-step verification reset. {name} now signs in with only a
+              password.
             </p>
           </Notice>
         ) : null}
@@ -413,7 +396,7 @@ function CodeAppCard({
                 setAsking(true);
               }}
             >
-              Reset code app
+              Reset two-step verification
             </Button>
           </div>
         ) : (
@@ -422,8 +405,8 @@ function CodeAppCard({
       </div>
       <ConfirmDialog
         open={asking}
-        title={`Reset ${name}’s code app?`}
-        action="Reset code app"
+        title={`Reset two-step verification for ${name}?`}
+        action="Reset two-step verification"
         busyAction="Resetting…"
         busy={busy}
         onConfirm={() => void reset()}
@@ -440,11 +423,11 @@ function CodeAppCard({
         }
       >
         <p>
-          Make sure it is {name} who asked. Until they set it up again, their
-          password alone signs them in.
+          Make sure {name} asked for this. They’ll need only a password to sign
+          in until they set it up again.
         </p>
         <p>
-          It signs them out on every device at once, and their recovery codes
+          They’ll be signed out on every device, and their recovery codes will
           stop working.
         </p>
       </ConfirmDialog>
@@ -489,15 +472,15 @@ export function PersonPage() {
           </p>
         ) : error ? (
           <ProblemNotice
-            title="The team could not be loaded"
+            title="Team could not be loaded"
             error={error}
             onRetry={retry}
           />
         ) : (
           <Notice tone="info" quiet title="Person not found">
             <p>
-              There is no such person on the team, or they work at locations
-              that are not yours.
+              They may have been removed, or work at a location you don’t
+              manage.
             </p>
           </Notice>
         )}
@@ -508,6 +491,7 @@ export function PersonPage() {
   const words = standing(person, isWaiting);
   const role = staffRole(person);
   const working = person.status === "ACTIVE";
+  const invitedOn = formatDate(person.invitedAt, zone, { dateStyle: "long" });
   return (
     <PageMain>
       {crumb}
@@ -517,24 +501,21 @@ export function PersonPage() {
           <>
             {role ? roleNames[role] : "Other"} ·{" "}
             <Chip tone={words.tone}>{words.label}</Chip>
-            {person.id === me?.id ? " · This is you" : ""}
+            {person.id === me?.id ? " · You" : ""}
           </>
         }
       />
       {params.get("added") && tillOnly(person) && working ? (
-        <Notice tone="ok" title="Employee added">
-          <p>
-            Tell {person.name} their PIN. They enter it on the till to clock in
-            and take orders.
-          </p>
+        <Notice tone="ok" title="Team member added">
+          <p>Give {person.name} their PIN to use on the POS.</p>
         </Notice>
       ) : null}
       {(params.get("invited") || emailed) && person.email ? (
         <Notice tone="ok" title="Invitation sent">
           <p>
-            {person.email} gets an email with a link to choose a password.
+            Sent to {person.email}.
             {atLeast(me, "OWNER") && role !== "OWNER"
-              ? " Give them their locations below, so they see something when they sign in."
+              ? " Select their locations below."
               : ""}
           </p>
         </Notice>
@@ -544,13 +525,13 @@ export function PersonPage() {
           <CardHead title="Details" />
           <DetailList
             rows={[
-              ["Name", person.name || "Not given"],
-              ["Email", person.email ?? "None, they only use the tills"],
+              ["Name", person.name || "None"],
+              ["Email", person.email ?? "None (POS only)"],
               ...(isWaiting
                 ? ([
                     [
                       "Invitation",
-                      `Waiting since ${formatDate(person.invitedAt, zone, { dateStyle: "long" }) || "it was sent"}. They have not chosen a password yet. A restaurant cannot send an invitation again or withdraw it: ask ${platformName}.`,
+                      `${invitedOn ? `Sent ${invitedOn}. ` : ""}Not accepted yet. To resend or cancel it, contact ${platformName} support.`,
                     ],
                   ] as [string, string][])
                 : []),

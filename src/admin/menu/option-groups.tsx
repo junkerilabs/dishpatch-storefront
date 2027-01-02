@@ -125,26 +125,25 @@ export function OptionGroups({
 
   const everywhere =
     part === "shared"
-      ? "This group is shared: the change applies to every item that offers it, at every location."
-      : `The change applies to every item at ${locationName ?? "this location"} that offers this group.`;
+      ? "Applies to every item with this modifier set, at all locations."
+      : `Applies to every item with this modifier set at ${locationName ?? "this location"}.`;
 
   if (list.error)
     return (
       <ProblemNotice
         error={list.error}
-        title="The option groups could not be loaded"
+        title="Modifiers could not be loaded"
         onRetry={() => void refresh()}
       />
     );
 
   if (view === "archived")
     return (
-      <Card aria-label="Archived option groups">
+      <Card aria-label="Archived modifier sets">
         <div className="px-4 pt-3.5 pb-2.5">
-          <h2 className="text-[17px] font-bold">Archived option groups</h2>
+          <h2 className="text-[17px] font-bold">Archived modifier sets</h2>
           <p className="text-mut text-sm">
-            No item offers these. Bringing one back does not put it back on the
-            items that offered it.
+            After restoring a modifier set, add it to its items again.
           </p>
         </div>
         {problem ? (
@@ -154,7 +153,7 @@ export function OptionGroups({
         ) : null}
         {archived(groups).length === 0 ? (
           <p className="text-mut border-line border-t px-4 py-4 text-sm">
-            {list.isPending ? "Loading…" : "No archived option groups."}
+            {list.isPending ? "Loading…" : "No archived modifier sets."}
           </p>
         ) : (
           <ul className="m-0 list-none p-0">
@@ -182,7 +181,7 @@ export function OptionGroups({
                       )
                     }
                   >
-                    Bring back<span className="sr-only"> {group.name}</span>
+                    Restore<span className="sr-only"> {group.name}</span>
                   </Button>
                 ) : null}
               </li>
@@ -194,18 +193,14 @@ export function OptionGroups({
 
   return (
     <div className="grid gap-[clamp(10px,1.4vw,16px)]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-mut text-sm">
-          A group is written once. Tick it on each item that offers it, in the
-          item’s own page.
-        </p>
-        {mayChange ? (
+      {mayChange ? (
+        <div className="flex justify-end">
           <Button onClick={() => setAsking({ kind: "group" })}>
             <PlusIcon aria-hidden="true" className="size-[18px]" />
-            New option group
+            Create modifier set
           </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       {problem ? (
         <Notice title="Not saved">
           <p>{problem}</p>
@@ -215,9 +210,7 @@ export function OptionGroups({
         <p className="text-mut text-sm">Loading…</p>
       ) : live.length === 0 ? (
         <Card className="p-4">
-          <p className="text-mut text-sm">
-            No option groups on this part of the menu yet.
-          </p>
+          <p className="text-mut text-sm">No modifier sets yet.</p>
         </Card>
       ) : (
         live.map((group) => {
@@ -235,8 +228,8 @@ export function OptionGroups({
                     <LinkButton
                       onClick={() => setAsking({ kind: "group", group })}
                     >
-                      Edit rules
-                      <span className="sr-only"> of {group.name}</span>
+                      Edit modifier set
+                      <span className="sr-only"> {group.name}</span>
                     </LinkButton>
                     <LinkButton
                       onClick={() =>
@@ -250,7 +243,7 @@ export function OptionGroups({
               </div>
               {choices.length === 0 ? (
                 <p className="text-mut border-line border-t px-4 py-3 text-sm">
-                  No choices yet.
+                  No modifiers yet.
                 </p>
               ) : (
                 <ul className="m-0 list-none p-0">
@@ -306,15 +299,15 @@ export function OptionGroups({
                             }
                           >
                             {off
-                              ? `Back on sale at ${locationName}`
-                              : `Sold out at ${locationName}`}
+                              ? `Mark as in stock at ${locationName}`
+                              : `Mark as sold out at ${locationName}`}
                             <span className="sr-only"> for {choice.name}</span>
                           </LinkButton>
                         ) : null}
                         {mayChange ? (
                           <>
                             <Switch
-                              label={`${choice.name} on sale${part === "shared" ? " everywhere" : ""}`}
+                              label={`${choice.name} in stock${part === "shared" ? " at all locations" : ""}`}
                               checked={choice.available !== false}
                               disabled={busy}
                               onClick={() =>
@@ -363,7 +356,7 @@ export function OptionGroups({
                     onClick={() => setAsking({ kind: "choice", group })}
                   >
                     <PlusIcon aria-hidden="true" className="size-[18px]" />
-                    Add a choice
+                    Add modifier
                     <span className="sr-only"> to {group.name}</span>
                   </Button>
                 </div>
@@ -380,7 +373,7 @@ export function OptionGroups({
           note={
             asking.group
               ? everywhere
-              : `The group is for ${part === "shared" ? "every location" : `${locationName ?? "this location"} only`}.`
+              : `For ${part === "shared" ? "all locations" : `${locationName ?? "this location"} only`}.`
           }
           onClose={() => setAsking(undefined)}
           onSave={(values) =>
@@ -454,7 +447,9 @@ export function OptionGroups({
               : `Remove ${asking.choice.name}?`
           }
           action={
-            asking.kind === "archive-group" ? "Archive group" : "Remove choice"
+            asking.kind === "archive-group"
+              ? "Archive modifier set"
+              : "Remove modifier"
           }
           onClose={() => setAsking(undefined)}
           onConfirm={() =>
@@ -474,18 +469,16 @@ export function OptionGroups({
         >
           {asking.kind === "archive-group" ? (
             <>
-              Every item that offers <b>{asking.group.name}</b> stops offering
-              it straight away. You can bring the group back from Archived, and
-              then tick it on the items again.
+              Removes <b>{asking.group.name}</b> from every item that has it
+              {part === "shared" ? ", at all locations" : ""}. If you restore
+              it, add it to its items again.
             </>
           ) : (
             <>
-              Guests can no longer pick <b>{asking.choice.name}</b> in{" "}
-              <b>{asking.group.name}</b>. Past orders keep it. To offer it
-              again, add it as a new choice.
+              Removes <b>{asking.choice.name}</b> from{" "}
+              <b>{asking.group.name}</b>. This can’t be undone. {everywhere}
             </>
-          )}{" "}
-          {everywhere}
+          )}
         </RemoveDialog>
       ) : null}
     </div>
@@ -562,18 +555,18 @@ function GroupDialog({
     );
 
   function confirm() {
-    setNameError(name.trim() ? undefined : "Give the group a name.");
+    setNameError(name.trim() ? undefined : "Enter a name.");
     const fewest = typedCount(min || "0");
     const most = max.trim() === "" ? undefined : typedCount(max);
     if (fewest === undefined || (max.trim() !== "" && most === undefined))
-      return setProblem("Enter whole numbers for the fewest and the most.");
+      return setProblem("Enter whole numbers for the minimum and maximum.");
     const filled = rows.filter((row) => row.name.trim());
     const choices = filled.map((row) => ({
       name: row.name.trim(),
       priceDelta: typedDelta(row.price),
     }));
     if (choices.some((choice) => choice.priceDelta === undefined))
-      return setProblem("Enter each extra price as an amount, such as 1.50.");
+      return setProblem("Enter extra prices as amounts, such as 1.50.");
     const offered = group ? active(group.choices ?? []).length : choices.length;
     const unmet = rulesProblem(fewest, most, offered, repeatable);
     if (unmet) return setProblem(unmet);
@@ -592,8 +585,8 @@ function GroupDialog({
   return (
     <ConfirmDialog
       open
-      title={group ? `Edit ${group.name}` : "New option group"}
-      action={group ? "Save group" : "Add group"}
+      title={group ? `Edit ${group.name}` : "Create modifier set"}
+      action={group ? "Save modifier set" : "Create modifier set"}
       busyAction="Saving…"
       variant="dark"
       busy={busy}
@@ -604,7 +597,7 @@ function GroupDialog({
           {refused(problem)}
           <Field
             label="Name"
-            hint="Guests read it as the question, such as “Choose your spice”."
+            hint="Shown to guests, such as “Choose your spice”."
             error={nameError}
           >
             {(props) => (
@@ -618,7 +611,7 @@ function GroupDialog({
             )}
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Fewest to choose" hint="0 makes it optional.">
+            <Field label="Minimum modifiers" hint="0 makes it optional.">
               {(props) => (
                 <Input
                   {...props}
@@ -628,7 +621,7 @@ function GroupDialog({
                 />
               )}
             </Field>
-            <Field label="Most to choose" hint="Empty for no limit.">
+            <Field label="Maximum modifiers" hint="Leave blank for no limit.">
               {(props) => (
                 <Input
                   {...props}
@@ -641,15 +634,15 @@ function GroupDialog({
           </div>
           <div className="flex items-center justify-between gap-3">
             <p className="m-0 text-sm">
-              <b>The same choice more than once</b>
+              <b>Allow multiple quantities</b>
               <br />
               <span className="text-mut">
-                Staff can add double cheese at the till. Each time counts and
-                adds its price.
+                On the POS, staff can add the same modifier more than once. Each
+                is charged.
               </span>
             </p>
             <Switch
-              label="The same choice more than once"
+              label="Allow multiple quantities"
               checked={repeatable}
               onClick={() => setRepeatable(!repeatable)}
             />
@@ -657,13 +650,13 @@ function GroupDialog({
           {group ? null : (
             <fieldset className="m-0 grid gap-2 border-0 p-0">
               <legend className="mb-1.5 p-0 text-[13px] font-bold">
-                Choices
+                Modifiers
               </legend>
               {rows.map((row, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the rows are only added at the end
                 <div key={index} className="grid grid-cols-[1fr_7rem] gap-2">
                   <Input
-                    aria-label={`Choice ${index + 1}`}
+                    aria-label={`Modifier ${index + 1}`}
                     placeholder="Name"
                     value={row.name}
                     maxLength={100}
@@ -673,7 +666,7 @@ function GroupDialog({
                     }
                   />
                   <Input
-                    aria-label={`Extra price for choice ${index + 1}`}
+                    aria-label={`Extra price for modifier ${index + 1}`}
                     placeholder="Extra price"
                     inputMode="decimal"
                     value={row.price}
@@ -688,14 +681,14 @@ function GroupDialog({
                 className="justify-self-start"
                 onClick={() => setRows([...rows, { name: "", price: "" }])}
               >
-                Add another choice
+                Add another modifier
               </LinkButton>
             </fieldset>
           )}
         </>
       }
     >
-      <p>{note} Guests see it straight away.</p>
+      <p>{note}</p>
     </ConfirmDialog>
   );
 }
@@ -727,8 +720,8 @@ function ChoiceDialog({
   return (
     <ConfirmDialog
       open
-      title={choice ? `Edit ${choice.name}` : `Add a choice to ${groupName}`}
-      action={choice ? "Save choice" : "Add choice"}
+      title={choice ? `Edit ${choice.name}` : `Add modifier to ${groupName}`}
+      action={choice ? "Save modifier" : "Add modifier"}
       busyAction="Saving…"
       variant="dark"
       busy={busy}
@@ -736,10 +729,10 @@ function ChoiceDialog({
       onConfirm={() => {
         const priceDelta = typedDelta(price);
         const found = {
-          name: name.trim() ? undefined : "Give the choice a name.",
+          name: name.trim() ? undefined : "Enter a name.",
           price: priceDelta
             ? undefined
-            : "Enter an amount, such as 1.50, or leave it empty.",
+            : "Enter an amount, such as 1.50, or leave it blank.",
         };
         setErrors(found);
         if (found.name || !priceDelta) return;
@@ -765,11 +758,7 @@ function ChoiceDialog({
               />
             )}
           </Field>
-          <Field
-            label="Extra price"
-            hint="What it adds to the item’s price. Empty means no extra."
-            error={errors.price}
-          >
+          <Field label="Extra price" error={errors.price}>
             {(props) => (
               <Input
                 {...props}

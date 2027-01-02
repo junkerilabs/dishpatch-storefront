@@ -22,7 +22,7 @@ export function signInProblem(error: unknown, now = Date.now()): SignInProblem {
   if (!(error instanceof ApiProblem))
     return {
       kind: "other",
-      text: "The admin could not reach the server. Check your connection and try again.",
+      text: "Can’t reach the server. Check your connection and try again.",
     };
   if (error.status === 429)
     return {
@@ -38,14 +38,14 @@ export function signInProblem(error: unknown, now = Date.now()): SignInProblem {
   if (error.code === "TURNSTILE_FAILED")
     return {
       kind: "botCheck",
-      text: "The check did not pass. Do it again, then sign in.",
+      text: "The security check failed. Try again.",
     };
   if (error.code === "SECOND_FACTOR_REQUIRED") return { kind: "secondStep" };
   if (error.code === "INVALID_SECOND_FACTOR_CODE") return { kind: "code" };
   if (error.status === 401)
     return {
       kind: "credentials",
-      text: "That email and password don’t match. Check both and try again.",
+      text: "Incorrect email or password.",
     };
   if (
     error.code === "STAFF_EMAIL_NOT_VERIFIED" ||
@@ -53,29 +53,29 @@ export function signInProblem(error: unknown, now = Date.now()): SignInProblem {
   )
     return {
       kind: "other",
-      text: "Confirm your email address first. Use the link in the email we sent you, then sign in.",
+      text: "Confirm your email first. Open the link in the email sent to you, then sign in.",
     };
   if (error.code === "VALIDATION_FAILED")
     return {
       kind: "credentials",
-      text: "Enter your email address and your password.",
+      text: "Enter your email and password.",
     };
   return {
     kind: "other",
     text:
       error.status >= 500
-        ? "The server had a problem. Try again in a moment."
-        : "You could not be signed in. Try again.",
+        ? "Something went wrong. Try again."
+        : "Couldn’t sign in. Try again.",
     requestId: error.requestId,
   };
 }
 
-/** "Too many tries. You can try again in 2 minutes." */
+/** "Too many attempts. Try again in 2 minutes." */
 export function waitMessage(until: number | undefined, now = Date.now()) {
   if (until === undefined)
-    return "Too many tries. Wait a little and try again.";
+    return "Too many attempts. Wait a few minutes and try again.";
   const seconds = Math.ceil((until - now) / 1000);
   return seconds > 0
-    ? `Too many tries. You can try again in ${waitText(seconds)}.`
+    ? `Too many attempts. Try again in ${waitText(seconds)}.`
     : "You can try again now.";
 }

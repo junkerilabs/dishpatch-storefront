@@ -96,14 +96,11 @@ export function Website({
     (category) => category.items ?? [],
   );
   const dishes = (shownDishes ?? []).flatMap((dish) =>
-    dish.id ? [{ id: dish.id, name: dish.name ?? "A dish" }] : [],
+    dish.id ? [{ id: dish.id, name: dish.name ?? "Item" }] : [],
   );
   return (
     <PageMain>
-      <PageHeader
-        title="Website"
-        sub="What your site says and shows. Its layout, fonts and design are set for you."
-      />
+      <PageHeader title="Website" />
       <div className="grid items-start gap-[clamp(14px,1.8vw,20px)] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <HomePage
           owner={owner}
@@ -192,7 +189,7 @@ function Brand({
         await updateBranding(brandRequest(form, current), ifMatch(tag)),
       );
       setForm(brandFormOf(saved));
-      setDone("Saved. Your site shows it now.");
+      setDone("Saved.");
     } catch (error) {
       if (isEditConflict(error)) setConflict(true);
       else setProblem(problemText(error));
@@ -206,9 +203,7 @@ function Brand({
     setLogoProblem(undefined);
     setDone(undefined);
     if (file.type === "image/svg+xml" || /\.svg$/i.test(file.name))
-      return setLogoProblem(
-        "An SVG logo is not taken. Save it as a PNG or WebP and upload that.",
-      );
+      return setLogoProblem("SVG files aren’t supported. Use a PNG or WebP.");
     const refusal = await pictureRefusal(file);
     if (refusal) return setLogoProblem(refusal);
     setLogoBusy(true);
@@ -220,7 +215,7 @@ function Brand({
           attach: (publicId) => setLogo({ publicId }, ifMatch(tag)),
         }),
       );
-      setDone("The new logo is on your site.");
+      setDone("Logo updated.");
     } catch (error) {
       if (isEditConflict(error)) setConflict(true);
       setLogoProblem(pictureProblem(error));
@@ -237,14 +232,14 @@ function Brand({
       {found.isError && !current ? (
         <div className="px-4 pb-4">
           <ProblemNotice
-            title="The brand could not be loaded"
+            title="Brand could not be loaded"
             error={found.error}
             onRetry={() => found.refetch()}
           />
         </div>
       ) : !form || !current ? (
         <p className="text-mut px-4 pb-4" aria-busy>
-          Loading the brand…
+          Loading brand…
         </p>
       ) : (
         <form
@@ -256,9 +251,11 @@ function Brand({
           }}
         >
           {!owner ? (
-            <Notice tone="info" quiet title="Only an owner changes the brand">
-              <p>You can change the pop-ups and the announcement bar below.</p>
-            </Notice>
+            <Notice
+              tone="info"
+              quiet
+              title="Only an owner can edit the brand"
+            />
           ) : null}
           {conflict ? <EditConflict onLoadNewer={loadNewer} /> : null}
           {done ? (
@@ -267,7 +264,7 @@ function Brand({
             </Notice>
           ) : null}
           {problem ? (
-            <Notice title="The brand was not saved">
+            <Notice title="Brand not saved">
               <p>{problem}</p>
             </Notice>
           ) : null}
@@ -288,8 +285,7 @@ function Brand({
             <div className="grid min-w-0 gap-1">
               <p className="font-bold">Logo</p>
               <p className="text-mut text-[13px]">
-                {current.logoUrl ? "" : "No logo yet. "}JPG, PNG or WebP, up to
-                10 MB. At least 400 pixels wide looks sharp.
+                JPG, PNG, or WebP. At least 400 pixels wide.
               </p>
               {owner ? (
                 <div>
@@ -311,7 +307,7 @@ function Brand({
                     busy={logoBusy}
                     onClick={() => picker.current?.click()}
                   >
-                    {current.logoUrl ? "Replace logo" : "Upload a logo"}
+                    {current.logoUrl ? "Replace logo" : "Upload logo"}
                   </Button>
                 </div>
               ) : null}
@@ -328,15 +324,15 @@ function Brand({
 
           <div className="grid items-start gap-4">
             <Field
-              label="Main colour"
-              hint="The colour of buttons and links on your site. Leave it empty to use the design's own."
+              label="Brand color"
+              hint="For buttons and links. Leave blank for the default."
               error={errors.brandColor}
             >
               {(props) => (
                 <div className="flex gap-2">
                   <input
                     type="color"
-                    aria-label="Colour picker"
+                    aria-label="Color picker"
                     disabled={!owner}
                     value={colour ?? look.background.slice(0, 7)}
                     onChange={(event) =>
@@ -362,11 +358,8 @@ function Brand({
                 </div>
               )}
             </Field>
-            <section
-              aria-label="The colour on a button"
-              className="grid gap-1.5"
-            >
-              <p className="text-[13px] font-bold">On a button</p>
+            <section aria-label="Button preview" className="grid gap-1.5">
+              <p className="text-[13px] font-bold">Button preview</p>
               <div>
                 <span
                   className="inline-flex min-h-11 items-center rounded-md px-5 text-[15px] font-bold"
@@ -376,23 +369,18 @@ function Brand({
                 </span>
               </div>
               <p className="text-mut text-[13px]">
-                Contrast {look.ratio} to 1:{" "}
                 {look.readable
-                  ? "the button’s words are easy to read."
-                  : "the button’s words are hard to read. Choose a darker or a lighter colour."}
+                  ? "Easy to read"
+                  : "Hard to read. Choose a darker or lighter color."}
               </p>
               {look.shownAs ? (
                 <p className="text-warntx text-[13px] font-semibold">
-                  {colour} is too faint next to your site’s background, so the
-                  site shows it as {look.shownAs}.
+                  {colour} is hard to see on your site, so it shows as{" "}
+                  {look.shownAs}.
                 </p>
               ) : null}
             </section>
-            <Field
-              label="Terms page"
-              hint="The full address of your terms, shown in the site’s footer. Optional."
-              error={errors.termsUrl}
-            >
+            <Field label="Terms page (optional)" error={errors.termsUrl}>
               {(props) => (
                 <Input
                   {...props}
@@ -407,11 +395,7 @@ function Brand({
                 />
               )}
             </Field>
-            <Field
-              label="Privacy page"
-              hint="The full address of your privacy notice. Optional."
-              error={errors.privacyUrl}
-            >
+            <Field label="Privacy page (optional)" error={errors.privacyUrl}>
               {(props) => (
                 <Input
                   {...props}
@@ -488,7 +472,7 @@ function Announcements() {
   const columns: Column<AnnouncementResponse>[] = [
     {
       id: "title",
-      header: "Message",
+      header: "Title",
       cell: (one) => (
         <Link
           href={adminHref(`/website/announcements/${one.id}`, locationId)}
@@ -518,7 +502,7 @@ function Announcements() {
     { id: "shown", header: "Shown", cell: (one) => shownWords(one) },
     {
       id: "when",
-      header: "When",
+      header: "Schedule",
       cell: (one) => {
         const state = standing(one, now);
         return (
@@ -549,17 +533,13 @@ function Announcements() {
 
   return (
     <Card aria-labelledby="site-announcements" className="min-w-0">
-      <CardHead
-        id="site-announcements"
-        title="Pop-ups and the announcement bar"
-        sub={`For offers, closures and news${location ? ` at ${location.name}` : ""}. One pop-up shows at a time.`}
-      >
+      <CardHead id="site-announcements" title="Announcements">
         {locationId && !full ? (
           <Link
             href={adminHref("/website/announcements/new", locationId)}
             className={buttonClass("dark", true)}
           >
-            New message
+            Add announcement
           </Link>
         ) : null}
       </CardHead>
@@ -582,23 +562,20 @@ function Announcements() {
           </Field>
         ) : null}
         {problem ? (
-          <Notice title="The announcement was not changed">
+          <Notice title="Not saved">
             <p>{problem}</p>
           </Notice>
         ) : null}
         {full ? (
-          <Notice
-            tone="warn"
-            title={`${MOST_ANNOUNCEMENTS} of ${MOST_ANNOUNCEMENTS}: this location is full`}
-          >
+          <Notice tone="warn" title="Announcement limit reached">
             <p>
-              A location holds at most {MOST_ANNOUNCEMENTS} announcements.
-              Remove one you no longer need to add another.
+              A location can have up to {MOST_ANNOUNCEMENTS}. Remove one to add
+              another.
             </p>
           </Notice>
         ) : rows ? (
           <p className="text-mut text-[13px]">
-            {rows.length} of {MOST_ANNOUNCEMENTS} announcements used.
+            {rows.length} of {MOST_ANNOUNCEMENTS} used
           </p>
         ) : null}
       </div>
@@ -610,7 +587,7 @@ function Announcements() {
         loading={found.isPending && locationId !== ""}
         error={found.isError ? found.error : undefined}
         onRetry={() => found.refetch()}
-        empty="No announcements yet. A new message can be an offer, an alert or a bar across the top."
+        empty="No announcements yet."
       />
     </Card>
   );

@@ -42,7 +42,7 @@ test("a guest follows their order from the kitchen to the counter", async ({
     "step",
   );
   await expect(page.getByText("1 × Chicken momo")).toBeVisible();
-  await expect(page.getByText("Pay in cash when you collect it")).toBeVisible();
+  await expect(page.getByText("Pay in cash at pickup")).toBeVisible();
   await expect(
     page.getByText(/To change or cancel your order, call/),
   ).toBeVisible();
@@ -83,7 +83,7 @@ test("a guest follows their order from the kitchen to the counter", async ({
   expect(problems).toEqual([]);
 });
 
-test("a status added later shows Other, and a cancelled order says so", async ({
+test("a status added later shows Other, and a canceled order says so", async ({
   page,
 }) => {
   await placeCashOrder(page);
@@ -91,12 +91,12 @@ test("a status added later shows Other, and a cancelled order says so", async ({
   await expect(headline(page)).toHaveText("Other", { timeout: 12_000 });
   await expect(page.getByText("1 × Chicken momo")).toBeVisible();
   await moveTo(page, "CANCELLED");
-  await expect(headline(page)).toHaveText("This order was cancelled", {
+  await expect(headline(page)).toHaveText("This order was canceled", {
     timeout: 12_000,
   });
 });
 
-test("an order ready at the counter shows its number, and a cancelled one drops the footer", async ({
+test("an order ready at the counter shows its number, and a canceled one drops the footer", async ({
   page,
 }) => {
   const problems = watch(page);
@@ -128,7 +128,7 @@ test("an order ready at the counter shows its number, and a cancelled one drops 
   await checkPage(page, "track-order-ready");
 
   await moveTo(page, "CANCELLED");
-  await expect(headline(page)).toHaveText("This order was cancelled", {
+  await expect(headline(page)).toHaveText("This order was canceled", {
     timeout: 12_000,
   });
   await expect(counter).toHaveCount(0);
@@ -153,9 +153,7 @@ test("a link that opens no order leads to the form that finds it", async ({
 }) => {
   await page.goto("/orders/lookup?token=nope");
   await expect(
-    page.getByText(
-      "We could not find this order. The link may be old or mistyped.",
-    ),
+    page.getByText("Order not found. The link may be old or incorrect."),
   ).toBeVisible();
   await expect(findForm(page)).toBeVisible();
   // A crafted address is no link at all, and asks the backend nothing.
@@ -200,7 +198,7 @@ test("a wrong number or email gets one answer, and too many tries says when to c
   await placeCashOrder(page);
   await page.goto("/orders/lookup");
   const answer =
-    "We could not find an order with that number and email. Check both and try again.";
+    "No order matches that number and email. Check both and try again.";
   // A right number with a wrong email, a wrong number with the right email,
   // and a pair that matches nothing all read the same.
   for (const [number, email] of [
@@ -214,12 +212,12 @@ test("a wrong number or email gets one answer, and too many tries says when to c
   }
   await find(page, "A-200", "someone@else.test");
   await expect(findForm(page).getByRole("alert")).toHaveText(
-    "Too many tries. Please try again in 2 minutes.",
+    "Too many attempts. Try again in 2 minutes.",
   );
   await checkPage(page, "find-order-too-many");
 });
 
-test("a cancelled order says who cancelled it, why, and what happens to the money", async ({
+test("a canceled order says who canceled it, why, and what happens to the money", async ({
   page,
   browser,
 }) => {
@@ -235,20 +233,18 @@ test("a cancelled order says who cancelled it, why, and what happens to the mone
     },
   });
   expect(cancelled.status()).toBe(204);
-  await expect(headline(page)).toHaveText("This order was cancelled", {
+  await expect(headline(page)).toHaveText("This order was canceled", {
     timeout: 12_000,
   });
-  await expect(
-    page.getByText(/^Namche Kitchen cancelled it at /),
-  ).toBeVisible();
+  await expect(page.getByText(/^Namche Kitchen canceled it at /)).toBeVisible();
   const refund = page.getByRole("region", { name: "Refund on its way" });
   await expect(refund).toContainText("$13.50");
   await expect(refund).toContainText("Going back to the card you paid with.");
   await expect(
-    page.getByRole("region", { name: "Why it was cancelled" }),
+    page.getByRole("region", { name: "Why it was canceled" }),
   ).toContainText("We ran out of chicken momo");
   await expect(step(page, "Order received")).toBeVisible();
-  await expect(step(page, "Cancelled by the restaurant")).toBeVisible();
+  await expect(step(page, "Canceled by the restaurant")).toBeVisible();
   // Nothing more to pay, and no way to pay shown.
   await expect(page.getByRole("button", { name: "Pay by card" })).toHaveCount(
     0,
@@ -259,16 +255,16 @@ test("a cancelled order says who cancelled it, why, and what happens to the mone
   // The pointer still rests where the order button was, which is where a
   // link now is. Measure the page as it looks with nothing pointed at.
   await page.mouse.move(0, 0);
-  await checkPage(page, "order-cancelled");
+  await checkPage(page, "order-canceled");
   if (
     test.info().project.name === "phone" &&
     hasBoard("ThemeHimalCancelledPhone")
   )
-    await besideBoard(browser, page, "ThemeHimalCancelled", "order-cancelled");
+    await besideBoard(browser, page, "ThemeHimalCancelled", "order-canceled");
   expect(problems).toEqual([]);
 });
 
-test("an order paid in cash never speaks of a card, also when it is cancelled", async ({
+test("an order paid in cash never speaks of a card, also when it is canceled", async ({
   page,
 }) => {
   await placeCashOrder(page);

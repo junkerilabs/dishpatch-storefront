@@ -6,8 +6,7 @@ const site = "http://nopay.localhost:3100";
 // The mock backend's ids: its first location and its first dish.
 const uuid = (n: number) =>
   `00000000-0000-4000-8000-${`${n}`.padStart(12, "0")}`;
-const message =
-  /This location is not taking online orders right now\. You can still read the menu/;
+const message = /This location isn't taking online orders right now\./;
 
 test("a restaurant with no way to pay says so on the menu, before anything is added", async ({
   page,
@@ -48,7 +47,7 @@ test("the cart and checkout show the same single message", async ({ page }) => {
   await page.goto(`${site}/checkout`);
   await expect(notice).toHaveCount(1);
   await expect(notice).toContainText(message);
-  await expect(page.getByText(/not taking online orders/)).toHaveCount(1);
+  await expect(page.getByText(/isn't taking online orders/)).toHaveCount(1);
   await expect(page.getByLabel("Full name")).toHaveCount(0);
   await checkPage(page, "checkout-no-orders");
 });
@@ -121,7 +120,7 @@ test("with online orders switched off, the menu, a dish, the cart and checkout s
     await page.goto(`${off}/menu`);
     await expect(notice, look).toBeVisible();
     await expect(notice).toContainText(message);
-    await expect(page.getByText(/We are closed right now/)).toHaveCount(0);
+    await expect(page.getByText(/We're closed right now/)).toHaveCount(0);
     // Nothing to choose for an order that cannot be placed.
     await expect(plan).toHaveCount(0);
     await checkPage(page, `off-${look}-menu`);

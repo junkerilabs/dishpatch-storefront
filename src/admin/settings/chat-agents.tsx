@@ -55,7 +55,7 @@ export function ChatAgents({ owner }: { owner: boolean }) {
         <CardHead title={title} />
         <div className="px-4 pb-4">
           <ProblemNotice
-            title="The chat agents could not be loaded"
+            title="Chat agents could not be loaded"
             error={settings.error}
             onRetry={() => void settings.refetch()}
           />
@@ -110,7 +110,7 @@ export function ChatAgents({ owner }: { owner: boolean }) {
     <Card ref={card} tabIndex={-1} aria-label={title} className="outline-none">
       <CardHead
         title={title}
-        sub="Let a chat app you already use, such as ChatGPT or Claude, answer questions about this restaurant."
+        sub="Connect ChatGPT, Claude or another chat app to ask about your restaurant."
       >
         {owner ? (
           <span className="flex flex-none items-center gap-2.5 font-bold">
@@ -137,19 +137,17 @@ export function ChatAgents({ owner }: { owner: boolean }) {
         <p className="text-mut text-sm">
           {!on
             ? owner
-              ? "While this is off, no chat app can be connected."
-              : "While this is off, no chat app can be connected. An owner can turn it on."
-            : owner
-              ? "Owners and managers can connect a chat app from the app itself. A manager’s sees only their locations."
-              : "You can connect a chat app from the app itself. It sees only your locations."}
+              ? "Turn on to let owners and managers connect a chat app."
+              : "Ask an owner to turn this on."
+            : "To connect, add this address in your chat app."}
         </p>
         {on && current.address ? (
           <div className="grid justify-items-start text-sm">
-            <span className="text-mut">Address for the chat app</span>
+            <span className="text-mut">Address</span>
             <Mono className="text-[15px] [overflow-wrap:anywhere]">
               {current.address}
             </Mono>
-            <CopyButton label="Copy the address" text={current.address} />
+            <CopyButton label="Copy address" text={current.address} />
           </div>
         ) : null}
       </div>
@@ -161,7 +159,7 @@ export function ChatAgents({ owner }: { owner: boolean }) {
           loading={list.isPending}
           error={list.error}
           onRetry={() => void list.refetch()}
-          empty="No chat agent is connected."
+          empty="No chat agents connected."
           columns={[
             {
               id: "name",
@@ -181,7 +179,7 @@ export function ChatAgents({ owner }: { owner: boolean }) {
             {
               id: "used",
               header: "Last used",
-              cell: (one) => formatDate(one.lastUsedAt, zone) || "Not yet",
+              cell: (one) => formatDate(one.lastUsedAt, zone) || "Never",
             },
             {
               id: "actions",
@@ -206,7 +204,7 @@ export function ChatAgents({ owner }: { owner: boolean }) {
       ) : null}
       <ConfirmDialog
         open={asking === "off"}
-        title="Turn chat agents off?"
+        title="Turn off chat agents?"
         action="Turn off"
         busyAction="Turning off…"
         busy={busy}
@@ -216,8 +214,8 @@ export function ChatAgents({ owner }: { owner: boolean }) {
         onClose={close}
       >
         <p>
-          Every connected chat agent is disconnected, for everyone at this
-          restaurant. Turning this on again does not bring them back.
+          All connected chat agents will be disconnected, and will need to be
+          connected again.
         </p>
       </ConfirmDialog>
       <ConfirmDialog
@@ -232,10 +230,7 @@ export function ChatAgents({ owner }: { owner: boolean }) {
         onConfirm={() => void disconnect(leaving?.id)}
         onClose={close}
       >
-        <p>
-          From then on it can read nothing here. To use it again, connect it
-          from the chat app.
-        </p>
+        <p>It will lose access to your restaurant’s data.</p>
       </ConfirmDialog>
     </Card>
   );

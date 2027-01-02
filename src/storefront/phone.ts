@@ -47,18 +47,18 @@ export function readPhone(
   if (length === "TOO_SHORT")
     return {
       ok: false,
-      message: `That number is too short. Enter the full number with its area code${like}.`,
+      message: `That number is too short. Enter the full number with area code${like}.`,
     };
   if (length === "TOO_LONG")
     return {
       ok: false,
-      message: `That number is too long. Enter the number on its own${like}.`,
+      message: `That number is too long. Enter one phone number${like}.`,
     };
   return {
     ok: false,
     message: abroad
-      ? `That is not a phone number we can read. Check the country code and the number${like}.`
-      : `That is not a valid phone number. Check it${like}, or start with + and your country code.`,
+      ? `Enter a valid phone number with its country code${like}.`
+      : `Enter a valid phone number${like}. International numbers start with + and the country code.`,
   };
 }
 
@@ -79,7 +79,7 @@ const said: Record<string, string> = {
   note: "Check your note: it may be too long.",
   specialInstructions: "Check your note: it may be too long.",
   tip: "Enter a tip amount, such as 5 or 5.50.",
-  password: "That password was not accepted. Please choose another.",
+  password: "Choose a different password.",
 };
 
 /**

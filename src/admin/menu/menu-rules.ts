@@ -55,7 +55,7 @@ export function typedPrice(text: string): string | undefined {
 /** Who a change reaches, said the same way everywhere on the screen. */
 export function reach(part: Part, locationName: string | undefined) {
   return part === "shared"
-    ? "every location"
+    ? "all locations"
     : `${locationName ?? "this location"} only`;
 }
 
@@ -77,17 +77,17 @@ export function menuProblem(error: unknown): string {
       error.code === "CATEGORY_ORDER_MISMATCH" ||
       error.code === "ITEM_ORDER_MISMATCH"
     )
-      return "The menu changed while you were moving this. The newer order is loaded; move it again.";
+      return "The menu changed while you were moving this. Move it again.";
     if (error.code === "MENU_LIMIT_REACHED")
-      return "This menu is full. Archive something first, then try again.";
+      return "This menu is full. Archive something, then try again.";
     if (error.code === "CATEGORY_ARCHIVED")
-      return "Its category is archived. Bring the category back first.";
+      return "The category is archived. Restore it first.";
     if (error.code === "ITEM_LOCATION_MISMATCH")
-      return "This item belongs to another part of the menu than its category.";
+      return "An item and its category must be on the same menu.";
     if (error.status === 412)
-      return "Someone else changed this a moment ago. The newer version is loaded; try again.";
+      return "Someone else changed this. The latest version is loaded. Try again.";
     if (error.status === 403)
-      return "Your role does not allow this. Only an owner changes the menu every location shares.";
+      return "Only an owner can edit the menu for all locations.";
   }
   return problemText(error);
 }

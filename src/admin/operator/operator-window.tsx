@@ -15,31 +15,31 @@ import { CardTitle, Eyebrow, SignInFrame } from "../sign-in-frame";
 import { OperatorBar, operatorBarHeight } from "./operator-bar";
 import { OperatorQuestionDialog } from "./operator-question";
 
-const again = "Go back to the console and open this restaurant’s admin again.";
+const again = "Open this restaurant again from the console.";
 const refusals: Record<Refusal, { title: string; text: string }> = {
   notSetUp: {
-    title: "This site does not take operators",
-    text: "Operator access is not set up for this site, so it takes no code.",
+    title: "Operator access isn’t set up",
+    text: "Operators can’t open this site’s admin.",
   },
   notOpened: {
-    title: "Open the admin from the console",
-    text: "An operator’s admin opens from the console, in a window of its own. This page was opened some other way.",
+    title: "Open from the console",
+    text: "Operators open a restaurant’s admin from the console.",
   },
   noCode: {
-    title: "The console sent no code",
-    text: `This window waited a minute for the console’s code and none came. ${again}`,
+    title: "No response from the console",
+    text: again,
   },
   codeRefused: {
-    title: "That code no longer works",
-    text: `A code works once, for a minute. This one was used already or is too old. ${again}`,
+    title: "Code expired",
+    text: `Each code works once, for 1 minute. ${again}`,
   },
   tooMany: {
     title: "Too many attempts",
-    text: "Wait a little, then go back to the console and open this restaurant’s admin again.",
+    text: `Wait a few minutes. ${again}`,
   },
   failed: {
-    title: "The admin could not be opened",
-    text: `The server could not be reached, or it did not take the code. ${again}`,
+    title: "Couldn’t open the admin",
+    text: again,
   },
 };
 
@@ -80,7 +80,7 @@ export function OperatorWindow({
   if (access.status === "opening")
     return (
       <Card restaurant={restaurant} title="Opening the admin…">
-        <p role="status">Waiting for the console’s code.</p>
+        <p role="status">Waiting for the console.</p>
       </Card>
     );
   if (access.status === "refused") {
@@ -96,15 +96,13 @@ export function OperatorWindow({
       <Card
         restaurant={restaurant}
         title={
-          access.left
-            ? `You left ${restaurant}`
-            : "This operator session has ended"
+          access.left ? `You left ${restaurant}` : "Operator session ended"
         }
       >
         <p role="status">
           {access.left
-            ? "Your session inside this restaurant is over, here and in the console. You can close this window."
-            : `Its screens are closed. A session lasts up to an hour, and ends sooner when you leave the restaurant or sign out in the console. ${again}`}
+            ? "Your session ended here and in the console. You can close this window."
+            : `Sessions last up to 1 hour. ${again}`}
         </p>
       </Card>
     );
@@ -114,11 +112,8 @@ export function OperatorWindow({
       <OperatorBar access={access} />
       {!usable ? (
         <main id="main" className="p-[clamp(16px,2.4vw,28px)]">
-          <Notice title="Your operator role does not open the admin" quiet>
-            <p>
-              This version of the admin does not know your operator role. Use
-              the console for this restaurant.
-            </p>
+          <Notice title="Your operator role can’t open the admin" quiet>
+            <p>Use the console for this restaurant.</p>
           </Notice>
         </main>
       ) : !profile || arriving ? null : bare &&

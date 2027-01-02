@@ -9,10 +9,8 @@ import {
 } from "./dashboard-rules";
 
 it("says what the numbers are compared with", () => {
-  expect(comparedWith("today", "2026-12-18")).toBe("Compared with last Friday");
-  expect(comparedWith("7", "2026-12-12")).toBe(
-    "Compared with the 7 days before",
-  );
+  expect(comparedWith("today", "2026-12-18")).toBe("Compared to last Friday");
+  expect(comparedWith("7", "2026-12-12")).toBe("Compared to previous 7 days");
   expect(comparedWith("7", undefined)).toBeUndefined();
 });
 

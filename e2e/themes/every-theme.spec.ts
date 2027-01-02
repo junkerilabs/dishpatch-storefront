@@ -194,7 +194,7 @@ const pages: { name: string; fullPage?: boolean; open: Open }[] = [
     },
   },
   {
-    name: "order-cancelled",
+    name: "order-canceled",
     open: async (page, theme) => {
       await addDish(page, site(theme), dishes[theme] ?? "Chicken momo");
       await page.goto(`${site(theme)}/checkout`);
@@ -209,7 +209,7 @@ const pages: { name: string; fullPage?: boolean; open: Open }[] = [
         },
       });
       // The page asks for the order's news every five seconds.
-      await h1(page, "This order was cancelled", 15_000);
+      await h1(page, "This order was canceled", 15_000);
     },
   },
   {

@@ -18,7 +18,7 @@ export const needWords = (group: Limits) =>
 /** A group's rule in plain words: "Choose 1", "Up to 3", "Choose any". */
 export function ruleWords(group: Limits) {
   const words = limitWords(group);
-  return group.repeatable ? `${words}, the same one again too` : words;
+  return group.repeatable ? `${words}, multiple quantities allowed` : words;
 }
 
 function limitWords(group: Limits) {
@@ -48,15 +48,15 @@ export function rulesProblem(
   offered: number,
   repeatable = false,
 ): string | undefined {
-  const choices = `${offered} choice${offered === 1 ? "" : "s"}`;
+  const choices = `${offered} modifier${offered === 1 ? "" : "s"}`;
   if (min > offered)
-    return `Guests would have to choose ${min}, but the group has ${choices}. Add choices or lower the number.`;
+    return `The minimum is ${min}, but the set has ${choices}. Add modifiers or lower the minimum.`;
   if (max !== undefined && max < min)
-    return `The most a guest may choose (${max}) is less than the fewest (${min}).`;
+    return `The maximum (${max}) can’t be less than the minimum (${min}).`;
   if (max !== undefined && max < 1)
-    return "The most a guest may choose must be at least 1. Leave it empty for no limit.";
+    return "The maximum must be at least 1. Leave blank for no limit.";
   if (max !== undefined && max > offered && !repeatable)
-    return `Guests could choose up to ${max}, but the group has ${choices}. Add choices, lower the number, or let staff pick the same one again.`;
+    return `The maximum is ${max}, but the set has ${choices}. Add modifiers, lower the maximum or allow multiple quantities.`;
   return undefined;
 }
 
@@ -81,11 +81,11 @@ export function deltaWords(delta: string | undefined, currency?: string) {
 export function groupProblem(error: unknown): string {
   if (error instanceof ApiProblem) {
     if (error.code === "MODIFIER_LIMITS_INVALID")
-      return "With this change guests could not meet the group's rules. Change the rules or the choices first.";
+      return "This leaves too few modifiers for the set’s minimum or maximum. Add modifiers or edit the set first.";
     if (error.code === "MODIFIER_GROUP_NOT_SHARED")
-      return "Only a group every location shares can be sold out at one location.";
+      return "Only modifiers in a modifier set for all locations can be sold out at one location.";
     if (error.code === "MENU_LIMIT_REACHED")
-      return "This menu has as many option groups as it may. Archive one first.";
+      return "This menu has the most modifier sets allowed. Archive one first.";
   }
   return menuProblem(error);
 }

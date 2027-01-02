@@ -129,12 +129,10 @@ export function RewardsProgram({
     try {
       if (asking.kind === "reward") {
         await archiveLoyaltyReward(id, ifMatch(versionTag(asking.reward)));
-        setSaid(
-          `${asking.reward.name} is archived. Guests can no longer claim it.`,
-        );
+        setSaid(`${asking.reward.name} archived.`);
       } else {
         await archiveLoyaltyTier(id, ifMatch(versionTag(asking.tier)));
-        setSaid(`${asking.tier.name} is archived.`);
+        setSaid(`${asking.tier.name} archived.`);
       }
       setAsking(undefined);
     } catch (error) {
@@ -150,7 +148,7 @@ export function RewardsProgram({
     setProblem(undefined);
     try {
       await restoreLoyaltyReward(reward.id ?? "", ifMatch(versionTag(reward)));
-      setSaid(`${reward.name} is back among the rewards.`);
+      setSaid(`${reward.name} restored.`);
     } catch (error) {
       setProblem(rewardProblem(error));
     } finally {
@@ -166,7 +164,7 @@ export function RewardsProgram({
         <Card className="p-4">
           <ProblemNotice
             error={read.error}
-            title="The rewards program could not be loaded"
+            title="Loyalty program could not be loaded"
             onRetry={() => read.refetch()}
           />
         </Card>
@@ -180,19 +178,19 @@ export function RewardsProgram({
     <>
       {stats ? (
         <StatBand
-          label="The rewards program this month"
+          label="Loyalty program this month"
           stats={[
             {
               label: "Members with points",
               value: number(stats.membersWithPoints),
-              note: `${number(stats.activeMembers)} earned or spent points this month`,
+              note: `${number(stats.activeMembers)} active this month`,
             },
             {
-              label: "Points guests hold",
+              label: "Unused points",
               value: number(stats.outstandingPoints),
               note:
                 stats.outstandingValue && currency
-                  ? `worth ${formatMoney({ amount: stats.outstandingValue, currency })} if all were spent`
+                  ? `worth ${formatMoney({ amount: stats.outstandingValue, currency })}`
                   : undefined,
             },
             {
@@ -213,13 +211,13 @@ export function RewardsProgram({
       <Card aria-labelledby="rewards-program">
         <CardHead
           id="rewards-program"
-          title="Rewards program"
+          title="Loyalty program"
           sub={
             settings.locationIds?.length
-              ? `Runs at ${settings.locationIds
-                  .map((id) => locationName(id) ?? "one location")
-                  .join(" and ")}.`
-              : "Runs at every location."
+              ? settings.locationIds
+                  .map((id) => locationName(id) ?? "One location")
+                  .join(" and ")
+              : "All locations"
           }
         >
           <span className="flex flex-none items-center gap-3">
@@ -246,8 +244,8 @@ export function RewardsProgram({
           {settings.enabled ? null : (
             <Notice tone="warn" quiet>
               <p>
-                The program is off: guests do not earn points and cannot spend
-                them. Members keep the points they have.
+                The program is off. Members keep their points but can’t earn or
+                use them.
               </p>
             </Notice>
           )}
@@ -255,7 +253,7 @@ export function RewardsProgram({
             {said}
           </p>
           {problem ? (
-            <Notice tone="bad" title="That did not work">
+            <Notice tone="bad" title="Not saved">
               <p>{problem}</p>
             </Notice>
           ) : null}
@@ -278,7 +276,7 @@ export function RewardsProgram({
           <section aria-labelledby="program-rewards" className="grid gap-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 id="program-rewards" className="text-[15px] font-bold">
-                {archived ? "Archived rewards" : "Rewards guests can claim"}
+                {archived ? "Archived rewards" : "Rewards"}
               </h3>
               <span className="flex flex-wrap items-center gap-4">
                 <LinkButton onClick={() => setArchived(!archived)}>
@@ -290,7 +288,7 @@ export function RewardsProgram({
                     className={buttonClass("outline", true)}
                   >
                     <PlusIcon aria-hidden="true" className="size-4" />
-                    Add reward
+                    Create reward
                   </Link>
                 ) : null}
               </span>
@@ -301,12 +299,10 @@ export function RewardsProgram({
                 onRetry={() => rewardList.refetch()}
               />
             ) : !rewards ? (
-              <p className="text-mut text-sm">Loading the rewards…</p>
+              <p className="text-mut text-sm">Loading rewards…</p>
             ) : rewards.length === 0 ? (
               <p className="text-mut text-sm">
-                {archived
-                  ? "No reward is archived."
-                  : "No rewards yet. Without one, members spend points only at checkout."}
+                {archived ? "No archived rewards." : "No rewards yet."}
               </p>
             ) : (
               <ul className="divide-line border-line m-0 list-none divide-y border-t p-0">
@@ -348,7 +344,7 @@ export function RewardsProgram({
                             disabled={busy !== undefined}
                             onClick={() => bringBack(reward)}
                           >
-                            Bring back
+                            Restore
                             <span className="sr-only"> {reward.name}</span>
                           </LinkButton>
                         ) : (
@@ -394,14 +390,11 @@ export function RewardsProgram({
             </div>
             {settings.tiersEnabled ? null : (
               <p className="text-mut text-sm">
-                Tiers are switched off in the program, so these do not apply
-                yet.
+                Tiers are off in the loyalty program.
               </p>
             )}
             {tiers.length === 0 ? (
-              <p className="text-mut text-sm">
-                No tiers. Every member earns the same.
-              </p>
+              <p className="text-mut text-sm">No tiers yet.</p>
             ) : (
               <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-2.5 p-0">
                 {tiers.map((tier) => (
@@ -428,9 +421,7 @@ export function RewardsProgram({
                       <p className="text-sm font-bold">{tier.benefits}</p>
                     ) : null}
                     {tier.active === false ? (
-                      <p className="text-mut text-sm">
-                        Switched off: members cannot reach it.
-                      </p>
+                      <p className="text-mut text-sm">Off</p>
                     ) : null}
                     {owner ? (
                       <p className="flex gap-4">
@@ -463,7 +454,7 @@ export function RewardsProgram({
         title={
           asking?.kind === "reward"
             ? `Archive ${asking.reward.name}?`
-            : `Archive the ${asking?.tier.name} tier?`
+            : `Archive ${asking?.tier.name} tier?`
         }
         action={asking?.kind === "reward" ? "Archive reward" : "Archive tier"}
         busyAction="Archiving…"
@@ -473,19 +464,16 @@ export function RewardsProgram({
       >
         {asking?.kind === "reward" ? (
           <p>
-            Guests can no longer claim it. Rewards already claimed stay as they
-            are. You can bring it back from “Show archived rewards”.
+            Members can’t claim it anymore. Claimed rewards aren’t affected.
           </p>
         ) : (
           <p>
-            Members stop reaching this tier, and{" "}
-            {memberWords(asking?.tier.memberCount) || "its members"} fall to the
-            tier below. A tier cannot be brought back: you would have to add it
-            again.
+            {memberWords(asking?.tier.memberCount) || "Members"} will move to
+            the tier below. This can’t be undone.
           </p>
         )}
         {askError ? (
-          <Notice tone="bad" title="It was not archived" className="mt-3">
+          <Notice tone="bad" title="Not archived" className="mt-3">
             <p>{askError}</p>
           </Notice>
         ) : null}
@@ -513,7 +501,7 @@ export function RewardsProgram({
           onClose={() => setEditing(undefined)}
           onSaved={async (name) => {
             setEditing(undefined);
-            setSaid(`${name} is saved.`);
+            setSaid(`${name} saved.`);
             await refresh();
           }}
         />
@@ -570,7 +558,7 @@ function TierDialog({
   return (
     <ConfirmDialog
       open
-      title={tier ? `Edit the ${tier.name} tier` : "Add a tier"}
+      title={tier ? `Edit ${tier.name} tier` : "Add tier"}
       action="Save tier"
       busyAction="Saving…"
       variant="primary"
@@ -590,11 +578,11 @@ function TierDialog({
             )}
           </Field>
           <Field
-            label="Points that reach it"
+            label="Points required"
             hint={
               windowMonths
                 ? `Earned in the last ${windowMonths} months.`
-                : "Earned in all."
+                : "Earned all time."
             }
             error={errors.minPoints}
           >
@@ -608,8 +596,8 @@ function TierDialog({
             )}
           </Field>
           <Field
-            label="Points earned are multiplied by"
-            hint="From 1 to 10. 1 earns the same as every member."
+            label="Points multiplier"
+            hint="From 1 to 10. 1 is the normal rate."
             error={errors.earnMultiplier}
           >
             {(props) => (
@@ -621,7 +609,7 @@ function TierDialog({
               />
             )}
           </Field>
-          <Field label="What members are told they get" error={errors.benefits}>
+          <Field label="Benefits (shown to members)" error={errors.benefits}>
             {(props) => (
               <Textarea
                 {...props}
@@ -633,7 +621,7 @@ function TierDialog({
             )}
           </Field>
           <Check
-            label="Members can reach this tier"
+            label="Active"
             checked={form.active}
             onChange={(event) => set("active", event.target.checked)}
           />
@@ -641,22 +629,19 @@ function TierDialog({
             <p className="bg-soft rounded-md px-3 py-2.5 text-sm">
               {tierExample(checked.request, rules, windowMonths, currency)}
               {tier?.memberCount !== undefined
-                ? ` ${memberWords(tier.memberCount)} ${tier.memberCount === 1 ? "is" : "are"} ${tier.name} now.`
+                ? ` ${memberWords(tier.memberCount)} in this tier now.`
                 : ""}
             </p>
           ) : null}
           {problem ? (
-            <Notice tone="bad" title="The tier was not saved">
+            <Notice tone="bad" title="Not saved">
               <p>{problem}</p>
             </Notice>
           ) : null}
         </div>
       }
     >
-      <p>
-        A tier is a level members reach by earning points. It can earn them more
-        points on every order.
-      </p>
+      <p>Members move up as they earn points.</p>
     </ConfirmDialog>
   );
 }

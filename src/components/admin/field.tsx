@@ -52,7 +52,7 @@ export function Field({
     [hint ? hintId : "", error ? errorId : ""].filter(Boolean).join(" ") ||
     undefined;
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div className={cn("grid content-start gap-1.5", className)}>
       <label htmlFor={id} className="text-[13px] font-bold">
         {label}
       </label>

@@ -68,23 +68,23 @@ describe("the form", () => {
     );
     expect(request).toBeUndefined();
     expect(errors).toEqual({
-      name: "Give the reviewer’s name as it was posted.",
-      rating: "Choose the stars they gave, from 1 to 5.",
-      body: "Paste what they wrote.",
-      date: "That day has not come yet.",
+      name: "Enter the reviewer’s name.",
+      rating: "Choose a rating.",
+      body: "Enter the review.",
+      date: "The date can’t be in the future.",
     });
     expect(checkForm(form({ date: "" }), now, chicago).errors.date).toBe(
-      "Give the day it was posted.",
+      "Enter the date posted.",
     );
     expect(checkForm(form({ rating: "6" }), now, chicago).errors.rating).toBe(
-      "Choose the stars they gave, from 1 to 5.",
+      "Choose a rating.",
     );
     expect(
       checkForm(form({ body: "x".repeat(5001) }), now, chicago).errors.body,
-    ).toBe("A review is at most 5,000 characters.");
+    ).toBe("Use 5,000 characters or fewer.");
     expect(
       checkForm(form({ name: "x".repeat(101) }), now, chicago).errors.name,
-    ).toBe("A name is at most 100 characters.");
+    ).toBe("Use 100 characters or fewer.");
   });
 });
 
@@ -111,7 +111,7 @@ describe("words", () => {
         { code: "X", title: "x", status },
         new Response(null, { status }),
       );
-    expect(reviewProblem(problem(404))).toMatch(/no longer there/);
+    expect(reviewProblem(problem(404))).toMatch(/already removed/);
     expect(reviewProblem(problem(412))).toMatch(/Someone else changed/);
     expect(reviewProblem(problem(403))).toBe("Your role does not allow this.");
   });

@@ -46,18 +46,18 @@ describe("where an order is", () => {
 describe("the next step", () => {
   it("has no Accept or Decline: a new order starts preparing", () => {
     expect(nextStep(order({ status: "CONFIRMED" }))).toEqual({
-      label: "Start preparing",
+      label: "Mark as in progress",
       to: "PREPARING",
     });
     expect(nextStep(order({ status: "PENDING" }))).toEqual({
-      label: "Start preparing",
+      label: "Mark as in progress",
       to: "PREPARING",
     });
   });
 
   it("follows pickup to the counter", () => {
     expect(nextStep(order({ status: "PREPARING" }))).toEqual({
-      label: "Mark ready",
+      label: "Mark as ready",
       to: "READY_FOR_PICKUP",
     });
     expect(nextStep(order({ status: "READY_FOR_PICKUP" }))).toEqual({
@@ -69,7 +69,7 @@ describe("the next step", () => {
   it("follows delivery to the door", () => {
     const delivery = { fulfillment: "DELIVERY" } as const;
     expect(nextStep(order({ ...delivery, status: "PREPARING" }))).toEqual({
-      label: "Mark ready",
+      label: "Mark as ready",
       to: "READY",
     });
     expect(nextStep(order({ ...delivery, status: "READY" }))).toEqual({
@@ -84,7 +84,7 @@ describe("the next step", () => {
   it("follows an order to eat in to the table", () => {
     const forHere = { fulfillment: "FOR_HERE", channel: "TILL" } as const;
     expect(nextStep(order({ ...forHere, status: "PREPARING" }))).toEqual({
-      label: "Mark ready",
+      label: "Mark as ready",
       to: "READY",
     });
     const served = { label: "Served", to: "SERVED" } as const;
@@ -100,7 +100,7 @@ describe("the next step", () => {
       "Booth 2",
     );
     expect(paymentWords({ ...forHere, payment: "CASH_DUE" })).toBe(
-      "Pay at the till",
+      "Pay at the POS",
     );
   });
 
@@ -212,7 +212,7 @@ describe("the words on a row", () => {
     expect(paymentWords(order({ paymentMethod: "ONLINE" }))).toBe("Paid");
     // The backend sends these before they are in our API file.
     for (const [paymentMethod, words] of [
-      ["CARD_AT_TILL", "Paid by card at the till"],
+      ["CARD_AT_TILL", "Paid by card at the POS"],
       ["GRUBHUB", "Paid by Grubhub"],
       ["DOORDASH", "Paid by DoorDash"],
       ["UBER_EATS", "Paid by Uber Eats"],
@@ -258,46 +258,46 @@ describe("an order made and paid elsewhere", () => {
     expect(paymentWords(at("DOORDASH"))).toBe("Paid on DoorDash");
     expect(paymentWords(at("GRUBHUB"))).toBe("Paid on Grubhub");
     expect(paymentWords(at("OTHER_WEBSITE"))).toBe("Paid on the other website");
-    expect(paymentWords(at("OTHER_TILL"))).toBe("Paid at the other till");
+    expect(paymentWords(at("OTHER_TILL"))).toBe("Paid at the other POS");
     // A place that is not in our API file yet.
     expect(paymentWords(at("A_PLACE_ADDED_LATER"))).toBe("Paid elsewhere");
   });
 
   it("asks nobody for the money here while it is not paid", () => {
     expect(paymentWords(at("OTHER_TILL", "CASH_DUE"))).toBe(
-      "Not paid yet at the other till",
+      "Not paid yet at the other POS",
     );
   });
 
   it("says that the money does not go back from here", () => {
     expect(cancelMoneyWords(at("DOORDASH"), "$12.50")).toBe(
-      "The guest paid on DoorDash, so cancelling here gives no money back. Cancel or refund it there too.",
+      "This doesn’t refund the guest. Cancel or refund it on DoorDash too.",
     );
     expect(cancelMoneyWords(at("OTHER_TILL", "CASH_DUE"), "$12.50")).toBe(
-      "The guest pays at the other till, so there is nothing to refund here. Cancel it there too.",
+      "Nothing to refund here. Cancel it at the other POS too.",
     );
     expect(
       cannotCancelWords({ ...at("GRUBHUB"), status: "PICKED_UP" }),
-    ).toMatch(/It was paid on Grubhub, so money goes back there\.$/);
+    ).toMatch(/This one was paid on Grubhub, so refund it there\.$/);
   });
 });
 
-describe("an order paid in cash at the till", () => {
+describe("an order paid in cash at the POS", () => {
   // The backend sends this way of paying before it is in our API file.
   const till = "CASH_AT_TILL" as never;
   const later = "A_WAY_ADDED_LATER" as never;
 
   it("says so, and a way of paying added later is just paid", () => {
     expect(paymentWords(order({ paymentMethod: till }))).toBe(
-      "Paid in cash at the till",
+      "Paid in cash at the POS",
     );
     expect(paymentWords(order({ paymentMethod: later }))).toBe("Paid");
   });
 
-  it("holds the till's cash until all of it went back", () => {
+  it("holds the POS's cash until all of it went back", () => {
     const holds = (payment: OrderSummaryResponse["payment"]) =>
       tillMoneyFirst({ payment, paymentMethod: till });
-    expect(holds("PAID")).toMatch(/given all of the cash back/);
+    expect(holds("PAID")).toMatch(/first refund the cash at the POS/);
     expect(holds("PARTIALLY_REFUNDED")).toBe(holds("PAID"));
     expect(holds("REFUNDED")).toBeUndefined();
     for (const paymentMethod of ["ONLINE", "CASH_ON_PICKUP", undefined])
@@ -315,30 +315,26 @@ describe("an order paid in cash at the till", () => {
       expect(first).not.toMatch(/card|online/);
       expect(
         cancelMoneyWords({ payment, paymentMethod: later }, "$12.50"),
-      ).toBe(
-        "If the guest paid online, the payment goes back to their card by itself.",
-      );
+      ).toBe("If the guest paid online, the money goes back to their card.");
     }
     expect(
       cancelMoneyWords({ payment: "REFUNDED", paymentMethod: till }, "$12.50"),
-    ).toMatch(/already refunded in full/);
+    ).toMatch(/already fully refunded/);
   });
 
-  it("sends staff to the till for a finished order, not to a refund", () => {
+  it("sends staff to the POS for a finished order, not to a card refund", () => {
     const words = (paymentMethod: string) =>
       cannotCancelWords({ status: "PICKED_UP", paymentMethod });
-    expect(words(till)).toMatch(/cash at the till, so money goes back there/);
-    expect(words(till)).not.toMatch(/refund/);
-    expect(words(later)).toBe(
-      "This order is finished, so it can no longer be cancelled.",
-    );
+    expect(words(till)).toMatch(/Refund the cash at the POS\.$/);
+    expect(words(till)).not.toMatch(/Refund it/);
+    expect(words(later)).toBe("Finished orders can’t be canceled.");
   });
 });
 
-describe("an order paid in parts at the till", () => {
+describe("an order paid in parts at the POS", () => {
   const split = { paymentMethod: "SPLIT", currency: "USD" } as const;
 
-  it("says what is left to pay, or to give back", () => {
+  it("says what is left to pay, or to refund", () => {
     const words = (paid: string, due: string, giveBack = "0.00") =>
       paymentWords(
         order({
@@ -348,16 +344,18 @@ describe("an order paid in parts at the till", () => {
         }),
       );
     expect(words("5.25", "5.25")).toBe("Partly paid, $5.25 left");
-    expect(words("10.50", "0.00", "3.50")).toBe("Paid, $3.50 to give back");
+    expect(words("10.50", "0.00", "3.50")).toBe("Paid, $3.50 refund due");
     expect(words("0.00", "10.50")).toBe("Pay at pickup");
     expect(paymentWords(order({ ...split, payment: "PAID" }))).toBe(
-      "Paid in several payments",
+      "Split payment",
     );
   });
 
-  it("can be cancelled once each payment went back", () => {
+  it("can be canceled once each payment went back", () => {
     const part = { payment: "CASH_DUE", balance: { paid: "5.25" } } as const;
-    expect(tillMoneyFirst(part)).toMatch(/given each payment back/);
+    expect(tillMoneyFirst(part)).toMatch(
+      /first refund each payment at the POS/,
+    );
     expect(tillMoneyFirst({ ...split, payment: "PAID" })).toBe(
       tillMoneyFirst(part),
     );
@@ -365,7 +363,7 @@ describe("an order paid in parts at the till", () => {
     expect(tillMoneyFirst({ ...split, payment: "REFUNDED" })).toBeUndefined();
     expect(
       cannotCancelWords({ status: "PICKED_UP", paymentMethod: "SPLIT" }),
-    ).toMatch(/each goes back there/);
+    ).toMatch(/Refund each payment at the POS\.$/);
   });
 
   it("names each payment", () => {
@@ -389,7 +387,7 @@ describe("an order paid in parts at the till", () => {
       }),
     ).toBe("Refund, House voucher");
     expect(name({ kind: "REFUND", type: "CASH", difference: true })).toBe(
-      "Given back, Cash",
+      "Refunded, Cash",
     );
   });
 });
@@ -442,13 +440,13 @@ describe("one order's page", () => {
     ).toEqual([
       "New",
       "New",
-      "Preparing",
+      "In progress",
       "Ready",
       "Ready",
       "Out for delivery",
       "Picked up",
       "Delivered",
-      "Cancelled",
+      "Canceled",
       "Other",
       "Other",
     ]);
@@ -460,43 +458,45 @@ describe("one order's page", () => {
     );
     expect(["PENDING", "PREPARING", "READY"].some(isFinished)).toBe(false);
     expect(cannotCancelWords({ status: "CANCELLED" })).toBe(
-      "This order is already cancelled.",
+      "This order is canceled.",
     );
-    expect(cannotCancelWords({ status: "PICKED_UP" })).toMatch(/use a refund/);
+    expect(cannotCancelWords({ status: "PICKED_UP" })).toMatch(
+      /Refund it instead/,
+    );
     expect(
       cannotCancelWords({ status: "DELIVERED", paymentMethod: "ONLINE" }),
-    ).toMatch(/use a refund/);
+    ).toMatch(/Refund it instead/);
   });
 
-  it("does not send staff to a refund for a finished order paid in cash", () => {
+  it("does not send staff to a card refund for a finished order paid in cash", () => {
     for (const [status, paymentMethod] of [
       ["PICKED_UP", "CASH_ON_PICKUP"],
       ["DELIVERED", "CASH_ON_DELIVERY"],
     ] as const) {
       const words = cannotCancelWords({ status, paymentMethod });
-      expect(words).toMatch(/paid in cash, so give money back by hand/);
-      expect(words).not.toMatch(/refund/);
+      expect(words).toMatch(/Refund the cash manually\.$/);
+      expect(words).not.toMatch(/Refund it/);
     }
     expect(
       cannotCancelWords({
         status: "CANCELLED",
         paymentMethod: "CASH_ON_PICKUP",
       }),
-    ).toBe("This order is already cancelled.");
+    ).toBe("This order is canceled.");
   });
 
   it("says what a cancel does to the money for each way of paying", () => {
     expect(cancelMoneyWords({ payment: "PAID" }, "$12.50")).toMatch(
-      /What is left of \$12.50 goes back to their card/,
+      /^\$12\.50 goes back to the guest’s card/,
     );
     expect(
       cancelMoneyWords({ payment: "AWAITING_CARD_PAYMENT" }, "$1"),
-    ).toMatch(/has not paid yet/);
+    ).toMatch(/hasn’t paid/);
     expect(cancelMoneyWords({ payment: "CASH_DUE" }, "$1")).toMatch(
-      /nothing to refund/,
+      /No online payment to refund/,
     );
     expect(cancelMoneyWords({ payment: "REFUNDED" }, "$1")).toMatch(
-      /already refunded/,
+      /already fully refunded/,
     );
   });
 
@@ -504,7 +504,7 @@ describe("one order's page", () => {
     expect(["PENDING", "CONFIRMED", "PREPARING"].map(historyWords)).toEqual([
       "Received",
       "Confirmed",
-      "Preparing",
+      "In progress",
     ]);
   });
 
@@ -513,7 +513,7 @@ describe("one order's page", () => {
       tone: "ok",
       words: "Printed",
     });
-    expect(printOutcomeWords(undefined).words).toBe("Waiting for the printer");
+    expect(printOutcomeWords(undefined).words).toBe("Waiting for printer");
     for (const outcome of [
       "RECEIVED_NOT_PRINTED",
       "TIMED_OUT",
@@ -588,17 +588,15 @@ describe("orders asked for a set time", () => {
 });
 
 describe("where an order came from", () => {
-  it("is said for the app and the till, and not for the website", () => {
+  it("is said for the app and the POS, and not for the website", () => {
     expect(sourceWords({ channel: "APP" })).toBe("From the app");
-    expect(sourceWords({ channel: "TILL" })).toBe("From the till");
+    expect(sourceWords({ channel: "TILL" })).toBe("From the POS");
     expect(sourceWords({ channel: "WEBSITE" })).toBeUndefined();
     // An older backend sends no channel.
     expect(sourceWords({})).toBeUndefined();
-    expect(placedWords({ channel: "APP" })).toBe(
-      "Placed by the guest in the app",
-    );
-    expect(placedWords({ channel: "TILL" })).toBe("Taken at the till");
-    expect(placedWords({})).toBe("Placed by the guest");
+    expect(placedWords({ channel: "APP" })).toBe("Placed in the app");
+    expect(placedWords({ channel: "TILL" })).toBe("Placed at the POS");
+    expect(placedWords({})).toBe("Placed by guest");
   });
 
   it("names the place outside, and the order's number there", () => {
@@ -611,7 +609,7 @@ describe("where an order came from", () => {
     );
     expect(placedWords({ channel: "DOORDASH" })).toBe("Placed on DoorDash");
     expect(placedWords({ channel: "OTHER_TILL" })).toBe(
-      "Taken at the other till",
+      "Placed at the other POS",
     );
   });
 });

@@ -61,11 +61,11 @@ test("a new printer goes from its box to a kitchen ticket", async ({
   await page.goto(`/admin/settings?location=${location.id}&tab=printers`);
 
   // Added, but with no login yet: the code cannot have reached it.
-  await page.getByRole("button", { name: "Add a printer" }).click();
-  await page.getByRole("button", { name: "Next: name it" }).click();
+  await page.getByRole("button", { name: "Add printer" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel("CPU ID").fill(cpuId);
   await page.getByLabel("Name", { exact: true }).fill(name);
-  await page.getByRole("button", { name: "Add the printer" }).click();
+  await page.getByRole("button", { name: "Add printer" }).click();
   await expect(page.getByText("Contact Heyord support")).toBeVisible();
   const row = inList(page, name);
   await expect(row.getByText("Not set up", { exact: true })).toBeVisible();
@@ -79,24 +79,22 @@ test("a new printer goes from its box to a kitchen ticket", async ({
   const first = code() ?? "";
 
   // A second code puts the first out of use.
-  await page.getByRole("button", { name: "It printed a code" }).click();
-  await page.getByRole("button", { name: "Print a new code" }).click();
+  await page.getByRole("button", { name: "Enter code" }).click();
+  await page.getByRole("button", { name: "Print new code" }).click();
   await expect(page.getByText(/A new code is printing/)).toBeVisible();
   await expect.poll(code, { timeout: 60_000 }).not.toBe(first);
-  const typed = page.getByLabel("Code from the printer");
+  const typed = page.getByLabel("Printer code");
   await typed.fill(first);
-  await page.getByRole("button", { name: "Use this code" }).click();
-  await expect(page.getByText(/That code was not accepted/)).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Code not accepted")).toBeVisible();
   await typed.fill(code() ?? "");
-  await page.getByRole("button", { name: "Use this code" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
 
   // The test page, asked for at once: the new printer has not reported in
   // yet, which is no reason to warn about it.
-  await expect(page.getByText("Step 5 of 5: Test print")).toBeVisible();
-  await page.getByRole("button", { name: "Print a test page" }).click();
-  await expect(
-    page.getByText(`A test page was sent to ${name}.`),
-  ).toBeVisible();
+  await expect(page.getByText("Step 5 of 5: Print test")).toBeVisible();
+  await page.getByRole("button", { name: "Print test", exact: true }).click();
+  await expect(page.getByText(`Test page sent to ${name}.`)).toBeVisible();
   await expect
     .poll(() => printer.page(/TEST PAGE/)?.text, { timeout: 60_000 })
     .toContain(name);
@@ -104,17 +102,17 @@ test("a new printer goes from its box to a kitchen ticket", async ({
   await expect(row.getByText("Online", { exact: true })).toBeVisible({
     timeout: 45_000,
   });
-  await expect(row.getByText(/by network cable/)).toBeVisible();
+  await expect(row.getByText(/Ethernet/)).toBeVisible();
   await checkPage(page, "printers-live");
 
   // What the printer says is wrong reaches the screen by itself.
   await printer.trouble(0x01 | 0x02);
-  await expect(row.getByText(/Put in a new roll/)).toBeVisible({
+  await expect(row.getByText(/Load a new roll/)).toBeVisible({
     timeout: 45_000,
   });
   await expect(row.getByText(/Close the cover until it clicks/)).toBeVisible();
   await printer.trouble(0x08);
-  await expect(row.getByText(/when it has cooled/)).toBeVisible({
+  await expect(row.getByText(/Let it cool for a few minutes/)).toBeVisible({
     timeout: 45_000,
   });
   await printer.trouble(0);
@@ -126,7 +124,7 @@ test("a new printer goes from its box to a kitchen ticket", async ({
   await row.getByRole("button", { name: `New login for ${name}` }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Make a new login" })
+    .getByRole("button", { name: "Generate login" })
     .click();
   const next = row.locator("dt:text-is('Password') + dd > span").first();
   await expect(next).toBeVisible();
@@ -139,7 +137,9 @@ test("a new printer goes from its box to a kitchen ticket", async ({
   await expect(row.getByText("Offline", { exact: true })).toBeVisible({
     timeout: 120_000,
   });
-  await expect(row.getByText(/Check the power and the network/)).toBeVisible();
+  await expect(
+    row.getByText(/Check the power and network cables/),
+  ).toBeVisible();
   await printer.switchOn(login);
   await expect(row.getByText("Online", { exact: true })).toBeVisible({
     timeout: 45_000,
@@ -157,9 +157,9 @@ test("a new printer goes from its box to a kitchen ticket", async ({
       data: saved,
     });
   });
-  await page.getByLabel(/When the order is placed/).check();
-  await page.getByLabel("Kitchen tickets per order").selectOption("2");
-  await page.getByRole("button", { name: "Save print settings" }).click();
+  await page.getByLabel("When an order is placed").check();
+  await page.getByLabel("Order tickets", { exact: true }).selectOption("2");
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(/^Saved\./)).toBeVisible();
 
   const cashWas = await setCashOnPickup(request, location.id, true);
@@ -203,7 +203,7 @@ test("a new printer goes from its box to a kitchen ticket", async ({
 
   // Printed again from the order, and the order says how that ended.
   await page.goto(`/admin/orders/${order.id}`);
-  await page.getByRole("button", { name: "Print ticket again" }).click();
+  await page.getByRole("button", { name: "Reprint ticket" }).click();
   await expect.poll(tickets, { timeout: 60_000 }).toBe(3);
   await expect(page.getByText(/Last print: Kitchen ticket/)).toBeVisible();
 

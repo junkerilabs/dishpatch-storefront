@@ -33,10 +33,10 @@ test("a refusal never asks for a second payment by mistake", () => {
   });
   expect(
     paymentRefusal({ code: "PAYMENT_CARD_REFUSED", status: 422 }).message,
-  ).toMatch(/nothing was charged/);
+  ).toMatch(/weren't charged/);
   expect(
     paymentRefusal({ code: "PAYMENT_PROVIDER_FAILED", status: 502 }).message,
-  ).toMatch(/not be charged twice/);
+  ).toMatch(/won't be charged twice/);
   expect(paymentRefusal({ code: undefined, status: 0 }).phase).toBeUndefined();
 });
 

@@ -97,13 +97,13 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
         {back}
         {detail.error ? (
           <ProblemNotice
-            title="The gift card could not be loaded"
+            title="Gift card could not be loaded"
             error={detail.error}
             onRetry={() => void detail.refetch()}
           />
         ) : (
           <p role="status" className="text-mut">
-            Loading the gift card…
+            Loading gift card…
           </p>
         )}
       </PageMain>
@@ -117,7 +117,7 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
   const columns: Column<GiftCardMove>[] = [
     {
       id: "what",
-      header: "What happened",
+      header: "Activity",
       cell: (move) => (
         <div>
           <p className="font-bold">{moveWords(move)}</p>
@@ -126,7 +126,7 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
               href={adminHref(`/orders/${move.orderId}`, locationId)}
               className={linkClass}
             >
-              See the order
+              View order
             </Link>
           ) : null}
         </div>
@@ -134,7 +134,7 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
     },
     {
       id: "when",
-      header: "When",
+      header: "Date",
       cell: (move) =>
         formatDate(move.at, zone, {
           day: "numeric",
@@ -146,7 +146,7 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
     },
     {
       id: "where",
-      header: "Where",
+      header: "Location",
       cell: (move) =>
         locations.find(({ id }) => id === move.locationId)?.name ?? "—",
     },
@@ -158,7 +158,7 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
     },
     {
       id: "left",
-      header: "Left after",
+      header: "Balance",
       numeric: true,
       cell: (move) => money(move.balance),
     },
@@ -172,7 +172,7 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
           title={`Gift card ending in ${card.lastFour}`}
           sub={[
             card.recipient ? `For ${card.recipient}` : "",
-            `sold ${formatDate(card.soldAt, zone, { day: "numeric", month: "long", year: "numeric" })}`,
+            `Sold ${formatDate(card.soldAt, zone, { day: "numeric", month: "long", year: "numeric" })}`,
             home?.name ? `at ${home.name}` : "",
           ]
             .filter(Boolean)
@@ -181,11 +181,11 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
           {card.replacedBy ? null : (
             <>
               <Button onClick={() => setAsking("block")}>
-                {card.blocked ? "Unblock it" : "Block it"}
+                {card.blocked ? "Unblock card" : "Block card"}
               </Button>
               {some ? (
                 <Button variant="dark" onClick={() => setAsking("replace")}>
-                  Replace a lost card
+                  Replace card
                 </Button>
               ) : null}
             </>
@@ -196,12 +196,12 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
       {replaced ? <NewCode replaced={replaced} /> : null}
 
       <Card
-        aria-label="What is on it"
+        aria-label="Balance"
         className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5"
       >
         <div>
           <p className="text-mut text-xs font-bold tracking-[0.1em] uppercase">
-            Left on the card
+            Balance
           </p>
           <p className="font-heading text-[28px] leading-[1.08] font-extrabold tracking-[-0.025em] tabular-nums">
             {money(card.balance)}
@@ -215,7 +215,7 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
                 href={adminHref(`/gift-cards/${card.replacedBy}`, locationId)}
                 className={linkClass}
               >
-                See the card that took its place
+                View new card
               </Link>
             </p>
           ) : null}
@@ -233,14 +233,12 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
               Bought on your website
             </h2>
             <p className="text-mut text-sm [overflow-wrap:anywhere]">
-              {`${purchase.buyerName} (${purchase.buyerEmail}) paid for it. The code went to ${purchase.recipientEmail ?? "the same address"}.`}
+              {`Bought by ${purchase.buyerName} (${purchase.buyerEmail}). Code sent to ${purchase.recipientEmail ?? "the same address"}.`}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             {card.blocked ? null : (
-              <Button onClick={() => setAsking("email")}>
-                Email the code again
-              </Button>
+              <Button onClick={() => setAsking("email")}>Resend code</Button>
             )}
             {card.blocked || Number(returned) === 0 ? null : (
               <Button onClick={() => setAsking("refund")}>
@@ -252,13 +250,13 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
       ) : null}
 
       <Card aria-labelledby="history" className="min-w-0">
-        <CardHead id="history" title="What happened to it" />
+        <CardHead id="history" title="Activity" />
         <DataTable
-          label="What happened to the card"
+          label="Activity"
           columns={columns}
           rows={detail.data?.data.entries}
           rowKey={(_, index) => String(index)}
-          empty="Nothing yet."
+          empty="No activity yet."
         />
       </Card>
 
@@ -266,7 +264,7 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
         <ConfirmDialog
           open
           title={card.blocked ? "Unblock this card?" : "Block this card?"}
-          action={card.blocked ? "Unblock it" : "Block it"}
+          action={card.blocked ? "Unblock card" : "Block card"}
           busyAction="Saving…"
           variant={card.blocked ? "dark" : "danger"}
           busy={block.busy}
@@ -281,16 +279,16 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
         >
           <p>
             {card.blocked
-              ? `Whoever has its code can spend the ${money(card.balance)} on it again.`
-              : `No till takes it while it is blocked. Its ${money(card.balance)} stay on it, and you can unblock it.`}
+              ? `Anyone with the code can spend the ${money(card.balance)} balance.`
+              : `It can’t be used until you unblock it. The ${money(card.balance)} balance stays on the card.`}
           </p>
         </ConfirmDialog>
       ) : null}
       {asking === "email" ? (
         <ConfirmDialog
           open
-          title="Email the code again?"
-          action="Send it"
+          title="Resend code?"
+          action="Send code"
           busyAction="Sending…"
           variant="dark"
           busy={online.busy}
@@ -299,11 +297,11 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
           onConfirm={() =>
             void online.save(async () => {
               await emailGiftCardAgain(cardId);
-              setTold(`The code is on its way to ${sentTo}`);
+              setTold(`Code sent to ${sentTo}`);
             })
           }
         >
-          <p className="[overflow-wrap:anywhere]">{`It goes to ${sentTo}.`}</p>
+          <p className="[overflow-wrap:anywhere]">{`The code will be emailed to ${sentTo}.`}</p>
         </ConfirmDialog>
       ) : null}
       {asking === "refund" ? (
@@ -320,14 +318,14 @@ export function GiftCardPage({ cardId }: { cardId: string }) {
             void online.save(async () => {
               const { data } = await refundGiftCardPurchase(cardId);
               setTold(
-                `${formatMoney(data)} is on its way back to ${purchase?.buyerName}`,
+                `${formatMoney(data)} refunded to ${purchase?.buyerName}`,
               );
               await refresh();
             })
           }
         >
           <p>
-            {`It goes back to the card that ${purchase?.buyerName} paid with, and comes off this gift card at once.`}
+            {`Goes back to the card ${purchase?.buyerName} paid with and comes off this gift card.`}
           </p>
         </ConfirmDialog>
       ) : null}
@@ -371,8 +369,8 @@ function ReplaceDialog({
     <ConfirmDialog
       open
       title="Replace this card?"
-      action="Make the new card"
-      busyAction="Making it…"
+      action="Replace card"
+      busyAction="Replacing…"
       variant="dark"
       busy={busy}
       fields={refused(problem)}
@@ -380,9 +378,9 @@ function ReplaceDialog({
       onConfirm={onConfirm}
     >
       <p>
-        {`The ${money(card.balance)} on it move to a new card with a new code. The old code stops working at once, and can’t come back.`}
+        {`Moves ${money(card.balance)} to a new card with a new code. The old code stops working for good.`}
       </p>
-      <p>Check first that the card is this guest’s, such as by its receipt.</p>
+      <p>First check that the card is this guest’s, such as by the receipt.</p>
     </ConfirmDialog>
   );
 }
@@ -390,11 +388,11 @@ function ReplaceDialog({
 /** The new card's code. The backend shows it this once. */
 function NewCode({ replaced }: { replaced: ReplacedGiftCardResponse }) {
   return (
-    <Notice tone="ok" title="The new card is ready">
-      <p>Give the guest this code now. It is not shown again.</p>
+    <Notice tone="ok" title="New card ready">
+      <p>Give the guest this code now. It won’t be shown again.</p>
       <p className="flex flex-wrap items-center gap-3">
         <Mono className="text-lg font-bold">{replaced.code}</Mono>
-        <CopyButton text={replaced.code ?? ""} label="Copy the code" />
+        <CopyButton text={replaced.code ?? ""} label="Copy code" />
       </p>
     </Notice>
   );
