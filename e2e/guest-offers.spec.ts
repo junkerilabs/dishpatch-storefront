@@ -74,3 +74,14 @@ test("a customer switches offers on in the account", async ({ page }) => {
   await page.reload();
   await expect(offers).toBeChecked();
 });
+
+test("the button in an offer's email puts its code on the order", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await page.goto("/menu?coupon=AB12CD34");
+  await expect(page.getByText("AB12CD34 is on your order")).toBeVisible();
+  await expect(page).toHaveURL(/\/menu$/);
+  await checkPage(page, "menu-offer-code");
+  expect(problems).toEqual([]);
+});
