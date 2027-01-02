@@ -89,7 +89,10 @@ export function LaborCost({
                 },
                 {
                   label: "Share of sales",
-                  value: shareText(total?.share) ?? "None",
+                  value:
+                    total?.share && costKnown(total)
+                      ? shareText(total.share)
+                      : "None yet",
                   note: total?.share
                     ? "Labor cost for what was sold"
                     : "Nothing was sold in this time",
@@ -238,7 +241,13 @@ const sales = <T extends Row>(
     id: "share",
     header: "Share",
     numeric: true,
-    cell: ({ figures }) =>
-      shareText(figures?.share) ?? <span className="text-mut">No sales</span>,
+    cell: ({ figures = {} }) =>
+      !figures.share ? (
+        <span className="text-mut">No sales</span>
+      ) : costKnown(figures) ? (
+        shareText(figures.share)
+      ) : (
+        <span className="text-mut">No pay set</span>
+      ),
   },
 ];
