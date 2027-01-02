@@ -4,5 +4,14 @@ import base from "./playwright.local.config";
 export default {
   ...base,
   testDir: "./e2e/pictures",
-  projects: [{ name: "pictures", use: { screenshot: "only-on-failure" } }],
+  projects: [
+    {
+      name: "pictures",
+      use: {
+        screenshot: "only-on-failure",
+        actionTimeout: 15_000,
+        navigationTimeout: 30_000,
+      },
+    },
+  ],
 };
