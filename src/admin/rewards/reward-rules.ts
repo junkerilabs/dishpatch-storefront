@@ -219,20 +219,21 @@ export function offWarning(held: Held) {
   return `Members can’t earn or use points, or claim rewards, while the program is off. ${kept}.`;
 }
 
+/** What a point is earned on: "per $1 spent". */
+export const perSpent = (currency: string | undefined) =>
+  `per ${currency ? formatMoney({ amount: "1.00", currency }).replace(/\.00$/, "") : "1"} spent`;
+
 /** The summary tiles: "1 point", "per $1 spent". */
 export function programTiles(
   settings: SettingsResponse,
   currency: string | undefined,
 ) {
   const rate = Number(settings.pointsPerDollar ?? 0);
-  const unit = currency
-    ? formatMoney({ amount: "1.00", currency }).replace(/\.00$/, "")
-    : "1";
   return [
     {
       label: "Earning",
       value: `${rate.toLocaleString("en-US")} ${rate === 1 ? "point" : "points"}`,
-      note: `per ${unit} spent`,
+      note: perSpent(currency),
     },
     settings.pointsDiscountEnabled
       ? {

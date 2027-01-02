@@ -27,6 +27,7 @@ import {
   offWarning,
   type ProgramErrors,
   type ProgramForm,
+  perSpent,
   programExample,
   programFormOf,
   rewardProblem,
@@ -233,7 +234,7 @@ export function ProgramEditor() {
             <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2">
               {number(
                 "pointsPerDollar",
-                "Points per 1.00 spent",
+                `Points ${perSpent(currency)}`,
                 undefined,
                 true,
               )}
