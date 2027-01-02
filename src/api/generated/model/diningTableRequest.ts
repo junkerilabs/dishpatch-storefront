@@ -8,6 +8,12 @@
 import type { DiningTableRequestShape } from './diningTableRequestShape';
 
 export interface DiningTableRequest {
+  /**
+     * The same from top to bottom. A round table is as high as it is wide, whatever this says
+     * @minimum 50
+     * @maximum 300
+     */
+  height?: number;
   id?: string;
   /**
      * @minLength 0
@@ -22,6 +28,12 @@ export interface DiningTableRequest {
   seats: number;
   /** How it looks on a plan of the room. SQUARE when left out */
   shape?: DiningTableRequestShape;
+  /**
+     * How wide it is on the plan, in percent of what is usual for its shape and seats. Give both width and height, or neither to keep the size it has; a new table has 100
+     * @minimum 50
+     * @maximum 300
+     */
+  width?: number;
   /**
      * Where its middle is on a plan of the room, in hundredths of the plan's width. Give both x and y, or neither
      * @minimum 0

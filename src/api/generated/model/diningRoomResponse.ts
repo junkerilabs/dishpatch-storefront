@@ -8,6 +8,8 @@
 import type { DiningTableResponse } from './diningTableResponse';
 
 export interface DiningRoomResponse {
+  height?: number;
   name?: string;
   tables?: DiningTableResponse[];
+  width?: number;
 }

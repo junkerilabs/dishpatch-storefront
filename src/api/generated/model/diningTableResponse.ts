@@ -8,10 +8,12 @@
 import type { DiningTableResponseShape } from './diningTableResponseShape';
 
 export interface DiningTableResponse {
+  height?: number;
   id?: string;
   name?: string;
   seats?: number;
   shape?: DiningTableResponseShape;
+  width?: number;
   x?: number;
   y?: number;
 }
