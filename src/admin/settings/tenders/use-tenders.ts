@@ -8,10 +8,10 @@ import {
   getGetCustomTendersQueryKey,
   useGetCustomTenders,
 } from "@/api/generated/endpoints/custom-tender-controller/custom-tender-controller";
-import type { CustomTenderRequest } from "@/api/generated/model";
-import { tendersOf } from "./tender-rules";
+import type { CustomTendersRequest } from "@/api/generated/model";
+import { savedOf } from "./tender-rules";
 
-/** A location's own ways to pay, with the way to change them. */
+/** What a location's tills take, with the way to change it. */
 export function useTenders(locationId: string) {
   const queries = useQueryClient();
   const saved = useGetCustomTenders(locationId);
@@ -26,7 +26,7 @@ export function useTenders(locationId: string) {
     // Without a connection it fails and says so, and does not wait for one.
     networkMode: "always",
     mutationFn: async (
-      edit: (tenders: CustomTenderRequest[]) => CustomTenderRequest[],
+      edit: (now: CustomTendersRequest) => CustomTendersRequest,
     ) => {
       const queryKey = getGetCustomTendersQueryKey(locationId);
       const read =
@@ -36,7 +36,7 @@ export function useTenders(locationId: string) {
       try {
         const response = await changeCustomTenders(
           locationId,
-          { tenders: edit(tendersOf(read?.data ?? {})) },
+          edit(savedOf(read?.data ?? {})),
           ifMatch(etagOf(read)),
         );
         // A read that started before the save would bring the old list back.
@@ -50,7 +50,7 @@ export function useTenders(locationId: string) {
   });
 
   return {
-    tenders: saved.data ? tendersOf(saved.data.data) : undefined,
+    saved: saved.data ? savedOf(saved.data.data) : undefined,
     loading: saved.isPending,
     error: saved.error,
     reload: saved.refetch,

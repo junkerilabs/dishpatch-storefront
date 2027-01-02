@@ -111,7 +111,7 @@ export const getGetCustomTendersUrl = (locationId: string,) => {
 }
 
 /**
- * In order, the hidden ones too. A till shows a button for each shown one.
+ * In order, the hidden ones too. A till shows a button for each shown one, and for each delivery service in services.
  * @summary Read a location's own ways to pay at its tills
  */
 export const getCustomTenders = async (locationId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getCustomTendersResponseSuccess> => {
@@ -160,7 +160,7 @@ export type GetCustomTendersQueryError = Problem
 
 
 /**
- * In order, the hidden ones too. A till shows a button for each shown one.
+ * In order, the hidden ones too. A till shows a button for each shown one, and for each delivery service in services.
  * @summary Read a location's own ways to pay at its tills
  */
 export function useGetCustomTenders<TData = Awaited<ReturnType<typeof getCustomTenders>>, TError = Problem>(
@@ -174,7 +174,7 @@ export function useGetCustomTenders<TData = Awaited<ReturnType<typeof getCustomT
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCustomTenders>>, TError> }
 /**
- * In order, the hidden ones too. A till shows a button for each shown one.
+ * In order, the hidden ones too. A till shows a button for each shown one, and for each delivery service in services.
  * @summary Read a location's own ways to pay at its tills
  */
 export function useGetCustomTenders<TData = Awaited<ReturnType<typeof getCustomTenders>>, TError = Problem>(
@@ -188,7 +188,7 @@ export function useGetCustomTenders<TData = Awaited<ReturnType<typeof getCustomT
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCustomTenders>>, TError> }
 /**
- * In order, the hidden ones too. A till shows a button for each shown one.
+ * In order, the hidden ones too. A till shows a button for each shown one, and for each delivery service in services.
  * @summary Read a location's own ways to pay at its tills
  */
 export function useGetCustomTenders<TData = Awaited<ReturnType<typeof getCustomTenders>>, TError = Problem>(
@@ -196,7 +196,7 @@ export function useGetCustomTenders<TData = Awaited<ReturnType<typeof getCustomT
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCustomTenders>>, TError> }
 /**
- * In order, the hidden ones too. A till shows a button for each shown one.
+ * In order, the hidden ones too. A till shows a button for each shown one, and for each delivery service in services.
  * @summary Read a location's own ways to pay at its tills
  */
 export function useGetCustomTenders<TData = Awaited<ReturnType<typeof getCustomTenders>>, TError = Problem>(
@@ -262,7 +262,7 @@ export const getChangeCustomTendersUrl = (locationId: string,) => {
 }
 
 /**
- * Send every one, in order: one without an id is added. None can be left out, because past orders name it: send shown as false to take it off the tills. Orders keep the name they were paid under.
+ * Send every one, in order: one without an id is added. None can be left out, because past orders name it: send shown as false to take it off the tills. Orders keep the name they were paid under. services are the delivery services that tills offer; left out, they stay as they are.
  * @summary Replace a location's own ways to pay at its tills
  */
 export const changeCustomTenders = async (locationId: string,
@@ -317,7 +317,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeCustomTendersMutationVariables = {locationId: string;data: CustomTendersRequest;headers?: ChangeCustomTendersHeaders}
 
     /**
- * Send every one, in order: one without an id is added. None can be left out, because past orders name it: send shown as false to take it off the tills. Orders keep the name they were paid under.
+ * Send every one, in order: one without an id is added. None can be left out, because past orders name it: send shown as false to take it off the tills. Orders keep the name they were paid under. services are the delivery services that tills offer; left out, they stay as they are.
  * @summary Replace a location's own ways to pay at its tills
  */
 export const useChangeCustomTenders = <TError = Problem,

@@ -1,11 +1,13 @@
 import type {
   CustomTenderRequest,
+  CustomTendersRequest,
+  CustomTendersRequestServicesItem,
   CustomTendersResponse,
 } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { problemText } from "../../problems";
 
-// The words and rules of the Ways to pay part of Settings (KAN-461). The
+// The words and rules of the Till payment methods part of Settings (KAN-461). The
 // backend takes a location's own ways to pay whole and in order, so every
 // change here is a function from the newest list read to the one to save.
 
@@ -14,22 +16,40 @@ export const nameMax = 24;
 export const shownMax = 15;
 const listMax = 50;
 
-/** What a till has a button for already. The backend refuses these names. */
-export const builtIn = [
-  "Cash",
-  "Credit card",
-  "Grubhub",
-  "DoorDash",
-  "Uber Eats",
-];
-const taken = [...builtIn, "Card"].map((name) => name.toLowerCase());
+/** What every till has a button for. */
+export const builtIn = ["Cash", "Card"];
 
-export const tendersOf = (read: CustomTendersResponse): CustomTenderRequest[] =>
-  (read.tenders ?? []).map(({ id, name, shown }) => ({
+export type Service = CustomTendersRequestServicesItem;
+
+/** The delivery services that a restaurant can put on its tills. */
+export const deliveryServices: readonly { id: Service; name: string }[] = [
+  { id: "GRUBHUB", name: "Grubhub" },
+  { id: "DOORDASH", name: "DoorDash" },
+  { id: "UBER_EATS", name: "Uber Eats" },
+];
+
+/** What is saved, without `services` where the backend can't choose them yet. */
+export const savedOf = (read: CustomTendersResponse): CustomTendersRequest => ({
+  tenders: (read.tenders ?? []).map(({ id, name, shown }) => ({
     id,
     name: name ?? "",
     shown: shown ?? false,
-  }));
+  })),
+  services: read.services,
+});
+
+/** Puts a delivery service on the till, or takes it off. */
+export const showService = (
+  { tenders, services = [] }: CustomTendersRequest,
+  service: Service,
+  shown: boolean,
+): CustomTendersRequest => ({
+  tenders,
+  services: [
+    ...services.filter((one) => one !== service),
+    ...(shown ? [service] : []),
+  ],
+});
 
 /** Changes one way to pay, and only that one. */
 export const changeTender = (
@@ -45,23 +65,27 @@ export function nameProblem(
   name: string,
 ) {
   const wanted = name.trim().toLowerCase();
-  if (!wanted) return "Give it a name.";
-  if (taken.includes(wanted)) return "The till has a button for this already.";
+  if (!wanted) return "Enter a name.";
+  // The backend refuses these names.
+  if ([...builtIn, "Credit card"].some((one) => one.toLowerCase() === wanted))
+    return "This payment method is always on.";
+  if (deliveryServices.some((one) => one.name.toLowerCase() === wanted))
+    return "Turn this on under Delivery services.";
   const same = tenders.find(
     (one) => one.id !== id && one.name.trim().toLowerCase() === wanted,
   );
   if (!same) return undefined;
   return same.shown
-    ? "Another way to pay has this name."
-    : "A hidden way to pay has this name. Show that one again.";
+    ? "This name is already used."
+    : "This name is already used. Turn that one on instead.";
 }
 
 /** Why no more can be shown on the till, or nothing. */
 export const fullProblem = (tenders: readonly CustomTenderRequest[]) =>
   tenders.filter(({ shown }) => shown).length >= shownMax
-    ? `The till shows at most ${shownMax} of your own. Hide one first.`
+    ? `You can turn on up to ${shownMax} custom payment methods.`
     : tenders.length >= listMax
-      ? `You have ${listMax} already. Rename a hidden one that was never used.`
+      ? `You can add up to ${listMax} custom payment methods.`
       : undefined;
 
 /** Why the list was not saved. */
@@ -72,6 +96,6 @@ export function tenderProblem(error: unknown): string {
       error.code === "STALE_VERSION" ||
       error.code === "CUSTOM_TENDERS_INVALID")
   )
-    return "Someone else changed the ways to pay a moment ago. The newer list is loaded; try again.";
+    return "Someone else changed these settings. Check them and try again.";
   return problemText(error);
 }
