@@ -31,6 +31,7 @@ import { ProblemNotice } from "@/components/admin/problem-notice";
 import { formatDate } from "@/lib/format";
 import { platformName } from "@/lib/platform";
 import { adminHref } from "../locations";
+import { PayAccessCard, PayCard } from "../pay/pay-card";
 import { atLeast, type Role, roleNames } from "../permissions";
 import { problemText } from "../problems";
 import { EmailCard, NumberCard, PinCard } from "./employee";
@@ -561,6 +562,10 @@ export function PersonPage() {
         {atLeast(me, "OWNER") ? <LocationsCard person={person} /> : null}
         {working ? <PinCard me={me} person={person} /> : null}
         <NumberCard me={me} person={person} onSaved={() => void refresh()} />
+        {me?.seesPay && role ? <PayCard me={me} person={person} /> : null}
+        {atLeast(me, "OWNER") && role === "MANAGER" ? (
+          <PayAccessCard person={person} />
+        ) : null}
         {working && tillOnly(person) ? (
           <EmailCard
             person={person}

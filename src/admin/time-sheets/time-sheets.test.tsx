@@ -33,6 +33,7 @@ const session = {
     id: string;
     roles: string[];
     managedLocationIds?: string[];
+    seesPay?: boolean;
   },
 };
 vi.mock("@/api/session", async (original) => ({
@@ -739,5 +740,88 @@ describe("how hours are counted", () => {
     expect(await within(card).findByText("Only the owner.")).toBeVisible();
     expect(within(card).getByText("Off")).toBeVisible();
     expect(within(card).queryByRole("button", { name: "Change" })).toBeNull();
+  });
+});
+
+describe("pay", () => {
+  it("has the labor cost beside the sales for whoever sees pay", async () => {
+    const cost = (amount: string, without = 0) => ({
+      workedMinutes: 480,
+      overtimeMinutes: 0,
+      withoutRateMinutes: without,
+      cost: amount,
+    });
+    const costs: URL[] = [];
+    server.use(
+      http.get("*/api/v1/admin/locations/maple/labor-cost", ({ request }) => {
+        costs.push(new URL(request.url));
+        return HttpResponse.json({
+          currency: "USD",
+          overtimeAfterHours: 40,
+          overtimePaidAs: "1.5",
+          total: {
+            ...cost("128.00", 480),
+            workedMinutes: 960,
+            netSales: "512.00",
+            share: "0.2500",
+          },
+          people: [
+            { userId: "dev", name: "Dev K.", figures: cost("0.00", 480) },
+            { userId: "maya", name: "Maya R.", figures: cost("128.00") },
+          ],
+          days: [
+            { date: "2026-12-28", figures: cost("128.00") },
+            {
+              date: "2026-12-29",
+              figures: { ...cost("0.00"), netSales: "512.00", share: "0.0000" },
+            },
+          ],
+          locations: [],
+        });
+      }),
+    );
+    show();
+    await table("Hours by person");
+    expect(screen.queryByText("Labor cost")).toBeNull();
+    expect(costs).toHaveLength(0);
+    cleanup();
+
+    session.profile = { id: "boss", roles: ["OWNER"], seesPay: true };
+    address.search = "from=2026-12-28&to=2027-01-03";
+    show();
+    const people = await screen.findByRole("table", {
+      name: "Labor cost by person",
+    });
+    await within(people).findByText("Maya R.");
+    expect(costs[0].searchParams.get("to")).toBe("2027-01-03");
+    expect(costs[0].searchParams.has("everyLocation")).toBe(false);
+    expect(
+      within(people).getByRole("row", { name: /^Maya/ }),
+    ).toHaveTextContent("$128.00");
+    expect(within(people).getByRole("row", { name: /^Dev/ })).toHaveTextContent(
+      "No pay set",
+    );
+    expect(screen.getByText("25.0%")).toBeVisible();
+    expect(screen.getByText(/It is not a payroll run/)).toBeVisible();
+    expect(screen.getByText("The cost is too low")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Dev K." })).toHaveAttribute(
+      "href",
+      "/admin/settings/team/dev?location=maple",
+    );
+    expect(screen.queryByRole("button", { name: "By location" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "By day" }));
+    expect(
+      within(
+        screen.getByRole("table", { name: "Labor cost by day" }),
+      ).getByRole("row", {
+        name: /Dec 28/,
+      }),
+    ).toHaveTextContent("No sales");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Choose what goes in…" }),
+    );
+    const pay = await screen.findByLabelText("Pay (estimate)");
+    expect(pay).not.toBeChecked();
   });
 });

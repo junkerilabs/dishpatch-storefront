@@ -111,7 +111,7 @@ export const GetTimeSheetQueryParams = zod.object({
 export const GetTimeSheetResponse = zod.unknown()
 
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so. Pay is in it only when its column is chosen, which an owner does, or a manager whom an owner allows it; anyone else gets 403 PAY_NOT_ALLOWED. It is an estimate by the hours and the hourly rates.
  * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export const ExportTimeSheetParams = zod.object({
@@ -134,7 +134,7 @@ export const ExportTimeSheetQueryParams = zod.object({
   "to": zod.iso.date().optional().describe('The last day, 12 months after the first at most. Left out, the time sheet has whole weeks'),
   "weeks": zod.int().min(exportTimeSheetQueryWeeksMin).max(exportTimeSheetQueryWeeksMax).default(exportTimeSheetQueryWeeksDefault).describe('How many weeks, when there is no last day'),
   "rows": zod.enum(['PEOPLE', 'WEEKS', 'SHIFTS']).default(exportTimeSheetQueryRowsDefault).describe('What each row is'),
-  "columns": zod.array(zod.enum(['EMPLOYEE', 'EMPLOYEE_NUMBER', 'LOCATION', 'CLOCKED_IN', 'CLOCKED_OUT', 'REGULAR_HOURS', 'OVERTIME_HOURS', 'TOTAL_HOURS', 'CORRECTED', 'NEEDS_A_LOOK', 'PAID_BREAKS', 'UNPAID_BREAKS', 'CASH_TIPS'])).optional().describe('What the file says, always in the same order. Left out, it has the usual columns. Times of day are only for a row of one shift'),
+  "columns": zod.array(zod.enum(['EMPLOYEE', 'EMPLOYEE_NUMBER', 'LOCATION', 'CLOCKED_IN', 'CLOCKED_OUT', 'REGULAR_HOURS', 'OVERTIME_HOURS', 'TOTAL_HOURS', 'CORRECTED', 'NEEDS_A_LOOK', 'PAID_BREAKS', 'UNPAID_BREAKS', 'CASH_TIPS', 'PAY'])).optional().describe('What the file says, always in the same order. Left out, it has the usual columns. Times of day are only for a row of one shift'),
   "userId": zod.array(zod.uuid()).min(exportTimeSheetQueryUserIdMin).max(exportTimeSheetQueryUserIdMax).optional().describe('Only these people; everybody when left out'),
   "everyLocation": zod.boolean().default(exportTimeSheetQueryEveryLocationDefault).describe('Whether the file also has the other locations: an owner\'s are all, a manager\'s those they manage'),
   "format": zod.enum(['CSV', 'XLSX']).default(exportTimeSheetQueryFormatDefault).describe('What the file is')

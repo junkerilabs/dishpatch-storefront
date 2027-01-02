@@ -129,6 +129,20 @@ export const ChangeEmployeeNumberBody = zod.object({
 export const ChangeEmployeeNumberResponse = zod.unknown()
 
 /**
+ * Without it a manager sees hours only. It is for the manager's own locations, and ends with the manager's role.
+ * @summary Allow a manager to see and set what people earn, or end it
+ */
+export const ChangePayAccessParams = zod.object({
+  "userId": zod.uuid()
+})
+
+export const ChangePayAccessBody = zod.object({
+  "allowed": zod.boolean()
+})
+
+export const ChangePayAccessResponse = zod.void()
+
+/**
  * An owner changes a manager's or a staff member's; a manager, that of staff who work only at the manager's locations. Nobody changes an owner's or their own here.
  * @summary Change a person's PIN for the tills
  */

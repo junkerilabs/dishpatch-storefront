@@ -121,7 +121,7 @@ const plus = (day: string, days: number) =>
     .slice(0, 10);
 
 /** Any days from the first to the last one, or whole weeks without a last. */
-function sheet(search: URLSearchParams) {
+export function sheetOf(search: URLSearchParams) {
   const asked = search.get("from") ?? WEEK;
   const last =
     search.get("to") ?? plus(asked, Number(search.get("weeks") ?? 1) * 7 - 1);
@@ -276,13 +276,13 @@ export function timeRoutes({
         .map(responseOf)
         .filter(({ problems = [] }) => problems.length > 0),
     });
-  else if (what === "time-sheet") send(200, sheet(search));
+  else if (what === "time-sheet") send(200, sheetOf(search));
   else if (what === "time-sheet/export")
     send(
       200,
       { Employee: search.get("rows") },
       {
-        "Content-Disposition": `attachment; filename="${search.get("rows") === "SHIFTS" ? "shifts" : "hours"}-${sheet(search).from}-to-${sheet(search).to}.${search.get("format") === "XLSX" ? "xlsx" : "csv"}"`,
+        "Content-Disposition": `attachment; filename="${search.get("rows") === "SHIFTS" ? "shifts" : "hours"}-${sheetOf(search).from}-to-${sheetOf(search).to}.${search.get("format") === "XLSX" ? "xlsx" : "csv"}"`,
       },
     );
   else if (what === "time-clock-settings") {

@@ -40,14 +40,19 @@ export const columnNames: Record<FileColumn, string> = {
   PAID_BREAKS: "Paid breaks",
   UNPAID_BREAKS: "Unpaid breaks",
   CASH_TIPS: "Cash tips",
+  PAY: "Pay (estimate)",
 };
 
-/** In the order they have in the file. A time of day needs a row for itself. */
-export const columnsFor = (rows: Rows) =>
+/**
+ * In the order they have in the file. A time of day needs a row for itself,
+ * and pay is only for whoever sees what people earn.
+ */
+export const columnsFor = (rows: Rows, seesPay = false) =>
   (Object.keys(columnNames) as FileColumn[]).filter(
     (column) =>
-      rows === "SHIFTS" ||
-      (column !== "CLOCKED_IN" && column !== "CLOCKED_OUT"),
+      (seesPay || column !== "PAY") &&
+      (rows === "SHIFTS" ||
+        (column !== "CLOCKED_IN" && column !== "CLOCKED_OUT")),
   );
 
 /** The columns that the two quick files have, as the backend chooses them. */
@@ -86,12 +91,12 @@ export function keepChoice(choice: FileChoice) {
 }
 
 /** What was chosen last time, if it still means something. */
-export function keptChoice(): FileChoice | undefined {
+export function keptChoice(seesPay = false): FileChoice | undefined {
   try {
     const kept = JSON.parse(localStorage.getItem(KEPT) ?? "null");
     if (!kept || !(kept.rows in rowNames) || !Array.isArray(kept.columns))
       return undefined;
-    const columns = columnsFor(kept.rows).filter((column) =>
+    const columns = columnsFor(kept.rows, seesPay).filter((column) =>
       kept.columns.includes(column),
     );
     return columns.length === 0

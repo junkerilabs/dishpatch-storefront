@@ -28,6 +28,7 @@ import type {
   AddEmployeeRequest,
   AdminUserResponse,
   ChangeEmployeeNumberRequest,
+  ChangePayAccessRequest,
   ChangeUserRoleRequest,
   ChangeUserStatusRequest,
   GiveUserEmailRequest,
@@ -869,6 +870,109 @@ export const useChangeEmployeeNumber = <TError = Problem,
         TContext
       > => {
       return useMutation(getChangeEmployeeNumberMutationOptions(options), queryClient);
+    }
+    export type changePayAccessResponse204 = {
+  data: void
+  status: 204
+}
+
+export type changePayAccessResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type changePayAccessResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type changePayAccessResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 204 | 409 | 500>
+}
+
+export type changePayAccessResponseSuccess = (changePayAccessResponse204) & {
+  headers: Headers;
+};
+export type changePayAccessResponseError = (changePayAccessResponse409 | changePayAccessResponse500 | changePayAccessResponseDefault) & {
+  headers: Headers;
+};
+
+export const getChangePayAccessUrl = (userId: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${userId}/pay-access`
+}
+
+/**
+ * Without it a manager sees hours only. It is for the manager's own locations, and ends with the manager's role.
+ * @summary Allow a manager to see and set what people earn, or end it
+ */
+export const changePayAccess = async (userId: string,
+    changePayAccessRequest: ChangePayAccessRequest, options?: Parameters<typeof apiFetch>[1]): Promise<changePayAccessResponseSuccess> => {
+
+  return apiFetch<changePayAccessResponseSuccess>(getChangePayAccessUrl(userId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(changePayAccessRequest)
+  }
+);}
+
+
+
+
+
+export const getChangePayAccessMutationKey = () => ['changePayAccess'] as const;
+
+export const getChangePayAccessMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changePayAccess>>, TError,ChangePayAccessMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changePayAccess>>, TError,ChangePayAccessMutationVariables, TContext> => {
+
+const mutationKey = getChangePayAccessMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changePayAccess>>, ChangePayAccessMutationVariables> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  changePayAccess(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangePayAccessMutationResult = NonNullable<Awaited<ReturnType<typeof changePayAccess>>>
+    export type ChangePayAccessMutationBody = ChangePayAccessRequest
+    export type ChangePayAccessMutationError = Problem
+    export type ChangePayAccessMutationVariables = {userId: string;data: ChangePayAccessRequest}
+
+    /**
+ * Without it a manager sees hours only. It is for the manager's own locations, and ends with the manager's role.
+ * @summary Allow a manager to see and set what people earn, or end it
+ */
+export const useChangePayAccess = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changePayAccess>>, TError,ChangePayAccessMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changePayAccess>>,
+        TError,
+        ChangePayAccessMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangePayAccessMutationOptions(options), queryClient);
     }
     export type changeUserPinResponse204 = {
   data: void

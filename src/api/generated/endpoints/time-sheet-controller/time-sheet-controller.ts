@@ -755,7 +755,7 @@ export const getExportTimeSheetUrl = (locationId: string,
 }
 
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so. Pay is in it only when its column is chosen, which an owner does, or a manager whom an owner allows it; anyone else gets 403 PAY_NOT_ALLOWED. It is an estimate by the hours and the hourly rates.
  * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export const exportTimeSheet = async (locationId: string,
@@ -807,7 +807,7 @@ export type ExportTimeSheetQueryError = Problem
 
 
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so. Pay is in it only when its column is chosen, which an owner does, or a manager whom an owner allows it; anyone else gets 403 PAY_NOT_ALLOWED. It is an estimate by the hours and the hourly rates.
  * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeSheet>>, TError = Problem>(
@@ -822,7 +822,7 @@ export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeS
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportTimeSheet>>, TError> }
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so. Pay is in it only when its column is chosen, which an owner does, or a manager whom an owner allows it; anyone else gets 403 PAY_NOT_ALLOWED. It is an estimate by the hours and the hourly rates.
  * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeSheet>>, TError = Problem>(
@@ -837,7 +837,7 @@ export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeS
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportTimeSheet>>, TError> }
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so. Pay is in it only when its column is chosen, which an owner does, or a manager whom an owner allows it; anyone else gets 403 PAY_NOT_ALLOWED. It is an estimate by the hours and the hourly rates.
  * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeSheet>>, TError = Problem>(
@@ -846,7 +846,7 @@ export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeS
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportTimeSheet>>, TError> }
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so. Pay is in it only when its column is chosen, which an owner does, or a manager whom an owner allows it; anyone else gets 403 PAY_NOT_ALLOWED. It is an estimate by the hours and the hourly rates.
  * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeSheet>>, TError = Problem>(

@@ -675,6 +675,96 @@ describe("an employee without an email", () => {
     expect(screen.queryByLabelText("Number")).toBeNull();
   });
 
+  it("has their pay, and every change of it, for whoever sees pay", async () => {
+    ana();
+    let rates: Record<string, string>[] = [];
+    server.use(
+      http.get("*/api/v1/admin/users/ana/pay-rates", () =>
+        HttpResponse.json({ mayChange: true, seesPay: false, rates }),
+      ),
+      http.post("*/api/v1/admin/users/ana/pay-rates", async ({ request }) => {
+        const body = (await request.json()) as Record<string, string>;
+        calls.push(`pay ${body.hourlyRate} from ${body.startsOn}`);
+        if (refusal) return refuse(403, refusal);
+        rates = [
+          {
+            id: "new",
+            setByName: "Olga",
+            setAt: "2026-12-20T18:00:00Z",
+            ...body,
+          },
+        ];
+        return HttpResponse.json({ mayChange: true, seesPay: false, rates });
+      }),
+      http.delete("*/api/v1/admin/users/ana/pay-rates/new", () => {
+        calls.push("take back");
+        rates = [
+          { ...rates[0], endedByName: "Olga", endedAt: "2026-12-21T18:00:00Z" },
+        ];
+        return HttpResponse.json({ mayChange: true, seesPay: false, rates });
+      }),
+    );
+    const user = userEvent.setup();
+    const { unmount } = showPerson("ana");
+    await screen.findByLabelText("Number");
+    expect(screen.queryByRole("region", { name: "Pay" })).toBeNull();
+    unmount();
+
+    signedIn.profile = { id: "olga", roles: ["OWNER"], seesPay: true };
+    showPerson("ana");
+    await user.click(await screen.findByRole("button", { name: "Set pay" }));
+    const dialog = screen.getByRole("dialog", { name: "Ana Lopez’s pay" });
+    const save = within(dialog).getByRole("button", { name: "Save pay" });
+    await user.click(save);
+    expect(within(dialog).getByText(/Enter an amount/)).toBeVisible();
+    await user.type(within(dialog).getByLabelText("For an hour (USD)"), "16.5");
+    const day = within(dialog).getByLabelText("First day");
+    await user.clear(day);
+    await user.type(day, "2026-01-01");
+    refusal = "PAY_NOT_ALLOWED";
+    await user.click(save);
+    expect(await within(dialog).findByText(/Only an owner/)).toBeVisible();
+    refusal = undefined;
+    await user.click(save);
+    expect(await screen.findByText("Pay saved.")).toBeVisible();
+    expect(screen.getByText(/an hour since/)).toHaveTextContent("$16.50");
+
+    await user.click(screen.getByRole("button", { name: /^Take back/ }));
+    await user.click(screen.getByRole("button", { name: "Take it back" }));
+    expect(await screen.findByText(/Taken back by Olga/)).toBeVisible();
+    expect(screen.getByText(/No hourly pay yet/)).toBeVisible();
+    expect(calls).toEqual([
+      "pay 16.50 from 2026-01-01",
+      "pay 16.50 from 2026-01-01",
+      "take back",
+    ]);
+  });
+
+  it("lets only an owner allow a manager to see pay", async () => {
+    let seesPay = false;
+    server.use(
+      http.get("*/api/v1/admin/users/mia/pay-rates", () =>
+        HttpResponse.json({ mayChange: true, seesPay, rates: [] }),
+      ),
+      http.put("*/api/v1/admin/users/mia/pay-access", async ({ request }) => {
+        ({ allowed: seesPay } = (await request.json()) as {
+          allowed: boolean;
+        });
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    signedIn.profile = { id: "olga", roles: ["OWNER"], seesPay: true };
+    showPerson("mia");
+    const allow = await screen.findByRole("switch", {
+      name: "Sees what people earn",
+    });
+    await waitFor(() => expect(allow).toBeEnabled());
+    expect(allow).not.toBeChecked();
+    await userEvent.click(allow);
+    await waitFor(() => expect(allow).toBeChecked());
+    expect(seesPay).toBe(true);
+  });
+
   it("gets an email later, and with it an invitation", async () => {
     ana();
     const user = userEvent.setup();

@@ -23,4 +23,5 @@ export const ExportTimeSheetColumnsItem = {
   PAID_BREAKS: 'PAID_BREAKS',
   UNPAID_BREAKS: 'UNPAID_BREAKS',
   CASH_TIPS: 'CASH_TIPS',
+  PAY: 'PAY',
 } as const;

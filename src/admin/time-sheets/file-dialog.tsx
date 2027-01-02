@@ -30,6 +30,7 @@ export function FileDialog({
   rules,
   people,
   places,
+  seesPay,
   onClose,
 }: {
   locationId: string;
@@ -42,10 +43,12 @@ export function FileDialog({
   people: readonly TeamMember[];
   /** How many locations the person may read hours of. */
   places: number;
+  /** Whether the person may know what people earn. */
+  seesPay: boolean;
   onClose: () => void;
 }) {
   const [choice, setChoice] = useState<FileChoice>(() => {
-    const kept = keptChoice();
+    const kept = keptChoice(seesPay);
     return kept
       ? { ...kept, everyLocation: kept.everyLocation && places > 1 }
       : {
@@ -72,7 +75,7 @@ export function FileDialog({
     const usual = usualColumns(rows, rules, choice.everyLocation);
     change({
       rows,
-      columns: columnsFor(rows).filter(
+      columns: columnsFor(rows, seesPay).filter(
         (column) => usual.includes(column) || added.includes(column),
       ),
     });
@@ -85,13 +88,15 @@ export function FileDialog({
     else columns.delete("LOCATION");
     change({
       everyLocation,
-      columns: columnsFor(choice.rows).filter((column) => columns.has(column)),
+      columns: columnsFor(choice.rows, seesPay).filter((column) =>
+        columns.has(column),
+      ),
     });
   }
 
   function tick(column: FileColumn, on: boolean) {
     change({
-      columns: columnsFor(choice.rows).filter((each) =>
+      columns: columnsFor(choice.rows, seesPay).filter((each) =>
         each === column ? on : choice.columns.includes(each),
       ),
     });
@@ -193,7 +198,7 @@ export function FileDialog({
           >
             <legend className="mb-1 p-0 text-[13px] font-bold">Columns</legend>
             <div className="grid grid-cols-2 gap-x-3">
-              {columnsFor(choice.rows).map((column) => (
+              {columnsFor(choice.rows, seesPay).map((column) => (
                 <Check
                   key={column}
                   label={columnNames[column]}

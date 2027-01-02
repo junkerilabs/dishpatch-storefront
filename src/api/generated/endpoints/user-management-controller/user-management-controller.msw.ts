@@ -23,6 +23,7 @@ import type {
   AddEmployeeRequest,
   AdminUserResponse,
   ChangeEmployeeNumberRequest,
+  ChangePayAccessRequest,
   ChangeUserRoleRequest,
   ChangeUserStatusRequest,
   GiveUserEmailRequest,
@@ -131,6 +132,16 @@ export const getChangeEmployeeNumberMockHandler = (overrideResponse?: AdminUserR
   }, options)
 }
 
+export const getChangePayAccessMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ userId: string }, ChangePayAccessRequest>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.put<{ userId: string }, ChangePayAccessRequest>('*/api/v1/admin/users/:userId/pay-access', async (info: Parameters<HttpResponseResolver<{ userId: string }, ChangePayAccessRequest>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
 export const getChangeUserPinMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ userId: string }, PinRequest>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
   return http.put<{ userId: string }, PinRequest>('*/api/v1/admin/users/:userId/pin', async (info: Parameters<HttpResponseResolver<{ userId: string }, PinRequest>>[0]) => {
   if (typeof overrideResponse === 'function') {await overrideResponse(info); }
@@ -172,6 +183,7 @@ export const getUserManagementControllerMock = () => [
   getResetUserAuthenticatorMockHandler(),
   getGiveUserEmailMockHandler(),
   getChangeEmployeeNumberMockHandler(),
+  getChangePayAccessMockHandler(),
   getChangeUserPinMockHandler(),
   getChangeUserRoleMockHandler(),
   getChangeUserStatusMockHandler()

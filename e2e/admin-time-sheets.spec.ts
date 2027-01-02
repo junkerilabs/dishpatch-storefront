@@ -139,6 +139,49 @@ test("the owner chooses overtime, and a payroll file covers two weeks", async ({
   await expect(window).toBeHidden();
 });
 
+test("the owner sees what the week cost, and pay goes into the file", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "owner", week);
+  const card = page.getByRole("region", { name: "Labor cost" });
+  // 40 hours at 16.00, and 7 of overtime at 24.00.
+  await expect(card.getByRole("row", { name: /Maya/ })).toContainText(
+    "$808.00",
+  );
+  await expect(card.getByText("43.4%")).toBeVisible();
+  await expect(card.getByText("The cost is too low")).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-labor-cost");
+  await card.getByRole("button", { name: "By day" }).click();
+  await expect(card.getByRole("table", { name: /by day/ })).toContainText(
+    "Mon, Dec 21",
+  );
+  await card.getByRole("button", { name: "By location" }).click();
+  await expect(card.getByRole("row", { name: /Riverside/ })).toContainText(
+    "$2,050.00",
+  );
+  await checkPage(page, "admin-labor-cost-locations");
+
+  await page.getByRole("button", { name: "Choose what goes in…" }).click();
+  const window = page.getByRole("dialog", { name: "Download hours" });
+  await window.getByLabel("Pay (estimate)").check();
+  const asked = page.waitForRequest(/time-sheet\/export/);
+  await window.getByRole("button", { name: "Download" }).click();
+  expect((await asked).url()).toContain("columns=PAY");
+  expect(problems).toEqual([]);
+});
+
+test("a manager sees hours only", async ({ page }) => {
+  await signIn(page, "manager", week);
+  await expect(hours(page, /Maya/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Labor cost" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Choose what goes in…" }).click();
+  const window = page.getByRole("dialog", { name: "Download hours" });
+  await expect(window.getByLabel("Total hours")).toBeVisible();
+  await expect(window.getByLabel("Pay (estimate)")).toHaveCount(0);
+});
+
 test("staff can't open the time sheets", async ({ page }) => {
   await signIn(page, "staff", week);
   await expect(page.getByRole("heading", { name: "Time sheets" })).toBeHidden();

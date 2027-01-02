@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { DownloadIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { useGetAdminLocation } from "@/api/generated/endpoints/location-management-controller/location-management-controller";
+import { getGetLaborCostQueryKey } from "@/api/generated/endpoints/pay-controller/pay-controller";
 import {
   getGetTimeClockQueryKey,
   getGetTimeSheetQueryKey,
@@ -31,6 +32,7 @@ import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { formatMoney } from "@/lib/money";
 import { useScreenLocation } from "../locations";
+import { LaborCost } from "../pay/labor-cost";
 import { atLeast } from "../permissions";
 import { problemText } from "../problems";
 import { clockIn } from "../promos/promo-rules";
@@ -75,6 +77,7 @@ export function TimeSheets() {
   const session = useSession();
   const profile = session.status === "signedIn" ? session.profile : undefined;
   const owner = atLeast(profile, "OWNER");
+  const seesPay = profile?.seesPay === true;
   const queries = useQueryClient();
   const [asked, setAsked] = useState<Asked>();
   const [note, setNote] = useState<string>();
@@ -122,6 +125,9 @@ export function TimeSheets() {
     });
     void queries.invalidateQueries({
       queryKey: getGetTimeClockQueryKey(locationId),
+    });
+    void queries.invalidateQueries({
+      queryKey: getGetLaborCostQueryKey(locationId),
     });
   };
   const show = (next: Dates) => {
@@ -193,10 +199,18 @@ export function TimeSheets() {
                     period,
                     rules,
                     places: locations.length,
+                    seesPay,
                   }
                 : undefined
             }
           />
+          {seesPay && locationId ? (
+            <LaborCost
+              locationId={locationId}
+              params={filter}
+              places={locations.length}
+            />
+          ) : null}
           <Shifts
             data={data}
             withBreaks={withBreaks}
@@ -371,6 +385,7 @@ type FileOf = {
   period: string;
   rules: TimeClockSettings | undefined;
   places: number;
+  seesPay: boolean;
 };
 
 /** Each person's hours on the days shown, and the files for payroll. */
