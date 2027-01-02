@@ -62,6 +62,9 @@ export function FloorPlan({
   const floor = floorOf(room);
   /** What is set in parts of the plan's width stays as large in any room. */
   const across = room.width / 100;
+  /** A larger room fits the card until its tables are too small to read. */
+  const leastWidth =
+    room.width <= 100 ? 6 * room.width : Math.max(600, 4.8 * room.width);
 
   /** Where a pointer is, in hundredths of the plan. */
   function placeOf({ clientX, clientY }: PointerEvent) {
@@ -177,8 +180,7 @@ export function FloorPlan({
         aria-label={label}
         className="bg-paper relative mx-auto [container-type:inline-size]"
         style={{
-          // A larger room fits the card until its tables are too small to read.
-          width: `max(${6 * room.width}px, min(100%, ${room.width}%))`,
+          width: `max(${leastWidth}px, min(100%, ${room.width}%))`,
           aspectRatio: `${floor.width} / ${floor.height}`,
           backgroundImage:
             "linear-gradient(var(--color-line) 1px, transparent 1px), linear-gradient(90deg, var(--color-line) 1px, transparent 1px)",
