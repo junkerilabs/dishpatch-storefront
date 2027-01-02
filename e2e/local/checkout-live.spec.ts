@@ -63,7 +63,9 @@ test("a guest orders from the menu to a placed order, and the total is the one q
 
   const guest = `E2E ${test.info().project.name} ${Date.now()}`;
   await page.getByLabel("Full name").fill(guest);
-  await page.getByLabel("Email").fill("e2e-guest@example.test");
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill("e2e-guest@example.test");
   await page.getByLabel("Mobile number").fill("+12175550142");
   const placing = page.waitForResponse(
     (response) =>
@@ -147,7 +149,9 @@ test("a promo code goes with its order, and the next order starts without it", a
   };
   const place = async () => {
     await page.getByLabel("Full name").fill(`E2E promo ${Date.now()}`);
-    await page.getByLabel("Email").fill("e2e-guest@example.test");
+    await page
+      .getByLabel("Email", { exact: true })
+      .fill("e2e-guest@example.test");
     await page.getByLabel("Mobile number").fill("+12175550142");
     const placing = page.waitForResponse(
       (response) =>

@@ -25,7 +25,7 @@ async function toCheckout(page: Page, from = site) {
   await expect(sheet).toBeHidden();
   await page.goto(`${from}/checkout`);
   await page.getByLabel("Full name").fill("Asha Rai");
-  await page.getByLabel("Email").fill("asha@example.test");
+  await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
   await page.getByLabel("Mobile number").fill("(217) 555-0123");
   await expect(
     page.getByRole("radio", { name: "Credit or debit card" }),
@@ -287,7 +287,7 @@ for (const way of ["Credit or debit card", "Pay at pickup"])
       // The order before this one is over, and nothing of it is left here.
       await expect(page.getByText(/Order A-200|Order received/)).toHaveCount(0);
       await page.getByLabel("Full name").fill("Asha Rai");
-      await page.getByLabel("Email").fill("asha@example.test");
+      await page.getByLabel("Email", { exact: true }).fill("asha@example.test");
       await page.getByLabel("Mobile number").fill("(217) 555-0123");
       await page.getByRole("radio", { name: way }).check();
       if (way !== "Pay at pickup")

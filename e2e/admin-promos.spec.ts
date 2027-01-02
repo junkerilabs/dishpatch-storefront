@@ -91,7 +91,7 @@ test("an owner makes a promo code, a guest uses it at checkout, and the owner sw
   await apply(guest, "Winter20");
   await expect(total(guest)).toHaveText("$11.00");
   await guest.getByLabel("Full name").fill("Asha Rai");
-  await guest.getByLabel("Email").fill("asha@example.test");
+  await guest.getByLabel("Email", { exact: true }).fill("asha@example.test");
   await guest.getByLabel("Mobile number").fill("+12175550123");
   await guest.getByRole("button", { name: /Place pickup order/ }).click();
   await expect(guest).toHaveURL(/\/orders\//);
