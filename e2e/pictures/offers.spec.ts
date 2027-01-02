@@ -50,7 +50,11 @@ const theme = (name: string) =>
     on conflict (tenant_id) do update set theme='${name}'`);
 const problems: string[] = [];
 async function shot(page: Page, name: string, of?: Locator) {
-  await page.waitForTimeout(900);
+  // To the end and back, so that frames far down are drawn too.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(700);
   const wide = await page.evaluate(
     () =>
       document.documentElement.scrollWidth -
@@ -240,7 +244,7 @@ test("the owner sets the emails up", async ({ page }) => {
     await page.getByRole("switch").click();
     if (slug === "thank-you") {
       await page.getByLabel("After every how many orders").fill("2");
-      await page.getByText("Amount off", { exact: true }).click();
+      await page.getByRole("radio", { name: "Amount off" }).check();
       await page.getByLabel("Amount to take off").fill("5");
     }
     await page.waitForTimeout(1200);
