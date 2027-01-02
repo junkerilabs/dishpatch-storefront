@@ -144,7 +144,7 @@ beforeEach(() => {
               },
               {
                 id: "g2",
-                name: "Extras",
+                name: "Add-ons",
                 minChoices: 0,
                 maxChoices: 3,
                 choices: [{ id: "c", name: "Achar" }],
@@ -275,7 +275,7 @@ const save = () =>
 
 it("adds a dish, then sends its photo: the dish is saved first", async () => {
   await show();
-  expect(screen.getByRole("heading", { name: "New item" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Create item" })).toBeVisible();
   await userEvent.type(screen.getByLabelText("Name"), "Aloo chop");
   await userEvent.type(screen.getByLabelText("Price"), "6.5");
   expect(screen.getByLabelText("Category")).toHaveValue("c1");
@@ -289,10 +289,10 @@ it("adds a dish, then sends its photo: the dish is saved first", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Spicy" }));
   await userEvent.type(screen.getByLabelText("Labels"), "Vegan{Enter}");
   await userEvent.upload(screen.getByLabelText("Photo file"), png());
-  expect(await screen.findByText("Sent when the item is saved.")).toBeVisible();
+  expect(await screen.findByRole("img", { name: "Aloo chop" })).toBeVisible();
   expect(calls).toEqual([]);
   await save();
-  expect(await screen.findByText("Saved. Guests see it now.")).toBeVisible();
+  expect(await screen.findByText("Saved.")).toBeVisible();
   expect(what()).toEqual([
     "create",
     "sign new",
@@ -321,12 +321,10 @@ it("keeps the dish when its photo fails, and does not add it twice", async () =>
   await save();
   expect(
     await screen.findByText(
-      "The dish is saved. Its photo was not; you can send it again.",
+      "Item saved, but not its photo. Try the photo again.",
     ),
   ).toBeVisible();
-  expect(
-    screen.getByText(/could not be sent to the picture storage/),
-  ).toBeVisible();
+  expect(screen.getByText(/Couldn’t upload the image/)).toBeVisible();
   expect(what()).toEqual(["create", "sign new", "storage image/png"]);
   // It is now the saved dish: saving again changes it instead of adding one.
   await userEvent.type(screen.getByLabelText("Name"), " (4)");
@@ -335,7 +333,7 @@ it("keeps the dish when its photo fails, and does not add it twice", async () =>
   // The photo that was waiting goes with it this time.
   await waitFor(() => expect(what()).toContain("image new"));
   expect(what()).toContain("patch new");
-  expect(await screen.findByText("Saved. Guests see it now.")).toBeVisible();
+  expect(await screen.findByText("Saved.")).toBeVisible();
   expect(what().filter((one) => one === "create")).toHaveLength(1);
 });
 
@@ -344,9 +342,9 @@ it("says photos are not available when the site has no picture storage", async (
   await show("i1");
   await userEvent.upload(screen.getByLabelText("Photo file"), png());
   expect(
-    await screen.findByText(/Photos are not available on this site yet/),
+    await screen.findByText(/Image uploads aren’t set up on this site yet/),
   ).toBeVisible();
-  expect(screen.getByRole("button", { name: "Add a photo" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Add photo" })).toBeDisabled();
   expect(what()).toEqual(["sign i1"]);
 });
 
@@ -354,7 +352,7 @@ it.each([
   [
     "a GIF",
     () => new File(["x"], "a.gif", { type: "image/gif" }),
-    "Use a JPG, PNG or WebP picture.",
+    "Use a JPG, PNG, or WebP image.",
   ],
   [
     "more than 10 MB",
@@ -363,7 +361,7 @@ it.each([
       Object.defineProperty(file, "size", { value: 10 * 1024 * 1024 + 1 });
       return file;
     },
-    "This picture is over 10 MB. Use a smaller one.",
+    "Use an image up to 10 MB.",
   ],
 ])("refuses %s before anything is sent", async (_name, file, words) => {
   await show("i1");
@@ -382,11 +380,15 @@ it("refuses a picture over 10,000 pixels, and one the backend turns down", async
     close() {},
   } as ImageBitmap);
   await userEvent.upload(screen.getByLabelText("Photo file"), png());
-  expect(await screen.findByText(/over 10,000 pixels on a side/)).toBeVisible();
+  expect(
+    await screen.findByText(/up to 10,000 pixels on each side/),
+  ).toBeVisible();
   expect(calls).toEqual([]);
   signStatus = 422;
   await userEvent.upload(screen.getByLabelText("Photo file"), png());
-  expect(await screen.findByText(/The picture was not accepted/)).toBeVisible();
+  expect(
+    await screen.findByText(/Use a JPG, PNG, or WebP image up to 10 MB/),
+  ).toBeVisible();
 });
 
 it("changes a photo at once, with the item's version", async () => {
@@ -407,9 +409,7 @@ it("sends only what changed, the price as a string, and handles someone else's c
   await show("i1");
   expect(screen.getByLabelText("Name")).toHaveValue("Jhol momo");
   expect(screen.getByLabelText("Category")).toBeDisabled();
-  expect(
-    screen.getByRole("button", { name: "Discard changes" }),
-  ).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Discard" })).toBeDisabled();
   await userEvent.clear(screen.getByLabelText("Price"));
   await userEvent.type(screen.getByLabelText("Price"), "13");
   stale = true;
@@ -431,7 +431,7 @@ it("sends only what changed, the price as a string, and handles someone else's c
     expect(screen.queryByText("Someone else changed this")).toBeNull(),
   );
   await save();
-  expect(await screen.findByText("Saved. Guests see it now.")).toBeVisible();
+  expect(await screen.findByText("Saved.")).toBeVisible();
   expect(calls.at(-1)).toEqual({
     what: "patch i1",
     body: { price: "13.00" },
@@ -445,24 +445,24 @@ it("does not send a form with a missing name or a price that is not an amount", 
   await userEvent.clear(screen.getByLabelText("Price"));
   await userEvent.type(screen.getByLabelText("Price"), "twelve");
   await save();
-  expect(screen.getByText("Give the item a name.")).toBeVisible();
+  expect(screen.getByText("Enter a name.")).toBeVisible();
   expect(screen.getByText("Enter a price, such as 12.50.")).toBeVisible();
   expect(calls).toEqual([]);
 });
 
-it("sets the option groups an item offers", async () => {
+it("sets the modifier sets an item offers", async () => {
   await show("i1");
   const first = await screen.findByRole("checkbox", {
     name: "How would you like them?",
   });
   await waitFor(() => expect(first).toBeChecked());
   expect(
-    screen.getByText(/Required · choose 1 · Steamed, Fried · shared/),
+    screen.getByText(/Required · choose 1 · Steamed, Fried · all locations/),
   ).toBeVisible();
   expect(screen.queryByRole("checkbox", { name: "Old group" })).toBeNull();
-  await userEvent.click(screen.getByRole("checkbox", { name: "Extras" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Add-ons" }));
   await save();
-  await screen.findByText("Saved. Guests see it now.");
+  await screen.findByText("Saved.");
   expect(calls).toEqual([
     { what: "groups i1", body: { groupIds: ["g1", "g2"] }, ifMatch: '"3"' },
   ]);
@@ -473,24 +473,22 @@ it("leaves the groups alone when they cannot be read", async () => {
   await show("i1");
   expect(
     await screen.findByText(
-      /can only be read while guests can see it on Downtown's menu/,
+      /can be edited only while this item is on Downtown’s menu/,
     ),
   ).toBeVisible();
   expect(screen.queryByRole("checkbox")).toBeNull();
   await userEvent.type(screen.getByLabelText("Name"), " (8)");
   await save();
-  await screen.findByText("Saved. Guests see it now.");
+  await screen.findByText("Saved.");
   expect(what()).toEqual(["patch i1"]);
 });
 
 it("archives after asking and goes back to the menu", async () => {
   await show("i1");
-  await userEvent.click(
-    screen.getByRole("button", { name: "Archive this item" }),
-  );
+  await userEvent.click(screen.getByRole("button", { name: "Archive item" }));
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent(
-    "Guests stop seeing Jhol momo straight away, for every location.",
+    "Removes Jhol momo from the menu at all locations. You can restore it later.",
   );
   await userEvent.click(
     within(dialog).getByRole("button", { name: "Archive item" }),
@@ -504,17 +502,15 @@ it("archives after asking and goes back to the menu", async () => {
 it("lets a manager read a shared item but not change it", async () => {
   roles = ["MANAGER"];
   await show("i1");
-  expect(screen.getByText(/Only an owner changes it/)).toBeVisible();
+  expect(screen.getByText(/Only an owner can edit items/)).toBeVisible();
   expect(screen.queryByRole("button", { name: "Save item" })).toBeNull();
-  expect(
-    screen.queryByRole("button", { name: "Archive this item" }),
-  ).toBeNull();
+  expect(screen.queryByRole("button", { name: "Archive item" })).toBeNull();
   expect(screen.getByLabelText("Name")).toBeDisabled();
 });
 
 it("shows the preview in a frame of the storefront, which takes only a dish card's text", async () => {
   await show("i1");
-  expect(screen.getByTitle("The item as guests see it")).toHaveAttribute(
+  expect(screen.getByTitle("Item preview")).toHaveAttribute(
     "src",
     "/preview/dish",
   );
@@ -543,17 +539,14 @@ it("shows the preview in a frame of the storefront, which takes only a dish card
 it("gives a location its own price, marks it, and takes it away again", async () => {
   await show("i1");
   const card = screen.getByRole("region", {
-    name: "Where and when it is sold",
+    name: "Availability",
   });
-  await userEvent.type(
-    within(card).getByLabelText("Own price at Downtown"),
-    "13",
-  );
+  await userEvent.type(within(card).getByLabelText("Price at Downtown"), "13");
   await userEvent.click(
-    within(card).getByRole("button", { name: "Set Downtown’s price" }),
+    within(card).getByRole("button", { name: /^Set price\s*at Downtown$/ }),
   );
   expect(
-    await within(card).findByText(/\$13\.00 \(its own price\)/),
+    await within(card).findByText(/\$13\.00 \(location price\)/),
   ).toBeVisible();
   expect(calls[0]).toMatchObject({
     what: "place i1 loc",
@@ -561,19 +554,19 @@ it("gives a location its own price, marks it, and takes it away again", async ()
   });
   await userEvent.click(
     within(card).getByRole("button", {
-      name: "Use the menu price at Downtown",
+      name: /^Use menu price\s*at Downtown$/,
     }),
   );
   await waitFor(() => expect(calls[1]).toMatchObject({ what: "clear i1 loc" }));
   await waitFor(() =>
-    expect(within(card).queryByText(/its own price/)).toBeNull(),
+    expect(within(card).queryByText(/location price/)).toBeNull(),
   );
 });
 
 it("sells out at one location until it next opens, or everywhere", async () => {
   await show("i1");
   const card = screen.getByRole("region", {
-    name: "Where and when it is sold",
+    name: "Availability",
   });
   await userEvent.selectOptions(
     within(card).getByLabelText("Stock at Downtown"),
@@ -597,7 +590,7 @@ it("sells out at one location until it next opens, or everywhere", async () => {
   );
   await waitFor(() => expect(calls[1]).toMatchObject({ what: "clear i1 loc" }));
   await userEvent.selectOptions(
-    within(card).getByLabelText("Stock at every location"),
+    within(card).getByLabelText("Stock at all locations"),
     "hidden",
   );
   await waitFor(() =>
@@ -613,9 +606,9 @@ it("lets a manager set their location's stock and price on a shared item", async
   roles = ["MANAGER"];
   await show("i1");
   const card = screen.getByRole("region", {
-    name: "Where and when it is sold",
+    name: "Availability",
   });
-  expect(within(card).queryByLabelText("Stock at every location")).toBeNull();
+  expect(within(card).queryByLabelText("Stock at all locations")).toBeNull();
   await userEvent.selectOptions(
     within(card).getByLabelText("Stock at Downtown"),
     "out",

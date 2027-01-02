@@ -35,13 +35,13 @@ test("a manager puts the restaurant's own ways to pay on the till", async ({
       await checkPage(page, "admin-ways-to-pay-add");
     await page.keyboard.press("Enter");
     await expect(
-      page.getByRole("switch", { name: `Show ${name} on the till` }),
+      page.getByRole("switch", { name: `Show ${name} on POS` }),
     ).toBeChecked();
     await expect(add).toBeFocused();
   }
 
   const catering = page.getByRole("switch", {
-    name: "Show Catering invoice on the till",
+    name: "Show Catering invoice on POS",
   });
   await catering.click();
   await expect(catering).not.toBeChecked();

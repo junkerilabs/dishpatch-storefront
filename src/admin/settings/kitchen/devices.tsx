@@ -7,6 +7,7 @@ import {
   useGetDeviceLimit,
   useListDevices,
 } from "@/api/generated/endpoints/device-controller/device-controller";
+import { useGetEmailOrderSources } from "@/api/generated/endpoints/email-order-source-controller/email-order-source-controller";
 import type { DeviceResponse } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { Button } from "@/components/admin/button";
@@ -21,7 +22,7 @@ import { useNow } from "../../orders/use-open-orders";
 import { problemText } from "../../problems";
 import { CallerId } from "./caller-id";
 import { deviceDay, deviceKinds, lastSeen } from "./kitchen-rules";
-import { PairDevice } from "./pair-device";
+import { kindsToAdd, PairDevice } from "./pair-device";
 
 /** How often the list asks again when each device was last seen. */
 const everyMs = 30_000;
@@ -32,11 +33,9 @@ const everyMs = 30_000;
  */
 export function Devices({
   locationId,
-  locationName,
   timeZone,
 }: {
   locationId: string;
-  locationName: string;
   timeZone: string | undefined;
 }) {
   const list = useListDevices(
@@ -47,6 +46,7 @@ export function Devices({
   const allowance = useGetDeviceLimit(locationId, {
     query: { refetchInterval: everyMs },
   });
+  const sources = useGetEmailOrderSources(locationId);
   const { limit, paired } = allowance.data?.data ?? {};
   const now = useNow(everyMs);
   const [pairing, setPairing] = useState(false);
@@ -89,7 +89,7 @@ export function Devices({
     setUnlocked(undefined);
     try {
       await unlockDevicePins(locationId, device.id ?? "");
-      setUnlocked({ words: `People can enter PINs on ${name(device)} again.` });
+      setUnlocked({ words: `${name(device)} unlocked.` });
       // Its button goes with the lock.
       heading.current?.focus();
     } catch (error) {
@@ -111,9 +111,7 @@ export function Devices({
           >
             Devices
           </h2>
-          <p className="text-mut mt-1">
-            Tills and kitchen screens paired to {locationName}
-          </p>
+
           {limit === undefined || paired === undefined ? null : (
             <p className="mt-1 text-sm">
               <b>
@@ -121,7 +119,7 @@ export function Devices({
               </b>
               {paired < limit
                 ? null
-                : ` · To add another, unpair one or ask ${platformName} for more.`}
+                : ` · To add more, contact ${platformName} support.`}
             </p>
           )}
         </div>
@@ -130,26 +128,26 @@ export function Devices({
           variant="dark"
           onClick={() => setPairing(true)}
         >
-          Pair a device
+          Create device code
         </Button>
       </div>
       {unlocked ? (
         <Notice
           tone={unlocked.bad ? "bad" : "ok"}
-          title={unlocked.bad ? "Not unlocked" : undefined}
+          title={unlocked.bad ? "Device still locked" : undefined}
         >
           <p>{unlocked.words}</p>
         </Notice>
       ) : null}
-      <Card aria-label="Paired devices">
+      <Card aria-label="Devices">
         <DataTable
-          label="Paired devices"
+          label="Devices"
           rows={list.data?.data.content}
           rowKey={(device) => device.id ?? ""}
           loading={list.isPending}
           error={list.error}
           onRetry={() => void list.refetch()}
-          empty={`No till or kitchen screen is paired to ${locationName} yet.`}
+          empty="No devices yet."
           columns={[
             {
               id: "name",
@@ -159,7 +157,7 @@ export function Devices({
                   <b>{name(device)}</b>
                   {device.pinLockedAt ? (
                     <Chip tone="bad">
-                      Locked after wrong PINs,{" "}
+                      Locked: too many wrong PINs,{" "}
                       {deviceDay(device.pinLockedAt, now, timeZone, true)}
                     </Chip>
                   ) : null}
@@ -168,7 +166,7 @@ export function Devices({
             },
             {
               id: "kind",
-              header: "Kind",
+              header: "Device type",
               cell: (device) => enumLabel(device.kind, deviceKinds),
             },
             {
@@ -181,7 +179,7 @@ export function Devices({
             },
             {
               id: "paired",
-              header: "Paired by",
+              header: "Added by",
               cell: (device) => (
                 <span className="text-mut">
                   {[
@@ -213,13 +211,13 @@ export function Devices({
                   ) : null}
                   <Button
                     variant="danger"
-                    aria-label={`Unpair ${name(device)}`}
+                    aria-label={`Forget ${name(device)}`}
                     onClick={() => {
                       gone.current = false;
                       setUnpairing(device);
                     }}
                   >
-                    Unpair
+                    Forget
                   </Button>
                 </span>
               ),
@@ -227,17 +225,13 @@ export function Devices({
           ]}
         />
       </Card>
-      <p className="text-mut max-w-[70ch] text-sm">
-        Pairing gives you a code to type on the device. Unpairing signs it out
-        at once; orders a till has not sent yet stay on that till until it is
-        paired again. Five wrong PINs lock a till until a manager or an owner
-        unlocks it here.
-      </p>
+
       <CallerId locationId={locationId} />
       {pairing ? (
         <PairDevice
           locationId={locationId}
           timeZone={timeZone}
+          kinds={kindsToAdd(sources.data?.data)}
           finalFocus={pairButton}
           onClose={() => {
             setPairing(false);
@@ -248,25 +242,24 @@ export function Devices({
       ) : null}
       <ConfirmDialog
         open={unpairing !== undefined}
-        title={`Unpair ${name(unpairing)}?`}
-        action="Unpair"
-        busyAction="Unpairing…"
+        title={`Forget ${name(unpairing)}?`}
+        action="Forget device"
+        busyAction="Forgetting…"
         busy={busy}
         error={failure}
-        errorTitle="Not unpaired"
+        errorTitle="Device not forgotten"
         finalFocus={() => (gone.current ? heading.current : true)}
         onConfirm={() => void unpair()}
         onClose={close}
       >
         <p>
           {unpairing?.kind === "TILL"
-            ? "It is signed out at once. Orders it has not sent yet stay on it until it is paired again."
+            ? "It will be signed out. Unsent orders stay on it until you add it again."
             : unpairing?.kind === "TILL_LINK"
-              ? "It is signed out at once, and orders from the other till stop coming here."
+              ? "Orders from the other POS will stop."
               : unpairing?.kind === "ORDER_READER"
-                ? "It is signed out at once, and orders that come by email stop coming here."
-                : "It is signed out at once and shows no more orders."}{" "}
-          To use it again, pair it with a new code.
+                ? "Email orders will stop."
+                : "It will be signed out and stop showing orders."}
         </p>
       </ConfirmDialog>
     </div>

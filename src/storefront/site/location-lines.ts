@@ -44,8 +44,8 @@ export function openLine(
     return {
       open: false,
       text: location.nextOpening
-        ? `Online orders paused · back ${clock(location.nextOpening, location.timeZone, now)}`
-        : "Online orders paused",
+        ? `Online ordering paused · back ${clock(location.nextOpening, location.timeZone, now)}`
+        : "Online ordering paused",
     };
   return {
     open: false,

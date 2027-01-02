@@ -83,7 +83,7 @@ export function Campaigns({
         asking.id ?? "",
         ifMatch(versionTag(asking)),
       );
-      setSaid(`${asking.name} is archived. It gives no more points.`);
+      setSaid(`${asking.name} archived.`);
       setAsking(undefined);
     } catch (error) {
       setAskError(campaignProblem(error));
@@ -102,7 +102,7 @@ export function Campaigns({
         ifMatch(versionTag(campaign)),
       );
       setSaid(
-        `${campaign.name} is back, paused. Open it and tick “Running” to start it.`,
+        `${campaign.name} restored and paused. Edit it to reactivate it.`,
       );
     } catch (error) {
       setProblem(campaignProblem(error));
@@ -117,7 +117,7 @@ export function Campaigns({
       <CardHead
         id="program-campaigns"
         title={archived ? "Archived campaigns" : "Campaigns"}
-        sub="Extra points on top of what the program gives: on some days, for some items, on a first order or a birthday."
+        sub="Extra points on certain days, items, first orders or birthdays."
       >
         <span className="flex flex-none flex-wrap items-center gap-4">
           <LinkButton onClick={() => setArchived(!archived)}>
@@ -129,7 +129,7 @@ export function Campaigns({
               className={buttonClass("outline", true)}
             >
               <PlusIcon aria-hidden="true" className="size-4" />
-              Add campaign
+              Create campaign
             </Link>
           ) : null}
         </span>
@@ -139,19 +139,17 @@ export function Campaigns({
           {said}
         </p>
         {problem ? (
-          <Notice tone="bad" title="That did not work">
+          <Notice tone="bad" title="Not saved">
             <p>{problem}</p>
           </Notice>
         ) : null}
         {list.error ? (
           <ProblemNotice error={list.error} onRetry={() => list.refetch()} />
         ) : !campaigns ? (
-          <p className="text-mut text-sm">Loading the campaigns…</p>
+          <p className="text-mut text-sm">Loading campaigns…</p>
         ) : campaigns.length === 0 ? (
           <p className="text-mut text-sm">
-            {archived
-              ? "No campaign is archived."
-              : "No campaigns yet. Members earn what the program and their tier give."}
+            {archived ? "No archived campaigns." : "No campaigns yet."}
           </p>
         ) : (
           <ul
@@ -196,7 +194,7 @@ export function Campaigns({
                         disabled={busy !== undefined}
                         onClick={() => void bringBack(campaign)}
                       >
-                        Bring back
+                        Restore
                         <span className="sr-only"> {campaign.name}</span>
                       </LinkButton>
                     ) : (
@@ -237,12 +235,11 @@ export function Campaigns({
         onClose={() => setAsking(undefined)}
       >
         <p>
-          It gives no more points. Points it already gave stay with the members.
-          You can bring it back from “Show archived campaigns”; it comes back
-          paused.
+          Members stop earning its points but keep what they have. You can
+          restore it later.
         </p>
         {askError ? (
-          <Notice tone="bad" title="It was not archived" className="mt-3">
+          <Notice tone="bad" title="Not archived" className="mt-3">
             <p>{askError}</p>
           </Notice>
         ) : null}

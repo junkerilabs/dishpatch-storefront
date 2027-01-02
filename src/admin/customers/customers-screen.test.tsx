@@ -169,9 +169,7 @@ const row = async (name: string) =>
 it("lists guests with orders, spend, last order, points and tier", async () => {
   show();
   const noor = await row("Noor Aziz");
-  expect(
-    await screen.findByText("2,318 guests have ordered from you"),
-  ).toBeVisible();
+  expect(await screen.findByText("2,318 guests")).toBeVisible();
   expect(within(noor).getByText("noor@example.com")).toBeVisible();
   expect(within(noor).getByText("14")).toBeVisible();
   expect(within(noor).getByText("$486.20")).toBeVisible();
@@ -222,9 +220,7 @@ it.each([
 it("says so when a group is empty", async () => {
   address.search = "segment=NEW_THIS_MONTH";
   show();
-  expect(
-    await screen.findByText("No guest has placed a first order this month."),
-  ).toBeVisible();
+  expect(await screen.findByText("No new guests this month.")).toBeVisible();
   expect(asked.at(-1)?.get("segment")).toBe("NEW_THIS_MONTH");
 });
 
@@ -264,7 +260,7 @@ it("opens a guest's panel with contact details, favorites and orders", async () 
   const order = within(panel).getByRole("link", { name: /^Order\s*#1038$/ });
   expect(order).toHaveAttribute("href", "/admin/orders/o1?location=loc");
   expect(
-    within(panel).getByText("Dec 16, 2025 · Delivery · Part refund"),
+    within(panel).getByText("Dec 16, 2025 · Delivery · Partial refund"),
   ).toBeVisible();
   expect(within(panel).getByText("$71.77")).toBeVisible();
   expect(within(panel).getByRole("link", { name: /^Close/ })).toHaveAttribute(
@@ -286,7 +282,7 @@ it("disables an account after saying what that does, and undoes it", async () =>
   });
   expect(
     within(dialog).getByText(
-      /will not be able to sign in\. Their past orders and their points are kept.+enable the account again here at any time/,
+      /won’t be able to sign in\. Orders and points are kept\. You can enable the account later/,
     ),
   ).toBeVisible();
   expect(calls).toEqual([]);
@@ -294,20 +290,16 @@ it("disables an account after saying what that does, and undoes it", async () =>
     within(dialog).getByRole("button", { name: "Disable account" }),
   );
   expect(
-    await within(panel).findByText(
-      "Noor Aziz’s account is disabled. They cannot sign in.",
-    ),
+    await within(panel).findByText("Noor Aziz’s account is disabled."),
   ).toBeVisible();
   expect(calls).toEqual([{ what: "status u1", body: { status: "DISABLED" } }]);
   await user.click(
     await within(panel).findByRole("button", {
-      name: "Enable the account again",
+      name: "Enable account",
     }),
   );
   expect(
-    await within(panel).findByText(
-      "Noor Aziz’s account is enabled again. They can sign in.",
-    ),
+    await within(panel).findByText("Noor Aziz’s account is enabled."),
   ).toBeVisible();
   expect(calls.at(-1)).toEqual({
     what: "status u1",
@@ -319,7 +311,7 @@ it("offers no account actions for a guest without an account", async () => {
   address.search = `guest=${G2}`;
   show();
   const panel = await screen.findByRole("region", { name: "Sam Kim" });
-  expect(within(panel).getByText("Nothing more than once yet.")).toBeVisible();
+  expect(within(panel).getByText("No favorites yet.")).toBeVisible();
   await waitFor(() =>
     expect(
       within(panel).queryByRole("heading", { name: "Account" }),
@@ -340,10 +332,10 @@ it("exports the view for an owner, and says the export is recorded", async () =>
   await row("Noor Aziz");
   expect(
     screen.getByText(
-      /at most 50,000 rows\. Each export is recorded in the activity log with who made it\./,
+      /up to 50,000 rows and are recorded in the activity log\./,
     ),
   ).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Export" }));
+  await user.click(screen.getByRole("button", { name: "Export CSV" }));
   await waitFor(() => expect(clicked).toHaveBeenCalled());
   expect(calls[0]?.what).toBe(
     "export ?segment=REGULARS&search=noor&locationId=loc&sort=LAST_ORDER",
@@ -357,21 +349,19 @@ it("tells a manager what they see, and offers no export or account action", asyn
   show();
   expect(
     await screen.findByText(
-      /You see the guests who ordered at your locations\. Emails and phone numbers are partly hidden and addresses are not shown\..+Only an owner can export guests\./,
+      "Only an owner can see full contact details and export guests.",
     ),
   ).toBeVisible();
-  expect(screen.queryByRole("button", { name: "Export" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Export CSV" })).toBeNull();
   const panel = await screen.findByRole("region", { name: "Noor Aziz" });
   expect(within(panel).getByText("n***@example.com")).toBeVisible();
   expect(within(panel).queryByText(/Birch Lane/)).toBeNull();
   expect(
-    within(panel).getByText(
-      "Partly hidden for managers; the address is not shown.",
-    ),
+    within(panel).getByText("Contact details are partly hidden."),
   ).toBeVisible();
   expect(within(panel).queryByRole("heading", { name: "Account" })).toBeNull();
   expect(
-    screen.getByPlaceholderText("Name, whole email or full phone"),
+    screen.getByPlaceholderText("Name, full email or phone"),
   ).toBeVisible();
 });
 
@@ -379,9 +369,7 @@ it("says so when a guest is not among the caller's guests", async () => {
   address.search = "guest=00000000-0000-4000-8000-000000000009";
   show();
   expect(
-    await screen.findByText(
-      "This guest is not among the guests of your locations.",
-    ),
+    await screen.findByText("This guest hasn’t ordered at your locations."),
   ).toBeVisible();
 });
 
@@ -389,6 +377,6 @@ it("opens no panel for anything in the address that is not an id", async () => {
   address.search = "guest=export";
   show();
   await row("Noor Aziz");
-  expect(screen.queryByText("Loading this guest…")).toBeNull();
+  expect(screen.queryByText("Loading guest…")).toBeNull();
   expect(calls).toEqual([]);
 });

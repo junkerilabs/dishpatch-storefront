@@ -4,6 +4,7 @@ import { type ComponentProps, useState } from "react";
 import { makeDevicePairingCode } from "@/api/generated/endpoints/device-controller/device-controller";
 import type {
   DeviceResponse,
+  EmailOrderSourcesResponse,
   PairingCodeResponse,
 } from "@/api/generated/model";
 import { Button } from "@/components/admin/button";
@@ -20,28 +21,45 @@ import {
 import { formatDate } from "@/lib/format";
 import { deviceKinds } from "./kitchen-rules";
 
-type Kind = NonNullable<DeviceResponse["kind"]>;
-const kinds: Kind[] = ["KITCHEN", "TILL", "TILL_LINK", "ORDER_READER"];
+export type Kind = NonNullable<DeviceResponse["kind"]>;
+
+/**
+ * What a location may add: a till or a kitchen screen, and the reader of order
+ * emails (KAN-444) where emails bring orders in. The link to another till
+ * (KAN-433) has a page of its own, Integrations.
+ */
+export const kindsToAdd = (sources?: EmailOrderSourcesResponse): Kind[] => [
+  "TILL",
+  "KITCHEN",
+  ...(emailsBringOrders(sources) ? (["ORDER_READER"] as const) : []),
+];
+
+/** Whether any place's order emails are read at the location. */
+export const emailsBringOrders = (sources?: EmailOrderSourcesResponse) =>
+  Object.values(sources ?? {}).some(
+    (source) => source?.mode !== undefined && source.mode !== "OFF",
+  );
 const nameMax = 60;
 
 /**
- * Makes a code that pairs a till, a kitchen screen, the link to another till
- * (KAN-433) or the reader of order emails (KAN-444), and shows it once
+ * Makes a code that pairs a device of one of these kinds, and shows it once
  * (KAN-386). The code lives in this component's state and nowhere else.
  */
 export function PairDevice({
   locationId,
   timeZone,
+  kinds,
   finalFocus,
   onClose,
 }: {
   locationId: string;
   timeZone: string | undefined;
+  kinds: Kind[];
   finalFocus: ComponentProps<typeof DialogContent>["finalFocus"];
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
-  const [kind, setKind] = useState<Kind>("KITCHEN");
+  const [kind, setKind] = useState<Kind>(kinds[0] ?? "TILL");
   const [nameError, setNameError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
@@ -49,7 +67,7 @@ export function PairDevice({
 
   async function make() {
     const device = { name: name.trim(), kind };
-    setNameError(device.name ? undefined : "Give the device a name.");
+    setNameError(device.name ? undefined : "Enter a name.");
     if (!device.name) return;
     setBusy(true);
     setFailure(undefined);
@@ -72,27 +90,27 @@ export function PairDevice({
         >
           <DialogHeader>
             <DialogTitle className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em]">
-              Type this on {name.trim()}
+              Enter this code on {name.trim()}
             </DialogTitle>
             <DialogDescription className="text-ink2 text-sm">
-              It works once, until{" "}
+              Expires at{" "}
               {formatDate(made.expiresAt, timeZone, {
                 hour: "numeric",
                 minute: "2-digit",
               })}
-              . It is not shown again.
+              . It won’t be shown again.
             </DialogDescription>
           </DialogHeader>
           <dl className="m-0 grid gap-3">
             <div>
-              <dt className="text-mut text-[13px] font-bold">Code</dt>
+              <dt className="text-mut text-[13px] font-bold">Device code</dt>
               <dd className="m-0 font-mono text-4xl font-bold tracking-wide">
                 {made.code}
               </dd>
             </div>
             <div>
               <dt className="text-mut text-[13px] font-bold">
-                Web address, only if the device asks for it
+                Web address, if asked
               </dt>
               <dd className="m-0 font-mono text-lg font-bold break-all">
                 {window.location.host}
@@ -111,19 +129,30 @@ export function PairDevice({
   return (
     <ConfirmDialog
       open
-      title="Pair a device"
-      action="Generate code"
-      busyAction="Generating the code…"
+      title="Create device code"
+      action="Create"
+      busyAction="Creating…"
       variant="dark"
       busy={busy}
       error={failure}
-      errorTitle="No code generated"
+      errorTitle="Device code not created"
       finalFocus={finalFocus}
       onClose={onClose}
       onConfirm={() => void make()}
       fields={
         <>
-          <Field label="Name" error={nameError}>
+          {kinds.length > 1 ? (
+            <Pick
+              label="Device type"
+              value={kind}
+              onChange={setKind}
+              options={kinds.map((value) => ({
+                value,
+                label: deviceKinds[value],
+              }))}
+            />
+          ) : null}
+          <Field label="Device name" error={nameError}>
             {(props) => (
               <Input
                 {...props}
@@ -134,33 +163,8 @@ export function PairDevice({
               />
             )}
           </Field>
-          <Pick
-            label="Kind"
-            value={kind}
-            onChange={setKind}
-            options={kinds.map((value) => ({
-              value,
-              label: deviceKinds[value],
-            }))}
-          />
         </>
       }
-    >
-      <p>You get a code to type on the device. Nobody signs in there.</p>
-      {kind === "TILL_LINK" ? (
-        <p>
-          The link is a small program on the other till’s computer that passes
-          its orders on to here. A location has one, and it does not count
-          toward its devices.
-        </p>
-      ) : null}
-      {kind === "ORDER_READER" ? (
-        <p>
-          The reader turns the order emails of your website, DoorDash and
-          Grubhub into orders here. Choose which ones under Order emails. A
-          location has one, and it does not count toward its devices.
-        </p>
-      ) : null}
-    </ConfirmDialog>
+    />
   );
 }

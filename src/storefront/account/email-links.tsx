@@ -29,20 +29,20 @@ const words = {
   verify: {
     asking: "Confirming your email…",
     doneTitle: "Your email is confirmed",
-    done: "Thank you. Your account is ready to use.",
+    done: "Your account is ready to use.",
     oldTitle: "This link no longer works",
-    old: "A confirmation link works once, and for a short time. If your email is already confirmed, there is nothing more to do.",
+    old: "Confirmation links work once and expire. If your email is already confirmed, you're all set.",
     noneTitle: "Confirm your email",
-    none: "Open this page with the link in the email we sent you, or send yourself a new one.",
+    none: "Use the link in the email we sent you, or send a new one.",
   },
   change: {
     asking: "Confirming your new email…",
-    doneTitle: "Your sign-in email is changed",
-    done: "From now on, sign in with your new email address. You may be asked to sign in again.",
+    doneTitle: "Your email is changed",
+    done: "Sign in with your new email address from now on.",
     oldTitle: "This link no longer works",
-    old: "A link to change your email works once, and for a short time. Your sign-in email has not changed. You can ask for the change again from your account.",
+    old: "These links work once and expire. Your email hasn't changed. You can try again from your account.",
     noneTitle: "Confirm your new email",
-    none: "Open this page with the link in the email we sent to your new address.",
+    none: "Use the link in the email we sent to your new address.",
   },
 } as const;
 
@@ -130,16 +130,16 @@ export function EmailLink({ kind }: { kind: Kind }) {
       : outcome === "none"
         ? say.noneTitle
         : outcome === "wait"
-          ? "Too many tries"
-          : "We could not confirm it just now";
+          ? "Too many attempts"
+          : "Your email couldn't be confirmed";
   const text =
     outcome === "old"
       ? say.old
       : outcome === "none"
         ? say.none
         : outcome === "wait"
-          ? `Please wait ${waitMinutes === 1 ? "a minute" : `${waitMinutes} minutes`}, then open the link in your email again.`
-          : "Something went wrong on our side. Please open the link in your email again in a moment.";
+          ? `Wait ${waitMinutes === 1 ? "a minute" : `${waitMinutes} minutes`}, then open the link in your email again.`
+          : "Open the link in your email again in a moment.";
   return (
     <section aria-labelledby={`${ids}-title`} className={card}>
       <h1 id={`${ids}-title`} className="sf-h m-0 text-[32px]">
@@ -206,7 +206,7 @@ function NewLink() {
         {state === "sent" &&
           `A new link is on its way to ${session.profile.email ?? "your email address"}.`}
         {state === "failed" &&
-          "We could not send it just now. Please try again in a moment."}
+          "The link couldn't be sent. Please try again in a moment."}
       </p>
       <button
         type="button"

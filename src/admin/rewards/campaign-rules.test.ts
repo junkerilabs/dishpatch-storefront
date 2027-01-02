@@ -82,7 +82,7 @@ it("sends more points with a multiplier and nothing of the other kinds", () => {
 it("refuses a multiplier of 1 or less, or above 10", () => {
   for (const multiplier of ["", "1", "0.5", "10.5", "two"])
     expect(checkCampaign(form({ multiplier }), zone).errors.multiplier).toBe(
-      "Give a number above 1 and at most 10, such as 2 or 1.5.",
+      "Enter a number above 1, up to 10, such as 2 or 1.5.",
     );
   expect(
     checkCampaign(form({ multiplier: "1.5×" }), zone).request,
@@ -97,7 +97,7 @@ it("refuses a multiplier of 1 or less, or above 10", () => {
 it("sends an item bonus with its points and items, and needs an item", () => {
   expect(
     checkCampaign(form({ kind: "ITEM_BONUS", bonusPoints: "25" }), zone).errors,
-  ).toEqual({ menuItemIds: "Choose at least one item that earns the bonus." });
+  ).toEqual({ menuItemIds: "Choose at least one item." });
   expect(
     checkCampaign(
       form({
@@ -147,7 +147,7 @@ it("sends a first-order bonus with points and no items", () => {
     expect(
       checkCampaign(form({ kind: "FIRST_ORDER", bonusPoints }), zone).errors
         .bonusPoints,
-    ).toBe("Give a whole number of points, from 1 to 1,000,000.");
+    ).toBe("Enter a whole number from 1 to 1,000,000.");
 });
 
 it("sends a birthday bonus without days or locations", () => {
@@ -178,13 +178,13 @@ it("sends a birthday bonus without days or locations", () => {
 it("needs a name, and an end on or after the start", () => {
   expect(
     checkCampaign(form({ name: " ", multiplier: "2" }), zone).errors,
-  ).toEqual({ name: "Give the campaign a name." });
+  ).toEqual({ name: "Enter a name." });
   expect(
     checkCampaign(
       form({ multiplier: "2", startDate: "2027-01-05", endDate: "2027-01-04" }),
       zone,
     ).errors,
-  ).toEqual({ endDate: "It must end on or after the day it starts." });
+  ).toEqual({ endDate: "The end date can’t be before the start date." });
   expect(
     checkCampaign(
       form({ multiplier: "2", startDate: "2027-01-05", endDate: "2027-01-05" }),
@@ -214,7 +214,7 @@ it("says each kind in one sentence", () => {
       words,
     ),
   ).toBe(
-    "Every member earns 2× points on Tuesdays, at every location, from Jan 5, 2027, with no end date.",
+    "Every member earns 2× points on Tuesdays, at all locations, from Jan 5, 2027, with no end date.",
   );
   expect(
     campaignSentence(
@@ -235,7 +235,7 @@ it("says each kind in one sentence", () => {
   expect(
     campaignSentence({ ...terms, type: "FIRST_ORDER", bonusPoints: 1 }, words),
   ).toBe(
-    "Every member earns 1 extra point on their first order, at every location, with no end date.",
+    "Every member earns 1 extra point on their first order, at all locations, with no end date.",
   );
   // A birthday has no days or places, even if some were left in the form.
   expect(
@@ -260,10 +260,10 @@ it("counts the items when their names are not known", () => {
     locationIds: [],
   };
   expect(campaignGives({ ...terms, menuItemIds: ["gone"] }, words)).toBe(
-    "10 extra points for each chosen item",
+    "10 extra points for each selected item",
   );
   expect(campaignGives({ ...terms, menuItemIds: ["i1", "gone"] }, words)).toBe(
-    "10 extra points for each of 2 chosen items",
+    "10 extra points for each of 2 selected items",
   );
 });
 

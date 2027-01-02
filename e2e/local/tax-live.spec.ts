@@ -102,11 +102,11 @@ test("the rate an owner sets is on the next order's checkout, email, order page 
   await page.getByLabel("Password", { exact: true }).fill(password);
   await pressSignIn(page);
   await page.goto(settings);
-  const warning = page.getByText("Guests are charged no sales tax");
+  const warning = page.getByText("No sales tax is charged");
   await expect(warning).toBeVisible();
   await checkPage(page, "tax-live-none");
-  await page.getByLabel("Sales tax rate (%)").fill("8.875");
-  await page.getByRole("button", { name: "Save tax rate" }).click();
+  await page.getByLabel("Tax rate (%)").fill("8.875");
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(/^Saved\./)).toBeVisible();
   await expect(warning).toHaveCount(0);
   await checkPage(page, "tax-live-saved");

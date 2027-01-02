@@ -188,7 +188,7 @@ function DeliveryServices({
             >
               <b className="text-[17px]">{name}</b>
               <Switch
-                label={`Show ${name} on the till`}
+                label={`Show ${name} on POS`}
                 checked={shown}
                 disabled={busy}
                 onClick={() => onShow(id, !shown)}
@@ -277,7 +277,7 @@ function TenderList({
             </b>
             <span className="flex items-center gap-2">
               <Switch
-                label={`Show ${tender.name} on the till`}
+                label={`Show ${tender.name} on POS`}
                 checked={tender.shown}
                 disabled={busy || (full && !tender.shown)}
                 onClick={() =>

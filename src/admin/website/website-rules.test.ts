@@ -64,8 +64,8 @@ describe("the brand", () => {
       }),
     ).toEqual({
       brandColor: expect.stringContaining("#B3261E"),
-      termsUrl: "Use a full address that starts with https://",
-      privacyUrl: "Use a full address that starts with https://",
+      termsUrl: "Enter a URL that starts with https://",
+      privacyUrl: "Enter a URL that starts with https://",
     });
     expect(
       checkBrand({
@@ -131,8 +131,8 @@ describe("an announcement's form", () => {
   it("takes a title and words, and nothing more is needed", () => {
     expect(checkAnnouncement(good, zone)).toEqual({});
     expect(checkAnnouncement(emptyAnnouncement(), zone)).toEqual({
-      title: "Give it a title.",
-      body: "Write what it says.",
+      title: "Enter a title.",
+      body: "Enter a message.",
     });
   });
 
@@ -152,14 +152,14 @@ describe("an announcement's form", () => {
         zone,
       ),
     ).toEqual({
-      priority: "Use a whole number from 0 to 1000.",
-      endDate: "It has to end after it starts.",
+      priority: "Enter a whole number from 0 to 1000.",
+      endDate: "The end must be after the start.",
       promoCode: "Only an offer can have a promo code.",
-      buttonPath: expect.stringContaining("a page of your own site"),
+      buttonPath: expect.stringContaining("a page on your site"),
     });
     expect(
       checkAnnouncement({ ...good, buttonPath: "//evil.example" }, zone),
-    ).toMatchObject({ buttonLabel: "Say what the button reads." });
+    ).toMatchObject({ buttonLabel: "Enter the button text." });
     expect(
       checkAnnouncement(
         { ...good, buttonLabel: "Go", buttonPath: "/\\evil" },
@@ -184,8 +184,8 @@ describe("an announcement's form", () => {
         zone,
       ),
     ).toEqual({
-      startDate: "Choose the day it starts, or clear the time.",
-      promoCode: "A code has no spaces and at most 50 characters.",
+      startDate: "Choose a start date, or clear the time.",
+      promoCode: "Use up to 50 characters, with no spaces.",
     });
   });
 

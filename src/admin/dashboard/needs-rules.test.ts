@@ -47,7 +47,7 @@ describe("orders not started", () => {
       expect.objectContaining({
         title: "1 order not started",
         line: "#A-1, 12 min ago",
-        act: "See order",
+        act: "View order",
         href: "/admin/orders/A-1?location=loc",
       }),
     ]);
@@ -98,7 +98,7 @@ describe("a printer in trouble", () => {
   });
 
   it("says what to do when it was never seen, and where among several", () => {
-    expect(need({ online: false })?.line).toBe("Check its power and network");
+    expect(need({ online: false })?.line).toBe("Check power and network");
     expect(
       need({ online: true, problems: ["OUT_OF_PAPER"] }, true),
     ).toMatchObject({
@@ -108,7 +108,7 @@ describe("a printer in trouble", () => {
   });
 });
 
-it("counts a dish once, however many locations are out of it", () => {
+it("counts an item once, however many locations are out of it", () => {
   const menu = {
     categories: [
       {
@@ -127,7 +127,7 @@ it("counts a dish once, however many locations are out of it", () => {
     ]),
   ).toEqual([
     expect.objectContaining({
-      title: "1 dish sold out",
+      title: "1 item sold out",
       line: "Thukpa",
       href: "/admin/menu?location=two&view=sold-out",
     }),
@@ -141,7 +141,7 @@ it("keeps to the payments of the locations on screen", () => {
     { locationId: "two", amount: "31.20", currency: "USD" },
   ];
   expect(paymentsNeed(flags, ["one", "two"])[0]).toMatchObject({
-    title: "2 payments to check",
+    title: "2 payments to review",
     line: "$186.40, $31.20",
   });
   expect(paymentsNeed(flags, ["two"])[0]?.href).toBe(

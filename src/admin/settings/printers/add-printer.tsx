@@ -76,7 +76,7 @@ export function AddPrinter({
         title={
           resume
             ? `Finish setting up ${resume.name ?? "the printer"}`
-            : "Add a printer"
+            : "Add printer"
         }
         sub={`Step ${at + 1} of ${addSteps.length}: ${addSteps[at].label}`}
       >
@@ -142,7 +142,7 @@ export function AddPrinter({
           <>
             <p>
               <b>{printer.name ?? "The printer"}</b> is set up. Print a test
-              page to see that paper comes out.
+              page to check it.
             </p>
             <TestPrint locationId={locationId} printer={printer} guided />
             <div>
@@ -161,22 +161,19 @@ function PlugIn({ onNext }: { onNext: () => void }) {
   return (
     <>
       <ol className="m-0 grid list-decimal gap-1.5 pl-5">
-        <li>Put a roll of paper in the printer and close the cover.</li>
+        <li>Load paper and close the cover.</li>
+        <li>Plug in power and network cables, and turn the printer on.</li>
         <li>
-          Plug in the power and the network cable, and switch the printer on.
+          Print a self-test page. On most printers, turn it off, then hold the
+          feed button while you turn it on.
         </li>
         <li>
-          Print its self-test page. On most printers: switch it off, hold the
-          feed button, and switch it on. The printer’s manual has the exact
-          steps.
-        </li>
-        <li>
-          Find the <b>CPU ID</b> on that page. The next step asks for it.
+          Find the <b>CPU ID</b> on that page.
         </li>
       </ol>
       <div>
         <Button variant="dark" onClick={onNext}>
-          Next: name it
+          Next
         </Button>
       </div>
     </>
@@ -211,11 +208,11 @@ function NameIt({
   return (
     <form onSubmit={add} noValidate className="grid max-w-xl gap-4">
       {failure ? (
-        <PrinterRefusal title="The printer was not added" error={failure} />
+        <PrinterRefusal title="Printer not added" error={failure} />
       ) : null}
       <Field
         label="CPU ID"
-        hint="From the printer’s self-test page, such as 60A44C3B0F12."
+        hint="On the self-test page, such as 60A44C3B0F12"
         error={errors.cpuId?.message}
       >
         {(field) => (
@@ -232,7 +229,7 @@ function NameIt({
       </Field>
       <Field
         label="Name"
-        hint="What your staff call it, such as Kitchen or Counter."
+        hint="For example, Kitchen"
         error={errors.name?.message}
       >
         {(field) => (
@@ -245,7 +242,7 @@ function NameIt({
         )}
       </Field>
       <Pick
-        label="What it prints"
+        label="Prints"
         options={Object.entries(roleWords).map(([value, label]) => ({
           value: value as NewPrinter["role"],
           label,
@@ -256,7 +253,7 @@ function NameIt({
       <div className="flex flex-wrap gap-2">
         <Button onClick={onBack}>Back</Button>
         <Button type="submit" variant="dark" busy={form.formState.isSubmitting}>
-          {form.formState.isSubmitting ? "Adding…" : "Add the printer"}
+          {form.formState.isSubmitting ? "Adding…" : "Add printer"}
         </Button>
       </div>
     </form>
@@ -306,52 +303,39 @@ function ConnectIt({
   return (
     <>
       <Notice tone="info" quiet title={`Contact ${platformName} support`}>
-        <p>
-          A new printer gets its first login from {platformName} support, not
-          from this screen. Send them this printer’s CPU ID and ask for its
-          printer login.
-        </p>
+        <p>Send them the CPU ID to get a login for this printer.</p>
         <p className="mt-2 flex flex-wrap items-center gap-x-3">
           <span>
             CPU ID: <Mono>{printer.cpuId}</Mono>
           </span>
           {printer.cpuId ? (
-            <CopyButton text={printer.cpuId} label="Copy the CPU ID" />
+            <CopyButton text={printer.cpuId} label="Copy CPU ID" />
           ) : null}
         </p>
       </Notice>
       <ol className="m-0 grid list-decimal gap-1.5 pl-5">
         <li>
-          Support sends back a server address, a port, a user name and a
-          password.
+          Enter the login from support in the printer’s setup tool, then restart
+          the printer.
         </li>
         <li>
-          Type those four into the printer with its setup tool, and restart the
-          printer.
-        </li>
-        <li>
-          When the printer connects, it prints a slip with an{" "}
-          <b>8-digit code</b>. That can take a minute.
+          Wait about a minute for the printer to print an <b>8-digit code</b>.
         </li>
       </ol>
       <p className="text-mut text-sm">
-        Does your restaurant run its own printer broker? Then make the printer’s
-        account there instead of asking support.
+        Using your own printer broker? Generate the login there.
       </p>
       {code.sent ? (
         <Notice tone="ok">
-          <p>
-            A new code was sent to the printer. If no slip comes out, the
-            printer is not connected yet.
-          </p>
+          <p>Code sent. If nothing prints, the printer isn’t connected.</p>
         </Notice>
       ) : null}
       {code.failure ? (
-        <PrinterRefusal title="No new code was sent" error={code.failure} />
+        <PrinterRefusal title="Code not sent" error={code.failure} />
       ) : null}
       {code.claimed ? (
         <Notice tone="ok">
-          <p>This printer is already set up. Go on to the test print.</p>
+          <p>This printer is already set up.</p>
         </Notice>
       ) : null}
       <div className="flex flex-wrap gap-2">
@@ -361,11 +345,11 @@ function ConnectIt({
           </Button>
         ) : (
           <Button variant="dark" onClick={onNext}>
-            It printed a code
+            Enter code
           </Button>
         )}
         <Button busy={code.busy} onClick={() => void code.print()}>
-          {code.busy ? "Sending…" : "Print the code again"}
+          {code.busy ? "Sending…" : "Reprint code"}
         </Button>
       </div>
     </>
@@ -393,8 +377,7 @@ function TypeTheCode({
     const digits = claimCode(typed);
     setFailure(undefined);
     code.clear();
-    if (!digits)
-      return setWrong("Type the 8 digits from the slip the printer printed.");
+    if (!digits) return setWrong("Enter the 8-digit code.");
     setWrong(undefined);
     setBusy(true);
     try {
@@ -424,22 +407,19 @@ function TypeTheCode({
       }}
     >
       {failure ? (
-        <PrinterRefusal title="The code was not accepted" error={failure} />
+        <PrinterRefusal title="Code not accepted" error={failure} />
       ) : null}
       {code.failure ? (
-        <PrinterRefusal title="No new code was sent" error={code.failure} />
+        <PrinterRefusal title="Code not sent" error={code.failure} />
       ) : null}
       {code.sent ? (
         <Notice tone="ok">
-          <p>
-            A new code is printing. The code on the earlier slip no longer
-            works.
-          </p>
+          <p>A new code is printing. The old one no longer works.</p>
         </Notice>
       ) : null}
       <Field
-        label="Code from the printer"
-        hint="The 8 digits on the slip. The code proves the printer is in your restaurant, and it runs out after a while."
+        label="Printer code"
+        hint="8 digits, printed by the printer"
         error={wrong}
       >
         {(field) => (
@@ -457,10 +437,10 @@ function TypeTheCode({
       <div className="flex flex-wrap gap-2">
         <Button onClick={onBack}>Back</Button>
         <Button type="submit" variant="dark" busy={busy}>
-          {busy ? "Checking…" : "Use this code"}
+          {busy ? "Checking…" : "Continue"}
         </Button>
         <Button busy={code.busy} onClick={() => void code.print()}>
-          {code.busy ? "Sending…" : "Print a new code"}
+          {code.busy ? "Sending…" : "Print new code"}
         </Button>
       </div>
     </form>

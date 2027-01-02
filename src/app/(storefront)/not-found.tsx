@@ -26,8 +26,7 @@ async function Missing() {
           We can’t find that page
         </h1>
         <p className="m-0 max-w-[34em] text-quiet">
-          The address may be mistyped, or the page may have moved. The menu is a
-          good place to start again.
+          The address may be mistyped, or the page may have moved.
         </p>
         <div className="mt-2 flex flex-wrap gap-3">
           <a className="sf-btn sf-btn-p" href={pages.menu}>

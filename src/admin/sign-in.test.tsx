@@ -115,9 +115,7 @@ describe("the admin's sign-in page", () => {
       expect(screen.queryByText(code)).toBeNull();
       unmount();
     }
-    expect(messages[0]).toBe(
-      "That email and password don’t match. Check both and try again.",
-    );
+    expect(messages[0]).toBe("Incorrect email or password.");
     expect(messages[1]).toBe(messages[0]);
   });
 
@@ -134,7 +132,7 @@ describe("the admin's sign-in page", () => {
     await show();
     await fill(user);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Too many tries. You can try again in 2 minutes.",
+      "Too many attempts. Try again in 2 minutes.",
     );
     const button = screen.getByRole("button", { name: "Sign in" });
     expect(button).toBeDisabled();
@@ -154,7 +152,7 @@ describe("the admin's sign-in page", () => {
     await show();
     await fill(user);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /try again in [12] seconds?/,
+      /Try again in [12] seconds?/,
     );
     await waitFor(
       () =>
@@ -202,7 +200,7 @@ describe("the admin's sign-in page", () => {
     await user.click(check);
     await user.click(send);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The check did not pass. Do it again, then sign in.",
+      "The security check failed. Try again.",
     );
     await user.click(check);
     await user.click(send);
@@ -344,7 +342,7 @@ describe("the admin's sign-in page", () => {
     await user.type(code, "000000");
     await waitFor(() => expect(code).toBeInvalid());
     expect(code).toHaveAccessibleDescription(
-      "That code is not right, or its time ran out. Try a new code.",
+      "That code is incorrect or expired. Try a new one.",
     );
     expect(code).toHaveValue("");
     expect(screen.queryByText("INVALID_SECOND_FACTOR_CODE")).toBeNull();
@@ -372,7 +370,7 @@ describe("the admin's sign-in page", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() =>
       expect(code).toHaveAccessibleDescription(
-        "That recovery code is not right, or it was used before. Check it and try again.",
+        "That recovery code is incorrect or already used.",
       ),
     );
     await user.type(code, " k7m2-p9xq-4tzw ");
@@ -413,21 +411,20 @@ describe("the admin's sign-in page", () => {
     await show();
     await fill(user);
     expect(
-      await screen.findByRole("heading", { name: "Set up your code app" }),
+      await screen.findByRole("heading", {
+        name: "Set up two-step verification",
+      }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
-    await user.type(screen.getByLabelText("Your password"), "pw");
+    await user.type(screen.getByLabelText("Password"), "pw");
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    await user.type(
-      await screen.findByLabelText("Code from your app"),
-      "123456",
-    );
+    await user.type(await screen.findByLabelText("6-digit code"), "123456");
     await user.click(screen.getByRole("button", { name: "Turn on" }));
     // The codes stay on the page until they are put away.
     expect(await screen.findByText("AAAAA-BBBBB")).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "I have saved them" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
     expect(
       await screen.findByRole("heading", { name: "Dashboard" }),
     ).toBeVisible();
@@ -475,7 +472,7 @@ describe("the admin's sign-in page", () => {
       await getProfile().catch(() => {});
     });
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Your session has ended. Sign in again to carry on where you were.",
+      "Your session ended. Sign in again.",
     );
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
   });
@@ -495,9 +492,9 @@ describe("the admin's sign-in page", () => {
     await user.click(screen.getByRole("button", { name: "Forgot password?" }));
     // The email typed on the sign-in form is carried over.
     expect(screen.getByLabelText("Email")).toHaveValue("a@example.test");
-    await user.click(screen.getByRole("button", { name: "Send the link" }));
+    await user.click(screen.getByRole("button", { name: "Send link" }));
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "If a@example.test has a staff account at Example Kitchen, we have sent it a link to choose a new password. The link works once.",
+      "If a@example.test has a staff account at Example Kitchen, a reset link is on its way.",
     );
     expect(asked).toEqual([{ email: "a@example.test" }]);
     await user.click(screen.getByRole("button", { name: "Back to sign in" }));
@@ -518,7 +515,7 @@ describe("the admin's sign-in page", () => {
     await user.click(
       await screen.findByRole("button", { name: "Forgot password?" }),
     );
-    await user.click(screen.getByRole("button", { name: "Send the link" }));
+    await user.click(screen.getByRole("button", { name: "Send link" }));
     expect(screen.getByLabelText("Email")).toBeInvalid();
     expect(asked).toBe(false);
   });
@@ -547,12 +544,10 @@ describe("choosing a new password", () => {
     await showReset("tok-1");
     await user.type(screen.getByLabelText("New password"), "a long new one");
     await user.type(
-      screen.getByLabelText("New password again"),
+      screen.getByLabelText("Confirm password"),
       "a long new one",
     );
-    await user.click(
-      screen.getByRole("button", { name: "Save the new password" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Save password" }));
     expect(
       await screen.findByRole("heading", { name: "Password changed" }),
     ).toBeVisible();
@@ -575,12 +570,10 @@ describe("choosing a new password", () => {
     const user = userEvent.setup();
     await showReset("tok-1");
     await user.type(screen.getByLabelText("New password"), "a long new one");
-    await user.type(screen.getByLabelText("New password again"), "another");
-    await user.click(
-      screen.getByRole("button", { name: "Save the new password" }),
-    );
+    await user.type(screen.getByLabelText("Confirm password"), "another");
+    await user.click(screen.getByRole("button", { name: "Save password" }));
     expect(screen.getByLabelText("New password")).toHaveAccessibleDescription(
-      /The two passwords are not the same\./,
+      /Passwords don’t match\./,
     );
     expect(asked).toBe(false);
   });
@@ -595,20 +588,15 @@ describe("choosing a new password", () => {
     await showReset("tok-1");
     const save = async () => {
       await user.clear(screen.getByLabelText("New password"));
-      await user.clear(screen.getByLabelText("New password again"));
+      await user.clear(screen.getByLabelText("Confirm password"));
       await user.type(screen.getByLabelText("New password"), "password123");
-      await user.type(
-        screen.getByLabelText("New password again"),
-        "password123",
-      );
-      await user.click(
-        screen.getByRole("button", { name: "Save the new password" }),
-      );
+      await user.type(screen.getByLabelText("Confirm password"), "password123");
+      await user.click(screen.getByRole("button", { name: "Save password" }));
     };
     await save();
     await waitFor(() =>
       expect(screen.getByLabelText("New password")).toHaveAccessibleDescription(
-        /known leak/,
+        /known data leak/,
       ),
     );
     code = "INVALID_RESET_TOKEN";
@@ -654,7 +642,7 @@ describe("what a refused sign-in means", () => {
     });
     expect(signInProblem(problem(400, "TURNSTILE_FAILED"))).toMatchObject({
       kind: "botCheck",
-      text: expect.stringContaining("did not pass"),
+      text: expect.stringContaining("security check failed"),
     });
     expect(
       signInProblem(problem(409, "STAFF_EMAIL_NOT_VERIFIED")),
@@ -670,19 +658,19 @@ describe("what a refused sign-in means", () => {
     });
     expect(signInProblem(problem(503))).toMatchObject({
       kind: "other",
-      text: expect.stringContaining("server had a problem"),
+      text: expect.stringContaining("Something went wrong"),
     });
   });
 
   it("counts a wait down in plain words", () => {
     expect(waitMessage(undefined)).toBe(
-      "Too many tries. Wait a little and try again.",
+      "Too many attempts. Wait a few minutes and try again.",
     );
     expect(waitMessage(120_000, 0)).toBe(
-      "Too many tries. You can try again in 2 minutes.",
+      "Too many attempts. Try again in 2 minutes.",
     );
     expect(waitMessage(45_000, 0)).toBe(
-      "Too many tries. You can try again in 45 seconds.",
+      "Too many attempts. Try again in 45 seconds.",
     );
     expect(waitMessage(1000, 1000)).toBe("You can try again now.");
   });

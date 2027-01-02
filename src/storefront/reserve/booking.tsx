@@ -18,7 +18,7 @@ const card =
 
 /**
  * A booking, for the guest who holds its emailed link: what was booked, and
- * cancelling while the backend still allows it.
+ * canceling while the backend still allows it.
  */
 export function Booking() {
   // Only a token of the backend's shape is sent on.
@@ -47,7 +47,7 @@ export function Booking() {
         <h1 className="sf-h m-0 text-[32px]">Your booking</h1>
         <p role="alert" className="m-0">
           {unread ??
-            "This link does not open a booking. Use the link in your confirmation email."}
+            "Booking not found. Use the link in your confirmation email."}
         </p>
         {pages.reserve && (
           <Link
@@ -62,7 +62,7 @@ export function Booking() {
   if (!booking)
     return (
       <p className="m-0 text-center text-quiet" aria-busy>
-        Opening your booking…
+        Loading your booking…
       </p>
     );
 
@@ -70,7 +70,7 @@ export function Booking() {
   const phone = booking.locationPhone;
   const call = phone ? (
     <>
-      call {booking.locationName ?? "the restaurant"} on{" "}
+      call {booking.locationName ?? "the restaurant"} at{" "}
       <a href={`tel:${phone}`} className="font-bold">
         {phoneLabel(phone)}
       </a>
@@ -89,7 +89,7 @@ export function Booking() {
       setAsking(false);
     } catch (error) {
       setProblem(reserveProblem(error, phoneLabel(phone)).text);
-      // It may have been cancelled or its time may have come meanwhile.
+      // It may have been canceled or its time may have come meanwhile.
       await getReservationByLink(token).then(
         ({ data }) => setBooking(data),
         () => {},
@@ -104,7 +104,7 @@ export function Booking() {
     <section aria-labelledby="booking-title" className={card}>
       <div aria-live="polite">
         <h1 id="booking-title" className="sf-h m-0 text-[32px]">
-          {cancelled ? "This booking is cancelled" : "Your table is booked"}
+          {cancelled ? "This booking is canceled" : "Your table is booked"}
         </h1>
       </div>
       <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
@@ -131,17 +131,14 @@ export function Booking() {
         </p>
       )}
       {cancelled ? (
-        <>
-          <p className="m-0">The table has been released.</p>
-          {pages.reserve && (
-            <Link
-              href={pages.reserve}
-              className="sf-btn sf-btn-o justify-self-start no-underline"
-            >
-              Book another table
-            </Link>
-          )}
-        </>
+        pages.reserve && (
+          <Link
+            href={pages.reserve}
+            className="sf-btn sf-btn-o justify-self-start no-underline"
+          >
+            Book another table
+          </Link>
+        )
       ) : booking.cancellable ? (
         asking ? (
           <div className="grid gap-3 rounded-[calc(var(--sf-r)*0.5)] bg-band p-4">
@@ -153,7 +150,7 @@ export function Booking() {
                 className="sf-btn cursor-pointer border-0 bg-brand text-on-brand disabled:opacity-60"
                 onClick={() => void cancel()}
               >
-                {busy ? "Cancelling…" : "Yes, cancel it"}
+                {busy ? "Canceling…" : "Yes, cancel it"}
               </button>
               <button
                 type="button"
@@ -180,7 +177,7 @@ export function Booking() {
         )
       ) : (
         <p className="m-0">
-          This booking can no longer be cancelled here. To change or cancel it,{" "}
+          This booking can't be canceled online anymore. To change or cancel it,{" "}
           {call}.
         </p>
       )}

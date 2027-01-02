@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Security } from "@/admin/settings/security";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 
-export const metadata: Metadata = { title: "Your sign-in" };
+export const metadata: Metadata = { title: "Security" };
 
 /**
  * A person's own password, code app and devices. Managers and owners have the
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Your sign-in" };
 export default function AccountPage() {
   return (
     <PageMain>
-      <PageHeader title="Your sign-in" />
+      <PageHeader title="Security" />
       <Security owner={false} manager={false} locationId={undefined} />
     </PageMain>
   );

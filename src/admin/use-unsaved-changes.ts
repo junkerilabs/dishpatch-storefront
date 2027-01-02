@@ -2,8 +2,7 @@
 
 import { useEffect } from "react";
 
-export const UNSAVED_QUESTION =
-  "You have changes that are not saved. Leave without saving them?";
+export const UNSAVED_QUESTION = "Leave without saving your changes?";
 
 /**
  * Asks before a person leaves a form with unsaved changes: closing or

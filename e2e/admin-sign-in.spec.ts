@@ -61,12 +61,10 @@ test("a customer account is told the page is for staff, and gets no further", as
   });
   await page.goto("/admin");
   await signIn(page, "customer@demo.example");
-  await expect(
-    page.getByRole("heading", { name: "This page is for restaurant staff" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Staff only" })).toBeVisible();
   await expect(
     page.getByText(
-      "customer@demo.example is a guest account. It can order from Namche Kitchen, but it cannot open the admin.",
+      "customer@demo.example is a guest account and can’t open the admin.",
     ),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Orders" })).toHaveCount(0);
@@ -75,13 +73,9 @@ test("a customer account is told the page is for staff, and gets no further", as
 
   // A reload does not let it in either.
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "This page is for restaurant staff" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Staff only" })).toBeVisible();
 
-  await page
-    .getByRole("button", { name: "Sign in with a staff account" })
-    .click();
+  await page.getByRole("button", { name: "Sign in as staff" }).click();
   await expect(
     page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
@@ -92,9 +86,7 @@ test("a wrong email and a wrong password get the same message", async ({
 }) => {
   await page.goto("/admin");
   await signIn(page, "owner@demo.example", "wrong");
-  const message = page.getByText(
-    "That email and password don’t match. Check both and try again.",
-  );
+  const message = page.getByText("Incorrect email or password.");
   await expect(message).toBeVisible();
   await expect(page.getByLabel("Password")).toHaveAttribute(
     "aria-invalid",
@@ -135,9 +127,7 @@ test("an account with a second step is asked for its code: a wrong one, then the
   // The sixth digit sends it.
   await code.pressSequentially("000000");
   await expect(
-    page.getByText(
-      "That code is not right, or its time ran out. Try a new code.",
-    ),
+    page.getByText("That code is incorrect or expired. Try a new one."),
   ).toBeVisible();
   await expect(code).toHaveValue("");
   await expect(page.getByText("INVALID_SECOND_FACTOR_CODE")).toHaveCount(0);
@@ -167,9 +157,7 @@ test("a recovery code gets in when the phone is not at hand", async ({
   await page.getByLabel("Recovery code").fill("wrong-code");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
-    page.getByText(
-      "That recovery code is not right, or it was used before. Check it and try again.",
-    ),
+    page.getByText("That recovery code is incorrect or already used."),
   ).toBeVisible();
   await page.getByLabel("Recovery code").fill("k7m2-p9xq-4tzw");
   await page.getByLabel("Recovery code").press("Enter");
@@ -180,8 +168,8 @@ test("too many tries shows when to try again", async ({ page }) => {
   await page.goto("/admin");
   await signIn(page, "owner@demo.example", "too-many");
   await expect(
-    page.getByRole("alert").filter({ hasText: "Too many tries" }),
-  ).toHaveText("Too many tries. You can try again in 2 minutes.");
+    page.getByRole("alert").filter({ hasText: "Too many attempts" }),
+  ).toHaveText("Too many attempts. Try again in 2 minutes.");
   await expect(page.getByRole("button", { name: "Sign in" })).toBeDisabled();
   await checkPage(page, "admin-sign-in-wait");
 });
@@ -194,23 +182,23 @@ test("a forgotten password: ask for the link, then choose a new one", async ({
   await page.getByLabel("Email").fill("owner@demo.example");
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(
-    page.getByRole("heading", { name: "Reset your password" }),
+    page.getByRole("heading", { name: "Reset password" }),
   ).toBeVisible();
   await expect(page.getByLabel("Email")).toHaveValue("owner@demo.example");
   await checkPage(page, "admin-forgot");
-  await page.getByRole("button", { name: "Send the link" }).click();
+  await page.getByRole("button", { name: "Send link" }).click();
   await expect(
     page.getByRole("heading", { name: "Check your email" }),
   ).toBeVisible();
 
   await page.goto("/admin/reset-password?token=good-token");
   await expect(
-    page.getByRole("heading", { name: "Choose a new password" }),
+    page.getByRole("heading", { name: "Create new password" }),
   ).toBeVisible();
   await checkPage(page, "admin-new-password");
   await page.getByLabel("New password", { exact: true }).fill("a new long one");
-  await page.getByLabel("New password again").fill("a new long one");
-  await page.getByRole("button", { name: "Save the new password" }).click();
+  await page.getByLabel("Confirm password").fill("a new long one");
+  await page.getByRole("button", { name: "Save password" }).click();
   await expect(
     page.getByRole("heading", { name: "Password changed" }),
   ).toBeVisible();
@@ -224,8 +212,8 @@ test("a forgotten password: ask for the link, then choose a new one", async ({
 test("a used reset link says so", async ({ page }) => {
   await page.goto("/admin/reset-password?token=used");
   await page.getByLabel("New password", { exact: true }).fill("a new long one");
-  await page.getByLabel("New password again").fill("a new long one");
-  await page.getByRole("button", { name: "Save the new password" }).click();
+  await page.getByLabel("Confirm password").fill("a new long one");
+  await page.getByRole("button", { name: "Save password" }).click();
   await expect(
     page.getByRole("heading", { name: "This link no longer works" }),
   ).toBeVisible();
@@ -277,7 +265,7 @@ test("with the bot check on, staff do it to ask for a reset link", async ({
   await page.goto(`${guarded}/admin`);
   await page.getByLabel("Email").fill("owner@demo.example");
   await page.getByRole("button", { name: "Forgot password?" }).click();
-  const send = page.getByRole("button", { name: "Send the link" });
+  const send = page.getByRole("button", { name: "Send link" });
   await send.click();
   await checkButton(page).click();
   await send.click();

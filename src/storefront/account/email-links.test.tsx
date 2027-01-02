@@ -58,7 +58,7 @@ test("an old link says so and a guest is sent to sign in for a new one", async (
   expect(
     await screen.findByRole("heading", { name: "This link no longer works" }),
   ).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent("works once");
+  expect(screen.getByRole("alert")).toHaveTextContent("work once");
   expect(
     screen.getByRole("link", { name: "Sign in to send a new link" }),
   ).toHaveAttribute("href", "/sign-in?next=%2Fverify-email");
@@ -127,9 +127,7 @@ test("too many tries says how long to wait", async () => {
   );
   open("/verify-email?token=abc");
   render(<EmailLink kind="verify" />);
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Please wait 2 minutes",
-  );
+  expect(await screen.findByRole("alert")).toHaveTextContent("Wait 2 minutes");
 });
 
 test("a trouble on our side is not blamed on the link", async () => {
@@ -138,7 +136,7 @@ test("a trouble on our side is not blamed on the link", async () => {
   render(<EmailLink kind="verify" />);
   expect(
     await screen.findByRole("heading", {
-      name: "We could not confirm it just now",
+      name: "Your email couldn't be confirmed",
     }),
   ).toBeInTheDocument();
   expect(screen.queryByRole("button")).toBeNull();
@@ -159,7 +157,7 @@ test("a changed sign-in email is confirmed, and an old link sends them to their 
   const first = render(<EmailLink kind="change" />);
   expect(
     await screen.findByRole("heading", {
-      name: "Your sign-in email is changed",
+      name: "Your email is changed",
     }),
   ).toBeInTheDocument();
   first.unmount();
@@ -167,7 +165,7 @@ test("a changed sign-in email is confirmed, and an old link sends them to their 
   open("/confirm-email?token=old");
   render(<EmailLink kind="change" />);
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Your sign-in email has not changed.",
+    "Your email hasn't changed.",
   );
   expect(
     screen.getByRole("link", { name: "Go to your account" }),

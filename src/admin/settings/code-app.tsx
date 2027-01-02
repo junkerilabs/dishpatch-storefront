@@ -39,7 +39,7 @@ import { codeAppProblem, groupedKey } from "./settings-rules";
 const codeOf = (error: unknown) =>
   error instanceof ApiProblem ? error.code : undefined;
 const sixDigits = /^\d{6}$/;
-const SIX_DIGITS_TEXT = "Enter the 6 digits from your app.";
+const SIX_DIGITS_TEXT = "Enter the 6-digit code.";
 
 /** The six digits a code app shows. */
 function CodeField({
@@ -53,7 +53,7 @@ function CodeField({
   onChange: (code: string) => void;
 } & Pick<ComponentProps<"input">, "autoFocus">) {
   return (
-    <Field label="Code from your app" error={error}>
+    <Field label="6-digit code" error={error}>
       {(field) => (
         <Input
           {...field}
@@ -75,7 +75,7 @@ function download(codes: readonly string[]) {
   const url = URL.createObjectURL(
     new Blob(
       [
-        `${platformName} recovery codes\nEach code signs you in once, in place of the code from your app.\n\n${codes.join("\n")}\n`,
+        `${platformName} recovery codes\nEach code works once.\n\n${codes.join("\n")}\n`,
       ],
       { type: "text/plain;charset=utf-8" },
     ),
@@ -107,15 +107,15 @@ function RecoveryCodes({
     <section
       ref={top}
       tabIndex={-1}
-      aria-label="Your recovery codes"
+      aria-label="Recovery codes"
       className="grid gap-4 outline-none"
     >
       <Notice tone="ok">
         <p>{news}</p>
       </Notice>
       <p>
-        Save these recovery codes now. They are shown only this once. If you
-        lose your phone, each one signs you in once.
+        Save these recovery codes to sign in if you lose your phone. Each code
+        works once. They won’t be shown again.
       </p>
       <ul className="border-line bg-soft grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border px-4 py-3">
         {codes.map((code) => (
@@ -130,7 +130,7 @@ function RecoveryCodes({
       </div>
       <div>
         <Button variant="dark" onClick={onDone}>
-          I have saved them
+          Done
         </Button>
       </div>
     </section>
@@ -230,7 +230,7 @@ export function CodeAppSetup({
     return (
       <RecoveryCodes
         codes={codes}
-        news="Your code app is on. Your other devices are signed out."
+        news="Two-step verification is on. Your other devices are signed out."
         onDone={onDone}
       />
     );
@@ -241,7 +241,10 @@ export function CodeAppSetup({
     </Button>
   ) : null;
   const problem = failure ? (
-    <ProblemNotice title="Your code app was not set up" error={failure} />
+    <ProblemNotice
+      title="Two-step verification was not set up"
+      error={failure}
+    />
   ) : null;
 
   if (!setup)
@@ -250,19 +253,16 @@ export function CodeAppSetup({
         method="post"
         onSubmit={start}
         noValidate
-        aria-label="Set up your code app"
+        aria-label="Set up two-step verification"
         className="grid max-w-md gap-4"
       >
         {problem}
         {ranOut ? (
           <Notice tone="warn">
-            <p>
-              The time to finish ran out, and that key no longer works. Start
-              again.
-            </p>
+            <p>Setup timed out. Start again.</p>
           </Notice>
         ) : null}
-        <Field label="Your password" error={wrong}>
+        <Field label="Password" error={wrong}>
           {(field) => (
             <Input
               {...field}
@@ -286,37 +286,37 @@ export function CodeAppSetup({
     <form
       onSubmit={confirm}
       noValidate
-      aria-label="Set up your code app"
+      aria-label="Set up two-step verification"
       className="grid gap-4"
     >
       {problem}
       <ol className="grid gap-5">
         <Step n={1}>
           <p>
-            Open a code app on your phone, such as Google Authenticator,
-            Microsoft Authenticator or 1Password.
+            Open an authentication app, such as Google Authenticator or
+            1Password.
           </p>
         </Step>
         <Step n={2}>
-          <p>Scan this picture with the app, or type the key into it.</p>
+          <p>Scan the QR code, or enter the key.</p>
           {/* biome-ignore lint/performance/noImgElement: a picture made for this one answer, already in the page */}
           <img
             src={setup.qrCode}
-            alt="QR code for your code app"
+            alt="QR code for your authentication app"
             className="border-line size-48 rounded-md border bg-white p-1 [image-rendering:pixelated]"
           />
           <div className="grid justify-items-start">
             <Mono className="text-[15px] [overflow-wrap:anywhere]">
               {groupedKey(setup.secret ?? "")}
             </Mono>
-            <CopyButton label="Copy the key" text={setup.secret ?? ""} />
+            <CopyButton label="Copy key" text={setup.secret ?? ""} />
           </div>
           {/* A phone cannot scan its own screen. */}
           <a
             href={setup.otpauthUri}
             className={buttonClass("outline", false, "md:hidden")}
           >
-            Open a code app on this phone
+            Open authentication app
           </a>
         </Step>
         <Step n={3}>
@@ -335,8 +335,8 @@ export function CodeAppSetup({
 
 const codesLeft = (left: number) =>
   left === 0
-    ? "You have no recovery codes left. Make new ones, or a lost phone keeps you out."
-    : `You have ${left} recovery code${left === 1 ? "" : "s"} left.`;
+    ? "No recovery codes left. Generate new ones so you can sign in if you lose your phone."
+    : `${left} recovery code${left === 1 ? "" : "s"} left`;
 
 /** Whether the person has a code app, and everything they can do with it. */
 export function CodeApp() {
@@ -379,8 +379,7 @@ export function CodeApp() {
     const typed = code.trim();
     if (asked === "codes" && !sixDigits.test(typed))
       return setWrong(SIX_DIGITS_TEXT);
-    if (!typed)
-      return setWrong("Enter a code from your app, or a recovery code.");
+    if (!typed) return setWrong("Enter a 6-digit code or a recovery code.");
     setBusy(true);
     setWrong(undefined);
     setFailure(undefined);
@@ -411,8 +410,8 @@ export function CodeApp() {
   return (
     <Card>
       <CardHead
-        title="Sign-in code app"
-        sub="Sign-in asks for a code from an app on your phone after your password. Someone who learns your password still cannot get in."
+        title="Two-step verification"
+        sub="Enter a code from your phone each time you sign in."
       >
         {status.data ? (
           <Chip tone={enabled ? "ok" : "info"}>{enabled ? "On" : "Off"}</Chip>
@@ -425,7 +424,7 @@ export function CodeApp() {
       >
         {status.isError ? (
           <ProblemNotice
-            title="Your code app could not be checked"
+            title="Two-step verification could not be loaded"
             error={status.error}
             onRetry={() => void status.refetch()}
           />
@@ -446,7 +445,7 @@ export function CodeApp() {
         ) : codes ? (
           <RecoveryCodes
             codes={codes}
-            news="You have new recovery codes. The old ones no longer work."
+            news="New recovery codes generated. The old ones no longer work."
             onDone={back}
           />
         ) : enabled ? (
@@ -459,7 +458,9 @@ export function CodeApp() {
               <p>{codesLeft(recoveryCodesLeft)}</p>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => ask("codes")}>New recovery codes</Button>
+              <Button onClick={() => ask("codes")}>
+                Generate recovery codes
+              </Button>
               {required ? null : (
                 <Button variant="danger" onClick={() => ask("off")}>
                   Turn off
@@ -468,8 +469,8 @@ export function CodeApp() {
             </div>
             {required ? (
               <p className="text-ink2 text-sm">
-                Your restaurant asks everyone for a code, so this stays on. For
-                a new phone, ask an owner to reset your code app.
+                Required by your restaurant. New phone? Ask an owner to reset
+                it.
               </p>
             ) : null}
           </>
@@ -477,9 +478,7 @@ export function CodeApp() {
           <>
             {turnedOff ? (
               <Notice tone="ok">
-                <p>
-                  Your code app is off. Sign-in asks only for your password.
-                </p>
+                <p>Two-step verification is off.</p>
               </Notice>
             ) : null}
             <div>
@@ -500,10 +499,10 @@ export function CodeApp() {
         open={asking !== undefined}
         title={
           asked === "codes"
-            ? "Make new recovery codes?"
-            : "Turn off your code app?"
+            ? "Generate new recovery codes?"
+            : "Turn off two-step verification?"
         }
-        action={asked === "codes" ? "Make new codes" : "Turn off"}
+        action={asked === "codes" ? "Generate codes" : "Turn off"}
         busyAction={asked === "codes" ? "Checking…" : "Turning off…"}
         variant={asked === "codes" ? "dark" : "danger"}
         busy={busy}
@@ -521,7 +520,7 @@ export function CodeApp() {
               onChange={setCode}
             />
           ) : (
-            <Field label="Code from your app, or a recovery code" error={wrong}>
+            <Field label="6-digit code or recovery code" error={wrong}>
               {(field) => (
                 <Input
                   {...field}
@@ -541,8 +540,8 @@ export function CodeApp() {
       >
         <p>
           {asked === "codes"
-            ? "The recovery codes you have now stop working."
-            : "Sign-in then asks only for your password, and your recovery codes stop working."}
+            ? "Your current recovery codes will stop working."
+            : "You’ll sign in with only your password."}
         </p>
       </ConfirmDialog>
     </Card>

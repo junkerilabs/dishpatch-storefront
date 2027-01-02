@@ -131,7 +131,7 @@ export function HomePage({
         <CardHead id="site-home" title="Home page" />
         <div className="px-4 pb-4">
           <ProblemNotice
-            title="The home page could not be loaded"
+            title="Home page could not be loaded"
             error={found.error}
             onRetry={() => found.refetch()}
           />
@@ -143,7 +143,7 @@ export function HomePage({
       <Card aria-labelledby="site-home" className="min-w-0">
         <CardHead id="site-home" title="Home page" />
         <p className="text-mut px-4 pb-4" aria-busy>
-          Loading the home page…
+          Loading home page…
         </p>
       </Card>
     );
@@ -169,9 +169,7 @@ export function HomePage({
     const wrong = checkDraft(draft);
     setErrors(wrong);
     if (Object.keys(wrong).length > 0) {
-      setProblem(
-        "Some fields cannot be saved as they are. They are marked below.",
-      );
+      setProblem("Fix the marked fields.");
       // Open the first section with something wrong in it.
       const at = Object.keys(wrong)
         .map((path) => /^sections\.(\d+)/.exec(path)?.[1])
@@ -207,9 +205,8 @@ export function HomePage({
         const response = await publishSiteDesign(ifMatch(version));
         setDesign(response.data);
         setTag(etagOf(response));
-        setDone("Published. Guests see the new home page now.");
-      } else
-        setDone("Saved as a draft. Guests do not see it until you publish it.");
+        setDone("Published.");
+      } else setDone("Draft saved. Publish it to update your site.");
       setPreview(undefined);
     } catch (error) {
       if (isEditConflict(error)) await loadNewest();
@@ -237,22 +234,14 @@ export function HomePage({
   const changed = lastChangeWords(design, (instant) =>
     formatDate(instant, timeZone, day),
   );
-  const top = { ...shared, path: "top", of: "the top of the page" };
+  const top = { ...shared, path: "top", of: "top of page" };
   return (
     <Card aria-labelledby="site-home" className="min-w-0">
-      <CardHead
-        id="site-home"
-        title="Home page"
-        sub={
-          owner
-            ? "Drag to reorder, or use the arrow keys on a handle. Switch off what you do not need."
-            : "What the home page shows, in order."
-        }
-      >
+      <CardHead id="site-home" title="Home page">
         <span className="flex flex-wrap justify-end gap-1.5">
-          {dirty ? <Chip tone="warn">Not saved</Chip> : null}
+          {dirty ? <Chip tone="warn">Unsaved</Chip> : null}
           {waiting ? (
-            <Chip tone="warn">Draft not published</Chip>
+            <Chip tone="warn">Unpublished changes</Chip>
           ) : design.publishedAt ? (
             <Chip tone="ok">Published</Chip>
           ) : null}
@@ -262,25 +251,19 @@ export function HomePage({
         <p className="text-mut text-[13px]">
           {design.publishedAt
             ? `Published ${formatDate(design.publishedAt, timeZone, day)}.`
-            : "Nothing is published yet: guests see the design’s own home page."}{" "}
-          {changed ? `${changed}.` : ""}{" "}
-          {waiting
-            ? "The saved draft differs from what guests see. Only your team and " +
-              `${platformName} see it until it is published.`
-            : ""}
+            : "Not published yet. Guests see the default home page."}{" "}
+          {changed ? `${changed}.` : ""}
         </p>
         {!owner ? (
-          <Notice tone="info" quiet title="Only an owner changes the home page">
-            <p>You can read it and open a preview of the draft.</p>
-          </Notice>
+          <Notice
+            tone="info"
+            quiet
+            title="Only an owner can edit the home page"
+          />
         ) : null}
         {changedElsewhere ? (
-          <Notice tone="warn" title="The design was changed while you worked">
-            <p>
-              {platformName} changed the site’s design after you opened this
-              page, so nothing was saved. The newest version is loaded now and
-              what you typed is still here: save again.
-            </p>
+          <Notice tone="warn" title="The design changed while you were editing">
+            <p>Your changes aren’t saved yet. Save again.</p>
           </Notice>
         ) : null}
         {done ? (
@@ -289,7 +272,7 @@ export function HomePage({
           </Notice>
         ) : null}
         {problem ? (
-          <Notice title="The home page was not saved">
+          <Notice title="Home page not saved">
             <p>{problem}</p>
           </Notice>
         ) : null}
@@ -302,8 +285,7 @@ export function HomePage({
         {order.said}
       </p>
       <p id="site-move-help" className="sr-only">
-        Drag to move, or press the up and down arrow keys. The new order is kept
-        in the draft.
+        Drag, or press the up and down arrow keys.
       </p>
       <ul
         aria-label="Home page sections"
@@ -314,7 +296,7 @@ export function HomePage({
       >
         <li className="border-line border-t">
           <RowHead
-            name="Top of the page"
+            name="Top of page"
             open={open === "top"}
             onToggle={() => setOpen(open === "top" ? undefined : "top")}
             owner={owner}
@@ -440,7 +422,7 @@ export function HomePage({
                         setOpen(undefined);
                       }}
                     >
-                      Remove {name} from the page
+                      Remove section
                     </Button>
                   </div>
                 </div>
@@ -451,14 +433,14 @@ export function HomePage({
       </ul>
       {sections.length === 0 ? (
         <p className="text-ink2 border-line border-t px-4 py-3 text-sm">
-          No sections yet. The home page shows its top and the menu.
+          No sections yet.
         </p>
       ) : null}
 
       <div className="border-line grid gap-3 border-t px-4 py-4">
         {owner ? (
           <div className="flex flex-wrap items-end gap-2">
-            <Field label="Add a section" className="min-w-48">
+            <Field label="Add section" className="min-w-48">
               {(props) => (
                 <Select
                   {...props}
@@ -494,7 +476,7 @@ export function HomePage({
                 disabled={busy !== undefined || (!dirty && !waiting)}
                 onClick={() => void run("publish")}
               >
-                Publish changes
+                Publish
               </Button>
               <Button
                 busy={busy === "save"}
@@ -510,17 +492,16 @@ export function HomePage({
             disabled={busy !== undefined}
             onClick={() => void makePreview()}
           >
-            Preview the draft
+            Preview draft
           </Button>
         </div>
         {dirty ? (
           <p className="text-mut text-[13px]">
-            A preview shows the saved draft. Save the draft to see your latest
-            changes in it.
+            Save the draft to preview your latest changes.
           </p>
         ) : null}
         {preview ? (
-          <Notice tone="info" title="The preview is ready">
+          <Notice tone="info" title="Preview ready">
             <p>
               <a
                 href={`/preview/${encodeURIComponent(preview.token)}`}
@@ -528,15 +509,15 @@ export function HomePage({
                 rel="noreferrer"
                 className={buttonClass("outline", true)}
               >
-                Open the preview
+                Open preview
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </p>
             <p className="mt-2">
-              The link is private and works for an hour
+              Private link. Expires{" "}
               {preview.until
-                ? `, until ${formatDate(preview.until, timeZone, { timeStyle: "short" })}`
-                : ""}
+                ? `at ${formatDate(preview.until, timeZone, { timeStyle: "short" })}`
+                : "in 1 hour"}
               .
             </p>
           </Notice>
@@ -575,12 +556,12 @@ function RowHead({
       {handle ?? <span className="w-8 flex-none" />}
       <p className="min-w-0 flex-1 font-bold">
         {name} {off ? <Chip>Off</Chip> : null}{" "}
-        {notDrawn ? <Chip tone="info">Not shown on the site yet</Chip> : null}{" "}
+        {notDrawn ? <Chip tone="info">Not on your site yet</Chip> : null}{" "}
         {addedBy ? <Chip tone="info">Added by {addedBy}</Chip> : null}{" "}
-        {wrong ? <Chip tone="bad">Needs a look</Chip> : null}
+        {wrong ? <Chip tone="bad">Needs fixing</Chip> : null}
         {addedBy && owner ? (
           <span className="text-ink2 block text-sm font-normal">
-            You can move it or hide it. To change what it says, ask {addedBy}.
+            Contact {addedBy} support to edit this.
           </span>
         ) : null}
       </p>

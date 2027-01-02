@@ -36,7 +36,7 @@ test("a short number is caught in plain words", () => {
   expect(read).toEqual({
     ok: false,
     message:
-      "That number is too short. Enter the full number with its area code, such as (201) 555-0123.",
+      "That number is too short. Enter the full number with area code, such as (201) 555-0123.",
   });
 });
 
@@ -46,7 +46,7 @@ test("a long or wrong number is caught in plain words", () => {
   expect(!long.ok && long.message).toMatch(/too long/);
   const wrong = readPhone("(000) 000-0000", "US");
   expect(wrong.ok).toBe(false);
-  expect(!wrong.ok && wrong.message).toMatch(/not a valid phone number/);
+  expect(!wrong.ok && wrong.message).toMatch(/Enter a valid phone number/);
   const abroad = readPhone("+999 12", "US");
   expect(abroad.ok).toBe(false);
   expect(readPhone("call me", "US").ok).toBe(false);

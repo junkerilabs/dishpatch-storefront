@@ -87,9 +87,7 @@ export function openLine(location: LocationSummary): string {
   }
   const opens = dayAndTime(location.nextOpening, location.timeZone);
   if (location.paused)
-    return opens
-      ? `Online orders paused · back ${opens}`
-      : "Online orders paused";
+    return opens ? `Orders paused · back ${opens}` : "Orders paused";
   return opens ? `Closed · opens ${opens}` : "Closed";
 }
 

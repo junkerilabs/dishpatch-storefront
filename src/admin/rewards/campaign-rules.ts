@@ -21,14 +21,9 @@ export const campaignKinds: readonly { value: CampaignKind; label: string }[] =
     { value: "BIRTHDAY", label: "Birthday" },
   ];
 
-/** What each kind does, under the choice. */
-export const kindNotes: Record<CampaignKind, string> = {
-  MULTIPLIER:
-    "Orders earn more points. When two of these apply to an order, only the bigger one counts.",
-  ITEM_BONUS: "Each of the chosen items in an order earns extra points.",
-  FIRST_ORDER: "A member’s first order earns extra points.",
-  BIRTHDAY:
-    "Members get points on their birthday, at every location, whatever the day of the week.",
+/** What a kind’s name does not say, under the choice. */
+export const kindNotes: Partial<Record<CampaignKind, string>> = {
+  MULTIPLIER: "If two of these apply to an order, only the higher one counts.",
 };
 
 export type Day = CampaignRequest["daysOfWeek"][number];
@@ -89,8 +84,8 @@ export function checkCampaign(
 ): { request?: CampaignRequest; errors: CampaignErrors } {
   const errors: CampaignErrors = {};
   const name = form.name.trim();
-  if (!name) errors.name = "Give the campaign a name.";
-  else if (name.length > 100) errors.name = "A name is at most 100 characters.";
+  if (!name) errors.name = "Enter a name.";
+  else if (name.length > 100) errors.name = "Use 100 characters or fewer.";
 
   const terms: Partial<CampaignRequest> = {};
   if (form.kind === "MULTIPLIER") {
@@ -98,20 +93,17 @@ export function checkCampaign(
     const times = /^\d{1,2}(\.\d{1,2})?$/.test(text) ? Number(text) : 0;
     if (times > 1 && times <= 10) terms.multiplier = times.toFixed(2);
     else
-      errors.multiplier =
-        "Give a number above 1 and at most 10, such as 2 or 1.5.";
+      errors.multiplier = "Enter a number above 1, up to 10, such as 2 or 1.5.";
   } else {
     const text = form.bonusPoints.trim().replaceAll(",", "");
     const bonus = /^\d{1,7}$/.test(text) ? Number(text) : 0;
     if (bonus >= 1 && bonus <= 1_000_000) terms.bonusPoints = bonus;
-    else
-      errors.bonusPoints =
-        "Give a whole number of points, from 1 to 1,000,000.";
+    else errors.bonusPoints = "Enter a whole number from 1 to 1,000,000.";
   }
   if (form.kind === "ITEM_BONUS" && form.menuItemIds.length === 0)
-    errors.menuItemIds = "Choose at least one item that earns the bonus.";
+    errors.menuItemIds = "Choose at least one item.";
   if (form.kind === "ITEM_BONUS" && form.menuItemIds.length > 100)
-    errors.menuItemIds = "A campaign names at most 100 items.";
+    errors.menuItemIds = "Choose 100 items or fewer.";
 
   const start = form.startDate
     ? momentOf(form.startDate, "00:00", timeZone)
@@ -119,10 +111,10 @@ export function checkCampaign(
   const end = form.endDate
     ? momentOf(form.endDate, "23:59", timeZone)
     : undefined;
-  if (form.startDate && !start) errors.startDate = "That is not a day.";
-  if (form.endDate && !end) errors.endDate = "That is not a day.";
+  if (form.startDate && !start) errors.startDate = "Enter a valid date.";
+  if (form.endDate && !end) errors.endDate = "Enter a valid date.";
   if (start && end && end <= start)
-    errors.endDate = "It must end on or after the day it starts.";
+    errors.endDate = "The end date can’t be before the start date.";
 
   if (Object.keys(errors).length > 0) return { errors };
   const birthday = form.kind === "BIRTHDAY";
@@ -186,11 +178,15 @@ export function campaignGives(terms: Terms, words: CampaignWords) {
     // then the items are counted, not named.
     const shown =
       names.length < ids.length
-        ? [ids.length === 1 ? "chosen item" : `of ${ids.length} chosen items`]
+        ? [
+            ids.length === 1
+              ? "selected item"
+              : `of ${ids.length} selected items`,
+          ]
         : names.length > 3
           ? [...names.slice(0, 2), `${names.length - 2} more items`]
           : names;
-    return `${count(bonus)} extra ${bonus === 1 ? "point" : "points"} for each ${listed(shown) || "chosen item"}`;
+    return `${count(bonus)} extra ${bonus === 1 ? "point" : "points"} for each ${listed(shown) || "selected item"}`;
   }
   if (terms.type === "FIRST_ORDER")
     return `${count(bonus)} extra ${bonus === 1 ? "point" : "points"} on their first order`;
@@ -237,7 +233,7 @@ export function campaignSentence(terms: Terms, words: CampaignWords) {
       ? `at ${terms.locationIds
           .map((id) => words.locationName(id) ?? "one location")
           .join(" and ")}`
-      : "at every location";
+      : "at all locations";
   const when =
     terms.startsAt && terms.endsAt
       ? `from ${dayWords(terms.startsAt, words.timeZone)} to ${dayWords(terms.endsAt, words.timeZone)}`
@@ -261,7 +257,7 @@ export const campaignStatusWords: Record<
 > = {
   ACTIVE: "On",
   PAUSED: "Paused",
-  SCHEDULED: "Not started yet",
+  SCHEDULED: "Scheduled",
   ENDED: "Ended",
   ARCHIVED: "Archived",
 };
@@ -277,15 +273,14 @@ export function campaignReach(
 
 const refusals: Record<string, string> = {
   LOYALTY_CAMPAIGN_LIMIT:
-    "The program has as many campaigns as it may. Archive one first.",
-  LOYALTY_TIER_UNKNOWN:
-    "The tier this names no longer exists or is archived. Choose another.",
+    "You’ve reached the maximum number of campaigns. Archive one first.",
+  LOYALTY_TIER_UNKNOWN: "This tier is no longer available. Choose another.",
   LOYALTY_MENU_ITEM_UNKNOWN:
-    "An item this names is no longer on the menu. Untick it and save again.",
+    "A selected item is no longer on the menu. Clear it and save again.",
   LOYALTY_LOCATION_UNKNOWN:
-    "A location this names no longer exists or is archived. Untick it and save again.",
-  LOYALTY_ARCHIVED: "This is archived. Bring it back before changing it.",
-  LOYALTY_INVALID_PERIOD: "It must end on or after the day it starts.",
+    "A selected location is no longer available. Clear it and save again.",
+  LOYALTY_ARCHIVED: "This is archived. Restore it before editing.",
+  LOYALTY_INVALID_PERIOD: "The end date can’t be before the start date.",
 };
 
 /** What to tell the person when the backend refuses. */

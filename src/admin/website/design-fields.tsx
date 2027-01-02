@@ -111,14 +111,14 @@ function Picture({
       <div className="grid min-w-0 gap-1">
         <p className="text-[13px] font-bold">{label}</p>
         <p className="text-mut text-[13px]">
-          {hint ?? "JPG, PNG or WebP, up to 10 MB."}
+          {hint ?? "JPG, PNG, or WebP, up to 10 MB."}
         </p>
         <div className="flex flex-wrap gap-2">
           {picture.input(`${label} file for ${shared.of}`)}
           <Button small busy={picture.busy} onClick={picture.open}>
             {value
               ? `Replace ${label.toLowerCase()}`
-              : `Choose a ${label.toLowerCase()}`}
+              : `Add ${label.toLowerCase()}`}
           </Button>
           {value ? (
             <Button small variant="ghost" onClick={() => onChange("")}>
@@ -195,11 +195,11 @@ export function Pictures({
           disabled={full}
           onClick={picture.open}
         >
-          Add a photo
+          Add photo
         </Button>
       </div>
       <p className="text-mut text-[13px]">
-        {field.hint} {values.length} of {field.max} used.
+        {field.hint} {values.length} of {field.max} used
       </p>
       {picture.problem || error ? (
         <p role="alert" className="text-badtx text-[13px] font-semibold">
@@ -267,10 +267,10 @@ export function Fields({
                   value={value}
                   onChange={(event) => set(event.target.value)}
                 >
-                  <option value="">No dish</option>
+                  <option value="">None</option>
                   {/* A dish that left the menu stays chosen until changed. */}
                   {value && !shared.dishes.some((dish) => dish.id === value) ? (
-                    <option value={value}>A dish no longer on the menu</option>
+                    <option value={value}>No longer on the menu</option>
                   ) : null}
                   {shared.dishes.map((dish) => (
                     <option key={dish.id} value={dish.id}>
@@ -314,7 +314,7 @@ export function Items({
         {field.label}
       </legend>
       <p className="text-mut -mt-1 text-[13px]">
-        {field.hint} Fill in what this section uses and leave the rest empty.
+        {field.hint} Fill in only what you need.
       </p>
       {items.length > 0 ? (
         <ol className="m-0 grid list-none gap-3 p-0">
@@ -379,7 +379,7 @@ export function Items({
           disabled={full}
           onClick={() => onChange([...items, newItem()])}
         >
-          Add an item
+          Add item
         </Button>
       </div>
       {shared.errors[`${shared.path}.items`] ? (

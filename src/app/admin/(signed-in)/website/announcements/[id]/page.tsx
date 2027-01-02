@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AnnouncementEditor } from "@/admin/website/announcement-editor";
 
-export const metadata: Metadata = { title: "Message" };
+export const metadata: Metadata = { title: "Announcement" };
 
 export default function AnnouncementPage({
   params,

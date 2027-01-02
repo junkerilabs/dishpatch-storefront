@@ -41,7 +41,7 @@ export function StripeReturnPage() {
   const session = useSession();
   const me = session.status === "signedIn" ? session.profile : undefined;
   const owner = atLeast(me, "OWNER");
-  const { locationId, location, ready } = useScreenLocation();
+  const { locationId, ready } = useScreenLocation();
   const id = locationId ?? "";
   const back = params.get("back");
   const code = params.get("code");
@@ -62,7 +62,7 @@ export function StripeReturnPage() {
       // An operator never sends Stripe's answer for the owner's account.
       setConnecting({
         step: "failed",
-        text: "Only the owner connects a Stripe account the restaurant already has.",
+        text: "Only the owner can connect an existing Stripe account.",
       });
       router.replace(`${adminHref("/payments/stripe", id)}&back=connected`);
       return;
@@ -104,9 +104,9 @@ export function StripeReturnPage() {
   if (!owner)
     return (
       <PageMain>
-        <PageHeader title="Stripe set-up" />
-        <Notice tone="info" quiet title="Only an owner sets up card payments">
-          <p>Ask an owner of the restaurant to open Payments.</p>
+        <PageHeader title="Stripe setup" />
+        <Notice tone="info" quiet title="Only owners can set up card payments">
+          <p>Ask an owner to open Payments.</p>
         </Notice>
       </PageMain>
     );
@@ -117,39 +117,30 @@ export function StripeReturnPage() {
         <Link href={payments} className="underline underline-offset-[3px]">
           Payments
         </Link>
-        <span className="text-mut"> / Stripe set-up</span>
+        <span className="text-mut"> / Stripe setup</span>
       </nav>
-      <PageHeader
-        title="Stripe set-up"
-        sub={location?.name ? `Card payments at ${location.name}` : undefined}
-      />
+      <PageHeader title="Stripe setup" />
       <div className="grid max-w-2xl gap-4">
         {declined ? (
-          <Notice tone="warn" title="The account was not connected">
-            <p>
-              You chose not to connect a Stripe account, or Stripe did not allow
-              it. Nothing was changed.
-            </p>
+          <Notice tone="warn" title="Account not connected">
+            <p>You declined, or Stripe didn’t allow it. Nothing changed.</p>
           </Notice>
         ) : null}
         {back === "refresh" ? (
-          <Notice tone="warn" title="That set-up link no longer works">
-            <p>
-              Stripe’s link was old or already used. Nothing is lost: start
-              again below and Stripe carries on where you stopped.
-            </p>
+          <Notice tone="warn" title="Setup link expired">
+            <p>Your progress is saved. Continue below.</p>
           </Notice>
         ) : null}
         {connecting.step === "old" ? (
-          <Notice tone="warn" title="That link no longer works">
+          <Notice tone="warn" title="Connection link expired">
             <p>
-              A link to connect an account works once, for 15 minutes, for the
-              owner who started it. Start again below.
+              It works once, for 15 minutes, for the owner who started it. Start
+              again below.
             </p>
           </Notice>
         ) : null}
         {connecting.step === "failed" ? (
-          <Notice title="The account was not connected">
+          <Notice title="Account not connected">
             <p>{connecting.text}</p>
           </Notice>
         ) : null}
@@ -157,26 +148,23 @@ export function StripeReturnPage() {
         {connecting.step === "busy" || !ready ? (
           <p role="status" className="text-mut">
             {connecting.step === "busy"
-              ? "Connecting your Stripe account…"
+              ? "Connecting Stripe account…"
               : "Loading…"}
           </p>
         ) : account.isError ? (
           <ProblemNotice
-            title="The Stripe account could not be loaded"
+            title="Stripe account could not be loaded"
             error={account.error}
             onRetry={() => account.refetch()}
           />
         ) : !data ? (
           <p role="status" className="text-mut">
-            Asking where the set-up stands…
+            Checking setup…
           </p>
         ) : ready2 ? (
           <>
             <Notice tone="ok" title="Card payments are ready">
-              <p>
-                Guests can pay by card at {location?.name ?? "this location"},
-                and Stripe pays the money out to your bank.
-              </p>
+              <p>Guests can pay by card, and payouts go to your bank.</p>
             </Notice>
             <div>
               <Link href={payments} className={buttonClass("dark")}>
@@ -188,12 +176,12 @@ export function StripeReturnPage() {
           <Card className="p-4">
             <h2 className="text-base font-bold">
               {data.state === "ONBOARDING"
-                ? "The set-up is not finished yet"
-                : (words.title ?? "Where the set-up stands")}
+                ? "Setup isn’t finished"
+                : (words.title ?? "Setup status")}
             </h2>
             <p className="text-ink2 mt-1 text-sm">
               {data.state === "ONBOARDING"
-                ? "Stripe does not have everything yet. If you left early, continue where you stopped. If you just finished, Stripe may need a minute: check again."
+                ? "Continue where you left off. If you just finished, wait a minute and check again."
                 : words.next}
             </p>
             {needs.length > 0 ? (

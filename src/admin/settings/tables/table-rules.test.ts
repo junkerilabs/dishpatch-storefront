@@ -240,11 +240,13 @@ it("says what keeps a plan from being saved", () => {
     planProblem([room("Hall", table("a")), room("Bar", table("A "))]),
   ).toMatchObject({ key: "A ", text: expect.stringContaining("Two tables") });
   expect(planProblem([room("Hall", table(" "))])).toMatchObject({ key: " " });
-  expect(planProblem([room("Hall")])?.text).toContain("Hall has no table");
+  expect(planProblem([room("Hall")])?.text).toBe(
+    "Add a table to Hall, or remove the room.",
+  );
   expect(roomNameProblem("hall ", [room("Hall")])).toBe(
     "Another room has this name.",
   );
-  expect(roomNameProblem(" ", [])).toBe("Give the room a name.");
+  expect(roomNameProblem(" ", [])).toBe("Enter a name.");
 });
 
 it("keeps a category with one course", () => {
@@ -258,14 +260,14 @@ it("keeps a category with one course", () => {
   expect(ids(undefined)).toEqual([["soup"], []]);
   expect(coursesProblem(courses)).toBeUndefined();
   expect(coursesProblem([...courses, { name: "mains", categoryIds: [] }])).toBe(
-    "Two courses are called mains.",
+    "Two courses are named mains. Rename one.",
   );
 });
 
 it("says when the service charge is added", () => {
-  expect(chargeWords(undefined)).toContain("Off");
+  expect(chargeWords(undefined)).toBe("Off");
   expect(chargeWords({ percent: "18.00", fromGuests: 6 })).toBe(
-    "18% by itself from 6 guests. Staff can add it to others.",
+    "18% for parties of 6 or more",
   );
-  expect(chargeWords({ percent: "12.5" })).toBe("12.5%, when staff add it.");
+  expect(chargeWords({ percent: "12.5" })).toBe("12.5%, added by staff");
 });

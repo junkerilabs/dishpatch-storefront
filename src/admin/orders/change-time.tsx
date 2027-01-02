@@ -149,10 +149,9 @@ export function ChangeTime({
       );
       await finish(
         [
-          `This order is now for ${words(time)}.`,
-          emailed && "The customer gets an email.",
-          ticketPrinted &&
-            "The printed kitchen ticket shows the old time: print it again.",
+          `Time changed to ${words(time)}.`,
+          emailed && "The guest gets an email.",
+          ticketPrinted && "Reprint the kitchen ticket. It shows the old time.",
         ]
           .filter(Boolean)
           .join(" "),
@@ -179,7 +178,7 @@ export function ChangeTime({
       )}
       <ConfirmDialog
         open={open}
-        title={`Change the time of order #${order.orderNumber}`}
+        title={`Change time for order #${order.orderNumber}`}
         action="Change time"
         busyAction="Changing…"
         variant="dark"
@@ -211,17 +210,14 @@ export function ChangeTime({
         }
       >
         <p>
-          It is for <b>{words(order.requestedTime)}</b> now.
+          Scheduled for <b>{words(order.requestedTime)}</b>.
         </p>
         <p>
           {emailed
-            ? "The customer gets an email with the new time."
-            : "There is no email address on this order, so tell the customer yourself."}
+            ? "The guest gets an email with the new time."
+            : "No email on this order. Tell the guest yourself."}
         </p>
-        <p>
-          A kitchen ticket that has already printed keeps the old time. Print it
-          again from this page.
-        </p>
+        <p>If the kitchen ticket already printed, reprint it.</p>
       </ConfirmDialog>
     </>
   );

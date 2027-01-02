@@ -4,19 +4,18 @@ import { fieldWords } from "@/storefront/phone";
 /** What a refused change on the account page means for the customer. */
 export function accountProblem(error: unknown): string {
   if (!(error instanceof ApiProblem))
-    return "We could not reach the restaurant's site. Check your connection and try again.";
-  if (error.status === 429)
-    return "Too many tries. Please wait a little, then try again.";
+    return "Couldn't connect. Check your connection and try again.";
+  if (error.status === 429) return "Too many attempts. Try again later.";
   switch (error.code) {
     case "EMAIL_NOT_VERIFIED":
-      return "Confirm your email address first: use the link in the email we sent you.";
+      return "First confirm your email with the link we sent you.";
     case "INVALID_CREDENTIALS":
     case "CURRENT_PASSWORD_INCORRECT":
-      return "The current password is not right.";
+      return "Your current password is incorrect.";
     case "PASSWORD_TOO_SHORT":
-      return "Use at least 8 characters for the new password.";
+      return "Use at least 8 characters.";
     case "PASSWORD_COMPROMISED":
-      return "This password has appeared in a data leak elsewhere. Please choose another.";
+      return "This password has appeared in a data leak. Choose another.";
     case "VALIDATION_FAILED":
       return (
         // The server's message is a rule for programmers: say it plainly.
@@ -25,10 +24,10 @@ export function accountProblem(error: unknown): string {
     default:
       break;
   }
-  if (error.status === 401) return "The current password is not right.";
+  if (error.status === 401) return "Your current password is incorrect.";
   if (error.status === 412 || error.status === 409)
-    return "This was changed somewhere else a moment ago. Here is the latest: please make your change again.";
+    return "This was just changed elsewhere. Check the latest version and try again.";
   return error.status >= 500
-    ? "Something went wrong on our side. Please try again in a moment."
-    : "That could not be saved. Please try again.";
+    ? "Something went wrong. Please try again in a moment."
+    : "Your change couldn't be saved. Please try again.";
 }

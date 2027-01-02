@@ -20,8 +20,8 @@ export const periodNames: Record<Period, string> = {
 export function comparedWith(period: Period, previousFrom: string | undefined) {
   const from = new Date(`${previousFrom}T12:00:00Z`);
   if (!previousFrom || Number.isNaN(from.getTime())) return undefined;
-  if (period !== "today") return `Compared with the ${period} days before`;
-  return `Compared with last ${new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(from)}`;
+  if (period !== "today") return `Compared to previous ${period} days`;
+  return `Compared to last ${new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(from)}`;
 }
 
 /** By how many whole minutes the wait moved, as both are shown. */

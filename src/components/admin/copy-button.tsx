@@ -40,7 +40,7 @@ export function CopyButton({
           <span className="text-oktx">Copied</span>
         ) : state === "failed" ? (
           <span className="text-badtx">
-            Not copied. Select the text and copy it yourself.
+            Couldn’t copy. Select the text and copy it.
           </span>
         ) : null}
       </span>

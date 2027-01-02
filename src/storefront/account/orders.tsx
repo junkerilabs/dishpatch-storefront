@@ -71,7 +71,7 @@ function AgainNote({ again }: { again: Again }) {
     >
       <p className="m-0 font-bold">
         {again.added === 0
-          ? "Nothing from this order can be ordered right now."
+          ? "These items aren't available right now."
           : again.leftOut.length === 0
             ? "Added to your order."
             : "Added to your order, except:"}
@@ -175,12 +175,12 @@ export function Orders({
     <>
       {orders === undefined && !problem && (
         <p className="m-0 text-quiet" aria-busy>
-          Reading your orders…
+          Loading your orders…
         </p>
       )}
       {orders?.length === 0 && (
         <div className={accountCard}>
-          <p className="m-0">You have not ordered here yet.</p>
+          <p className="m-0">No orders yet.</p>
           <Link
             href={pages.menu}
             className={`${accountPrimary} justify-self-start no-underline`}
@@ -293,7 +293,7 @@ export function Orders({
                   <div className="grid min-w-0 flex-[1_1_240px] [overflow-wrap:anywhere]">
                     <span className="font-bold">
                       {dayInWords(order.placedAt, timeZone)}
-                      {order.status === "CANCELLED" && " · Cancelled"}
+                      {order.status === "CANCELLED" && " · Canceled"}
                     </span>
                     <span className="text-[15px] text-quiet">
                       {linesInWords(order.lines)}
@@ -351,7 +351,7 @@ export function Orders({
               className={`${accountLink} justify-self-center`}
               onClick={() => void read(cursor)}
             >
-              {busy ? "Reading…" : "Show older orders"}
+              {busy ? "Loading…" : "Show older orders"}
             </button>
           )}
         </section>

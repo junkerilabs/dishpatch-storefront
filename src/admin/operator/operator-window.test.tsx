@@ -171,9 +171,7 @@ describe("an operator's window", () => {
     const world = backend();
     const send = openedByConsole();
     await show();
-    expect(
-      await screen.findByText("Waiting for the console’s code."),
-    ).toBeVisible();
+    expect(await screen.findByText("Waiting for the console.")).toBeVisible();
     send("good");
 
     const region = await bar();
@@ -185,7 +183,7 @@ describe("an operator's window", () => {
       ),
     ).toBeVisible();
     expect(
-      within(region).getByRole("button", { name: "Leave this restaurant" }),
+      within(region).getByRole("button", { name: "Leave restaurant" }),
     ).toBeVisible();
     // From the entry page to the admin's first screen.
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/admin"));
@@ -238,7 +236,7 @@ describe("an operator's window", () => {
     await show();
     send("good");
     expect(
-      await screen.findByText("This screen is closed to operators"),
+      await screen.findByText("Operators can’t open this page"),
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
   });
@@ -247,13 +245,13 @@ describe("an operator's window", () => {
     const world = backend();
     const send = openedByConsole();
     await show();
-    await screen.findByText("Waiting for the console’s code.");
+    await screen.findByText("Waiting for the console.");
     send("used");
     expect(
-      await screen.findByRole("heading", { name: "That code no longer works" }),
+      await screen.findByRole("heading", { name: "Code expired" }),
     ).toBeVisible();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "A code works once, for a minute. This one was used already or is too old. Go back to the console and open this restaurant’s admin again.",
+      "Each code works once, for 1 minute. Open this restaurant again from the console.",
     );
     expect(screen.queryByLabelText("Password")).toBeNull();
     expect(world.refreshes).toBe(0);
@@ -263,10 +261,10 @@ describe("an operator's window", () => {
     backend();
     const send = openedByConsole();
     await show();
-    await screen.findByText("Waiting for the console’s code.");
+    await screen.findByText("Waiting for the console.");
     send("good", "https://console.example.com.evil.test");
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.getByText("Waiting for the console’s code.")).toBeVisible();
+    expect(screen.getByText("Waiting for the console.")).toBeVisible();
     expect(
       screen.queryByRole("region", { name: "Operator access" }),
     ).toBeNull();
@@ -278,7 +276,7 @@ describe("an operator's window", () => {
     await show({ consoleOrigin: "" });
     expect(
       await screen.findByRole("heading", {
-        name: "This site does not take operators",
+        name: "Operator access isn’t set up",
       }),
     ).toBeVisible();
     send("good", "");
@@ -303,7 +301,7 @@ describe("an operator's window", () => {
     document.dispatchEvent(new Event("visibilitychange"));
     expect(
       await screen.findByRole("heading", {
-        name: "This operator session has ended",
+        name: "Operator session ended",
       }),
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
@@ -324,7 +322,7 @@ describe("an operator's window", () => {
     send("good");
     const region = await bar();
     await userEvent.click(
-      within(region).getByRole("button", { name: "Leave this restaurant" }),
+      within(region).getByRole("button", { name: "Leave restaurant" }),
     );
     expect(
       await screen.findByRole("heading", { name: "You left Example Kitchen" }),
@@ -343,10 +341,10 @@ describe("an operator's window", () => {
       http.delete("*/api/v1/operator-access", () => HttpResponse.error()),
     );
     await userEvent.click(
-      within(region).getByRole("button", { name: "Leave this restaurant" }),
+      within(region).getByRole("button", { name: "Leave restaurant" }),
     );
     expect(await within(region).findByRole("alert")).toHaveTextContent(
-      "Could not leave. You are still inside. Try again.",
+      "Couldn’t leave. Try again.",
     );
   });
 
@@ -362,32 +360,28 @@ describe("an operator's window", () => {
 
     const refund = page.refund();
     const dialog = await screen.findByRole("dialog", {
-      name: "Enter a code and a reason",
+      name: "Enter code and reason",
     });
     // Both are needed.
     await user.click(within(dialog).getByRole("button", { name: "Continue" }));
-    expect(
-      within(dialog).getByText("Enter the 6 digits from your app."),
-    ).toBeVisible();
-    expect(within(dialog).getByText("Give a reason.")).toBeVisible();
+    expect(within(dialog).getByText("Enter the 6-digit code.")).toBeVisible();
+    expect(within(dialog).getByText("Enter a reason.")).toBeVisible();
     expect(world.refunds).toEqual([]);
 
     // A wrong code is said, and the question stays.
     await user.type(
-      within(dialog).getByLabelText("Code from your authenticator app"),
+      within(dialog).getByLabelText("Authenticator code"),
       "000000",
     );
     await user.type(within(dialog).getByLabelText("Reason"), "Charged twice");
     await user.click(within(dialog).getByRole("button", { name: "Continue" }));
     expect(
-      await within(dialog).findByText(
-        /That code is not right, or it was used before/,
-      ),
+      await within(dialog).findByText(/That code is incorrect or already used/),
     ).toBeVisible();
     expect(world.refunds).toEqual([]);
 
     await user.type(
-      within(dialog).getByLabelText("Code from your authenticator app"),
+      within(dialog).getByLabelText("Authenticator code"),
       "123456",
     );
     await user.click(within(dialog).getByRole("button", { name: "Continue" }));
@@ -396,7 +390,7 @@ describe("an operator's window", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("sends nothing when the question is cancelled", async () => {
+  it("sends nothing when the question is canceled", async () => {
     const world = backend();
     const send = openedByConsole();
     sessionStorage.setItem("dishpatch-operator-window", "1");
@@ -475,13 +469,13 @@ describe("an operator's window", () => {
     await show();
     send("good");
     expect(
-      await screen.findByText("Your operator role opens only the printers"),
+      await screen.findByText("You only have access to printers"),
     ).toBeVisible();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Restaurant admin",
     );
     expect(
-      screen.getByRole("link", { name: "Go to the printers" }),
+      screen.getByRole("link", { name: "Go to printers" }),
     ).toHaveAttribute("href", "/admin/settings");
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
   });
@@ -493,7 +487,7 @@ describe("an operator's window", () => {
     send("good");
     await bar();
     expect(
-      await screen.findByText("Your operator role does not open the admin"),
+      await screen.findByText("Your operator role can’t open the admin"),
     ).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
     expect(replace).not.toHaveBeenCalled();

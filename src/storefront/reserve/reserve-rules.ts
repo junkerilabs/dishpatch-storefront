@@ -107,11 +107,11 @@ export type ReserveProblem = {
 /** What a refused booking means for the guest. */
 export function reserveProblem(error: unknown, phone?: string): ReserveProblem {
   const call = phone
-    ? ` Please call the restaurant on ${phone}.`
+    ? ` Please call the restaurant at ${phone}.`
     : " Please call the restaurant.";
   if (!(error instanceof ApiProblem))
     return {
-      text: "We could not reach the restaurant's site. Check your connection and press Confirm again: it will not book twice.",
+      text: "Couldn't connect. Check your connection and try again. You won't be booked twice.",
     };
   if (error.status === 429) {
     const minutes =
@@ -121,43 +121,43 @@ export function reserveProblem(error: unknown, phone?: string): ReserveProblem {
     return {
       text:
         minutes === undefined
-          ? "Too many tries from here. Please wait a little, then try again."
-          : `Too many tries from here. You can try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+          ? "Too many attempts. Try again later."
+          : `Too many attempts. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
     };
   }
   switch (error.code) {
     case "TURNSTILE_REQUIRED":
       return {
-        text: "Please complete the check below, then confirm again.",
+        text: "Complete the security check below, then try again.",
         botCheck: true,
       };
     case "TURNSTILE_FAILED":
       return {
-        text: "The check did not pass. Please do it again.",
+        text: "The security check failed. Please try it again.",
         botCheck: true,
       };
     case "RESERVATION_TIME_UNAVAILABLE":
     case "GUEST_LIMIT_EXCEEDED":
       return {
-        text: "That time was taken a moment ago. Here are the times still open: please pick another.",
+        text: "That time was just booked. Please pick another.",
         timeGone: true,
       };
     case "INVALID_RESERVATION_TIME":
       return {
-        text: "That time can no longer be booked. Please pick another.",
+        text: "That time is no longer available. Please pick another.",
         timeGone: true,
       };
     case "PARTY_SIZE_NOT_ACCEPTED":
       return {
-        text: `A party of this size cannot be booked online.${call}`,
+        text: `A party of this size can't be booked online.${call}`,
       };
     case "RESERVATIONS_OFF":
       return {
-        text: `This location is not taking reservations online right now.${call}`,
+        text: `This location isn't taking online reservations right now.${call}`,
       };
     case "RESERVATION_NOT_CANCELLABLE":
       return {
-        text: `It is too late to cancel this booking online.${call}`,
+        text: `This booking can't be canceled online anymore.${call}`,
       };
     default:
       break;
@@ -175,12 +175,14 @@ export function reserveProblem(error: unknown, phone?: string): ReserveProblem {
     };
   }
   if (error.status === 404)
-    return { text: "This booking link does not open a booking." };
+    return {
+      text: "Booking not found. Use the link in your confirmation email.",
+    };
   return {
     text:
       error.status >= 500
-        ? "Something went wrong on our side. Press Confirm again in a moment: it will not book twice."
-        : "The table could not be booked. Please try again.",
+        ? "Something went wrong. Try again in a moment. You won't be booked twice."
+        : "Your table couldn't be booked. Please try again.",
   };
 }
 

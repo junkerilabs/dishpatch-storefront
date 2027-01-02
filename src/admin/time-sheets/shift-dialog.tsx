@@ -90,8 +90,8 @@ export function ShiftDialog({
         {"add" in asked ? (
           <>
             <Head
-              title="Add a shift"
-              text="For somebody who worked and never clocked in."
+              title="Add shift"
+              text="For an employee who didn’t clock in."
             />
             <Form
               start={emptyShift(today, asked.userId)}
@@ -101,13 +101,13 @@ export function ShiftDialog({
               today={today}
               // A manager can't add hours of their own.
               team={team.filter(({ userId }) => owner || userId !== ownId)}
-              action="Add the shift"
+              action="Add shift"
               busy={busy}
               setBusy={setBusy}
               onClose={onClose}
               save={async (times, reason, userId) => {
                 await addTimeEntry(locationId, { userId, times, reason });
-                onDone("The shift was added.");
+                onDone("Shift added.");
               }}
             />
           </>
@@ -168,16 +168,16 @@ function One({
   if (!detail || !entry)
     return (
       <>
-        <Head title="Shift" text="Its times, and what happened to them." />
+        <Head title="Shift" text="Times and history" />
         {read.isError ? (
           <ProblemNotice
-            title="The shift could not be loaded"
+            title="Shift could not be loaded"
             error={read.error}
             onRetry={() => void read.refetch()}
           />
         ) : (
           <p role="status" className="text-mut">
-            Loading the shift…
+            Loading shift…
           </p>
         )}
       </>
@@ -197,7 +197,7 @@ function One({
               ? `${hoursText(entry.workedMinutes)} so far`
               : entry.state === "REMOVED"
                 ? "Removed"
-                : "Adds no hours yet"
+                : "Not counted yet"
         }`}
       />
       {problems.map((problem) => (
@@ -207,13 +207,12 @@ function One({
       ))}
       {entry.state === "REMOVED" ? (
         <Notice tone="info" quiet>
-          <p>This shift was taken off the time sheet and adds no hours.</p>
+          <p>This shift was removed and isn’t counted.</p>
         </Notice>
       ) : mine(entry.userId) ? (
         <Notice tone="info" quiet>
           <p>
-            These are your own hours. Another manager or the owner can correct
-            them.
+            You can’t edit your own hours. Ask another manager or the owner.
           </p>
         </Notice>
       ) : null}
@@ -226,18 +225,18 @@ function One({
           withTips={withTips}
           timeZone={timeZone}
           today={today}
-          action="Save the times"
+          action="Save"
           busy={busy}
           setBusy={setBusy}
           onClose={onClose}
           onNewer={() => void read.refetch()}
           save={async (times, reason) => {
             await correctTimeEntry(entryId, { times, reason }, version());
-            onDone("The times were corrected.");
+            onDone("Saved.");
           }}
           remove={async (reason) => {
             await removeTimeEntry(entryId, { reason }, version());
-            onDone("The shift was removed.");
+            onDone("Shift removed.");
           }}
         />
       )}
@@ -313,7 +312,7 @@ function Form({
   }
   function submitRemoval() {
     if (!form.reason.trim())
-      return setErrors({ breaks: {}, reason: "Say why it is removed." });
+      return setErrors({ breaks: {}, reason: "Enter a reason." });
     if (remove) void run(() => remove(form.reason.trim()));
   }
 
@@ -340,14 +339,14 @@ function Form({
       {removing ? null : (
         <>
           {team ? (
-            <Field label="Who worked" error={errors.userId}>
+            <Field label="Employee" error={errors.userId}>
               {(field) => (
                 <Select
                   {...field}
                   value={form.userId}
                   onChange={(event) => change({ userId: event.target.value })}
                 >
-                  <option value="">Choose a person</option>
+                  <option value="">Select employee</option>
                   {team.map(({ userId, name }) => (
                     <option key={userId} value={userId}>
                       {name}
@@ -388,7 +387,7 @@ function Form({
                 endsNextDay(form)
                   ? `On ${dayText(addDays(form.day, 1))}`
                   : before?.state === "WORKING"
-                    ? "Empty while they work"
+                    ? "Leave blank if still working"
                     : undefined
               }
             >
@@ -411,7 +410,7 @@ function Form({
               </legend>
               <div className="flex flex-wrap items-center gap-2">
                 <Select
-                  aria-label={`Break ${index + 1}, paid or not`}
+                  aria-label={`Break ${index + 1} type`}
                   className="w-auto"
                   value={one.paid ? "paid" : "unpaid"}
                   onChange={(event) =>
@@ -425,7 +424,7 @@ function Form({
                 </Select>
                 <Input
                   type="time"
-                  aria-label={`Break ${index + 1} began`}
+                  aria-label={`Break ${index + 1} start`}
                   className="w-auto"
                   value={one.from}
                   onChange={(event) =>
@@ -435,7 +434,7 @@ function Form({
                 <span aria-hidden="true">to</span>
                 <Input
                   type="time"
-                  aria-label={`Break ${index + 1} ended`}
+                  aria-label={`Break ${index + 1} end`}
                   className="w-auto"
                   value={one.to}
                   onChange={(event) =>
@@ -482,13 +481,13 @@ function Form({
               }
             >
               <PlusIcon aria-hidden="true" className="size-4" />
-              Add a break
+              Add break
             </Button>
           ) : null}
           {withTips && form.clockedOut ? (
             <Field
               label="Cash tips"
-              hint="What they say they kept, without tips on cards."
+              hint="Don’t include card tips."
               error={errors.cashTips}
             >
               {(field) => (
@@ -505,11 +504,7 @@ function Form({
           ) : null}
         </>
       )}
-      <Field
-        label={removing ? "Why is it removed?" : "Why?"}
-        hint="Kept with the change, for whoever asks later."
-        error={errors.reason}
-      >
+      <Field label="Reason" error={errors.reason}>
         {(field) => (
           <Input
             {...field}
@@ -532,21 +527,21 @@ function Form({
               setFailure(undefined);
             }}
           >
-            Remove the shift
+            Remove shift
           </Button>
         ) : null}
         <Button
           disabled={busy}
           onClick={() => (removing ? setRemoving(false) : onClose())}
         >
-          {removing ? "Keep the shift" : "Cancel"}
+          {removing ? "Keep shift" : "Cancel"}
         </Button>
         <Button
           type="submit"
           variant={removing ? "danger" : "dark"}
           busy={busy}
         >
-          {removing ? "Remove it" : action}
+          {removing ? "Remove shift" : action}
         </Button>
       </div>
     </form>
@@ -562,7 +557,7 @@ const pressed: Record<NonNullable<TimePunch["kind"]>, string> = {
 };
 const changed: Record<NonNullable<TimeEntryChange["kind"]>, string> = {
   ADDED: "Added",
-  CHANGED: "Corrected",
+  CHANGED: "Edited",
   REMOVED: "Removed",
 };
 
@@ -596,10 +591,10 @@ function History({
     <div className="border-line grid gap-4 border-t pt-4 text-sm">
       <section aria-labelledby="shift-pressed">
         <h3 id="shift-pressed" className="mb-1.5 font-bold">
-          What was pressed on the till
+          POS activity
         </h3>
         {punches.length === 0 ? (
-          <p className="text-mut">Nothing. A manager added this shift.</p>
+          <p className="text-mut">None. A manager added this shift.</p>
         ) : (
           <ul className="grid gap-1.5">
             {punches.map((punch) => (
@@ -608,7 +603,7 @@ function History({
                 className="flex flex-wrap items-center gap-x-2 gap-y-1"
               >
                 <span>
-                  {punch.kind ? pressed[punch.kind] : "Pressed"},{" "}
+                  {punch.kind ? pressed[punch.kind] : "Other"},{" "}
                   {timeOn(punch.at, day, timeZone)}
                   {punch.cashTips === undefined
                     ? null
@@ -616,12 +611,11 @@ function History({
                 </span>
                 {punch.offline ? (
                   <span className="text-mut">
-                    without internet, sent{" "}
-                    {timeOn(punch.receivedAt, day, timeZone)}
+                    offline, sent {timeOn(punch.receivedAt, day, timeZone)}
                   </span>
                 ) : null}
                 {punch.matched === false ? (
-                  <Chip tone="warn">Changed no hours</Chip>
+                  <Chip tone="warn">Not counted</Chip>
                 ) : null}
               </li>
             ))}
@@ -631,14 +625,14 @@ function History({
       {changes.length > 0 ? (
         <section aria-labelledby="shift-changes">
           <h3 id="shift-changes" className="mb-1.5 font-bold">
-            Corrections
+            Edit history
           </h3>
           <ul className="grid gap-3">
             {changes.map(({ kind, byName, at, reason, before, after }) => (
               <li key={at} className="grid gap-0.5">
                 <span className="font-semibold">
-                  {kind ? changed[kind] : "Corrected"} by{" "}
-                  {byName || "somebody who left"},{" "}
+                  {kind ? changed[kind] : "Edited"} by{" "}
+                  {byName || "a former employee"},{" "}
                   {timeOn(at, undefined, timeZone)}
                 </span>
                 <span>“{reason}”</span>

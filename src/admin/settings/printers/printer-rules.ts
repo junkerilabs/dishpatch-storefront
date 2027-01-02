@@ -27,25 +27,23 @@ export type Trouble = {
 const problems: Record<string, Omit<Trouble, "id">> = {
   OUT_OF_PAPER: {
     label: "Out of paper",
-    advice: "Put in a new roll and close the cover.",
+    advice: "Load a new roll and close the cover.",
   },
   COVER_OPEN: {
     label: "Cover open",
     advice: "Close the cover until it clicks.",
   },
   OVERHEATED: {
-    label: "Too hot",
-    advice:
-      "Leave it for a few minutes. It prints again by itself when it has cooled, so keep it away from the grill and the heat lamps.",
+    label: "Overheated",
+    advice: "Let it cool for a few minutes. Keep it away from heat.",
   },
   CUTTER_ERROR: {
-    label: "Cutter stuck",
-    advice:
-      "Switch it off, open the cover and clear any jammed paper, then switch it on again.",
+    label: "Cutter jam",
+    advice: "Turn it off, clear any jammed paper, then turn it on.",
   },
   OTHER_ERROR: {
-    label: "Printer fault",
-    advice: `Switch it off and on again. If it still shows a fault, contact ${platformName} support.`,
+    label: "Printer error",
+    advice: `Turn it off and on. If the error stays, contact ${platformName} support.`,
   },
 };
 
@@ -63,9 +61,9 @@ export function agoWords(since: string | undefined, now: number) {
 }
 
 const connections: Record<string, string> = {
-  ETHERNET: "by network cable",
-  WIFI: "by Wi-Fi",
-  CELLULAR: "by mobile data",
+  ETHERNET: "Ethernet",
+  WIFI: "Wi-Fi",
+  CELLULAR: "Cellular",
 };
 
 export type PrinterState = {
@@ -89,8 +87,7 @@ export function printerState(
     const trouble = {
       id: "NOT_SET_UP",
       label: "Not set up",
-      advice:
-        "Finish setting it up: it prints nothing until the code it printed has been typed in.",
+      advice: "Finish setup to start printing.",
     };
     return {
       tone: "warn",
@@ -105,8 +102,8 @@ export function printerState(
   if (!printer.online && !printer.lastSeenAt)
     return {
       tone: "warn",
-      label: "Waiting for it",
-      line: "It has not reported in yet. A new printer does within a minute. If this stays, check the power and the network cable.",
+      label: "Connecting",
+      line: "This can take a minute. If it doesn’t connect, check the power and network cables.",
       troubles: [],
       setUp: true,
     };
@@ -115,12 +112,12 @@ export function printerState(
     const trouble = {
       id: "OFFLINE",
       label: "Offline",
-      advice: "Check the power and the network cable.",
+      advice: "Check the power and network cables.",
     };
     return {
       tone: "bad",
       label: trouble.label,
-      line: [ago && `No contact for ${ago}.`, trouble.advice]
+      line: [ago && `Offline for ${ago}.`, trouble.advice]
         .filter(Boolean)
         .join(" "),
       troubles: [trouble],
@@ -149,7 +146,7 @@ export function printerState(
   return {
     tone: "ok",
     label: "Online",
-    line: [seen ? `Last heard from at ${seen}` : "Connected", how]
+    line: [seen ? `Last seen ${seen}` : "Connected", how]
       .filter(Boolean)
       .join(", "),
     troubles: [],
@@ -158,17 +155,17 @@ export function printerState(
 }
 
 export const roleWords: Record<string, string> = {
-  KITCHEN: "Kitchen tickets",
-  RECEIPT: "Customer receipts",
+  KITCHEN: "Order tickets",
+  RECEIPT: "Receipts",
 };
 
 /** The steps of adding a printer, in order. */
 export const addSteps = [
-  { id: "plug", label: "Plug it in" },
-  { id: "name", label: "Name it" },
-  { id: "connect", label: "Connect it" },
-  { id: "code", label: "Type the code" },
-  { id: "test", label: "Test print" },
+  { id: "plug", label: "Plug in" },
+  { id: "name", label: "Name" },
+  { id: "connect", label: "Connect" },
+  { id: "code", label: "Enter code" },
+  { id: "test", label: "Print test" },
 ] as const;
 export type AddStep = (typeof addSteps)[number]["id"];
 
@@ -176,21 +173,21 @@ export const newPrinterSchema = z.object({
   cpuId: z
     .string()
     .trim()
-    .min(1, "Type the CPU ID from the printer’s self-test page.")
-    .max(64, "A CPU ID has at most 64 characters.")
+    .min(1, "Enter the CPU ID from the self-test page.")
+    .max(64, "Use 64 characters or fewer.")
     .regex(
       /^[A-Za-z0-9_-]+$/,
-      "A CPU ID has only letters, numbers, - and _. Leave out any spaces or colons.",
+      "Use only letters, numbers, - and _. Remove spaces and colons.",
     )
     .refine((value) => !value.startsWith("Prn"), {
       message:
-        "That is the printer’s name, not its CPU ID. The CPU ID is on the self-test page.",
+        "That’s the printer’s name. Enter the CPU ID from the self-test page.",
     }),
   name: z
     .string()
     .trim()
-    .min(1, "Give the printer a name, such as Kitchen.")
-    .max(100, "Use at most 100 characters."),
+    .min(1, "Enter a name, such as Kitchen.")
+    .max(100, "Use 100 characters or fewer."),
   role: z.enum(["KITCHEN", "RECEIPT"]),
 });
 export type NewPrinter = z.infer<typeof newPrinterSchema>;
@@ -206,19 +203,19 @@ export function printerProblem(error: unknown): string {
   if (error instanceof ApiProblem)
     switch (error.code) {
       case "PRINTER_ALREADY_ADDED":
-        return "This restaurant has already added a printer with this CPU ID. Look for it in the list of printers.";
+        return "This printer is already added.";
       case "PRINTER_CLAIM_CODE_REJECTED":
-        return "That code was not accepted. It is wrong, it has run out, or it was tried too often. Print a new code and type that one.";
+        return "The code is wrong or expired. Print a new code and try again.";
       case "PRINTER_ALREADY_CLAIMED":
-        return "This printer is already set up. Its code is not needed any more.";
+        return "This printer is already set up.";
       case "PRINTER_NOT_CLAIMED":
-        return `This printer is not set up yet. A new printer gets its first login from ${platformName} support; after that, type in the code it prints.`;
+        return `This printer isn’t set up yet. Contact ${platformName} support to get its login.`;
       case "PRINTER_USES_OWN_BROKER":
-        return "This location prints through your restaurant’s own broker. Make the printer’s account there.";
+        return "This location uses your own printer broker. Generate the login there.";
       case "PRINTING_OFF":
-        return `Printing is turned off on this server. Contact ${platformName} support.`;
+        return `Printing is off. Contact ${platformName} support.`;
       case "SERVICE_UNAVAILABLE":
-        return "The print service can’t be reached right now. Try again in a minute.";
+        return "Printing is unavailable. Try again in a minute.";
     }
   return problemText(error);
 }
@@ -228,22 +225,18 @@ export type AutoPrint = PrinterSettingsDocument["autoPrint"];
 export const autoPrintChoices: readonly {
   value: AutoPrint;
   label: string;
-  means: string;
 }[] = [
   {
     value: "ON_PLACED",
-    label: "When the order is placed",
-    means: "As soon as a guest has placed and paid for the order.",
+    label: "When an order is placed",
   },
   {
     value: "ON_ACCEPTED",
-    label: "When the order is accepted",
-    means: "Once the order has been accepted.",
+    label: "When an order is accepted",
   },
   {
     value: "OFF",
-    label: "Only when someone presses Print",
-    means: "Nothing prints by itself. Staff print from the order.",
+    label: "Off",
   },
 ];
 
@@ -258,22 +251,22 @@ export function autoPrintNote(
   if (choice === "OFF")
     return {
       tone: "warn",
-      text: "No ticket prints by itself. The kitchen sees a new order only on the Orders screen, until someone presses Print on it.",
+      text: "Staff must print each ticket from the order.",
     };
   if (autoAccept === undefined) return undefined;
   if (autoAccept)
     return {
       tone: "info",
-      text: "Orders are accepted by themselves at this location, so “when placed” and “when accepted” print at almost the same moment. Either one works here. They differ only if automatic acceptance is turned off.",
+      text: "Orders are auto-accepted here, so both options print at the same time.",
     };
   return choice === "ON_PLACED"
     ? {
         tone: "info",
-        text: "Staff accept each order by hand at this location. The ticket prints before anyone has accepted the order, so the kitchen may start an order that is later declined.",
+        text: "Tickets print before staff accept the order, so the kitchen may start an order that gets declined.",
       }
     : {
         tone: "info",
-        text: "Staff accept each order by hand at this location. Nothing prints until someone accepts the order on the Orders screen, so keep that screen open.",
+        text: "Nothing prints until staff accept the order.",
       };
 }
 
@@ -281,24 +274,24 @@ type Section = NonNullable<ReceiptDocument["hiddenSections"]>[number];
 
 /** The parts of a customer receipt a location can leave out, in print order. */
 export const receiptSections: readonly { id: Section; label: string }[] = [
-  { id: "STORE_ADDRESS", label: "The restaurant’s address" },
-  { id: "STORE_PHONE", label: "The restaurant’s phone number" },
-  { id: "PLACED_TIME", label: "When the order was placed" },
-  { id: "DUE_TIME", label: "When the order is due" },
-  { id: "CUSTOMER_PHONE", label: "The guest’s phone number" },
+  { id: "STORE_ADDRESS", label: "Restaurant address" },
+  { id: "STORE_PHONE", label: "Restaurant phone" },
+  { id: "PLACED_TIME", label: "Order time" },
+  { id: "DUE_TIME", label: "Due time" },
+  { id: "CUSTOMER_PHONE", label: "Guest phone" },
   {
     id: "DELIVERY_ADDRESS",
-    label: "The delivery address and the note for the driver",
+    label: "Delivery address and driver note",
   },
   { id: "ITEM_PRICES", label: "Item prices" },
-  { id: "ADD_ON_PRICES", label: "Add-on prices on their own lines" },
-  { id: "ITEM_NOTES", label: "Notes on items" },
-  { id: "ORDER_NOTES", label: "The note for the whole order" },
+  { id: "ADD_ON_PRICES", label: "Add-on prices" },
+  { id: "ITEM_NOTES", label: "Item notes" },
+  { id: "ORDER_NOTES", label: "Order note" },
   {
     id: "TOTALS_BREAKDOWN",
-    label: "Subtotal, fees, tax, discount and tip (the total always prints)",
+    label: "Subtotal, fees, tax, discount and tip",
   },
-  { id: "PAYMENT_STAMP", label: "The paid or unpaid bar" },
+  { id: "PAYMENT_STAMP", label: "Paid or unpaid label" },
 ];
 
 export const copyChoices = [0, 1, 2, 3, 4, 5] as const;
@@ -309,8 +302,8 @@ export const printSettingsSchema = z.object({
   customerCopies: z.number().int().min(0).max(5),
   largeItems: z.boolean(),
   fullCustomerName: z.boolean(),
-  headerText: z.string().max(200, "Use at most 200 characters."),
-  footerText: z.string().max(200, "Use at most 200 characters."),
+  headerText: z.string().max(200, "Use 200 characters or fewer."),
+  footerText: z.string().max(200, "Use 200 characters or fewer."),
   hiddenSections: z.array(z.string()),
 });
 export type PrintSettingsValues = z.infer<typeof printSettingsSchema>;
@@ -362,8 +355,8 @@ export function settingsDocument(
 export function copiesWarning(values: PrintSettingsValues) {
   if (values.autoPrint === "OFF") return undefined;
   if (values.kitchenCopies === 0 && values.customerCopies === 0)
-    return "Both are set to 0, so nothing prints by itself.";
+    return "Nothing will print automatically.";
   if (values.kitchenCopies === 0)
-    return "Kitchen tickets are set to 0, so the kitchen gets no ticket by itself.";
+    return "Order tickets won’t print automatically.";
   return undefined;
 }

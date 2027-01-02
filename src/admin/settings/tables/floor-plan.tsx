@@ -168,7 +168,7 @@ export function FloorPlan({
   return (
     <div className="bg-soft overflow-x-auto">
       <p id="table-move-help" className="sr-only">
-        Drag the table to place it, or move it with the arrow keys.
+        Drag to move, or use the arrow keys.
       </p>
       <p id="table-size-help" className="sr-only">
         Drag the corner, or press the arrow keys.

@@ -90,10 +90,10 @@ export function refundBody(draft: RefundDraft): RefundBody | undefined {
 }
 
 export const refundReasons = [
-  "An item was missing",
+  "Missing item",
   "Wrong item",
-  "Order arrived late",
-  "Quality was not right",
+  "Late order",
+  "Quality issue",
   "Guest changed their mind",
   "Other",
 ] as const;
@@ -230,27 +230,27 @@ export function refundProblem(error: unknown): string {
   const code = error instanceof ApiProblem ? error.code : undefined;
   switch (code) {
     case "REFUND_NEEDS_OWNER":
-      return "This refund is above what a manager may give back. Ask an owner to make it.";
+      return "This refund is over the manager limit. Ask an owner to issue it.";
     case "REFUND_NOT_REFUNDABLE":
-      return "Only an order paid by card can be refunded here. Cash goes back by hand.";
+      return "Only card payments can be refunded here. Refund cash manually.";
     case "REFUND_EXCEEDS_REMAINING":
-      return "That is more than is left to refund on this order.";
+      return "That’s more than the amount available to refund.";
     case "REFUND_ALREADY_REFUNDED":
-      return "This order is already refunded in full.";
+      return "This order is already fully refunded.";
     case "REFUND_MORE_THAN_LEFT":
-      return "Some of those items were already refunded. Check the items and choose again.";
+      return "Some of these items were already refunded. Choose again.";
     case "REFUND_NOTHING_LEFT":
-      return "A discount already covered these items, so nothing is left to give back for them.";
+      return "These items were fully discounted, so there’s nothing to refund.";
     case "REFUND_NOT_ON_ORDER":
-      return "One of those items is no longer on this order. Reload and choose again.";
+      return "One of these items is no longer on this order. Reload the page and choose again.";
     case "REFUND_NOTHING_SELECTED":
       return "Choose at least one item.";
     case "REFUND_NOT_WHOLE_CENTS":
-      return "Enter an amount above zero, with at most two decimals.";
+      return "Enter an amount above 0, such as 5.00.";
     case "REFUND_NOT_WHOLE_UNITS":
-      return "Choose a whole number of each item.";
+      return "Choose a whole number for each item.";
     case "PAYMENT_PROVIDER_FAILED":
-      return "The payment provider did not answer. Nothing was refunded. Try again in a moment.";
+      return "The payment provider didn’t respond. Nothing was refunded. Try again.";
     default:
       return problemText(error);
   }
@@ -263,7 +263,8 @@ export function refundStatus(refund: RefundResponse): {
   switch (refund.status) {
     case "SUCCEEDED":
       return {
-        words: refund.kind === "DIFFERENCE" ? "Given back" : "Refunded",
+        words:
+          refund.kind === "DIFFERENCE" ? "Difference refunded" : "Refunded",
         tone: "ok",
       };
     case "FAILED":
@@ -275,9 +276,9 @@ export function refundStatus(refund: RefundResponse): {
 
 export const refundKindWords = (refund: RefundResponse) =>
   refund.kind === "FULL"
-    ? "Whole order"
+    ? "Full refund"
     : refund.kind === "ITEMS"
-      ? "Chosen items"
+      ? "Items"
       : refund.kind === "DIFFERENCE"
-        ? "Not a refund: the total already counts it"
-        : "An amount";
+        ? "Not a refund. Already in the total."
+        : "Custom amount";

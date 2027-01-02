@@ -5,7 +5,7 @@ import { ResetPassword } from "@/admin/reset-password";
 import { SignInFrame } from "@/admin/sign-in-frame";
 
 export const metadata: Metadata = {
-  title: "Choose a new password",
+  title: "Create new password",
   // The address holds the token: keep it out of the Referer header.
   referrer: "no-referrer",
 };

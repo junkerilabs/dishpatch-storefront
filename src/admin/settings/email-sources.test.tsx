@@ -50,36 +50,73 @@ beforeEach(() => {
 const show = () =>
   render(
     <Providers>
-      <EmailSources
-        locationId="loc"
-        locationName="Downtown"
-        timeZone="America/New_York"
-      />
+      <EmailSources locationId="loc" timeZone="America/New_York" />
     </Providers>,
   );
 const place = (name: string) => screen.findByRole("group", { name });
 
+const devicesAre = (...kinds: string[]) =>
+  server.use(
+    http.get("*/api/v1/admin/locations/loc/devices", () =>
+      HttpResponse.json({
+        content: kinds.map((kind) => ({ id: kind, name: kind, kind })),
+      }),
+    ),
+  );
+
+it("says when nothing reads the emails yet, and where to connect it", async () => {
+  devicesAre("TILL");
+  show();
+  expect(await screen.findByText(/^Importer not connected\./)).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Create device code" }),
+  ).toHaveAttribute("href", "/admin/settings?location=loc&tab=devices");
+});
+
+it("does not say so once it is connected", async () => {
+  devicesAre("TILL", "ORDER_READER");
+  show();
+  await place("Grubhub");
+  await new Promise((done) => setTimeout(done, 100));
+  expect(screen.queryByText(/not connected/)).toBeNull();
+});
+
 it("says what happens to each place's emails now", async () => {
   show();
-  const website = await place("Your other website");
+  const website = await place("Other website");
+  expect(within(website).getByRole("button", { name: "Test" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(
-    within(website).getByRole("button", { name: "List only" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByText(/read and compared, and no order/)).toBeVisible();
-  expect(screen.getByText("Its emails are left alone.")).toBeVisible();
-  expect(screen.getByText(/Live since Jan 1, 6:12/)).toBeVisible();
+    screen.getByText("Emails are checked, but no orders are created."),
+  ).toBeVisible();
+  expect(screen.getByText(/On since Jan 1, 6:12/)).toBeVisible();
+  // One that is off says so with its choice, and nothing beside it.
+  const doordash = await place("DoorDash");
+  expect(within(doordash).getByRole("button", { name: "Off" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(screen.getAllByRole("listitem").map((one) => one.textContent)).toEqual(
+    [
+      expect.stringContaining("no orders are created"),
+      "DoorDashOffTestOn",
+      expect.stringContaining("On since"),
+    ],
+  );
 });
 
 it("changes one place at once and leaves the others", async () => {
   show();
   const doordash = await place("DoorDash");
-  const live = within(doordash).getByRole("button", { name: "Live" });
-  await userEvent.click(live);
-  await expect.poll(() => live.getAttribute("aria-pressed")).toBe("true");
+  const on = within(doordash).getByRole("button", { name: "On" });
+  await userEvent.click(on);
+  await expect.poll(() => on.getAttribute("aria-pressed")).toBe("true");
   expect(saves).toEqual([
     { website: "LIST_ONLY", doordash: "LIVE", grubhub: "LIVE" },
   ]);
-  await userEvent.click(live);
+  await userEvent.click(on);
   expect(saves).toHaveLength(1);
 });
 
@@ -92,8 +129,8 @@ it("shows what somebody else chose meanwhile, and saves nothing over it", async 
   expect(await screen.findByText("Not saved")).toBeVisible();
   expect(saves).toEqual([]);
   expect(
-    within(await place("Your other website")).getByRole("button", {
-      name: "Live",
+    within(await place("Other website")).getByRole("button", {
+      name: "On",
     }),
   ).toHaveAttribute("aria-pressed", "true");
   await userEvent.click(within(grubhub).getByRole("button", { name: "Off" }));

@@ -67,7 +67,7 @@ export function AccountFrame({
   if (session.status !== "signedIn" || away)
     return (
       <p className="m-0 text-quiet" aria-busy>
-        Opening your account…
+        Loading your account…
       </p>
     );
 
@@ -126,7 +126,7 @@ export function AccountFrame({
             role="alert"
             className="m-0 desk:mt-3 font-semibold text-[14px] phone:self-center phone:whitespace-nowrap"
           >
-            You could not be signed out just now. Please try again.
+            Couldn't sign you out. Please try again.
           </p>
         )}
         <button

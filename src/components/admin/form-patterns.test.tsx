@@ -134,7 +134,7 @@ describe("an edit form", () => {
 
     const notice = await screen.findByRole("status");
     expect(notice).toHaveTextContent("Someone else changed this");
-    expect(notice).toHaveTextContent("What you typed is still here");
+    expect(notice).toHaveTextContent("Your changes are kept");
     expect(name).toHaveValue("Namche Kitchen");
 
     await user.click(

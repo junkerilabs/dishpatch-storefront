@@ -238,21 +238,21 @@ export type DraftErrors = Record<string, string>;
 const wrongWords = (field: FormField | undefined, code: string) => {
   if (code === "too_big")
     return field?.control === "items" || field?.control === "pictures"
-      ? `At most ${field.max}.`
-      : `Keep it to ${field?.max?.toLocaleString("en-US") ?? "fewer"} characters.`;
+      ? `Add up to ${field.max}.`
+      : `Use ${field?.max?.toLocaleString("en-US") ?? "fewer"} characters or fewer.`;
   if (field?.control === "link")
-    return "Use a page of your site, such as /menu, or a full https:// address.";
+    return "Enter a page, such as /menu, or a full https:// URL.";
   if (field?.control === "video" || field?.control === "picture")
-    return "Use a full address that starts with https://";
-  if (field?.control === "dish") return "Choose a dish from the menu.";
-  return "This cannot be saved as it is.";
+    return "Enter a URL that starts with https://";
+  if (field?.control === "dish") return "Choose an item from the menu.";
+  return "Check this field.";
 };
 
 /** What in the draft the site could not take, by the site's own schema. */
 export function checkDraft(draft: Draft): DraftErrors {
   const errors: DraftErrors = {};
   if (draft.sections.length > MOST_SECTIONS)
-    errors.sections = `A home page holds at most ${MOST_SECTIONS} sections.`;
+    errors.sections = `A home page can have up to ${MOST_SECTIONS} sections.`;
   const parsed = contentSchema.safeParse(contentOf(draft));
   if (parsed.success) return errors;
   for (const issue of parsed.error.issues) {
@@ -283,7 +283,7 @@ export function lastChangeWords(
   const change = design?.lastChange;
   if (!change?.at) return undefined;
   const who = change.byOperator ? platformName : change.name || "someone";
-  return `Last changed by ${who} on ${day(change.at)}`;
+  return `Last edited by ${who} on ${day(change.at)}`;
 }
 
 export const requestStatus = (request: DesignRequestResponse) =>
@@ -294,6 +294,6 @@ export const REQUEST_MAX = 2000;
 
 export function designProblem(error: unknown): string {
   if (error instanceof ApiProblem && error.status === 409)
-    return `You already have as many open requests as ${platformName} takes at once. Wait until one is done.`;
+    return "You have too many open requests. Wait until one is done.";
   return problemText(error);
 }

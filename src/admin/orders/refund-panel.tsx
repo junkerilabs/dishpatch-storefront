@@ -239,10 +239,10 @@ export function RefundPanel({
       });
       setDone(
         answer.data.status === "FAILED"
-          ? `The refund of ${sum} failed${answer.data.failureReason ? `: ${answer.data.failureReason}` : "."}`
+          ? `Refund of ${sum} failed${answer.data.failureReason ? `: ${answer.data.failureReason}` : "."}`
           : answer.data.status === "SUCCEEDED"
-            ? `${sum} was refunded to the guest's card.`
-            : `The refund of ${sum} is on its way to the guest's card. It shows as pending until the payment provider confirms it.`,
+            ? `${sum} refunded to the guest’s card.`
+            : `Refund of ${sum} sent. It’s pending until confirmed.`,
       );
       close();
     } catch (error) {
@@ -288,11 +288,11 @@ export function RefundPanel({
   const needsOwner = quoted?.needsOwner === true;
   const shares: [string, string | undefined][] = quoted
     ? [
-        [kind === "ITEMS" ? "The items" : "Food and drink", quoted.itemValue],
-        ["Their share of the discount", quoted.discountShare],
-        ["Tax on that", quoted.taxShare],
-        ["Fees on that", quoted.feeShare],
-        ["Credit card surcharge on that", quoted.creditCardSurchargeShare],
+        [kind === "ITEMS" ? "Items" : "Food and drink", quoted.itemValue],
+        ["Discount", quoted.discountShare],
+        ["Tax", quoted.taxShare],
+        ["Fees", quoted.feeShare],
+        ["Credit card surcharge", quoted.creditCardSurchargeShare],
       ]
     : [];
 
@@ -301,32 +301,18 @@ export function RefundPanel({
       aria-labelledby="order-refunds"
       className={open ? "border-ink border-2" : undefined}
     >
-      <CardHead
-        id="order-refunds"
-        title={open ? "Refund" : "Refunds"}
-        sub={
-          can === "cash" ||
-          can === "till" ||
-          can === "parts" ||
-          can === "elsewhere"
-            ? undefined
-            : "Money goes back to the card the guest paid with."
-        }
-      >
-        {open ? <Chip tone="warn">Not sent yet</Chip> : null}
+      <CardHead id="order-refunds" title={open ? "Refund" : "Refunds"}>
+        {open ? <Chip tone="warn">Not sent</Chip> : null}
       </CardHead>
       <div className="grid gap-3 px-4 pb-4 text-sm">
         {can === "cash" ? (
           <p>
             {order.payment === "CASH_DUE"
-              ? "No cash is recorded for this order yet, so there is nothing to give back."
-              : "This order is paid in cash, so there is no card to refund. Give the money back by hand, at the counter or the door, and note it in your till."}
+              ? "No cash recorded yet. Nothing to refund."
+              : "Paid in cash. Refund the cash manually and record it in your POS."}
           </p>
         ) : can === "elsewhere" ? (
-          <p>
-            This order was paid {paidWhere(order.channel)}, so the money is not
-            here. Refund it there.
-          </p>
+          <p>Paid {paidWhere(order.channel)}. Refund it there.</p>
         ) : (
           <>
             {done ? (
@@ -336,39 +322,39 @@ export function RefundPanel({
             ) : null}
             {list.isError ? (
               <Notice tone="warn">
-                <p>The earlier refunds could not be loaded.</p>
+                <p>Past refunds could not be loaded.</p>
               </Notice>
             ) : null}
             {summary ? (
               <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1.5">
                 <dt className="text-mut">
                   {can === "parts"
-                    ? "Paid in several payments"
+                    ? "Split payment"
                     : can === "till"
-                      ? "Paid in cash at the till"
+                      ? "Paid in cash at the POS"
                       : "Paid by card"}
                 </dt>
                 <dd>{money(summary.total)}</dd>
                 {charged(summary.refunded) && (
                   <div className="contents">
-                    <dt className="text-mut">Refunded so far</dt>
+                    <dt className="text-mut">Refunded</dt>
                     <dd>{money(summary.refunded)}</dd>
                   </div>
                 )}
                 {charged(summary.pending) && (
                   <div className="contents">
-                    <dt className="text-mut">Refunds on their way</dt>
+                    <dt className="text-mut">Pending refunds</dt>
                     <dd>{money(summary.pending)}</dd>
                   </div>
                 )}
-                <dt className="font-bold">Left to refund</dt>
+                <dt className="font-bold">Available to refund</dt>
                 <dd className="font-bold">{money(summary.remaining)}</dd>
               </dl>
             ) : null}
 
             {refunds.length > 0 ? (
               <ul
-                aria-label="Earlier refunds"
+                aria-label="Past refunds"
                 className="border-line grid gap-2.5 border-t pt-3"
               >
                 {refunds.map((refund) => {
@@ -390,7 +376,7 @@ export function RefundPanel({
                           ? ""
                           : ` · ${formatDate(refund.requestedAt, timeZone)}`}
                         {refund.source === "STRIPE_DASHBOARD"
-                          ? " · made in Stripe"
+                          ? " · issued in Stripe"
                           : ""}
                       </span>
                       {refund.reason ? (
@@ -401,12 +387,8 @@ export function RefundPanel({
                       {refund.status === "FAILED" ? (
                         <span className="text-badtx text-[13px] font-semibold">
                           {refund.failureReason
-                            ? `It failed: ${refund.failureReason}`
-                            : "It failed. The money did not go back."}
-                        </span>
-                      ) : refund.status === "PENDING" ? (
-                        <span className="text-mut text-[13px]">
-                          Waiting for the payment provider to confirm it.
+                            ? `Failed: ${refund.failureReason}`
+                            : "The guest wasn’t refunded."}
                         </span>
                       ) : null}
                     </li>
@@ -414,16 +396,16 @@ export function RefundPanel({
                 })}
               </ul>
             ) : summary ? (
-              <p className="text-mut">No refunds on this order.</p>
+              <p className="text-mut">No refunds yet.</p>
             ) : null}
 
             {held ? (
-              <Notice tone="warn" title="Check the refunds above first">
+              <Notice tone="warn" title="Check past refunds first">
                 <p>
-                  Someone else sent a refund of {other?.sum} here and got no
-                  answer, so it may or may not have been made. Nothing more can
-                  be refunded here until you have looked at the list above
-                  {listIsNewer ? "." : ", which is read again in a minute."}
+                  Someone else sent a refund of {other?.sum}, and it may or may
+                  not have gone through. Check the list above before you refund
+                  again.
+                  {listIsNewer ? "" : " It updates in a minute."}
                 </p>
                 {listIsNewer ? (
                   <Button
@@ -431,60 +413,48 @@ export function RefundPanel({
                     className="mt-2"
                     onClick={() => setChecked(true)}
                   >
-                    I have checked the list
+                    Continue
                   </Button>
                 ) : null}
               </Notice>
             ) : doubt ? (
-              <Notice tone="warn" title="A refund may not have gone through">
+              <Notice tone="warn" title="Refund may not have gone through">
                 <p>
-                  The refund of {doubt.sum} was sent, but no answer came back,
-                  so it is not known whether it was made.{" "}
+                  The refund of {doubt.sum} was sent, but there was no response.{" "}
                   {tooOld
-                    ? "It was first sent more than a day ago, so it cannot be sent again safely. Look for it in the list above."
-                    : "Send it again: the same refund is never made twice."}
+                    ? "It’s over a day old and can’t be sent again safely. Look for it in the list above."
+                    : "Send it again. The guest won’t be refunded twice."}
                 </p>
                 <p className="mt-1">
-                  Nothing else can be refunded on this order until this is
-                  settled.
+                  You can’t issue another refund until this one is complete.
                   {listIsNewer
-                    ? " If the list above already shows it, or you no longer want it, you can put it aside."
-                    : " In a minute you can also put it aside."}
+                    ? " Dismiss it if it’s in the list above or no longer needed."
+                    : " You can dismiss it in a minute."}
                 </p>
                 {failure && !provesNotMade(failure) ? (
                   <p className="mt-1 font-semibold">
-                    The last try: {refundProblem(failure)}
+                    Last try: {refundProblem(failure)}
                   </p>
                 ) : null}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {tooOld ? null : (
                     <Button small variant="dark" busy={busy} onClick={send}>
-                      Send the same refund again
+                      Send again
                     </Button>
                   )}
                   {listIsNewer ? (
                     <Button small disabled={busy} onClick={discardDoubt}>
-                      Put it aside
+                      Dismiss
                     </Button>
                   ) : null}
                 </div>
               </Notice>
             ) : nothingLeft ? (
-              <p className="text-mut">
-                This order is refunded in full. Nothing is left to give back.
-              </p>
+              <p className="text-mut">Fully refunded</p>
             ) : can === "till" ? (
-              <p>
-                This order was paid in cash at the till, so there is no card to
-                refund. A manager or an owner gives the cash back at the till,
-                and it then shows here.
-              </p>
+              <p>A manager or owner must refund the cash at the POS.</p>
             ) : can === "parts" ? (
-              <p>
-                This order was paid in several payments at the till. A manager
-                or an owner gives each of them back at the till, the way it was
-                paid, and it then shows here.
-              </p>
+              <p>A manager or owner must refund each payment at the POS.</p>
             ) : !open ? (
               <div>
                 <Button
@@ -494,7 +464,7 @@ export function RefundPanel({
                     setOpen(true);
                   }}
                 >
-                  Refund this order
+                  Refund order
                 </Button>
               </div>
             ) : (
@@ -507,7 +477,7 @@ export function RefundPanel({
                 }}
               >
                 <Segmented
-                  label="How much to refund"
+                  label="Refund amount"
                   className="flex [&>button]:min-w-0 [&>button]:flex-1 [&>button]:px-1.5 [&>button]:whitespace-normal"
                   value={kind}
                   onChange={(next) => {
@@ -518,15 +488,15 @@ export function RefundPanel({
                     {
                       value: "FULL",
                       label: charged(summary?.refunded)
-                        ? "All that is left"
-                        : "Whole order",
+                        ? "Remaining amount"
+                        : "Full order",
                     },
                     {
                       value: "ITEMS",
-                      label: "Chosen items",
+                      label: "Items",
                       disabled: lines.every((line) => unitsLeft(line) === 0),
                     },
-                    { value: "AMOUNT", label: "Another amount" },
+                    { value: "AMOUNT", label: "Custom amount" },
                   ]}
                 />
 
@@ -561,8 +531,8 @@ export function RefundPanel({
                               {(line.refundedQuantity ?? 0) > 0 ? (
                                 <span className="text-mut block text-[13px]">
                                   {left === 0
-                                    ? "Already refunded"
-                                    : `${line.refundedQuantity} already refunded, ${left} left`}
+                                    ? "Refunded"
+                                    : `${line.refundedQuantity} refunded, ${left} left`}
                                 </span>
                               ) : null}
                             </span>
@@ -573,7 +543,7 @@ export function RefundPanel({
                               htmlFor={`refund-units-${id}`}
                               className="flex items-center gap-2 pb-2 text-[13px] font-bold"
                             >
-                              How many
+                              Quantity
                               <span className="sr-only">
                                 {" "}
                                 of {line.itemName}
@@ -608,13 +578,11 @@ export function RefundPanel({
                   <Field
                     label={`Amount${currency ? ` (${currency})` : ""}`}
                     hint={
-                      summary
-                        ? `Up to ${money(summary.remaining)}. The items stay as they are.`
-                        : undefined
+                      summary ? `Up to ${money(summary.remaining)}` : undefined
                     }
                     error={
                       amount.trim() !== "" && !body
-                        ? "Enter an amount above zero, with at most two decimals."
+                        ? "Enter an amount above 0, such as 5.00."
                         : undefined
                     }
                   >
@@ -644,7 +612,7 @@ export function RefundPanel({
                       </Select>
                     )}
                   </Field>
-                  <Field label="Note for your records (optional)">
+                  <Field label="Internal note (optional)">
                     {(props) => (
                       <Input
                         {...props}
@@ -665,8 +633,7 @@ export function RefundPanel({
                             <div key={name} className="contents">
                               <dt className="text-mut">{name}</dt>
                               <dd>
-                                {name.includes("discount") &&
-                                !share?.startsWith("-")
+                                {name === "Discount" && !share?.startsWith("-")
                                   ? "−"
                                   : ""}
                                 {money(share)}
@@ -674,7 +641,7 @@ export function RefundPanel({
                             </div>
                           ),
                       )}
-                      <dt className="font-bold">Refund to the guest's card</dt>
+                      <dt className="font-bold">Refund to guest’s card</dt>
                       <dd className="font-bold" data-testid="refund-amount">
                         {money(quoted.amount)}
                       </dd>
@@ -684,33 +651,34 @@ export function RefundPanel({
                       {refundProblem(quote.error)}
                     </p>
                   ) : quote.status === "asking" ? (
-                    <p className="text-mut">Working out the amount…</p>
+                    <p className="text-mut">Calculating…</p>
                   ) : (
                     <p className="text-mut">
                       {kind === "ITEMS"
-                        ? "Choose the items to refund."
-                        : "Enter the amount to refund."}
+                        ? "Choose items to refund."
+                        : "Enter an amount to refund."}
                     </p>
                   )}
                 </div>
                 {quoted ? (
                   <p className="text-mut">
-                    {quoted.paidBackInFull
-                      ? "This pays the order back in full."
-                      : "The guest keeps the rest of the order."}
+                    {quoted.paidBackInFull ? "Full refund" : "Partial refund"}
                   </p>
                 ) : null}
                 {needsOwner ? (
-                  <Notice tone="warn" title="This refund needs an owner">
+                  <Notice
+                    tone="warn"
+                    title="Only an owner can issue this refund"
+                  >
                     <p>
-                      It is above what a manager may give back. Ask an owner to
-                      make it, or refund a smaller amount.
+                      It’s over the manager limit. Ask an owner or refund a
+                      smaller amount.
                     </p>
                   </Notice>
                 ) : null}
                 {failure && provesNotMade(failure) ? (
                   <Notice
-                    title="The refund was not made"
+                    title="Refund not issued"
                     requestId={
                       failure instanceof ApiProblem
                         ? failure.requestId

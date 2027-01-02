@@ -48,14 +48,14 @@ describe("how long ago", () => {
 });
 
 describe("whether a printer can print", () => {
-  it("is online, with when it was last heard from and how", () => {
+  it("is online, with when it was last seen and how", () => {
     const state = printerState(
       printer({ connection: "WIFI" }),
       now,
       "America/Chicago",
     );
     expect(state).toMatchObject({ tone: "ok", label: "Online", troubles: [] });
-    expect(state.line).toBe("Last heard from at 11:59 AM, by Wi-Fi");
+    expect(state.line).toBe("Last seen 11:59 AM, Wi-Fi");
   });
 
   it("is offline, with how long and what to check", () => {
@@ -65,7 +65,7 @@ describe("whether a printer can print", () => {
     );
     expect(state).toMatchObject({ tone: "bad", label: "Offline" });
     expect(state.line).toBe(
-      "No contact for 2 hours. Check the power and the network cable.",
+      "Offline for 2 hours. Check the power and network cables.",
     );
     expect(state.troubles.map((one) => one.id)).toEqual(["OFFLINE"]);
   });
@@ -76,16 +76,16 @@ describe("whether a printer can print", () => {
       now,
     );
     expect(state).toMatchObject({ tone: "warn", troubles: [] });
-    expect(state.line).toMatch(/^It has not reported in yet\./);
-    expect(state.line).toMatch(/check the power and the network cable\.$/);
+    expect(state.line).toMatch(/^This can take a minute\./);
+    expect(state.line).toMatch(/check the power and network cables\.$/);
   });
 
   it.each([
     ["OUT_OF_PAPER", "Out of paper", /new roll/],
     ["COVER_OPEN", "Cover open", /Close the cover/],
-    ["OVERHEATED", "Too hot", /cooled/],
-    ["CUTTER_ERROR", "Cutter stuck", /jammed paper/],
-    ["OTHER_ERROR", "Printer fault", /off and on again/],
+    ["OVERHEATED", "Overheated", /Let it cool/],
+    ["CUTTER_ERROR", "Cutter jam", /jammed paper/],
+    ["OTHER_ERROR", "Printer error", /Turn it off and on\./],
   ] as const)("says what to do about %s", (id, label, advice) => {
     const state = printerState(printer({ problems: [id] }), now);
     expect(state).toMatchObject({ tone: "bad", label });
@@ -98,7 +98,7 @@ describe("whether a printer can print", () => {
       printer({ problems: ["ON_FIRE" as never] }),
       now,
     );
-    expect(state.label).toBe("Printer fault");
+    expect(state.label).toBe("Printer error");
   });
 
   it("lists every trouble when there are several", () => {
@@ -157,19 +157,19 @@ describe("the code a printer prints", () => {
 describe("why a printer step was refused", () => {
   it("uses this screen's words for the refusals it knows", () => {
     expect(printerProblem(problem(409, "PRINTER_ALREADY_ADDED"))).toMatch(
-      /already added a printer with this CPU ID/,
+      /printer is already added/,
     );
     expect(printerProblem(problem(422, "PRINTER_CLAIM_CODE_REJECTED"))).toMatch(
       /Print a new code/,
     );
     expect(printerProblem(problem(409, "PRINTER_NOT_CLAIMED"))).toMatch(
-      /first login from Heyord support/,
+      /Contact Heyord support to get its login/,
     );
     expect(printerProblem(problem(409, "PRINTER_USES_OWN_BROKER"))).toMatch(
-      /own broker/,
+      /own printer broker/,
     );
     expect(printerProblem(problem(409, "PRINTING_OFF"))).toMatch(
-      /turned off on this server/,
+      /Printing is off/,
     );
     expect(printerProblem(problem(503, "SERVICE_UNAVAILABLE"))).toMatch(
       /Try again in a minute/,
@@ -188,23 +188,23 @@ describe("when a ticket prints", () => {
     for (const choice of ["ON_PLACED", "ON_ACCEPTED"] as const) {
       const note = autoPrintNote(choice, true);
       expect(note?.tone).toBe("info");
-      expect(note?.text).toMatch(/print at almost the same moment/);
+      expect(note?.text).toMatch(/both options print at the same time/);
     }
   });
 
   it("says what each choice means where staff accept by hand", () => {
     expect(autoPrintNote("ON_PLACED", false)?.text).toMatch(
-      /before anyone has accepted/,
+      /before staff accept/,
     );
     expect(autoPrintNote("ON_ACCEPTED", false)?.text).toMatch(
-      /until someone accepts/,
+      /until staff accept/,
     );
   });
 
-  it("warns that nothing prints by itself when it is off", () => {
+  it("warns that staff print each ticket when it is off", () => {
     expect(autoPrintNote("OFF", true)).toMatchObject({ tone: "warn" });
     expect(autoPrintNote("OFF", undefined)?.text).toMatch(
-      /No ticket prints by itself/,
+      /Staff must print each ticket/,
     );
   });
 
@@ -266,15 +266,15 @@ describe("the print settings", () => {
     expect(receiptSections).toHaveLength(12);
   });
 
-  it("warns when no kitchen ticket would print by itself", () => {
+  it("warns when no order ticket would print automatically", () => {
     const values = settingsValues(saved);
     expect(copiesWarning(values)).toBeUndefined();
     expect(copiesWarning({ ...values, kitchenCopies: 0 })).toMatch(
-      /kitchen gets no ticket/,
+      /Order tickets won’t print automatically/,
     );
     expect(
       copiesWarning({ ...values, kitchenCopies: 0, customerCopies: 0 }),
-    ).toMatch(/nothing prints by itself/);
+    ).toMatch(/Nothing will print automatically/);
     expect(
       copiesWarning({ ...values, kitchenCopies: 0, autoPrint: "OFF" }),
     ).toBeUndefined();

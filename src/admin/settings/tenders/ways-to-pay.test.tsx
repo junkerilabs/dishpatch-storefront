@@ -97,15 +97,13 @@ it("puts a delivery service on the till and takes it off again", async () => {
   const user = userEvent.setup();
   show();
   const doorDash = await screen.findByRole("switch", {
-    name: "Show DoorDash on the till",
+    name: "Show DoorDash on POS",
   });
   expect(screen.getAllByRole("switch", { checked: false })).toHaveLength(4);
   await user.click(doorDash);
   await waitFor(() => expect(doorDash).toBeChecked());
   expect(services).toEqual(["DOORDASH"]);
-  await user.click(
-    screen.getByRole("switch", { name: "Show Grubhub on the till" }),
-  );
+  await user.click(screen.getByRole("switch", { name: "Show Grubhub on POS" }));
   await waitFor(() => expect(services).toEqual(["DOORDASH", "GRUBHUB"]));
   await user.click(doorDash);
   await waitFor(() => expect(services).toEqual(["GRUBHUB"]));
@@ -133,13 +131,13 @@ it("hides one, shows one again and renames one", async () => {
   const user = userEvent.setup();
   show();
   const campus = await screen.findByRole("switch", {
-    name: "Show Campus Eats on the till",
+    name: "Show Campus Eats on POS",
   });
   expect(campus).not.toBeChecked();
   await user.click(campus);
   await waitFor(() => expect(campus).toBeChecked());
   await user.click(
-    screen.getByRole("switch", { name: "Show House voucher on the till" }),
+    screen.getByRole("switch", { name: "Show House voucher on POS" }),
   );
   await waitFor(() =>
     expect(saves.at(-1)?.map(({ shown }) => shown)).toEqual([false, true]),
@@ -175,7 +173,7 @@ it("says that somebody else changed them, and starts from the newer list", async
   tenders = [...tenders, { id: "late", name: "Late one", shown: true }];
   version += 1;
   const voucher = screen.getByRole("switch", {
-    name: "Show House voucher on the till",
+    name: "Show House voucher on POS",
   });
   await user.click(voucher);
   expect(
