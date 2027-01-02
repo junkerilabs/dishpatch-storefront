@@ -7,7 +7,12 @@ import { checkBody } from "./cart-check";
 import type { CartLine } from "./cart-store";
 import { coError, coInput, coLink, coStrip } from "./checkout-frame";
 import { fittingPlan, offersOf, useOrderPlan } from "./order-plan";
-import { couponMessage, quoteOf, useOrderQuote } from "./order-quote";
+import {
+  couponMessage,
+  quoteOf,
+  useBetterDiscount,
+  useOrderQuote,
+} from "./order-quote";
 import { requestedLabel, soonLine } from "./order-times";
 import { money, OrderTotals, offByChoice } from "./order-totals";
 import { paymentChoices } from "./payment-rules";
@@ -71,14 +76,19 @@ export function useCartPrice(
     couponCode && quote.status === "refused"
       ? couponMessage(quote.problem.code)
       : undefined;
+  const setCode = (next: string | undefined) =>
+    stored.set({ ...plan, couponCode: next });
+  const betterDiscount = useBetterDiscount(quote, couponCode, () =>
+    setCode(undefined),
+  );
   return {
     priceable,
     quote,
     shown: order ? quoteOf(quote) : undefined,
     code: couponCode,
     codeProblem,
-    setCode: (next: string | undefined) =>
-      stored.set({ ...plan, couponCode: next }),
+    betterDiscount,
+    setCode,
   };
 }
 
@@ -89,7 +99,7 @@ export function CartPrice({
 }) {
   const id = useId();
   const [typed, setTyped] = useState("");
-  const { quote, shown, code, codeProblem, setCode } = price;
+  const { quote, shown, code, codeProblem, betterDiscount, setCode } = price;
   const applied =
     code && quote.status === "quoted" && !codeProblem ? code : undefined;
   return (
@@ -148,7 +158,7 @@ export function CartPrice({
             role="status"
             className={`${coError} empty:hidden`}
           >
-            {codeProblem}
+            {codeProblem ?? betterDiscount}
           </p>
           {codeProblem && code && (
             <RefusedCode

@@ -202,7 +202,7 @@ describe("your order, with the location's details", () => {
       total: "909.09",
       automaticDiscounts: [{ name: "Opening week", amount: "9.11" }],
     };
-    quoteWith((body) =>
+    const asked = quoteWith((body) =>
       body.couponCode
         ? HttpResponse.json({ code: "COUPON_SAVES_LESS" }, { status: 422 })
         : HttpResponse.json(named),
@@ -219,8 +219,16 @@ describe("your order, with the location's details", () => {
     expect(
       await screen.findByText("This order already has a better discount."),
     ).toBeVisible();
-    expect(screen.getByTestId("total")).toHaveTextContent("$909.09");
+    await waitFor(() =>
+      expect(screen.getByTestId("total")).toHaveTextContent("$909.09"),
+    );
     expect(screen.getByText("Opening week")).toBeVisible();
+    // The code is let go, so checkout opens with the better discount.
+    await waitFor(() => expect(asked.at(-1)).not.toHaveProperty("couponCode"));
+    expect(sessionStorage.getItem(planKey("loc"))).not.toContain("MOMO10");
+    expect(
+      screen.getByText("This order already has a better discount."),
+    ).toBeVisible();
   });
 
   it("shows only the subtotal for a delivery, whose address is checked at checkout", async () => {

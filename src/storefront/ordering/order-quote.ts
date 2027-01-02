@@ -86,6 +86,32 @@ export function useOrderQuote(
 
 export const quoteOf = lastOf;
 
+/**
+ * A code that saves no more than what comes off by itself is let go, so the
+ * order goes on with the better discount. Answers what the guest reads then,
+ * until another code is tried.
+ */
+export function useBetterDiscount(
+  quote: OrderQuote,
+  code: string | undefined,
+  letGo: () => void,
+): string | undefined {
+  const [said, setSaid] = useState<string>();
+  const savesLess =
+    code !== undefined &&
+    quote.status === "refused" &&
+    quote.problem.code === "COUPON_SAVES_LESS";
+  useEffect(() => {
+    if (code) setSaid(undefined);
+  }, [code]);
+  useEffect(() => {
+    if (!savesLess) return;
+    setSaid(couponMessage("COUPON_SAVES_LESS"));
+    letGo();
+  }, [savesLess, letGo]);
+  return said;
+}
+
 /** What a refused promo code means, by the backend's code. */
 export function couponMessage(code: string | undefined): string | undefined {
   switch (code) {

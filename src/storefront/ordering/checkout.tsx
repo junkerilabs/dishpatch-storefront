@@ -88,6 +88,7 @@ import {
   couponMessage,
   loyaltyMessage,
   quoteOf,
+  useBetterDiscount,
   useOrderQuote,
 } from "./order-quote";
 import {
@@ -464,6 +465,9 @@ export function Checkout({
   }, [tipPick, setFocus]);
   const refusal = quote.status === "refused" ? quote.problem : undefined;
   const codeProblem = code ? couponMessage(refusal?.code) : undefined;
+  const betterDiscount = useBetterDiscount(quote, code, () =>
+    setCode(undefined),
+  );
   const loyaltyProblem =
     loyalty.rewardId || loyalty.redeemPoints
       ? loyaltyMessage(refusal?.code)
@@ -1372,7 +1376,7 @@ export function Checkout({
                     role="status"
                     className={`${coError} empty:hidden`}
                   >
-                    {codeProblem}
+                    {codeProblem ?? betterDiscount}
                   </p>
                   {codeProblem && code && (
                     <RefusedCode

@@ -1579,6 +1579,59 @@ describe("offers by email", () => {
   });
 });
 
+describe("a code beside a discount that comes off by itself", () => {
+  const named = {
+    ...quoteBase,
+    discount: "2.00",
+    total: "11.53",
+    automaticDiscounts: [{ name: "Opening week", amount: "2.00" }],
+  };
+  const quoting = (code: (body: { couponCode?: string }) => Response) => {
+    const quotes: object[] = [];
+    backend({
+      quote: (body) => {
+        quotes.push(body);
+        return (body as { couponCode?: string }).couponCode
+          ? code(body as { couponCode?: string })
+          : HttpResponse.json(named);
+      },
+    });
+    return quotes;
+  };
+
+  it("lets a code go that saves less, and the order can be placed", async () => {
+    const quotes = quoting(() =>
+      HttpResponse.json({ code: "COUPON_SAVES_LESS" }, { status: 422 }),
+    );
+    const user = show();
+    expect(await screen.findByText("Opening week")).toBeVisible();
+    await fill(user);
+    await user.type(screen.getByLabelText("Promo code"), "SMALL");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(
+      await screen.findByText("This order already has a better discount."),
+    ).toBeVisible();
+    await waitFor(() => expect(pay()).toBeEnabled());
+    expect(screen.getByText("Opening week")).toBeVisible();
+    expect(screen.getByTestId("total")).toHaveTextContent("$11.53");
+    expect(quotes.at(-1)).not.toHaveProperty("couponCode");
+  });
+
+  it("takes a code that saves more in its place", async () => {
+    quoting(() =>
+      HttpResponse.json({ ...quoteBase, discount: "5.00", total: "8.53" }),
+    );
+    const user = show();
+    expect(await screen.findByText("Opening week")).toBeVisible();
+    await user.type(screen.getByLabelText("Promo code"), "BIG");
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText("Discount")).toBeVisible();
+    expect(screen.getByText("applied", { exact: false })).toBeVisible();
+    expect(screen.queryByText("Opening week")).toBeNull();
+    expect(screen.getByTestId("total")).toHaveTextContent("$8.53");
+  });
+});
+
 describe("promo code refusals", () => {
   it.each([
     "COUPON_NOT_FOUND",
