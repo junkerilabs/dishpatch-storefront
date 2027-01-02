@@ -49,7 +49,7 @@ test("dates, the file, pay and labor cost with the real server", async ({
   await shot(page, "1 time sheet, Dec 16 to 31");
   await cost.screenshot({ path: join(out, "2 labor cost, one without pay.png") });
 
-  await page.getByLabel("Dates").focus();
+  await page.getByLabel("Dates", { exact: true }).focus();
   await page.evaluate(() => window.scrollTo(0, 0));
   await shot(page, "3 choosing dates", false);
 
@@ -110,7 +110,7 @@ test("dates, the file, pay and labor cost with the real server", async ({
     await file.saveAs(join(out, file.suggestedFilename()));
   }
   // The quick choices, and an address of before.
-  await page.getByLabel("Dates").selectOption("Last month");
+  await page.getByLabel("Dates", { exact: true }).selectOption("Last month");
   await expect(page).toHaveURL(/from=\d{4}-\d\d-01&to=/);
   await page.goto(`/admin/time-sheets?week=2026-12-21&location=${main}`);
   await expect(row("Maya Rai")).toContainText("45 h 00 min");
