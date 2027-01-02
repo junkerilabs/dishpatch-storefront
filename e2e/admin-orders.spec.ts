@@ -51,7 +51,7 @@ test("the kitchen sees every open order in one list, new ones first", async ({
   await expect(unpaid.getByRole("button")).toHaveCount(0);
   await expect(unpaid).toContainText("Awaiting payment");
 
-  await expect(page.getByRole("button", { name: "Open 5" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Active 5" })).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -117,7 +117,7 @@ test("past orders are found by name, and the way back returns to them", async ({
   // Open orders are not among them.
   await expect(row(page, "A-107")).toContainText("Picked up");
   await expect(row(page, "A-101")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Open 2" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Active 2" })).toBeVisible();
   await checkPage(page, "admin-past-orders");
   await page.getByLabel("Date").selectOption("30");
   await expect(rows(page)).toHaveCount(25);
@@ -153,7 +153,7 @@ test("a new order arrives by itself", async ({ page, request }) => {
   await request.post("http://localhost:4010/test/new-order");
   await expect(rows(page)).toHaveCount(6, { timeout: 12_000 });
   await expect(rows(page).filter({ hasText: "Priya" })).toContainText("New");
-  await expect(page.getByRole("button", { name: "Open 6" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Active 6" })).toBeVisible();
 });
 
 test("the list does not move under a finger", async ({ page, request }) => {
