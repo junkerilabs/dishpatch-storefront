@@ -90,6 +90,16 @@ test("the card form is on checkout, and one press places the order and pays", as
       },
     },
   });
+  // Two buttons of one size, and far enough apart to read as two.
+  const [apple, google] = await Promise.all(
+    ["Apple Pay", "Google Pay"].map((name) =>
+      page.getByRole("button", { name }).boundingBox(),
+    ),
+  );
+  if (!apple || !google) throw new Error("A wallet's button is missing.");
+  expect(google.x - apple.x - apple.width).toBeCloseTo(14, 0);
+  expect(google.width).toBeCloseTo(apple.width, 0);
+  expect([apple.height, google.height]).toEqual([52, 52]);
   await expect(
     page.getByText(/Card details go straight to our payment provider/),
   ).toBeVisible();
