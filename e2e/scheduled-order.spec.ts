@@ -81,6 +81,10 @@ test("staff move an order for later to another time, until the kitchen starts it
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await rows(page).last().getByRole("link").first().click();
+  // The list says the same words, so wait for the order's own page.
+  await expect(
+    page.getByRole("heading", { level: 1, name: /^Order #/ }),
+  ).toBeVisible();
   const said = page.getByRole("main").getByText(/^For tomorrow at/);
   await expect(said).toContainText(/tomorrow at [56]:30\s?PM/);
 
