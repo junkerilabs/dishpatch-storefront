@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Location } from "@/api/generated/model";
 import { server } from "@/api/mock-server";
 import { planKey } from "@/storefront/ordering/order-plan";
@@ -11,7 +11,18 @@ import { MenuPicks, picksOf } from "./menu-picks";
 import { MenuPlan } from "./menu-plan";
 import { MenuPromo, menuOffer } from "./menu-promo";
 
-afterEach(() => sessionStorage.clear());
+const address = vi.hoisted(() => ({ search: "", replace: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => address,
+  usePathname: () => "/menu",
+  useSearchParams: () => new URLSearchParams(address.search),
+}));
+
+afterEach(() => {
+  sessionStorage.clear();
+  address.search = "";
+  address.replace.mockReset();
+});
 const kept = () => JSON.parse(sessionStorage.getItem(planKey("loc")) ?? "{}");
 
 const location: Location = {
@@ -144,6 +155,30 @@ describe("the offer above the menu", () => {
     expect(screen.getByRole("status")).toHaveTextContent(
       "MOMO18 is on your order",
     );
+  });
+
+  it("takes a code from the address, and keeps how the guest gets the order", async () => {
+    server.use(
+      http.get("*/api/v1/locations/loc/announcements", () =>
+        HttpResponse.json([offer]),
+      ),
+    );
+    sessionStorage.setItem(
+      planKey("loc"),
+      JSON.stringify({ fulfillment: "DELIVERY" }),
+    );
+    address.search = "coupon=AB12CD34&item=momo";
+    address.replace.mockImplementation((to: string) => {
+      address.search = to.split("?")[1] ?? "";
+    });
+    render(<MenuPromo location={location} />);
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "AB12CD34 is on your order",
+    );
+    expect(kept()).toEqual({ fulfillment: "DELIVERY", couponCode: "AB12CD34" });
+    expect(address.replace).toHaveBeenCalledExactlyOnceWith("/menu?item=momo", {
+      scroll: false,
+    });
   });
 
   it("shows nothing when no offer carries a code", async () => {
