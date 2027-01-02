@@ -7,7 +7,9 @@ import type { Page } from "@playwright/test";
  * by that token. It records the key and account the page started Stripe with,
  * the options its fields were made with, each update to them, and the options
  * of the card form ("payment") and of the wallets' buttons
- * ("expressCheckout"). The wallets' buttons open no wallet: once the page lets
+ * ("expressCheckout"). The wallets' buttons are as far apart and in the colour
+ * the page asks Stripe for, but plain: Stripe draws the real ones, with Apple's
+ * and Google's own marks, which are not for anyone else to draw. They open no wallet: once the page lets
  * one open, "Pay with the wallet" and "Close the wallet" stand in for it.
  */
 const script = `
@@ -16,6 +18,7 @@ window.__elementsOptions = [];
 window.__elementsUpdates = [];
 window.__formOptions = {};
 window.Stripe = (key, options) => {
+  let look = {};
   window.__stripeStartedWith.push({ key, ...options });
   const element = (type, options) => {
     window.__formOptions[type] = options;
@@ -30,12 +33,14 @@ window.Stripe = (key, options) => {
               one === "apple_pay" ? "applePay" : "googlePay"] === "always")
           : [];
         const tell = (name, event) => (handlers[name] ?? []).forEach((h) => h(event));
-        node.style.display = "flex";
+        node.style.cssText += "display:flex;gap:" + (look.gridColumnSpacing ?? "0");
         for (const wallet of wallets) {
           const button = document.createElement("button");
           button.type = "button";
           button.textContent = wallet === "apple_pay" ? "Apple Pay" : "Google Pay";
-          button.style.cssText = "flex:1;min-height:52px;background:#000;color:#fff";
+          const white = options.buttonTheme?.[wallet === "apple_pay" ? "applePay" : "googlePay"] === "white";
+          button.style.cssText = "flex:1;height:" + (options.buttonHeight ?? 44) + "px;border-radius:" + (look.borderRadius ?? "0") +
+            (white ? ";background:#fff;color:#000" : ";background:#000;color:#fff");
           button.onclick = () => tell("click", {
             expressPaymentType: wallet,
             reject() { (window.__walletsRefused ??= []).push(wallet); },
@@ -84,6 +89,7 @@ window.Stripe = (key, options) => {
     elements: (options) => {
       // Stripe's own look is left out: it is not what these tests read.
       const { appearance, ...kept } = options ?? {};
+      look = appearance?.variables ?? {};
       window.__elementsOptions.push(kept);
       return elements;
     },
