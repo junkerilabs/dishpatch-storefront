@@ -165,7 +165,7 @@ test("a code that was used already says so plainly", async ({
   await expect(again.getByLabel("Password")).toHaveCount(0);
   await checkPage(again, "admin-operator-used-code");
   // The first window is still the operator's.
-  await first.getByRole("link", { name: "See orders" }).click();
+  await first.getByRole("link", { name: "View orders" }).click();
   await expect(first.getByRole("heading", { name: "Orders" })).toBeVisible();
 });
 
@@ -228,7 +228,7 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   await openOrder(admin, "A-101");
   await admin
     .getByRole("region", { name: /^Refunds?$/ })
-    .getByRole("button", { name: "Refund this order" })
+    .getByRole("button", { name: "Refund order" })
     .click();
   await admin.getByRole("button", { name: "Refund $12.50" }).click();
   const why = admin.getByRole("dialog", { name: "Enter a reason" });
@@ -236,7 +236,7 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   await why.getByLabel("Reason").fill("Charged twice");
   await why.getByRole("button", { name: "Continue" }).click();
   await expect(admin.getByRole("region", { name: /^Refunds?$/ })).toContainText(
-    "The refund of $12.50 is on its way to the guest's card.",
+    "Refund of $12.50 sent.",
   );
   expect((await seen(page)).changes[1]).toMatchObject({
     change: expect.stringMatching(/^POST \/orders\/[^/]+\/refunds$/),
@@ -282,34 +282,32 @@ test("an operator sees a location's payment account and payouts, and starts Stri
   await admin.waitForLoadState("networkidle");
   await admin.goto(`/admin/payments?location=${downtown}`);
   await expect(bar(admin)).toContainText("Asha Karki");
-  await expect(admin.getByText("Payouts are on")).toBeVisible();
+  await expect(admin.getByText("Payouts on")).toBeVisible();
   await expect(admin.getByRole("region", { name: "Payouts" })).toBeVisible();
   await checkPage(admin, "admin-operator-payments");
   await admin.goto(`/admin/payments/payouts/po_1?location=${downtown}`);
   await expect(
     admin.getByRole("heading", { level: 1, name: /^Payout of / }),
   ).toBeVisible();
-  await expect(admin.getByText("Only an owner sees payouts")).toHaveCount(0);
+  await expect(admin.getByText("Only owners can see payouts")).toHaveCount(0);
 
   // A location without an account: the set-up, and not the owner's own
   // existing account.
   await admin.goto(`/admin/payments?location=${riverside}`);
-  await expect(admin.getByText("Card payments are not set up")).toBeVisible();
+  await expect(admin.getByText("Set up card payments")).toBeVisible();
   await expect(
     admin.getByRole("button", {
-      name: "Connect a Stripe account you already have",
+      name: "Connect existing account",
     }),
   ).toHaveCount(0);
   await expect(
-    admin.getByText(
-      "Only the owner connects a Stripe account the restaurant already has.",
-    ),
+    admin.getByText("Only the owner can connect an existing account."),
   ).toBeVisible();
   await checkPage(admin, "admin-operator-stripe-start");
 
   // Starting it asks for a code and a reason. Closing the question sends
   // nothing and leaves the page as it was.
-  const start = admin.getByRole("button", { name: "Set up with Stripe" });
+  const start = admin.getByRole("button", { name: "Set up Stripe" });
   await start.click();
   const ask = admin.getByRole("dialog", { name: "Enter code and reason" });
   await ask.getByRole("button", { name: "Cancel" }).click();
@@ -341,7 +339,7 @@ test("an operator sees a location's payment account and payouts, and starts Stri
     `${site}/admin/payments/stripe?location=${riverside}&back=return`,
   );
   await expect(
-    admin.getByRole("heading", { name: "The set-up is not finished yet" }),
+    admin.getByRole("heading", { name: "Setup isn’t finished" }),
   ).toBeVisible();
   await expect(bar(admin)).toContainText("Asha Karki");
   expect(problems).toEqual([]);

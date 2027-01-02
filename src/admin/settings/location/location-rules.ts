@@ -241,7 +241,7 @@ export function specialWords(
   day: SpecialDay,
   week: Week,
 ): { text: string; label: string; tone: "bad" | "warn" | "info" | "plain" } {
-  if (!day.times) return { text: "Closed", label: "Closed", tone: "bad" };
+  if (!day.times) return { text: "All day", label: "Closed", tone: "bad" };
   const usual = week[weekdayOf(day.date)].reduce(
     (sum, times) => sum + (timesProblem(times) ? 0 : length(times)),
     0,
@@ -390,7 +390,7 @@ export function locationProblem(error: unknown): string | undefined {
     case "INVALID_CLOSURE":
       return "Choose an end time within the next 7 days.";
     case "ADDRESS_NOT_FOUND":
-      return "Address not found. Check it, save, and try again.";
+      return "Address not found. Check it and try again.";
     case "MAPS_NOT_CONFIGURED":
       return `Maps aren’t set up yet. Contact ${platformName} support.`;
     case "MAPS_BUDGET_EXHAUSTED":

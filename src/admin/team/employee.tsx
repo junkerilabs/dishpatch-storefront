@@ -27,7 +27,7 @@ import {
   teamProblem,
 } from "./team-rules";
 
-// People who only use the tills: added with a name and a PIN, without an
+// People who only use the POSs: added with a name and a PIN, without an
 // email. Whoever sets a PIN tells it to the person, so it is typed in plain
 // sight here, and the backend never shows it again.
 
@@ -144,7 +144,7 @@ export function AddEmployeeDialog({
         </>
       }
     >
-      <p>For staff who only use the till. They can’t sign in to the admin.</p>
+      <p>For staff who only use the POS. They can’t sign in to the admin.</p>
     </ConfirmDialog>
   );
 }
@@ -193,7 +193,7 @@ export function PinCard({
 
   return (
     <Card>
-      <CardHead title="Till PIN" />
+      <CardHead title="POS PIN" />
       <div className="grid gap-3 px-4 pb-4">
         {done ? (
           <Notice tone="ok">

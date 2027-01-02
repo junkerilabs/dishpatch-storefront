@@ -66,14 +66,13 @@ test("a customer changes their name and keeps an address, on the real backend", 
   const toggle = emails.getByLabel(/Order updates by email/);
   await expect(toggle).toBeEnabled();
   const wasOn = await toggle.isChecked();
-  await toggle.click();
-  await expect(emails.getByRole("status")).toContainText(
-    wasOn ? "are off" : "are on",
-  );
-  await toggle.click();
-  await expect(emails.getByRole("status")).toContainText(
-    wasOn ? "are on" : "are off",
-  );
+  for (const on of [!wasOn, wasOn]) {
+    await toggle.click();
+    // Not pressable again until the backend has answered.
+    await expect(toggle).toBeEnabled();
+    await expect(emails.getByRole("status")).toHaveText("Saved.");
+    await expect(toggle).toBeChecked({ checked: on });
+  }
   expect(problems).toEqual([]);
 });
 

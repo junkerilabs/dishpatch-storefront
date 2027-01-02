@@ -48,7 +48,7 @@ beforeEach(() => {
     },
     {
       id: "g2",
-      name: "Extras",
+      name: "Add-ons",
       minChoices: 0,
       maxChoices: null,
       choices: [],
@@ -238,7 +238,7 @@ it("reads each group's rules in plain words, with its live choices and extra pri
   expect(spice()).toHaveTextContent("Mild No extra");
   expect(spice()).toHaveTextContent("Hot +$0.50");
   expect(spice()).not.toHaveTextContent("Gone");
-  const extras = screen.getByRole("region", { name: "Extras" });
+  const extras = screen.getByRole("region", { name: "Add-ons" });
   expect(extras).toHaveTextContent("Optional");
   expect(extras).toHaveTextContent("Choose any");
   expect(extras).toHaveTextContent("No choices yet.");

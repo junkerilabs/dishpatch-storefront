@@ -61,7 +61,7 @@ test("too many tries asks the guest to wait", async ({ page }) => {
   await page.goto("/verify-email?token=busy");
   await expect(
     page.locator("main [role=alert], section [role=alert]").first(),
-  ).toContainText("Please wait 2 minutes");
+  ).toContainText("Wait 2 minutes");
 });
 
 test("the link for a changed sign-in email confirms the new address", async ({

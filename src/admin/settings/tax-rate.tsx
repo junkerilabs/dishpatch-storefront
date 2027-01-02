@@ -53,7 +53,7 @@ export function TaxRate({
     );
   return (
     <Card aria-labelledby="tax-title">
-      <CardHead id="tax-title" title="Sales tax" />
+      <CardHead id="tax-title" title="Sales taxes" />
       <div className="grid gap-4 px-4 pb-4">
         {place && chargesNoTax(place) ? (
           <Notice tone="warn" title="No sales tax is charged" quiet>
@@ -73,7 +73,9 @@ export function TaxRate({
         ) : null}
       </div>
       {place && !owner ? (
-        <DetailList rows={[["Rate", percent(place.taxRate) ?? "Not set"]]} />
+        <DetailList
+          rows={[["Tax rate", percent(place.taxRate) ?? "Not set"]]}
+        />
       ) : null}
     </Card>
   );
@@ -140,7 +142,7 @@ function RateForm({ place, shared }: { place: AdminLocation; shared: Shared }) {
     <form onSubmit={submit} noValidate className="grid gap-4">
       {save.notices}
       <Field
-        label="Sales tax rate (%)"
+        label="Tax rate (%)"
         hint={
           percentPattern.test(typed)
             ? `${money(exampleTax(typed))} on a ${money(EXAMPLE.toFixed(2))} order. Tips, fees and delivery aren’t taxed.`

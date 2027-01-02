@@ -66,7 +66,7 @@ const row = (page: Page, name: string) =>
     .getByRole("listitem")
     .filter({ hasText: name });
 async function addStation(page: Page, name: string) {
-  await page.getByRole("button", { name: "Add a station" }).click();
+  await page.getByRole("button", { name: "Add station" }).click();
   await page.getByRole("textbox", { name: "Name" }).fill(name);
   await page.getByRole("button", { name: "Add station" }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -85,7 +85,7 @@ test("a manager sets up three stations and the whole menu, and an order's lines 
   test.setTimeout(180_000);
   const problems = watch(page);
   await open(page, accounts.manager, "stations");
-  await expect(page.getByText(/has no stations yet/)).toBeVisible();
+  await expect(page.getByText("No stations yet")).toBeVisible();
   await checkPage(page, "kitchen-no-stations");
 
   for (const name of ["Grill", "Wok", "Drinks"]) await addStation(page, name);
@@ -98,24 +98,24 @@ test("a manager sets up three stations and the whole menu, and an order's lines 
   await row(page, "Wok")
     .getByRole("button", { name: /Choose items/ })
     .click();
-  const dialog = page.getByRole("dialog", { name: "What Wok makes" });
-  await dialog.getByText("Pick single items of Mains").click();
+  const dialog = page.getByRole("dialog", { name: "Wok items" });
+  await dialog.getByText("Choose items of Mains").click();
   await dialog.getByRole("checkbox", { name: "Chicken Curry" }).check();
   await checkPage(page, "kitchen-choose-items");
-  await dialog.getByRole("button", { name: "Save items" }).click();
+  await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
   await expect(row(page, "Wok")).toContainText("Chicken Curry");
   await expect(row(page, "Grill")).toContainText("Mains · 2 items");
 
   // The dishes nobody makes, down to none.
-  const left = page.getByRole("region", { name: "Items with no station" });
+  const left = page.getByRole("region", { name: "Items without a station" });
   await expect(left.getByText("2 items", { exact: true })).toBeVisible();
   await row(page, "Drinks")
     .getByRole("button", { name: /Choose items/ })
     .click();
-  await page.getByText("Pick single items of Starters").click();
+  await page.getByText("Choose items of Starters").click();
   await page.getByRole("checkbox", { name: "Tomato Soup" }).check();
-  await page.getByRole("button", { name: "Save items" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(left.getByText("1 item", { exact: true })).toBeVisible();
   await checkPage(page, "kitchen-stations");
   await compare(page, "AdminStations", "stations");
@@ -168,17 +168,17 @@ test("a manager sets up three stations and the whole menu, and an order's lines 
     .getByRole("combobox", { name: "Station for Garlic Bread" })
     .click();
   await page.getByRole("option", { name: "Grill" }).click();
-  await expect(
-    left.getByText("Every item on the menu has a station."),
-  ).toBeVisible();
+  await expect(left.getByText("All items have a station.")).toBeVisible();
 
   // Late times, a new order of the stations, a new name, and one removed.
-  await page.getByLabel("Turns yellow after").fill("15");
-  await page.getByLabel("Turns red after").fill("12");
-  const save = page.getByRole("button", { name: "Save the late times" });
+  await page.getByLabel("Yellow timer").fill("15");
+  await page.getByLabel("Red timer").fill("12");
+  const save = page.getByRole("button", { name: "Save ticket timers" });
   await save.click();
-  await expect(page.getByText("Red has to come after yellow.")).toBeVisible();
-  await page.getByLabel("Turns yellow after").fill("8");
+  await expect(
+    page.getByText("The red timer must be longer than the yellow timer."),
+  ).toBeVisible();
+  await page.getByLabel("Yellow timer").fill("8");
   await save.click();
   await expect(page.getByText(/^Saved\./)).toBeVisible();
   await page.getByRole("button", { name: "Move Drinks" }).press("Home");
@@ -187,17 +187,15 @@ test("a manager sets up three stations and the whole menu, and an order's lines 
     const { setup } = await readSetup(request, locationId);
     expect(setup.stations[0].name).toBe("Drinks");
   }).toPass();
-  await row(page, "Drinks")
-    .getByRole("button", { name: /^Change/ })
-    .click();
+  await row(page, "Drinks").getByRole("button", { name: /^Edit/ }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("wok");
-  await page.getByRole("button", { name: "Save station" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Another station has this name.")).toBeVisible();
   await page.getByRole("textbox", { name: "Name" }).fill("Cold and drinks");
   await page.getByRole("textbox", { name: "Color" }).fill("#0b6e75");
-  await page.getByLabel("Starts earlier, in minutes").fill("15");
+  await page.getByLabel("Early start for slow items (minutes)").fill("15");
   await checkPage(page, "kitchen-rename");
-  await page.getByRole("button", { name: "Save station" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
   await row(page, "Wok")
     .getByRole("button", { name: /More actions/ })
     .click();
@@ -246,21 +244,19 @@ test("two people change the kitchen at once, and neither loses the other's work"
     .getByRole("button", { name: /Choose/ })
     .click();
   await page.getByRole("checkbox", { name: /All of Mains/ }).check();
-  await row(other, "Grill")
-    .getByRole("button", { name: /^Change/ })
-    .click();
+  await row(other, "Grill").getByRole("button", { name: /^Edit/ }).click();
   await other.getByRole("textbox", { name: "Name" }).fill("Hot line");
-  await other.getByRole("button", { name: "Save station" }).click();
+  await other.getByRole("button", { name: "Save" }).click();
   await expect(row(other, "Hot line")).toBeVisible();
 
-  const save = page.getByRole("button", { name: "Save items" });
+  const save = page.getByRole("button", { name: "Save" });
   await save.click();
   await expect(
-    page.getByText(/Someone else changed the kitchen a moment ago/),
+    page.getByText(/Someone else changed the kitchen setup\./),
   ).toBeVisible();
   // The newer name is there, and so is what this person ticked.
   await expect(
-    page.getByRole("dialog", { name: "What Hot line makes" }),
+    page.getByRole("dialog", { name: "Hot line items" }),
   ).toBeVisible();
   await expect(
     page.getByRole("checkbox", { name: /All of Mains/ }),
@@ -283,15 +279,15 @@ test("two people change the kitchen at once, and neither loses the other's work"
     .getByRole("dialog")
     .getByRole("button", { name: "Remove station" })
     .click();
-  await expect(other.getByText(/has no stations yet/)).toBeVisible();
+  await expect(other.getByText("No stations yet")).toBeVisible();
   await save.click();
   await expect(
-    page.getByText("Someone else removed this station a moment ago."),
+    page.getByText("Someone else removed this station."),
   ).toBeVisible();
   await other.close();
 });
 
-test("a manager sees the paired devices and unpairs one", async ({
+test("a manager sees the devices and forgets one", async ({
   page,
   request,
 }) => {
@@ -314,18 +310,16 @@ test("a manager sees the paired devices and unpairs one", async ({
 
   const problems = watch(page);
   await open(page, accounts.manager, "devices");
-  await expect(
-    page.getByText(/No till or kitchen screen is paired to/),
-  ).toBeVisible();
+  await expect(page.getByText("No devices yet.")).toBeVisible();
   await checkPage(page, "kitchen-no-devices");
 
   await pair("Front counter", "TILL");
   // As a manager does it: a code from this page, typed on the screen itself.
-  await page.getByRole("button", { name: "Pair a device" }).click();
-  await page.getByLabel("Name").fill("Pass");
+  await page.getByRole("button", { name: "Create device code" }).click();
+  await page.getByLabel("Device name").fill("Pass");
   await checkPage(page, "kitchen-pair");
-  await page.getByRole("button", { name: "Generate code" }).click();
-  const shown = page.getByRole("dialog", { name: "Type this on Pass" });
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  const shown = page.getByRole("dialog", { name: "Enter this code on Pass" });
   const code = await shown.getByText(/^[2-9A-Z]{5}-[2-9A-Z]{5}$/).innerText();
   await checkPage(page, "kitchen-pair-code");
   const typeIt = () =>
@@ -337,18 +331,18 @@ test("a manager sees the paired devices and unpairs one", async ({
   await page.reload();
   const line = (name: string) =>
     page.getByRole("row").filter({ hasText: name });
-  await expect(line("Front counter")).toContainText("Till");
-  await expect(line("Front counter")).toContainText("Not yet");
-  await expect(line("Pass")).toContainText("Kitchen screen");
+  await expect(line("Front counter")).toContainText("Point of sale");
+  await expect(line("Front counter")).toContainText("Never");
+  await expect(line("Pass")).toContainText("Kitchen display");
   await expect(line("Pass")).toContainText("Now");
   await checkPage(page, "kitchen-devices");
   await compare(page, "AdminDevices", "devices");
 
-  await page.getByRole("button", { name: "Unpair Pass" }).click();
+  await page.getByRole("button", { name: "Forget Pass" }).click();
   await checkPage(page, "kitchen-unpair");
   await page
-    .getByRole("dialog", { name: "Unpair Pass?" })
-    .getByRole("button", { name: "Unpair" })
+    .getByRole("dialog", { name: "Forget Pass?" })
+    .getByRole("button", { name: "Forget device" })
     .click();
   // The rows are hidden behind the dialog until the answer is here.
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -369,7 +363,7 @@ test("staff can't open the kitchen's setup", async ({ page }) => {
       page.getByText("You don’t have access to this page"),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Add a station" }),
+      page.getByRole("button", { name: "Add station" }),
     ).toBeHidden();
   }
 });
@@ -404,7 +398,7 @@ test("a category takes longer, one dish of it doesn't, and the kitchen's ticket 
   await page.getByRole("button", { name: "Demo Kitchen only" }).click();
   const pace = async (button: string, choice: string, save: string) => {
     await page.getByRole("button", { name: button }).first().click();
-    const time = page.getByRole("group", { name: "Time to make" });
+    const time = page.getByRole("group", { name: "Cook time" });
     await time.getByText(choice, { exact: true }).click();
     await checkPage(
       page,
@@ -419,8 +413,8 @@ test("a category takes longer, one dish of it doesn't, and the kitchen's ticket 
     .click();
   await pace("Edit category", "Takes longer", "Save category");
   await page.goto(`/admin/menu/items/${usual.id}?location=${locationId}`);
-  const time = page.getByRole("group", { name: "Time to make" });
-  await time.getByText("Like most dishes", { exact: true }).click();
+  const time = page.getByRole("group", { name: "Cook time" });
+  await time.getByText("Standard", { exact: true }).click();
   await checkPage(page, "kitchen-pace-dish");
   await page.getByRole("button", { name: "Save item" }).click();
   await expect(page.getByText(/^Saved/).first()).toBeVisible();

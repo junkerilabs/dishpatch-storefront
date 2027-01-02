@@ -246,17 +246,13 @@ test("a manager pauses online orders, the storefront says so, and one press open
     "Auto-accepting orders · kitchen printer online, prints every order",
   );
 
-  await bar(page)
-    .getByRole("button", { name: "Pause online ordering" })
-    .click();
+  await bar(page).getByRole("button", { name: "Pause orders" }).click();
   await expect(bar(page).getByRole("button", { name: "1 hour" })).toBeVisible();
   await expect(
     bar(page).getByRole("button", { name: "Rest of today" }),
   ).toBeVisible();
   await bar(page).getByRole("button", { name: "30 minutes" }).click();
-  await expect(bar(page)).toContainText(
-    /Online ordering is paused until \d+:\d\d\s[AP]M/,
-  );
+  await expect(bar(page)).toContainText(/Orders paused until \d+:\d\d\s[AP]M/);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -277,11 +273,9 @@ test("a manager pauses online orders, the storefront says so, and one press open
   ).toBeVisible();
   await guest.goto(`${lotus}/menu`);
 
-  await bar(page)
-    .getByRole("button", { name: "Resume online ordering" })
-    .click();
+  await bar(page).getByRole("button", { name: "Resume orders" }).click();
   await expect(
-    bar(page).getByRole("button", { name: "Pause online ordering" }),
+    bar(page).getByRole("button", { name: "Pause orders" }),
   ).toBeVisible();
   await guest.reload();
   await expect(guest.getByText(/Open now/).first()).toBeVisible();

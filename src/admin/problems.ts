@@ -29,9 +29,9 @@ export function problemText(error: unknown): string {
   if (error.code === "EXTRA_NOT_ON")
     return `This isn’t turned on for this location. Contact ${platformName} support to turn it on.`;
   if (error.code === "DEVICE_LIMIT_REACHED")
-    return `Device limit reached. Unpair a device, or contact ${platformName} support to add more.`;
+    return `Device limit reached. Forget a device, or contact ${platformName} support to add more.`;
   if (error.code === "PROGRAM_ALREADY_PAIRED")
-    return "This location already has one paired. Unpair it, then generate a new code.";
+    return "This location already has one. Forget it, then create a new code.";
   if (error.status === 403) return "Your role does not allow this.";
   if (error.status === 404)
     return "This no longer exists. It may have been removed.";
@@ -40,7 +40,7 @@ export function problemText(error: unknown): string {
     return "Check the marked fields and try again.";
   // Cash belongs in the drawer of a till, where there is one.
   if (error.code === "ORDER_NOT_PAID")
-    return "This order isn’t paid. Take payment at the till, then try again.";
+    return "This order isn’t paid. Take payment at the POS, then try again.";
   if (error.status >= 500)
     return `Something went wrong. Try again. If it keeps happening, send ${platformName} support the request ID.`;
   return error.message;

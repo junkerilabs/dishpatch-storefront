@@ -227,7 +227,7 @@ export function Team({
                     <span className="text-mut"> (you)</span>
                   ) : null}
                   <span className="text-mut block text-[13px] [overflow-wrap:anywhere]">
-                    {row.email ?? "Till only"}
+                    {row.email ?? "POS only"}
                   </span>
                 </>
               ),

@@ -38,7 +38,7 @@ test("a manager clears a flagged payment with a note of what was done", async ({
   await expect(flags.getByRole("listitem")).toHaveCount(1);
   await expect(flags).toContainText("$186.40 payment flagged");
   await expect(flags).toContainText(
-    "The order was canceled before this payment arrived; refund the customer.",
+    "The order was cancelled before this payment arrived; refund the customer.",
   );
   await expect(
     page.getByText("Clearing a flag doesn’t refund money"),

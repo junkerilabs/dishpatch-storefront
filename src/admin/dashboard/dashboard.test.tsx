@@ -309,7 +309,7 @@ it("lists what waits for a person, each with one way to settle it", async () => 
     "href",
     "/admin/settings?location=loc-1&tab=printers",
   );
-  expect((await row("1 dish sold out")).getByText("Thukpa")).toBeVisible();
+  expect((await row("1 item sold out")).getByText("Thukpa")).toBeVisible();
   expect((await row("1 payment to review")).getByText("$186.40")).toBeVisible();
 });
 

@@ -126,9 +126,9 @@ export function mayResetCodeApp(
   if (!mine || !theirs || rank[mine] < rank.MANAGER)
     return no("Your role does not allow this.");
   if (person.id === me?.id)
-    return no("Manage your code app in Settings > Security.");
+    return no("Manage your two-step verification in Settings > Security.");
   if (rank[theirs] > rank[mine])
-    return no("Only an owner can reset an owner’s code app.");
+    return no("Only an owner can reset two-step verification for an owner.");
   return yes;
 }
 
@@ -195,7 +195,7 @@ export function teamProblem(error: unknown): string | undefined {
     case "LOCATION_NOT_ASSIGNED":
       return "This person also works at another location, so only an owner can change them.";
     case "SECOND_FACTOR_NOT_SET_UP":
-      return "This person has no code app to reset.";
+      return "This person doesn’t use two-step verification.";
     case "INVITATION_RATE_LIMITED":
       return "Too many invitations today. Try again tomorrow.";
     default:

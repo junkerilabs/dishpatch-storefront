@@ -169,7 +169,9 @@ for (const way of ["pickup", "delivery"] as const)
     const settings = `/admin/settings?location=${location.id}`;
     await page.goto(settings);
     const ordering = page.getByRole("region", { name: "Ordering" });
-    const later = ordering.getByRole("switch", { name: "Orders for later" });
+    const later = ordering.getByRole("switch", {
+      name: "Allow order scheduling",
+    });
     const save = async () => {
       await ordering.getByRole("button", { name: "Save ordering" }).click();
       await expect(ordering.getByText(/^Saved\./)).toBeVisible();
@@ -181,10 +183,10 @@ for (const way of ["pickup", "delivery"] as const)
       await request.get(`/api/v1/locations/${location.id}`)
     ).json();
     expect(scheduledOrders.enabled).toBe(false);
-    await expect(ordering.getByLabel("Days ahead")).toHaveValue(
+    await expect(ordering.getByLabel("Maximum days ahead")).toHaveValue(
       String(scheduledOrders.daysAhead),
     );
-    await ordering.getByLabel("Days ahead").fill("5");
+    await ordering.getByLabel("Maximum days ahead").fill("5");
     if (way === "delivery") {
       const headers = await asOwner(request);
       const zones = `/api/v1/admin/locations/${location.id}/delivery-zones`;
@@ -214,7 +216,7 @@ for (const way of ["pickup", "delivery"] as const)
     await checkPage(page, `later-admin-${way}`);
     await page.reload();
     await expect(later).toHaveAttribute("aria-checked", "true");
-    await expect(ordering.getByLabel("Days ahead")).toHaveValue("5");
+    await expect(ordering.getByLabel("Maximum days ahead")).toHaveValue("5");
     if (way === "delivery") {
       const check = await request.post(
         `/api/v1/locations/${location.id}/delivery-check`,
@@ -365,7 +367,7 @@ for (const way of ["pickup", "delivery"] as const)
     await checkPage(page, `later-order-${way}`);
     if (process.env.E2E_PRINTING) {
       const printer = await addPrinter(request, location.id);
-      await page.getByRole("button", { name: "Print ticket again" }).click();
+      await page.getByRole("button", { name: "Reprint ticket" }).click();
       const ticket = () =>
         printer.pages
           .find(
@@ -408,12 +410,12 @@ for (const way of ["pickup", "delivery"] as const)
       undo.push(() => copies(copiesWere));
       await page.goto(ordersOf);
       await expect(bar).toContainText("kitchen printer online");
-      await expect(bar).not.toContainText("a ticket prints");
+      await expect(bar).not.toContainText("prints every order");
       await checkPage(page, `move-bar-no-ticket-${way}`);
       await copies(1);
       await page.goto(ordersOf);
       await expect(bar).toContainText(
-        "kitchen printer online, a ticket prints for each one",
+        "kitchen printer online, prints every order",
       );
       await page.goto(`/admin/orders/${order.id}`);
     }
@@ -421,10 +423,10 @@ for (const way of ["pickup", "delivery"] as const)
     // Staff move it to another time the location offers.
     await page.getByRole("button", { name: "Change time" }).click();
     const dialog = page.getByRole("dialog", {
-      name: /Change the time of order/,
+      name: /^Change time for order #/,
     });
     await expect(dialog).toContainText(
-      `It is for tomorrow at ${clock(second)} now.`,
+      `Scheduled for tomorrow at ${clock(second)}.`,
     );
     await expect(dayButton(dialog, tomorrow)).toHaveAccessibleName(/selected/);
     await expect(
@@ -441,7 +443,7 @@ for (const way of ["pickup", "delivery"] as const)
     await expect(dialog).toBeHidden();
     await expect(
       page.getByText(
-        `This order is now for tomorrow at ${clock(third)}. The customer gets an email.`,
+        `Time changed to tomorrow at ${clock(third)}. The guest gets an email.`,
       ),
     ).toBeVisible();
     await checkPage(page, `move-done-${way}`);

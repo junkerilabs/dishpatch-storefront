@@ -277,7 +277,7 @@ describe("the live orders list", () => {
     );
     const other = within(table).getByRole("row", { name: /1053/ });
     expect(other).toHaveTextContent("Guest");
-    expect(other).toHaveTextContent("From the other till, #1182");
+    expect(other).toHaveTextContent("From the other POS, #1182");
     expect(screen.queryByText("Account deleted")).toBeNull();
   });
 
@@ -504,7 +504,7 @@ describe("moving an order along", () => {
     expect(alert).toHaveTextContent("Request ID: req-7");
   });
 
-  it("sends staff to the till when the order has to be paid there first", async () => {
+  it("sends staff to the POS when the order has to be paid there first", async () => {
     server.use(
       http.get("*/api/v1/orders/new", () =>
         HttpResponse.json(list[1], { headers: { ETag: '"4"' } }),
@@ -524,7 +524,7 @@ describe("moving an order along", () => {
       }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This order isn’t paid. Take payment at the till",
+      "This order isn’t paid. Take payment at the POS",
     );
   });
 });

@@ -309,7 +309,7 @@ export function RefundPanel({
           <p>
             {order.payment === "CASH_DUE"
               ? "No cash recorded yet. Nothing to refund."
-              : "Paid in cash. Refund the cash manually and record it in your till."}
+              : "Paid in cash. Refund the cash manually and record it in your POS."}
           </p>
         ) : can === "elsewhere" ? (
           <p>Paid {paidWhere(order.channel)}. Refund it there.</p>
@@ -331,7 +331,7 @@ export function RefundPanel({
                   {can === "parts"
                     ? "Split payment"
                     : can === "till"
-                      ? "Paid in cash at the till"
+                      ? "Paid in cash at the POS"
                       : "Paid by card"}
                 </dt>
                 <dd>{money(summary.total)}</dd>
@@ -452,9 +452,9 @@ export function RefundPanel({
             ) : nothingLeft ? (
               <p className="text-mut">Fully refunded</p>
             ) : can === "till" ? (
-              <p>A manager or owner must refund the cash at the till.</p>
+              <p>A manager or owner must refund the cash at the POS.</p>
             ) : can === "parts" ? (
-              <p>A manager or owner must refund each payment at the till.</p>
+              <p>A manager or owner must refund each payment at the POS.</p>
             ) : !open ? (
               <div>
                 <Button

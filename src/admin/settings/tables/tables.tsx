@@ -284,7 +284,7 @@ function Layout({
       <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
         <div>
           <h2 className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em]">
-            Tables
+            Floor plan
           </h2>
         </div>
         <div className="flex gap-2">

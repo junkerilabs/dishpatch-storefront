@@ -90,7 +90,7 @@ test("an owner lets a chat app in and disconnects it", async ({
     .getByRole("dialog")
     .getByRole("button", { name: "Disconnect" })
     .click();
-  await expect(page.getByText("No chat agent is connected.")).toBeVisible();
+  await expect(page.getByText("No chat agents connected.")).toBeVisible();
   const second = await token({
     grant_type: "refresh_token",
     refresh_token: first.body.refresh_token,

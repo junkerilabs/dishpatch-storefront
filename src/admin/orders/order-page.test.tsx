@@ -231,8 +231,8 @@ describe("who ordered", () => {
     show();
     const card = await guestCard();
     expect(card.getByText("None")).toBeVisible();
-    expect(card.queryByText(/deleted/)).toBeNull();
-    expect(screen.getByText("Placed at the other till")).toBeVisible();
+    expect(card.queryByText(/deleted/i)).toBeNull();
+    expect(screen.getByText("Placed at the other POS")).toBeVisible();
   });
 
   it("shows no stand-in details of a guest who deleted their account", async () => {
@@ -248,7 +248,7 @@ describe("who ordered", () => {
     expect(card.queryByText("+10000000000")).toBeNull();
   });
 
-  it("says which details a guest at the till left out", async () => {
+  it("says which details a guest at the POS left out", async () => {
     const guest = { name: "Maya T." };
     who = { channel: "TILL", guest, customer: guest };
     show();
@@ -278,7 +278,7 @@ describe("where the order came from", () => {
     expect(screen.getByText("Placed in the app")).toBeVisible();
   });
 
-  it("does not blame a deleted account for a walk-in at the till", async () => {
+  it("does not blame a deleted account for a walk-in at the POS", async () => {
     who = {
       channel: "TILL",
       fulfillment: "FOR_HERE",
@@ -287,9 +287,9 @@ describe("where the order came from", () => {
     };
     show();
     expect(
-      await screen.findByText(/^For here · From the till · placed/),
+      await screen.findByText(/^For here · From the POS · placed/),
     ).toBeVisible();
-    expect(screen.getByText("Placed at the till")).toBeVisible();
+    expect(screen.getByText("Placed at the POS")).toBeVisible();
     const card = within(screen.getByRole("region", { name: "Guest" }));
     expect(card.getByText("Table 4")).toBeVisible();
     expect(card.getByText("None")).toBeVisible();
@@ -307,7 +307,7 @@ describe("where the order came from", () => {
     charge = "2.43";
     show();
     expect(
-      await screen.findByText(/^Table 7 · 6 guests · From the till · placed/),
+      await screen.findByText(/^Table 7 · 6 guests · From the POS · placed/),
     ).toBeVisible();
     expect(screen.getByText("Service charge 18%")).toBeVisible();
     expect(screen.getByText("$2.43")).toBeVisible();
@@ -322,10 +322,10 @@ describe("where the order came from", () => {
     show();
     expect(
       await screen.findByText(
-        /^Pickup · From the other till, #8841 · placed Jul 1/,
+        /^Pickup · From the other POS, #8841 · placed Jul 1/,
       ),
     ).toBeVisible();
-    expect(screen.getByText("Placed at the other till")).toBeVisible();
+    expect(screen.getByText("Placed at the other POS")).toBeVisible();
     const card = within(screen.getByRole("region", { name: "Guest" }));
     expect(card.getByText("None")).toBeVisible();
     expect(card.queryByText(/Contact details were removed/)).toBeNull();
@@ -350,11 +350,11 @@ describe("a finished order paid in cash", () => {
       show();
       const payment = await screen.findByRole("region", { name: "Payment" });
       expect(within(payment).getByText("Paid in cash")).toBeVisible();
-      expect(screen.getByText(/Give the cash back by hand/)).toBeVisible();
+      expect(screen.getByText(/Refund the cash manually\.$/)).toBeVisible();
       expect(screen.queryByText(/Refund it instead/)).toBeNull();
       const refunds = screen.getByRole("region", { name: "Refunds" });
       expect(
-        within(refunds).getByText(/Give the\s+money back by hand/),
+        within(refunds).getByText(/^Paid in cash\. Refund the cash manually/),
       ).toBeVisible();
       expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
       expect(screen.queryByText(/guest’s card|Paid by card/)).toBeNull();
@@ -375,29 +375,29 @@ describe("a finished order paid in cash", () => {
   });
 });
 
-describe("an order paid in cash at the till", () => {
+describe("an order paid in cash at the POS", () => {
   const till = { status: "CONFIRMED", paymentMethod: "CASH_AT_TILL" };
 
   it.each(["STAFF", "MANAGER", "OWNER"])(
-    "tells %s that the cash goes back at the till before a cancel",
+    "tells %s that the cash goes back at the POS before a cancel",
     async (role) => {
       roles = [role];
       who = till;
       show();
       const payment = await screen.findByRole("region", { name: "Payment" });
       expect(
-        within(payment).getByText("Paid in cash at the till"),
+        within(payment).getByText("Paid in cash at the POS"),
       ).toBeVisible();
       const next = screen.getByRole("region", { name: "Next step" });
       expect(
         within(next).getByRole("button", { name: "Start preparing" }),
       ).toBeEnabled();
       expect(
-        within(next).getByText(/first give the cash back at the till/),
+        within(next).getByText(/must first refund the cash at the POS/),
       ).toBeVisible();
       expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
       expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
-      expect(screen.queryByText(/\bcard\b(?! to\s+refund)/)).toBeNull();
+      expect(screen.queryByText(/\bcard\b/)).toBeNull();
     },
   );
 
@@ -427,7 +427,7 @@ describe("an order paid in cash at the till", () => {
     expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
     expect(
-      screen.getByText(/must give each payment back at the till/),
+      screen.getByText(/must refund each payment at the POS/),
     ).toBeVisible();
   });
 
@@ -467,7 +467,7 @@ it("says who bought without sales tax", async () => {
   expect(screen.getByText("Lincoln School, No. E-123456")).toBeVisible();
 });
 
-it("says what a coupon and points took off an order from a till", async () => {
+it("says what a coupon and points took off an order from a POS", async () => {
   who = {
     totals: {
       currency: "USD",

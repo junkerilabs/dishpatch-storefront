@@ -157,7 +157,9 @@ test("a manager is not offered Stripe's set-up", async ({ page }) => {
   await expect(
     page.getByRole("region", { name: "Recent refunds" }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: /Stripe/ })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Stripe|existing account|setup/ }),
+  ).toHaveCount(0);
   await page.goto(`/admin/payments/stripe?location=${riverside}`);
   await expect(
     page.getByText("Only owners can set up card payments"),

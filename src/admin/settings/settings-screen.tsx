@@ -194,7 +194,7 @@ function NoLocation({ ready, owner }: { ready: boolean; owner?: boolean }) {
       {owner ? (
         <p className="mt-1">
           <Link href="/admin/settings/locations/new" className={linkClass}>
-            Add location
+            Create location
           </Link>
         </p>
       ) : null}

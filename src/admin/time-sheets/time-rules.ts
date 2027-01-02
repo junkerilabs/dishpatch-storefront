@@ -110,7 +110,7 @@ export const problemHelp: Record<Problem, string> = {
   LONG_SHIFT:
     "This shift is over 16 hours. Edit the times, or save to confirm them.",
   UNMATCHED_PUNCH:
-    "Some till activity doesn’t match this shift. Check the times, then save.",
+    "Some POS activity doesn’t match this shift. Check the times, then save.",
 };
 
 /** A shift as the form holds it: the restaurant's own clock. */

@@ -58,7 +58,7 @@ test("an owner turns chat agents on, lets one in and disconnects it", async ({
   await expect(theSwitch(page)).toHaveAttribute("aria-checked", "false");
   await checkPage(page, "admin-chat-agents-off");
   await theSwitch(page).click();
-  await expect(page.getByText("No chat agent is connected.")).toBeVisible();
+  await expect(page.getByText("No chat agents connected.")).toBeVisible();
 
   // The chat app sends them to the address all restaurants share.
   await page.goto(`http://pay.localhost:3100/connect${query}`);
@@ -97,7 +97,7 @@ test("an owner turns chat agents on, lets one in and disconnects it", async ({
   const connected = page.getByRole("table", { name: "Connected chat agents" });
   await expect(connected).toContainText("ChatGPT");
   await expect(connected).toContainText("Demo Owner");
-  await expect(connected).toContainText("Not yet");
+  await expect(connected).toContainText("Never");
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-chat-agents-on");
   await page
@@ -109,7 +109,7 @@ test("an owner turns chat agents on, lets one in and disconnects it", async ({
   await expect(dialog).toBeVisible();
   await checkPage(page, "admin-chat-agents-disconnect", false);
   await dialog.getByRole("button", { name: "Disconnect" }).click();
-  await expect(page.getByText("No chat agent is connected.")).toBeVisible();
+  await expect(page.getByText("No chat agents connected.")).toBeVisible();
   await expect(theSwitch(page)).toBeFocused();
   expect(problems).toEqual([]);
 });
@@ -135,7 +135,7 @@ test("someone who is not signed in signs in first, and the request is still ther
 
   // The manager sees the switch's state, and nothing was connected.
   await page.goto(security);
-  await expect(page.getByText("No chat agent is connected.")).toBeVisible();
+  await expect(page.getByText("No chat agents connected.")).toBeVisible();
   await expect(chatAgents(page)).toContainText("On");
   await expect(theSwitch(page)).toHaveCount(0);
 });
@@ -163,7 +163,7 @@ test("turning it off disconnects everyone, and nobody can be let in", async ({
   await checkPage(page, "chat-agent-off");
   await page.getByRole("link", { name: "Settings > Security" }).click();
   await theSwitch(page).click();
-  await expect(page.getByText("No chat agent is connected.")).toBeVisible();
+  await expect(page.getByText("No chat agents connected.")).toBeVisible();
 });
 
 test("staff, and a link that is not whole, get a plain answer", async ({

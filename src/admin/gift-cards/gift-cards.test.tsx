@@ -152,7 +152,7 @@ it("starts selling them, and says what they brought in and paid for", async () =
   const user = userEvent.setup();
   show();
   const sell = await screen.findByRole("switch", {
-    name: "Sell gift cards at the till",
+    name: "Sell gift cards at the POS",
   });
   await waitFor(() => expect(sell).toBeEnabled());
   expect(screen.getByText("Existing gift cards still work.")).toBeVisible();
@@ -180,7 +180,7 @@ it("leaves selling them to an owner", async () => {
   ).toBeVisible();
   await screen.findByRole("heading", { name: "Downtown" });
   expect(
-    screen.getByRole("switch", { name: "Sell gift cards at the till" }),
+    screen.getByRole("switch", { name: "Sell gift cards at the POS" }),
   ).toBeDisabled();
 });
 

@@ -230,46 +230,46 @@ describe("a location without a tax rate", () => {
   it("says that guests are charged no sales tax, with the way to set it", async () => {
     places["loc-maple"].taxRate = "0.00000";
     show();
-    const link = await screen.findByRole("link", { name: "Set the tax rate" });
+    const link = await screen.findByRole("link", { name: "Set tax rate" });
     expect(link).toHaveAttribute(
       "href",
       "/admin/settings?location=loc-maple&tab=fees",
     );
     expect(link.closest("p")).toHaveTextContent(
-      "Maple Avenue charges guests no sales tax: its rate is 0.",
+      "No sales tax is charged at this location.",
     );
   });
 
   it("says nothing once there is a rate", async () => {
     show();
-    await card(/Opening hours · Maple Avenue/);
-    expect(screen.queryByText(/no sales tax/)).toBeNull();
+    await card("Business hours");
+    expect(screen.queryByText(/no sales tax/i)).toBeNull();
   });
 });
 
-describe("opening hours", () => {
+describe("business hours", () => {
   it("show the saved week, closed days, and hours past midnight", async () => {
     show();
-    const hours = await card(/Opening hours · Maple Avenue/);
+    const hours = await card("Business hours");
     expect(within(hours).getByLabelText("Monday opens")).toHaveValue("11:30");
     expect(within(hours).getByLabelText("Monday closes")).toHaveValue("22:00");
     expect(
       within(hours).getByRole("switch", { name: "Open on Tuesday" }),
     ).not.toBeChecked();
     expect(within(hours).getByLabelText("Friday closes")).toHaveValue("02:00");
-    expect(within(hours).getByText("the next day")).toBeVisible();
+    expect(within(hours).getByText("next day")).toBeVisible();
     expect(
-      within(hours).getByText(/last order is taken 15 minutes before closing/),
+      within(hours).getByText("Online orders stop 15 minutes before closing."),
     ).toBeVisible();
   });
 
   it("save a second opening time on a day, with the version read", async () => {
     const user = userEvent.setup();
     show();
-    const hours = await card(/Opening hours/);
+    const hours = await card("Business hours");
     await user.click(
       within(hours).getByRole("button", {
-        name: "Add another opening time on Monday",
+        name: "Add hours on Monday",
       }),
     );
     await user.clear(within(hours).getByLabelText("Monday closes"));
@@ -282,9 +282,7 @@ describe("opening hours", () => {
       within(hours).getByLabelText("Monday second closes"),
       "01:00",
     );
-    await user.click(
-      within(hours).getByRole("button", { name: "Save opening hours" }),
-    );
+    await user.click(within(hours).getByRole("button", { name: "Save hours" }));
     expect(await within(hours).findByText(/^Saved\./)).toBeVisible();
     expect(sent).toEqual([
       {
@@ -304,10 +302,10 @@ describe("opening hours", () => {
   it("do not send opening times that overlap", async () => {
     const user = userEvent.setup();
     show();
-    const hours = await card(/Opening hours/);
+    const hours = await card("Business hours");
     await user.click(
       within(hours).getByRole("button", {
-        name: "Add another opening time on Monday",
+        name: "Add hours on Monday",
       }),
     );
     await user.type(
@@ -318,11 +316,9 @@ describe("opening hours", () => {
       within(hours).getByLabelText("Monday second closes"),
       "23:00",
     );
-    await user.click(
-      within(hours).getByRole("button", { name: "Save opening hours" }),
-    );
+    await user.click(within(hours).getByRole("button", { name: "Save hours" }));
     expect(
-      await within(hours).findByText("Two opening times overlap."),
+      await within(hours).findByText("These hours overlap."),
     ).toBeVisible();
     expect(sent).toEqual([]);
   });
@@ -330,15 +326,13 @@ describe("opening hours", () => {
   it("keep what was typed when someone else changed the location", async () => {
     const user = userEvent.setup();
     show();
-    const hours = await card(/Opening hours/);
+    const hours = await card("Business hours");
     await user.click(
       within(hours).getByRole("switch", { name: "Open on Monday" }),
     );
     // Someone pauses the location meanwhile: its version moves on.
     (places["loc-maple"] as Place).version = 5;
-    await user.click(
-      within(hours).getByRole("button", { name: "Save opening hours" }),
-    );
+    await user.click(within(hours).getByRole("button", { name: "Save hours" }));
     expect(
       await within(hours).findByText("Someone else changed this"),
     ).toBeVisible();
@@ -356,9 +350,7 @@ describe("opening hours", () => {
     expect(
       within(hours).getByRole("switch", { name: "Open on Monday" }),
     ).not.toBeChecked();
-    await user.click(
-      within(hours).getByRole("button", { name: "Save opening hours" }),
-    );
+    await user.click(within(hours).getByRole("button", { name: "Save hours" }));
     expect(await within(hours).findByText(/^Saved\./)).toBeVisible();
     expect(sent.map((one) => one.version)).toEqual(['"4"', '"5"']);
   });
@@ -366,27 +358,27 @@ describe("opening hours", () => {
   it("copy the saved week to another location, with that one’s version", async () => {
     const user = userEvent.setup();
     show();
-    const hours = await card(/Opening hours/);
+    const hours = await card("Business hours");
     await user.click(
       within(hours).getByRole("button", { name: "Copy to Eastgate" }),
     );
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/whole week at Eastgate/)).toBeVisible();
-    await user.click(
-      within(dialog).getByRole("button", { name: "Copy the hours" }),
-    );
     expect(
-      await screen.findByText("Eastgate now has these opening hours."),
+      within(dialog).getByText(/This replaces Eastgate’s weekly hours\./),
     ).toBeVisible();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Copy hours" }),
+    );
+    expect(await screen.findByText("Hours copied to Eastgate.")).toBeVisible();
     expect(sent[0]).toMatchObject({ call: "hours loc-east", version: '"9"' });
     expect(places["loc-east"]?.weeklyHours).toHaveLength(2);
   });
 });
 
-describe("special days", () => {
+describe("special hours", () => {
   it("list the days to come and leave out the ones that are over", async () => {
     show();
-    const days = await card("Special days");
+    const days = await card("Special hours");
     expect(await within(days).findByText(/Staff party/)).toBeVisible();
     expect(within(days).getByText("Closed")).toBeVisible();
     expect(within(days).queryByText(/Over/)).not.toBeInTheDocument();
@@ -395,22 +387,18 @@ describe("special days", () => {
   it("close a day, with a note for guests", async () => {
     const user = userEvent.setup();
     show();
-    const days = await card("Special days");
-    await user.click(within(days).getByRole("button", { name: "Add a day" }));
-    await user.click(
-      within(days).getByRole("button", { name: "Save the day" }),
-    );
-    expect(await within(days).findByText("Choose the date.")).toBeVisible();
+    const days = await card("Special hours");
+    await user.click(within(days).getByRole("button", { name: "Add date" }));
+    await user.click(within(days).getByRole("button", { name: "Save" }));
+    expect(await within(days).findByText("Choose a date.")).toBeVisible();
     await user.type(within(days).getByLabelText("Date"), today);
     await user.type(
       within(days).getByLabelText("Note for guests (optional)"),
       "Closed for the holiday",
     );
-    await user.click(
-      within(days).getByRole("button", { name: "Save the day" }),
-    );
+    await user.click(within(days).getByRole("button", { name: "Save" }));
     expect(
-      await within(days).findByText(/Closed all day · Closed for the holiday/),
+      await within(days).findByText("All day · Closed for the holiday"),
     ).toBeVisible();
     expect(sent).toEqual([
       { call: `special ${today}`, body: { note: "Closed for the holiday" } },
@@ -420,20 +408,22 @@ describe("special days", () => {
   it("open a day at other hours, and remove a day", async () => {
     const user = userEvent.setup();
     show();
-    const days = await card("Special days");
+    const days = await card("Special hours");
     await within(days).findByText(/Staff party/);
-    await user.click(within(days).getByRole("button", { name: "Add a day" }));
+    await user.click(within(days).getByRole("button", { name: "Add date" }));
     await user.type(within(days).getByLabelText("Date"), tomorrow);
-    expect(within(days).getByText(/already has special hours/)).toBeVisible();
-    await user.click(within(days).getByLabelText("Open at other hours"));
+    expect(
+      within(days).getByText(
+        "This replaces the special hours already set for this date.",
+      ),
+    ).toBeVisible();
+    await user.click(within(days).getByLabelText("Special hours"));
     await user.clear(within(days).getByLabelText("Closes"));
     await user.type(within(days).getByLabelText("Closes"), "00:30");
-    expect(within(days).getByText("the next day")).toBeVisible();
-    await user.click(
-      within(days).getByRole("button", { name: "Save the day" }),
-    );
+    expect(within(days).getByText("next day")).toBeVisible();
+    await user.click(within(days).getByRole("button", { name: "Save" }));
     expect(
-      await within(days).findByText("Open 11:00 AM to 12:30 AM the next day"),
+      await within(days).findByText("Open 11:00 AM to 12:30 AM next day"),
     ).toBeVisible();
     expect(sent[0]).toEqual({
       call: `special ${tomorrow}`,
@@ -442,32 +432,30 @@ describe("special days", () => {
     await user.click(within(days).getByRole("button", { name: /^Remove / }));
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText("The weekly hours apply on that date again."),
+      within(dialog).getByText("Your regular hours will apply on this date."),
     ).toBeVisible();
-    await user.click(
-      within(dialog).getByRole("button", { name: "Remove the day" }),
-    );
-    expect(
-      await within(days).findByText(/No special days are coming up/),
-    ).toBeVisible();
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    expect(await within(days).findByText("No special hours.")).toBeVisible();
     expect(sent[1]).toEqual({ call: `unspecial ${tomorrow}` });
   });
 });
 
 describe("the pause", () => {
-  it("pauses online orders for half an hour and opens them again", async () => {
+  it("pauses orders for half an hour and resumes them", async () => {
     const user = userEvent.setup();
     show();
-    const pause = await card("Pause online orders");
+    const pause = await card("Pause orders");
     const before = Date.now();
     await user.click(within(pause).getByRole("button", { name: "30 minutes" }));
     expect(
-      await within(pause).findByText(/Online orders are paused until/),
+      await within(pause).findByText(/^Orders paused until/),
     ).toBeVisible();
     const until = Date.parse((sent[0]?.body as { until: string })?.until);
     expect(until - before).toBeGreaterThanOrEqual(30 * 60_000 - 1000);
     expect(until - before).toBeLessThan(31 * 60_000);
-    await user.click(within(pause).getByRole("button", { name: "Open again" }));
+    await user.click(
+      within(pause).getByRole("button", { name: "Resume orders" }),
+    );
     expect(
       await within(pause).findByRole("button", { name: "1 hour" }),
     ).toBeVisible();
@@ -476,33 +464,35 @@ describe("the pause", () => {
 });
 
 describe("ordering", () => {
-  it("shows what is saved, and says automatic acceptance counts for new orders", async () => {
+  it("shows what is saved, and says what auto-accept does", async () => {
     show();
     const ordering = await card("Ordering");
     expect(
       within(ordering).getByRole("switch", {
-        name: "Accept orders automatically",
+        name: "Auto-accept orders",
       }),
     ).toBeChecked();
     expect(
-      within(ordering).getByText(/A change counts for new orders only/),
+      within(ordering).getByText(
+        "New orders go to the kitchen without staff review.",
+      ),
     ).toBeVisible();
     expect(within(ordering).getByLabelText("Tip percentages")).toHaveValue(
       "10, 15, 20",
     );
-    expect(
-      within(ordering).getByLabelText("Card, when ordering"),
-    ).toBeChecked();
+    expect(within(ordering).getByLabelText("Card")).toBeChecked();
     expect(
       within(ordering).getByLabelText("Cash on delivery"),
     ).not.toBeChecked();
-    expect(within(ordering).getByLabelText("Smallest order (USD)")).toHaveValue(
-      "10.00",
-    );
     expect(
-      within(ordering).getByRole("switch", { name: "Orders for later" }),
+      within(ordering).getByLabelText("Minimum order amount (USD)"),
+    ).toHaveValue("10.00");
+    expect(
+      within(ordering).getByRole("switch", { name: "Allow order scheduling" }),
     ).toHaveAttribute("aria-checked", "true");
-    expect(within(ordering).getByLabelText("Days ahead")).toHaveValue("3");
+    expect(within(ordering).getByLabelText("Maximum days ahead")).toHaveValue(
+      "3",
+    );
     // Catering inquiries have no control here yet.
     expect(within(ordering).queryByText(/catering/i)).not.toBeInTheDocument();
   });
@@ -513,22 +503,20 @@ describe("ordering", () => {
     const ordering = await card("Ordering");
     await user.click(
       within(ordering).getByRole("switch", {
-        name: "Accept orders automatically",
+        name: "Auto-accept orders",
       }),
     );
     await user.click(within(ordering).getByLabelText("Cash on delivery"));
     await user.clear(
-      within(ordering).getByLabelText("Smallest delivery order (USD)"),
+      within(ordering).getByLabelText("Minimum delivery order amount (USD)"),
     );
     await user.type(
-      within(ordering).getByLabelText("Smallest delivery order (USD)"),
+      within(ordering).getByLabelText("Minimum delivery order amount (USD)"),
       "25",
     );
-    await user.clear(
-      within(ordering).getByLabelText("Preparation time (minutes)"),
-    );
+    await user.clear(within(ordering).getByLabelText("Prep time (minutes)"));
     await user.type(
-      within(ordering).getByLabelText("Preparation time (minutes)"),
+      within(ordering).getByLabelText("Prep time (minutes)"),
       "30",
     );
     await user.click(
@@ -571,12 +559,12 @@ describe("ordering", () => {
     show();
     const ordering = await card("Ordering");
     const later = within(ordering).getByRole("switch", {
-      name: "Orders for later",
+      name: "Allow order scheduling",
     });
     expect(later).toHaveAttribute("aria-checked", "false");
-    expect(within(ordering).queryByLabelText("Days ahead")).toBeNull();
+    expect(within(ordering).queryByLabelText("Maximum days ahead")).toBeNull();
     await user.click(later);
-    const days = within(ordering).getByLabelText("Days ahead");
+    const days = within(ordering).getByLabelText("Maximum days ahead");
     expect(days).toHaveValue("14");
     const save = within(ordering).getByRole("button", {
       name: "Save ordering",
@@ -606,11 +594,11 @@ describe("ordering", () => {
     show();
     const ordering = await card("Ordering");
     // A number that cannot be saved does not stand in the way once hidden.
-    const days = within(ordering).getByLabelText("Days ahead");
+    const days = within(ordering).getByLabelText("Maximum days ahead");
     await user.clear(days);
     await user.type(days, "99");
     await user.click(
-      within(ordering).getByRole("switch", { name: "Orders for later" }),
+      within(ordering).getByRole("switch", { name: "Allow order scheduling" }),
     );
     await user.click(
       within(ordering).getByRole("button", { name: "Save ordering" }),
@@ -631,7 +619,9 @@ describe("ordering", () => {
       within(ordering).getByRole("button", { name: "Save ordering" }),
     );
     expect(
-      await within(ordering).findByText(/Up to 6 whole percentages/),
+      await within(ordering).findByText(
+        /^Enter up to 6 whole numbers from 1 to 100/,
+      ),
     ).toBeVisible();
     expect(sent).toEqual([]);
   });
@@ -641,7 +631,7 @@ describe("details", () => {
   it("saves a new address and shows the backend’s word on a field", async () => {
     const user = userEvent.setup();
     show();
-    const details = await card("Details");
+    const details = await card("Location details");
     const street = within(details).getByLabelText("Street address");
     await user.clear(street);
     await user.type(street, "9 Maple Avenue");
@@ -675,73 +665,75 @@ describe("details", () => {
   it("says when the map does not find the address", async () => {
     const user = userEvent.setup();
     show();
-    const details = await card("Details");
-    expect(within(details).getByText(/not on the map yet/)).toBeVisible();
+    const details = await card("Location details");
+    expect(within(details).getByText(/^Not on the map\./)).toBeVisible();
     await user.click(
       within(details).getByRole("button", {
-        name: "Place it from the address",
+        name: "Add to map",
       }),
     );
     expect(
-      await within(details).findByText(/The map did not find this address/),
+      await within(details).findByText(/^Address not found\./),
     ).toBeVisible();
   });
 });
 
-describe("opening and archiving", () => {
-  it("lets only an owner archive, and says what stops", async () => {
+describe("creating and deactivating", () => {
+  it("lets only an owner deactivate, and says what stops", async () => {
     const user = userEvent.setup();
     const { unmount } = show(false);
     await card("Ordering");
     expect(
-      screen.queryByRole("button", { name: "Archive Maple Avenue" }),
+      screen.queryByRole("button", { name: "Deactivate Maple Avenue" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Add a location" }),
+      screen.queryByRole("link", { name: "Create location" }),
     ).not.toBeInTheDocument();
     unmount();
 
     show();
     await user.click(
-      await screen.findByRole("button", { name: "Archive Maple Avenue" }),
+      await screen.findByRole("button", { name: "Deactivate Maple Avenue" }),
     );
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText(/Guests can no longer see it or order from it/),
+      within(dialog).getByText("Guests can’t see it or order from it."),
     ).toBeVisible();
-    expect(within(dialog).getByText(/web name stays taken/)).toBeVisible();
+    expect(within(dialog).getByText("Links to it stop working.")).toBeVisible();
     await user.click(
-      within(dialog).getByRole("button", { name: "Archive location" }),
+      within(dialog).getByRole("button", { name: "Deactivate location" }),
     );
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/settings"));
     expect(sent).toEqual([{ call: "archive loc-maple", version: '"4"' }]);
   });
 
-  it("opens a location, with a web name made from its name", async () => {
+  it("creates a location, with a URL name made from its name", async () => {
     const user = userEvent.setup();
     render(
       <Providers>
         <NewLocation />
       </Providers>,
     );
-    const name = await screen.findByLabelText("Name");
+    const name = await screen.findByLabelText("Location name");
     // The first location lends its zone, country and currency.
     await waitFor(() =>
       expect(screen.getByLabelText("Currency")).toHaveValue("USD"),
     );
     await user.type(name, "Maple Avenue");
-    expect(screen.getByLabelText("Web name")).toHaveValue("maple-avenue");
+    expect(screen.getByLabelText("URL name")).toHaveValue("maple-avenue");
     await user.type(screen.getByLabelText("Phone"), "+12175550100");
     await user.type(screen.getByLabelText("Order number prefix"), "MA-");
     await user.type(screen.getByLabelText("Street address"), "1 Oak Street");
     await user.type(screen.getByLabelText("City"), "Springfield");
-    await user.type(screen.getByLabelText("State or region"), "IL");
-    await user.type(screen.getByLabelText("Postal code"), "62701");
-    await user.click(screen.getByRole("button", { name: "Add the location" }));
-    expect(await screen.findByText(/already uses that web name/)).toBeVisible();
-    await user.clear(screen.getByLabelText("Web name"));
-    await user.type(screen.getByLabelText("Web name"), "maple-two");
-    await user.click(screen.getByRole("button", { name: "Add the location" }));
+    await user.type(screen.getByLabelText("State"), "IL");
+    await user.type(screen.getByLabelText("ZIP code"), "62701");
+    await user.click(screen.getByRole("button", { name: "Create location" }));
+    expect(
+      await screen.findByText(/^Another location uses this URL name\./),
+    ).toBeVisible();
+    await user.clear(screen.getByLabelText("URL name"));
+    await user.type(screen.getByLabelText("URL name"), "maple-two");
+    await user.click(screen.getByRole("button", { name: "Create location" }));
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith("/admin/settings?location=loc-new"),
     );
@@ -765,13 +757,13 @@ describe("opening and archiving", () => {
     });
   });
 
-  it("tells a manager that only an owner opens a location", () => {
+  it("tells a manager that only an owner creates a location", () => {
     signedIn.profile = { id: "m", roles: ["MANAGER"] };
     render(
       <Providers>
         <NewLocation />
       </Providers>,
     );
-    expect(screen.getByText("Only an owner opens a location.")).toBeVisible();
+    expect(screen.getByText("Only owners can create locations.")).toBeVisible();
   });
 });

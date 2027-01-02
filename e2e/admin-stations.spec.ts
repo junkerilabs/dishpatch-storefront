@@ -27,7 +27,7 @@ test("a manager sets up the kitchen with the keyboard alone", async ({
   const problems = watch(page);
   await signIn(page, "manager", "stations");
   const stations = page.getByRole("list", { name: "Stations", exact: true });
-  const add = page.getByRole("button", { name: "Add a station" });
+  const add = page.getByRole("button", { name: "Add station" });
   for (const name of ["Grill", "Wok", "Drinks"]) {
     await add.focus();
     await page.keyboard.press("Enter");
@@ -42,7 +42,7 @@ test("a manager sets up the kitchen with the keyboard alone", async ({
   }
 
   // Each category goes to a station, and the next one is ready.
-  const left = page.getByRole("region", { name: "Items with no station" });
+  const left = page.getByRole("region", { name: "Items without a station" });
   const choose = left.getByRole("combobox");
   for (let rows = await choose.count(); rows > 0; rows--) {
     await choose.first().focus();
@@ -55,7 +55,7 @@ test("a manager sets up the kitchen with the keyboard alone", async ({
       rows > 1 ? choose.first() : left.getByRole("heading"),
     ).toBeFocused();
   }
-  await expect(left).toContainText("Every item on the menu has a station.");
+  await expect(left).toContainText("All items have a station.");
 
   const saved = page.waitForResponse(
     (response) => response.request().method() === "PUT",
@@ -75,12 +75,12 @@ test("a manager sets up the kitchen with the keyboard alone", async ({
 test("a manager colors the comments on kitchen tickets", async ({ page }) => {
   const problems = watch(page);
   await signIn(page, "manager", "stations");
-  const card = page.getByRole("region", { name: "Colors of comments" });
+  const card = page.getByRole("region", { name: "Comment colors" });
   await card.getByRole("button", { name: /^Add Mild/ }).click();
   await card.getByLabel("All comments").selectOption("Purple");
-  await card.getByLabel("Its color").selectOption("Teal");
-  await card.getByLabel("Another word").fill("Crispy");
-  await card.getByLabel("Another word").press("Enter");
+  await card.getByLabel("Color", { exact: true }).selectOption("Teal");
+  await card.getByLabel("New word").fill("Crispy");
+  await card.getByLabel("New word").press("Enter");
   await expect(card.getByRole("listitem")).toHaveCount(5);
   await checkPage(page, "admin-comment-colors");
   await card.getByRole("button", { name: /^Save/ }).click();
@@ -95,19 +95,19 @@ test("a manager colors the comments on kitchen tickets", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test("a manager unpairs a kitchen screen", async ({ page }) => {
+test("a manager forgets a kitchen display", async ({ page }) => {
   const problems = watch(page);
   await signIn(page, "manager", "devices");
   const steamer = page.getByRole("row").filter({ hasText: "Steamer" });
-  await expect(steamer).toContainText("Kitchen screen");
+  await expect(steamer).toContainText("Kitchen display");
   await expect(steamer).toContainText("Yesterday");
   await expect(page.getByText("2 of 3 devices")).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-devices");
-  await page.getByRole("button", { name: "Unpair Steamer" }).click();
+  await page.getByRole("button", { name: "Forget Steamer" }).click();
   await page
-    .getByRole("dialog", { name: "Unpair Steamer?" })
-    .getByRole("button", { name: "Unpair" })
+    .getByRole("dialog", { name: "Forget Steamer?" })
+    .getByRole("button", { name: "Forget device" })
     .click();
   await expect(steamer).toHaveCount(0);
   await expect(page.getByText("Front counter")).toBeVisible();
@@ -118,7 +118,7 @@ test("a manager lets the tills show who is calling", async ({ page }) => {
   const problems = watch(page);
   await signIn(page, "manager", "devices");
   const callers = page.getByRole("switch", {
-    name: "Show who is calling on the tills",
+    name: "Caller ID",
   });
   await expect(callers).toHaveAttribute("aria-checked", "false");
   await callers.click();
@@ -137,11 +137,13 @@ test("a manager makes a code to pair a kitchen screen with", async ({
 }) => {
   const problems = watch(page);
   await signIn(page, "manager", "devices");
-  await page.getByRole("button", { name: "Pair a device" }).click();
-  await page.getByLabel("Name").fill("Wok line");
+  await page.getByRole("button", { name: "Create device code" }).click();
+  await page.getByLabel("Device name").fill("Wok line");
   await checkPage(page, "admin-devices-pair");
-  await page.getByRole("button", { name: "Generate code" }).click();
-  const shown = page.getByRole("dialog", { name: "Type this on Wok line" });
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  const shown = page.getByRole("dialog", {
+    name: "Enter this code on Wok line",
+  });
   await expect(shown).toContainText("K7QPM-4MXDT");
   await checkPage(page, "admin-devices-code");
   await shown.getByRole("button", { name: "Done" }).click();

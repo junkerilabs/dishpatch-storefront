@@ -53,7 +53,9 @@ const addItem = async (
 ) => {
   await page.getByRole("link", { name: "Add item" }).click();
   await expect(page.getByRole("heading", { name: "New item" })).toBeVisible();
-  await expect(page.getByText(reach, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText(reach, { exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Price").fill(price);
   await page.getByLabel("Description").fill("Spiced potato fritters");
@@ -264,7 +266,9 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
   await signIn(page);
   await page.getByRole("link", { name: "Add item" }).click();
   await expect(page.getByRole("heading", { name: "New item" })).toBeVisible();
-  await expect(page.getByText("All locations", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("main").getByText("All locations", { exact: true }),
+  ).toBeVisible();
 
   // A file that is not a picture is refused with the reason.
   await page.getByLabel("Photo file").setInputFiles({

@@ -247,7 +247,7 @@ const some = (amount: string | undefined) => Number(amount ?? 0) > 0;
 const paidWords = {
   card: "Paid",
   cash: "Paid in cash",
-  till: "Paid in cash at the till",
+  till: "Paid in cash at the POS",
   parts: "Split payment",
   elsewhere: "Paid",
   other: "Paid",
@@ -269,7 +269,7 @@ export function paymentWords(order: OrderSummaryResponse) {
   switch (order.payment) {
     case "PAID": {
       const { paymentMethod }: Paid = order;
-      if (paymentMethod === "CARD_AT_TILL") return "Paid by card at the till";
+      if (paymentMethod === "CARD_AT_TILL") return "Paid by card at the POS";
       if (paymentMethod === "GIFT_CARD") return "Paid with a gift card";
       if (order.customTenderName) return `Paid with ${order.customTenderName}`;
       const service = serviceName(paymentMethod);
@@ -279,7 +279,7 @@ export function paymentWords(order: OrderSummaryResponse) {
       return order.fulfillment === "DELIVERY"
         ? "Cash on delivery"
         : order.fulfillment === "FOR_HERE"
-          ? "Pay at the till"
+          ? "Pay at the POS"
           : "Pay at pickup";
     case "AWAITING_CARD_PAYMENT":
       return "Not paid yet";
@@ -345,7 +345,7 @@ const outside: Readonly<Record<string, string>> = {
   DOORDASH: "DoorDash",
   GRUBHUB: "Grubhub",
   OTHER_WEBSITE: "the other website",
-  OTHER_TILL: "the other till",
+  OTHER_TILL: "the other POS",
 };
 const outsideName = ({ channel }: Pick<OrderSummaryResponse, "channel">) =>
   outside[channel ?? ""];
@@ -367,7 +367,7 @@ export function sourceWords(
     case "APP":
       return "From the app";
     case "TILL":
-      return "From the till";
+      return "From the POS";
     default:
       return undefined;
   }
@@ -379,9 +379,9 @@ export function placedWords(order: Pick<OrderResponse, "channel">) {
     case "APP":
       return "Placed in the app";
     case "TILL":
-      return "Placed at the till";
+      return "Placed at the POS";
     case "OTHER_TILL":
-      return "Placed at the other till";
+      return "Placed at the other POS";
     default: {
       const place = outsideName(order);
       return place ? `Placed on ${place}` : "Placed by guest";
@@ -450,9 +450,9 @@ export function tillMoneyFirst(order: Paid) {
   const paid =
     order.payment === "PAID" || order.payment === "PARTIALLY_REFUNDED";
   if (some(order.balance?.paid) || (paid && howPaid(order) === "parts"))
-    return "To cancel, a manager or owner must first refund each payment at the till.";
+    return "To cancel, a manager or owner must first refund each payment at the POS.";
   return paid && howPaid(order) === "till"
-    ? "To cancel, a manager or owner must first refund the cash at the till."
+    ? "To cancel, a manager or owner must first refund the cash at the POS."
     : undefined;
 }
 
@@ -461,7 +461,7 @@ export function tillMoneyFirst(order: Paid) {
  * The backend closes an open card payment and refunds one that arrived.
  */
 export function cancelMoneyWords(order: Paid, total: string) {
-  // It can be paid at the till while the question is open.
+  // It can be paid at the POS while the question is open.
   const first = tillMoneyFirst(order);
   if (first) return first;
   if (howPaid(order) === "elsewhere") {
@@ -505,8 +505,8 @@ export function cannotCancelWords(
 const giveBackWords = {
   card: " Refund it instead.",
   cash: " Refund the cash manually.",
-  till: " Refund the cash at the till.",
-  parts: " Refund each payment at the till.",
+  till: " Refund the cash at the POS.",
+  parts: " Refund each payment at the POS.",
   other: "",
 } as const;
 

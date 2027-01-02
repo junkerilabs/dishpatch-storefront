@@ -129,7 +129,7 @@ test("an owner makes a promo code, a guest uses it at checkout, and the owner sw
   await toCheckout(later);
   await apply(later, "WINTER20");
   await expect(
-    later.getByText("That code is not running right now."),
+    later.getByText("That code isn't active right now."),
   ).toBeVisible();
   await expect(
     later.getByRole("button", { name: /Place pickup order/ }),

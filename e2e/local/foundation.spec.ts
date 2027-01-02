@@ -114,7 +114,7 @@ test("a guest places an order, and the owner signs in and sees it", async ({
     guest,
   );
   await expect(page.getByRole("region", { name: "Printing" })).toContainText(
-    /Nothing was printed|Last print|could not be loaded/,
+    /Nothing printed yet|Last print|could not be loaded/,
   );
   await checkPage(page, "admin-order");
   if (boardsDir())

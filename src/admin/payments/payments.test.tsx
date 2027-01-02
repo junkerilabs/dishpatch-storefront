@@ -136,7 +136,7 @@ beforeEach(() => {
             orderId: "order-1",
             orderNumber: "A-101",
             amount: usd("13.50"),
-            reason: "An item was missing",
+            reason: "Missing item",
             requestedAt: "2026-12-22T19:10:00Z",
             status: "SUCCEEDED",
           },
@@ -292,12 +292,12 @@ describe("an owner with a working account", () => {
       ).getAllByRole("listitem"),
     );
     expect(items[0]).toHaveTextContent("A-101");
-    expect(items[0]).toHaveTextContent("An item was missing$13.50");
+    expect(items[0]).toHaveTextContent("Missing item$13.50");
     expect(within(items[0]).getByRole("link")).toHaveAttribute(
       "href",
       "/admin/orders/order-1?location=loc-maple",
     );
-    expect(items[1]).toHaveTextContent("No reason given · made in Stripe");
+    expect(items[1]).toHaveTextContent("No reason given · issued in Stripe");
     expect(items[1]).toHaveTextContent("Failed");
     expect(called).toContain("refunds loc-maple");
   });

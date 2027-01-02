@@ -155,8 +155,8 @@ export function printerState(
 }
 
 export const roleWords: Record<string, string> = {
-  KITCHEN: "Kitchen tickets",
-  RECEIPT: "Customer receipts",
+  KITCHEN: "Order tickets",
+  RECEIPT: "Receipts",
 };
 
 /** The steps of adding a printer, in order. */
@@ -165,7 +165,7 @@ export const addSteps = [
   { id: "name", label: "Name" },
   { id: "connect", label: "Connect" },
   { id: "code", label: "Enter code" },
-  { id: "test", label: "Test print" },
+  { id: "test", label: "Print test" },
 ] as const;
 export type AddStep = (typeof addSteps)[number]["id"];
 
@@ -357,6 +357,6 @@ export function copiesWarning(values: PrintSettingsValues) {
   if (values.kitchenCopies === 0 && values.customerCopies === 0)
     return "Nothing will print automatically.";
   if (values.kitchenCopies === 0)
-    return "Kitchen tickets won’t print automatically.";
+    return "Order tickets won’t print automatically.";
   return undefined;
 }

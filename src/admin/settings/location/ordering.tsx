@@ -311,7 +311,7 @@ export function Ordering({
           <ul className="m-0 list-none p-0">
             {row(
               "laterOrders",
-              "Scheduled orders",
+              "Allow order scheduling",
               "Let guests choose a later pickup or delivery time.",
             )}
           </ul>
@@ -330,27 +330,6 @@ export function Ordering({
         </div>
 
         <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {input("minOrderAmount", `Minimum order (${currency})`, undefined, {
-            inputMode: "decimal",
-          })}
-          {input(
-            "pickupMinOrderAmount",
-            `Minimum pickup order (${currency})`,
-            "Optional",
-            { inputMode: "decimal" },
-          )}
-          {input(
-            "deliveryMinOrderAmount",
-            `Minimum delivery order (${currency})`,
-            "Optional. Delivery zones can override this.",
-            { inputMode: "decimal" },
-          )}
-          {input(
-            "deliveryFee",
-            `Delivery fee (${currency})`,
-            "Delivery zones can override this.",
-            { inputMode: "decimal" },
-          )}
           {input("preparationMinutes", "Prep time (minutes)")}
           {input(
             "pickupPreparationMinutes",
@@ -363,8 +342,34 @@ export function Ordering({
             "Optional. Include driving time.",
           )}
           {input(
+            "minOrderAmount",
+            `Minimum order amount (${currency})`,
+            undefined,
+            {
+              inputMode: "decimal",
+            },
+          )}
+          {input(
+            "pickupMinOrderAmount",
+            `Minimum pickup order amount (${currency})`,
+            "Optional",
+            { inputMode: "decimal" },
+          )}
+          {input(
+            "deliveryMinOrderAmount",
+            `Minimum delivery order amount (${currency})`,
+            "Optional. Delivery zones can override this.",
+            { inputMode: "decimal" },
+          )}
+          {input(
+            "deliveryFee",
+            `Delivery fee (${currency})`,
+            "Delivery zones can override this.",
+            { inputMode: "decimal" },
+          )}
+          {input(
             "lastOrderBufferMinutes",
-            "Order cutoff before closing (minutes)",
+            "Cutoff time before closing (minutes)",
           )}
         </div>
 

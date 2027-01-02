@@ -186,7 +186,7 @@ describe("pausing online orders", () => {
     render(bar([]));
     expect(await screen.findByText(/Auto-accepting orders/)).toBeVisible();
     await user.click(
-      await screen.findByRole("button", { name: "Pause online ordering" }),
+      await screen.findByRole("button", { name: "Pause orders" }),
     );
     const before = Date.now();
     const first = screen.getByRole("button", { name: "30 minutes" });
@@ -196,20 +196,16 @@ describe("pausing online orders", () => {
     await user.click(first);
 
     expect(
-      await screen.findByText(
-        /Online ordering is paused until \d+:\d\d\s[AP]M/,
-      ),
+      await screen.findByText(/Orders paused until \d+:\d\d\s[AP]M/),
     ).toBeVisible();
     expect(closures).toHaveLength(1);
     const until = new Date(closures[0].until ?? "").getTime();
     expect(until).toBeGreaterThanOrEqual(before + 30 * 60_000);
     expect(until).toBeLessThan(before + 31 * 60_000);
 
-    await user.click(
-      screen.getByRole("button", { name: "Resume online ordering" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Resume orders" }));
     expect(
-      await screen.findByRole("button", { name: "Pause online ordering" }),
+      await screen.findByRole("button", { name: "Pause orders" }),
     ).toBeVisible();
     expect(screen.queryByText(/paused until/)).toBeNull();
   });
@@ -218,24 +214,18 @@ describe("pausing online orders", () => {
     const user = userEvent.setup();
     render(bar([]));
     await user.click(
-      await screen.findByRole("button", { name: "Pause online ordering" }),
+      await screen.findByRole("button", { name: "Pause orders" }),
     );
     await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(
-      screen.getByRole("button", { name: "Pause online ordering" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Pause orders" })).toBeVisible();
     expect(closures).toHaveLength(0);
   });
 
   it("shows a pause someone else started", async () => {
     place.closedUntil = new Date(Date.now() + 40 * 60_000).toISOString();
     render(bar([]));
-    expect(
-      await screen.findByText(/Online ordering is paused until/),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: "Resume online ordering" }),
-    ).toBeVisible();
+    expect(await screen.findByText(/Orders paused until/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Resume orders" })).toBeVisible();
   });
 
   it("says why when the backend refuses, and stays as it was", async () => {
@@ -247,12 +237,10 @@ describe("pausing online orders", () => {
     const user = userEvent.setup();
     render(bar([]));
     await user.click(
-      await screen.findByRole("button", { name: "Pause online ordering" }),
+      await screen.findByRole("button", { name: "Pause orders" }),
     );
     await user.click(screen.getByRole("button", { name: "1 hour" }));
-    expect(
-      await screen.findByText("Online ordering was not paused"),
-    ).toBeVisible();
+    expect(await screen.findByText("Orders were not paused")).toBeVisible();
     expect(screen.queryByText(/paused until/)).toBeNull();
   });
 
@@ -288,7 +276,7 @@ describe("the printer line", () => {
     expect(await screen.findByText("kitchen printer online")).toBeVisible();
     // Also once the settings have been read.
     await new Promise((done) => setTimeout(done, 50));
-    expect(screen.queryByText(/a ticket prints/)).toBeNull();
+    expect(screen.queryByText(/prints every order/)).toBeNull();
   });
 
   it("shows the cause of printer trouble", async () => {

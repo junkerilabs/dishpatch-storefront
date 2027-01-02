@@ -56,11 +56,11 @@ export function TestPrint({
         variant={guided ? "dark" : "outline"}
         small={!guided}
         busy={busy}
-        aria-label={guided ? undefined : `Test print on ${name}`}
+        aria-label={guided ? undefined : `Print test on ${name}`}
         onClick={() => void print()}
         className={guided ? "justify-self-start" : undefined}
       >
-        {busy ? "Sending…" : guided ? "Print test page" : "Test print"}
+        {busy ? "Sending…" : "Print test"}
       </Button>
       {result?.sent && result.troubles.length === 0 ? (
         <Notice tone="ok" className={guided ? undefined : "basis-full"}>

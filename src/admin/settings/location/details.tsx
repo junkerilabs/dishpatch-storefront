@@ -209,7 +209,7 @@ export function Details({
     <Card aria-labelledby="details-title">
       <CardHead
         id="details-title"
-        title="Details"
+        title="Location details"
         sub="Shown on your site and in guest emails"
       />
       <div className="grid gap-4 px-4 pb-4">
@@ -217,7 +217,7 @@ export function Details({
         <form onSubmit={submit} noValidate className="grid gap-3">
           {save.notices}
           <div className="grid items-start gap-3 sm:grid-cols-2">
-            {text("name", "Name")}
+            {text("name", "Location name")}
             {text("phone", "Phone", {
               type: "tel",
               hint: "For example, +12125550123",

@@ -138,11 +138,9 @@ function CodeAppNeeded({
     <>
       <Eyebrow>Restaurant admin</Eyebrow>
       <CardTitle>
-        {codes ? "Your recovery codes" : "Set up your code app"}
+        {codes ? "Recovery codes" : "Set up two-step verification"}
       </CardTitle>
-      {codes ? null : (
-        <p>{restaurant} requires a sign-in code for all staff.</p>
-      )}
+      {codes ? null : <p>{restaurant} requires two-step verification.</p>}
       <CodeAppSetup
         onCodes={() => {
           setCodes(true);

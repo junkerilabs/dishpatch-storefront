@@ -184,8 +184,8 @@ describe("sales by channel", () => {
     expect(card.getAllByRole("row").map((row) => row.textContent)).toEqual([
       "ChannelOrdersSales with tax and tips",
       "Website70$2,000.00",
-      "Till20$566.30",
-      "Other till10$300.00",
+      "POS20$566.30",
+      "Other POS10$300.00",
     ]);
   });
 

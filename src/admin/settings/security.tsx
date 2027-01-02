@@ -166,11 +166,11 @@ function TillPin() {
   } as const;
   return (
     <Card>
-      <CardHead title="Till PIN" />
+      <CardHead title="POS PIN" />
       <form
         onSubmit={save}
         noValidate
-        aria-label="Till PIN"
+        aria-label="POS PIN"
         className="grid max-w-md gap-4 px-4 pb-4"
       >
         {failure ? (
@@ -237,7 +237,7 @@ function Sessions() {
       >
         <p>
           You’ll be signed out on all devices, including this one. Kitchen
-          screens signed in as you will stop showing orders.
+          displays signed in as you will stop showing orders.
         </p>
       </ConfirmDialog>
     </Card>

@@ -273,7 +273,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
     },
     {
       id: "minimum",
-      header: "Minimum order",
+      header: "Minimum order amount",
       cell: (zone) => {
         const terms = termsOf(zone, place);
         return (
@@ -541,7 +541,7 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
                   )}
                 </Field>
                 <Field
-                  label={`Minimum order (${place.currency ?? "USD"})`}
+                  label={`Minimum order amount (${place.currency ?? "USD"})`}
                   hint={`Default: ${termsOf({}, place).minimumWords}`}
                   error={errors.minimum}
                 >
@@ -585,8 +585,8 @@ export function DeliveryZones({ locationId }: { locationId: string }) {
         onClose={() => setRemoving(undefined)}
       >
         <p>
-          Guests in this zone won’t be able to order delivery. Existing orders
-          don’t change.
+          Guests in this zone won’t be able to order delivery, unless another
+          zone covers them.
         </p>
       </ConfirmDialog>
     </div>

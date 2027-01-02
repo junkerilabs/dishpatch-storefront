@@ -764,12 +764,12 @@ function CurrencyReport({
               <Card aria-labelledby={id("till")} className="min-w-0">
                 <CardHead
                   id={id("till")}
-                  title="Till payments"
+                  title="POS payments"
                   sub="Before refunds. Includes canceled orders."
                 />
                 <div
                   className="overflow-x-auto pb-2"
-                  {...scrolls("Till payments")}
+                  {...scrolls("POS payments")}
                 >
                   <table className={tableClass}>
                     <thead>

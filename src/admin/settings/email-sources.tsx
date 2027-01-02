@@ -97,7 +97,7 @@ export function EmailSources({
     <Card className="max-w-3xl">
       <CardHead
         title="Email orders"
-        sub="Turn order emails into orders on your till and kitchen screens."
+        sub="Turn order emails into orders on your POS and kitchen displays."
       />
       {failure ? (
         <div className="px-4 pb-3">

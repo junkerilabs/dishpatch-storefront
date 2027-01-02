@@ -111,9 +111,9 @@ export function NewLocation() {
   if (!owner)
     return (
       <PageMain>
-        <PageHeader title="Add location" />
+        <PageHeader title="Create location" />
         <Notice tone="info" quiet>
-          <p>Only owners can add locations.</p>
+          <p>Only owners can create locations.</p>
         </Notice>
       </PageMain>
     );
@@ -188,14 +188,16 @@ export function NewLocation() {
   return (
     <PageMain>
       <PageHeader
-        title="Add location"
+        title="Create location"
         sub="It will show on your site right away. Set its hours to start taking orders."
       />
       <form onSubmit={submit} noValidate className="grid max-w-3xl gap-4">
-        {failure ? <Refusal title="Not added" error={failure} /> : null}
+        {failure ? (
+          <Refusal title="Location not created" error={failure} />
+        ) : null}
         <Card className="grid gap-3 p-4">
           <div className="grid items-start gap-3 sm:grid-cols-2">
-            <Field label="Name" error={errors.name?.message}>
+            <Field label="Location name" error={errors.name?.message}>
               {(field) => (
                 <Input
                   {...field}
@@ -263,7 +265,7 @@ export function NewLocation() {
         </Card>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="dark" busy={isSubmitting}>
-            {isSubmitting ? "Adding…" : "Add location"}
+            {isSubmitting ? "Creating…" : "Create location"}
           </Button>
           <Link href="/admin/settings" className={buttonClass("ghost")}>
             Cancel

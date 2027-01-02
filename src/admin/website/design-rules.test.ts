@@ -174,7 +174,7 @@ describe("the draft", () => {
       "sections.0.heading": "Use 120 characters or fewer.",
       "sections.1.items.0.linkUrl":
         "Enter a page, such as /menu, or a full https:// URL.",
-      "sections.1.items.0.menuItemId": "Choose a dish from the menu.",
+      "sections.1.items.0.menuItemId": "Choose an item from the menu.",
     });
     expect(checkDraft(draftOf(content))).toEqual({});
   });

@@ -246,7 +246,7 @@ export function checkWords(answer: DeliveryCheckResponse): {
       ? {
           tone: "warn",
           title: "Delivery is off",
-          text: "Turn on delivery in Location and hours.",
+          text: "Turn on delivery in Locations.",
         }
       : {
           tone: "warn",

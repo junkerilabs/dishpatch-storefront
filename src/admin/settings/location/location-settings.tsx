@@ -64,7 +64,7 @@ export function LocationSettings({
             href="/admin/settings/locations/new"
             className={buttonClass("ghost")}
           >
-            Add location
+            Create location
           </Link>
         ) : null}
       </nav>
@@ -173,7 +173,7 @@ function Archive({
 
   return (
     <Card aria-labelledby="archive-title">
-      <CardHead id="archive-title" title="Archive location" />
+      <CardHead id="archive-title" title="Deactivate location" />
       <div className="grid gap-3 px-4 pb-4">
         <p className="text-ink2 text-sm">
           Removes it from your site. Use this when a location closes
@@ -187,17 +187,17 @@ function Archive({
             setAsking(true);
           }}
         >
-          Archive {place.name}
+          Deactivate {place.name}
         </Button>
       </div>
       <ConfirmDialog
         open={asking}
-        title={`Archive ${place.name ?? "this location"}?`}
-        action="Archive location"
-        busyAction="Archiving…"
+        title={`Deactivate ${place.name ?? "this location"}?`}
+        action="Deactivate location"
+        busyAction="Deactivating…"
         busy={busy}
         error={failure}
-        errorTitle="Not archived"
+        errorTitle="Not deactivated"
         onConfirm={() => void archive()}
         onClose={() => setAsking(false)}
       >
@@ -210,7 +210,9 @@ function Archive({
             </li>
           ) : null}
         </ul>
-        <p className="mt-2">To restore it, contact {platformName} support.</p>
+        <p className="mt-2">
+          To reactivate it, contact {platformName} support.
+        </p>
       </ConfirmDialog>
     </Card>
   );

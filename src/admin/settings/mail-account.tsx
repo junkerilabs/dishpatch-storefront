@@ -94,7 +94,7 @@ export function MailAccount() {
   if (account.isError)
     return (
       <ProblemNotice
-        title="The email account could not be loaded"
+        title="Email account could not be loaded"
         error={account.error}
         onRetry={() => void account.refetch()}
       />

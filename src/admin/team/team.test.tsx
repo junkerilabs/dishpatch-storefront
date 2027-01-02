@@ -368,17 +368,23 @@ describe("a person's page", () => {
     );
     const user = userEvent.setup();
     showPerson("sam");
-    const open = await screen.findByRole("button", { name: "Reset code app" });
+    const open = await screen.findByRole("button", {
+      name: "Reset two-step verification",
+    });
     await user.click(open);
     const dialog = screen.getByRole("dialog", {
-      name: "Reset Sam Staff’s code app?",
+      name: "Reset two-step verification for Sam Staff?",
     });
     expect(calls).toEqual([]);
     await user.click(
-      within(dialog).getByRole("button", { name: "Reset code app" }),
+      within(dialog).getByRole("button", {
+        name: "Reset two-step verification",
+      }),
     );
     expect(
-      await screen.findByText(/Code app reset. Sam Staff now signs in/),
+      await screen.findByText(
+        /Two-step verification reset. Sam Staff now signs in/,
+      ),
     ).toBeVisible();
     expect(calls).toEqual(["reset sam"]);
 
@@ -386,19 +392,25 @@ describe("a person's page", () => {
     await user.click(open);
     const again = await screen.findByRole("dialog");
     await user.click(
-      within(again).getByRole("button", { name: "Reset code app" }),
+      within(again).getByRole("button", {
+        name: "Reset two-step verification",
+      }),
     );
-    expect(await within(again).findByText(/has no code app/)).toBeVisible();
+    expect(
+      await within(again).findByText(/doesn’t use two-step/),
+    ).toBeVisible();
   });
 
   it("offers no reset of one's own app, an owner's to a manager, or of someone still invited", async () => {
     const none = () =>
       expect(
-        screen.queryByRole("button", { name: "Reset code app" }),
+        screen.queryByRole("button", { name: "Reset two-step verification" }),
       ).toBeNull();
     let view = showPerson("olga");
     expect(
-      await screen.findByText("Manage your code app in Settings > Security."),
+      await screen.findByText(
+        "Manage your two-step verification in Settings > Security.",
+      ),
     ).toBeVisible();
     none();
     view.unmount();
@@ -411,7 +423,9 @@ describe("a person's page", () => {
     asManager();
     showPerson("olga");
     expect(
-      await screen.findByText("Only an owner can reset an owner’s code app."),
+      await screen.findByText(
+        "Only an owner can reset two-step verification for an owner.",
+      ),
     ).toBeVisible();
     none();
   });
@@ -562,7 +576,7 @@ describe("an employee without an email", () => {
     ana();
     showTeam();
     expect(
-      await screen.findByRole("row", { name: /Ana Lopez.*Till only.*Active/ }),
+      await screen.findByRole("row", { name: /Ana Lopez.*POS only.*Active/ }),
     ).toBeVisible();
   });
 
@@ -578,7 +592,7 @@ describe("an employee without an email", () => {
     );
     expect(screen.queryByRole("radio")).toBeNull();
     expect(
-      screen.queryByRole("heading", { name: "Sign-in code app" }),
+      screen.queryByRole("heading", { name: "Two-step verification" }),
     ).toBeNull();
     const dialog = screen.getByRole("dialog", { name: "Remove Ana Lopez?" });
     expect(within(dialog).getByText(/hours stay on time sheets/)).toBeVisible();

@@ -86,7 +86,7 @@ export function PairDevice({
           </DialogHeader>
           <dl className="m-0 grid gap-3">
             <div>
-              <dt className="text-mut text-[13px] font-bold">Code</dt>
+              <dt className="text-mut text-[13px] font-bold">Device code</dt>
               <dd className="m-0 font-mono text-4xl font-bold tracking-wide">
                 {made.code}
               </dd>
@@ -112,19 +112,19 @@ export function PairDevice({
   return (
     <ConfirmDialog
       open
-      title="Pair device"
-      action="Generate code"
-      busyAction="Generating…"
+      title="Create device code"
+      action="Create"
+      busyAction="Creating…"
       variant="dark"
       busy={busy}
       error={failure}
-      errorTitle="No code generated"
+      errorTitle="Device code not created"
       finalFocus={finalFocus}
       onClose={onClose}
       onConfirm={() => void make()}
       fields={
         <>
-          <Field label="Name" error={nameError}>
+          <Field label="Device name" error={nameError}>
             {(props) => (
               <Input
                 {...props}
@@ -136,7 +136,7 @@ export function PairDevice({
             )}
           </Field>
           <Pick
-            label="Type"
+            label="Device type"
             value={kind}
             onChange={setKind}
             options={kinds.map((value) => ({
@@ -149,14 +149,14 @@ export function PairDevice({
     >
       {kind === "TILL_LINK" ? (
         <p>
-          Sends orders from your other till to {platformName}. Doesn’t count
+          Sends orders from your other POS to {platformName}. Doesn’t count
           toward your device limit.
         </p>
       ) : null}
       {kind === "ORDER_READER" ? (
         <p>
-          Turns order emails into orders. Choose which ones in Order emails.
-          Doesn’t count toward your device limit.
+          Turns order emails into orders. Choose which ones in Emails. Doesn’t
+          count toward your device limit.
         </p>
       ) : null}
     </ConfirmDialog>

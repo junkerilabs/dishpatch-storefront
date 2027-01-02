@@ -181,7 +181,7 @@ describe("choosing items", () => {
 
 it("refuses an empty name and one another station has", () => {
   const now = setup(["Grill", [], []], ["Wok", [], []]);
-  expect(nameProblem(now, undefined, "  ")).toMatch(/Give/);
+  expect(nameProblem(now, undefined, "  ")).toBe("Enter a name.");
   expect(nameProblem(now, "Wok", " grill ")).toMatch(/Another/);
   expect(nameProblem(now, "Wok", "WOK")).toBeUndefined();
 });
@@ -233,7 +233,9 @@ it("says a refusal in its own words", () => {
     );
   expect(problem(412, "PRECONDITION_FAILED")).toMatch(/Someone else changed/);
   expect(problem(409, "STALE_VERSION")).toMatch(/Someone else changed/);
-  expect(problem(422, "KITCHEN_SETUP_INVALID")).toMatch(/or the menu changed/);
+  expect(problem(422, "KITCHEN_SETUP_INVALID")).toMatch(
+    /setup or menu changed/,
+  );
   expect(problem(403, "FORBIDDEN")).toMatch(/role/);
   expect(kitchenProblem(new StationGone())).toMatch(/removed this station/);
 });
@@ -242,7 +244,7 @@ it("says when a device was last seen, and marks one that went silent", () => {
   const now = Date.parse("2026-12-29T18:00:00Z");
   const seen = (lastSeenAt?: string) =>
     lastSeen({ lastSeenAt }, now, "America/New_York");
-  expect(seen()).toEqual({ label: "Not yet", tone: "warn" });
+  expect(seen()).toEqual({ label: "Never", tone: "warn" });
   expect(seen("2026-12-29T17:59:00Z")).toEqual({ label: "Now", tone: "ok" });
   expect(seen("2026-12-29T17:46:00Z")).toEqual({
     label: "14 min ago",

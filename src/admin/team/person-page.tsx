@@ -375,13 +375,16 @@ function CodeAppCard({
   return (
     <Card>
       <CardHead
-        title="Sign-in code app"
+        title="Two-step verification"
         sub={`Reset only if ${name} lost their phone and recovery codes.`}
       />
       <div className="grid gap-3 px-4 pb-4">
         {done ? (
           <Notice tone="ok">
-            <p>Code app reset. {name} now signs in with only a password.</p>
+            <p>
+              Two-step verification reset. {name} now signs in with only a
+              password.
+            </p>
           </Notice>
         ) : null}
         {allowed.ok ? (
@@ -393,7 +396,7 @@ function CodeAppCard({
                 setAsking(true);
               }}
             >
-              Reset code app
+              Reset two-step verification
             </Button>
           </div>
         ) : (
@@ -402,8 +405,8 @@ function CodeAppCard({
       </div>
       <ConfirmDialog
         open={asking}
-        title={`Reset ${name}’s code app?`}
-        action="Reset code app"
+        title={`Reset two-step verification for ${name}?`}
+        action="Reset two-step verification"
         busyAction="Resetting…"
         busy={busy}
         onConfirm={() => void reset()}
@@ -504,7 +507,7 @@ export function PersonPage() {
       />
       {params.get("added") && tillOnly(person) && working ? (
         <Notice tone="ok" title="Employee added">
-          <p>Give {person.name} their PIN to use on the till.</p>
+          <p>Give {person.name} their PIN to use on the POS.</p>
         </Notice>
       ) : null}
       {(params.get("invited") || emailed) && person.email ? (
@@ -523,7 +526,7 @@ export function PersonPage() {
           <DetailList
             rows={[
               ["Name", person.name || "None"],
-              ["Email", person.email ?? "None (till only)"],
+              ["Email", person.email ?? "None (POS only)"],
               ...(isWaiting
                 ? ([
                     [

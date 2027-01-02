@@ -245,10 +245,12 @@ describe("order emails", () => {
     expect(
       screen.getByRole("switch", { name: "Out for delivery" }),
     ).not.toBeChecked();
-    expect(screen.getByLabelText("Reply-to address")).toHaveValue(
+    expect(screen.getByLabelText("Reply-to email")).toHaveValue(
       "hello@example.test",
     );
-    expect(screen.getByText("Order placed, and order canceled")).toBeVisible();
+    expect(
+      screen.getByText("Order confirmation and cancellation"),
+    ).toBeVisible();
     expect(screen.getByText("Always on")).toBeVisible();
     // The location is named, since the settings are one location's.
     expect(screen.getByText("Maple Avenue")).toBeVisible();
@@ -260,7 +262,7 @@ describe("order emails", () => {
     await user.click(
       await screen.findByRole("switch", { name: "Ready for pickup" }),
     );
-    await user.click(screen.getByRole("button", { name: "Save order emails" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/^Saved\./)).toBeVisible();
     expect(sent).toEqual([
       {
@@ -278,16 +280,16 @@ describe("order emails", () => {
   it("an empty reply address is left out, and a wrong one is not sent", async () => {
     const user = userEvent.setup();
     open("emails");
-    const reply = await screen.findByLabelText("Reply-to address");
+    const reply = await screen.findByLabelText("Reply-to email");
     await user.clear(reply);
     await user.type(reply, "not an address");
-    await user.click(screen.getByRole("button", { name: "Save order emails" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(
-      await screen.findByText("Enter an email address, or leave this empty."),
+      await screen.findByText("Enter an email address, or leave this blank."),
     ).toBeVisible();
     expect(sent).toEqual([]);
     await user.clear(reply);
-    await user.click(screen.getByRole("button", { name: "Save order emails" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0].body).not.toHaveProperty("replyTo");
   });
@@ -303,7 +305,7 @@ describe("order emails", () => {
     const user = userEvent.setup();
     open("emails");
     await screen.findByRole("switch", { name: "Order accepted" });
-    await user.click(screen.getByRole("button", { name: "Save order emails" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(
       await screen.findByText("This address cannot get mail."),
     ).toBeVisible();
@@ -317,7 +319,7 @@ describe("order emails", () => {
     );
     // Someone else saves first.
     emails = { ...emails, version: 4 };
-    await user.click(screen.getByRole("button", { name: "Save order emails" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Someone else changed this")).toBeVisible();
     expect(
       screen.getByRole("switch", { name: "Order accepted" }),
@@ -328,7 +330,7 @@ describe("order emails", () => {
     await waitFor(() =>
       expect(screen.queryByText("Someone else changed this")).toBeNull(),
     );
-    await user.click(screen.getByRole("button", { name: "Save order emails" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/^Saved\./)).toBeVisible();
     expect(sent.map((one) => one.version)).toEqual(['"3"', '"4"']);
     expect(sent[1].body.orderConfirmed).toBe(false);
@@ -356,10 +358,13 @@ describe("order emails", () => {
       name: "Send emails to guests",
     });
     expect(all).toBeChecked();
-    // Said before it is switched off, not after.
-    expect(
-      screen.getByText(/won’t hear about a cancellation or a refund by email/),
-    ).toBeVisible();
+    // The cancellation email follows this switch too.
+    const always = screen
+      .getAllByRole("listitem")
+      .find((one) =>
+        one.textContent?.startsWith("Order confirmation and cancellation"),
+      );
+    expect(always).toHaveTextContent(/Always on$/);
 
     await user.click(all);
     expect(
@@ -377,6 +382,7 @@ describe("order emails", () => {
     expect(accepted).not.toBeChecked();
     expect(accepted).toBeDisabled();
     expect(screen.queryByText("Always on")).toBeNull();
+    expect(always).toHaveTextContent(/cancellationOff$/);
     // The choices behind it are not touched.
     expect(sent).toEqual([]);
 
@@ -406,14 +412,14 @@ describe("order emails", () => {
     autoAccept = true;
     open("emails");
     expect(
-      await screen.findByText(/arrives right beside the “order placed” one/),
+      await screen.findByText(/^Orders are auto-accepted, so guests get this/),
     ).toBeVisible();
   });
 
   it("does not say so when staff accept orders by hand", async () => {
     open("emails");
     await screen.findByRole("switch", { name: "Order accepted" });
-    expect(screen.queryByText(/arrives right beside/)).toBeNull();
+    expect(screen.queryByText(/auto-accepted/)).toBeNull();
   });
 });
 
@@ -421,7 +427,7 @@ describe("the restaurant's own email account", () => {
   it("is an owner's, under the order emails", async () => {
     open("emails");
     expect(
-      await screen.findByRole("region", { name: "Your own email account" }),
+      await screen.findByRole("region", { name: "Email account" }),
     ).toBeVisible();
   });
 
@@ -433,9 +439,7 @@ describe("the restaurant's own email account", () => {
     };
     open("emails");
     await screen.findByRole("switch", { name: "Order accepted" });
-    expect(
-      screen.queryByRole("region", { name: "Your own email account" }),
-    ).toBeNull();
+    expect(screen.queryByRole("region", { name: "Email account" })).toBeNull();
   });
 });
 
@@ -448,15 +452,15 @@ describe("fees and tax", () => {
       ),
     ).toBeVisible();
     expect(
-      screen.getAllByText(/Only Heyord changes this\. Ask Heyord/)[0],
+      screen.getAllByText("To change this, contact Heyord support.")[0],
     ).toBeVisible();
     // The location's state stopped allowing the surcharge.
     expect(screen.getByText("guests pay a service fee")).toBeVisible();
-    const fee = screen.getByRole("table", { name: "The Heyord fee" });
+    const fee = screen.getByRole("table", { name: "Heyord fee" });
     expect(within(fee).getByText("$0.99")).toBeVisible();
     // Nothing on the tab changes a fee: its one box is the tax rate's.
     expect(screen.getAllByRole("textbox")).toEqual([
-      screen.getByLabelText("Sales tax rate (%)"),
+      screen.getByLabelText("Tax rate (%)"),
     ]);
     expect(screen.queryByRole("combobox")).toBeNull();
   });
@@ -464,20 +468,14 @@ describe("fees and tax", () => {
   it("an owner sets the tax rate, and the rest of the location stays as it was", async () => {
     const user = userEvent.setup();
     open("fees");
-    const rate = await screen.findByLabelText("Sales tax rate (%)");
+    const rate = await screen.findByLabelText("Tax rate (%)");
     expect(rate).toHaveValue("8.25");
     await user.clear(rate);
     await user.type(rate, "8.875");
     // What it comes to, so a slip of the decimal point is seen.
-    expect(
-      screen.getByText(/A \$20\.00 order gets \$1\.78 in tax/),
-    ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Save tax rate" }));
-    expect(
-      await screen.findByText(
-        "Saved. It counts for orders placed from now on.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(/^\$1\.78 on a \$20\.00 order\./)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Saved.")).toBeVisible();
     expect(changes).toHaveLength(1);
     expect(changes[0].version).toBe('"7"');
     expect(changes[0].body).toMatchObject({
@@ -492,28 +490,26 @@ describe("fees and tax", () => {
     place.taxRate = "0.00000";
     const user = userEvent.setup();
     open("fees");
-    expect(
-      await screen.findByText("Guests are charged no sales tax"),
-    ).toBeVisible();
-    const rate = screen.getByLabelText("Sales tax rate (%)");
+    expect(await screen.findByText("No sales tax is charged")).toBeVisible();
+    const rate = screen.getByLabelText("Tax rate (%)");
     expect(rate).toHaveValue("0");
     await user.clear(rate);
     await user.type(rate, "6");
     // It counts once saved, not while it is typed.
-    expect(screen.getByText("Guests are charged no sales tax")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+    expect(screen.getByText("No sales tax is charged")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/^Saved\./)).toBeVisible();
-    expect(screen.queryByText("Guests are charged no sales tax")).toBeNull();
+    expect(screen.queryByText("No sales tax is charged")).toBeNull();
   });
 
   it("does not send a rate the backend would refuse", async () => {
     const user = userEvent.setup();
     open("fees");
-    const rate = await screen.findByLabelText("Sales tax rate (%)");
+    const rate = await screen.findByLabelText("Tax rate (%)");
     for (const bad of ["8.8755", "101", "-1", "8,25", ""]) {
       await user.clear(rate);
       if (bad) await user.type(rate, bad);
-      await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
       expect(
         await screen.findByText(
           "Enter a percentage from 0 to 100, with up to three decimals.",
@@ -526,13 +522,13 @@ describe("fees and tax", () => {
   it("keeps the typed rate when someone else changed the location first", async () => {
     const user = userEvent.setup();
     open("fees");
-    const rate = await screen.findByLabelText("Sales tax rate (%)");
+    const rate = await screen.findByLabelText("Tax rate (%)");
     await user.clear(rate);
     await user.type(rate, "7.5");
     // Someone renames the location and changes its fee in the meantime.
     place = { ...place, name: "Maple Ave", restaurantFee: "2.00" };
     placeVersion = 8;
-    await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Someone else changed this")).toBeVisible();
     await user.click(
       screen.getByRole("button", { name: "Load the newer version" }),
@@ -541,7 +537,7 @@ describe("fees and tax", () => {
       expect(screen.queryByText("Someone else changed this")).toBeNull(),
     );
     expect(rate).toHaveValue("7.5");
-    await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText(/^Saved\./)).toBeVisible();
     expect(changes.at(-1)?.body).toMatchObject({
       taxRate: "0.075",
@@ -560,10 +556,10 @@ describe("fees and tax", () => {
     );
     const user = userEvent.setup();
     open("fees");
-    const rate = await screen.findByLabelText("Sales tax rate (%)");
+    const rate = await screen.findByLabelText("Tax rate (%)");
     await user.clear(rate);
     await user.type(rate, "9");
-    await user.click(screen.getByRole("button", { name: "Save tax rate" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("must be at most 1")).toBeVisible();
     expect(screen.queryByText(/^Saved\./)).toBeNull();
   });
@@ -572,7 +568,7 @@ describe("fees and tax", () => {
     const user = userEvent.setup();
     open("fees");
     const gap = await screen.findByRole("table", {
-      name: "A $40.00 order, by card",
+      name: "Example: $40.00 card order",
     });
     const credit = within(gap).getByRole("row", { name: /Credit card/ });
     expect(credit).toHaveTextContent("$45.49");
@@ -582,13 +578,13 @@ describe("fees and tax", () => {
       within(gap).getByRole("row", { name: /Debit card/ }),
     ).toHaveTextContent("$41.72");
     await user.click(
-      screen.getByRole("button", { name: "I have read this and accept it" }),
+      screen.getByRole("button", { name: "I have read and accept this" }),
     );
     expect(
       await screen.findByText(/Accepted on December 20, 2026/),
     ).toBeVisible();
     expect(
-      screen.queryByRole("button", { name: "I have read this and accept it" }),
+      screen.queryByRole("button", { name: "I have read and accept this" }),
     ).toBeNull();
   });
 
@@ -607,11 +603,9 @@ describe("fees and tax", () => {
     );
     open("fees");
     expect(await screen.findByText("8.25%")).toBeVisible();
-    expect(screen.getByText("Only an owner sets the tax rate.")).toBeVisible();
+    expect(screen.getByText("Tax rate")).toBeVisible();
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(
-      screen.getByText("Only an owner sees who pays the fees."),
-    ).toBeVisible();
+    expect(screen.getByText("Only owners can see fees.")).toBeVisible();
     expect(screen.queryByRole("button", { name: /accept/ })).toBeNull();
     expect(askedForFees).toBe(false);
   });
@@ -620,31 +614,31 @@ describe("fees and tax", () => {
 describe("the plan", () => {
   it("lists each location's plan with the backend's warning, read-only", async () => {
     open("plan");
-    const table = await screen.findByRole("table", { name: "Plans" });
+    const table = await screen.findByRole("table", { name: "Subscriptions" });
     const row = await within(table).findByRole("row", { name: /Maple Avenue/ });
     expect(row).toHaveTextContent("Standard");
     expect(row).toHaveTextContent("Trial ending");
     expect(row).toHaveTextContent("3 days left");
     expect(screen.getByText("The trial ends in 3 days.")).toBeVisible();
     expect(
-      screen.getByText(/Only Heyord changes a plan\. Ask Heyord/),
+      screen.getByText("To change your plan, contact Heyord support."),
     ).toBeVisible();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("shows an owner the extras, what they cost and how long a canceled one works", async () => {
     open("plan");
-    const table = await screen.findByRole("table", { name: "Extras" });
-    const app = await within(table).findByRole("row", { name: /Your own app/ });
+    const table = await screen.findByRole("table", { name: "Add-ons" });
+    const app = await within(table).findByRole("row", { name: /Guest app/ });
     for (const text of [
-      "Every location",
+      "All locations",
       "Canceled",
-      "works until Jan 31, 2027",
+      "Ends Jan 31, 2027",
       "$149.00",
       "$199.00",
     ])
       expect(app).toHaveTextContent(text);
-    const till = within(table).getByRole("row", { name: /Till/ });
+    const till = within(table).getByRole("row", { name: /Point of sale/ });
     expect(till).toHaveTextContent("Maple Avenue");
     expect(till).toHaveTextContent("Payment overdue");
     expect(screen.getByText("The payment for the till is late.")).toBeVisible();
@@ -658,7 +652,7 @@ describe("the plan", () => {
     };
     open("plan");
     await screen.findByRole("row", { name: /Maple Avenue/ });
-    expect(screen.queryByRole("table", { name: "Extras" })).toBeNull();
+    expect(screen.queryByRole("table", { name: "Add-ons" })).toBeNull();
     expect(askedForExtras).toBe(false);
   });
 });
@@ -672,7 +666,7 @@ describe("security", () => {
   ) => {
     await user.type(screen.getByLabelText("Current password"), current);
     await user.type(screen.getByLabelText("New password"), next);
-    await user.type(screen.getByLabelText("New password again"), again);
+    await user.type(screen.getByLabelText("Confirm new password"), again);
     await user.click(screen.getByRole("button", { name: "Change password" }));
   };
 
@@ -724,7 +718,7 @@ describe("security", () => {
         <Security owner={false} manager={false} locationId="loc-maple" />
       </Providers>,
     );
-    await screen.findByRole("form", { name: "Your till PIN" });
+    await screen.findByRole("form", { name: "POS PIN" });
     await new Promise((done) => setTimeout(done, 50));
     expect(asked).toBe(false);
     expect(screen.queryByText("Chat agents")).toBeNull();
@@ -734,9 +728,7 @@ describe("security", () => {
     const user = userEvent.setup();
     open("security");
     await fill(user, "old-password", "a-new-password", "another-password");
-    expect(
-      screen.getByText("The two new passwords are not the same."),
-    ).toBeVisible();
+    expect(screen.getByText("Passwords don’t match.")).toBeVisible();
     expect(changeOwnPassword).not.toHaveBeenCalled();
   });
 
@@ -751,16 +743,14 @@ describe("security", () => {
     const user = userEvent.setup();
     open("security");
     await fill(user, "wrong", "a-new-password");
-    expect(
-      await screen.findByText("That is not your current password."),
-    ).toBeVisible();
+    expect(await screen.findByText("Incorrect password.")).toBeVisible();
   });
 
   const fillPin = async (pin: string, again = pin) => {
-    const form = within(screen.getByRole("form", { name: "Your till PIN" }));
+    const form = within(screen.getByRole("form", { name: "POS PIN" }));
     const fields = [
       [form.getByLabelText("New PIN"), pin],
-      [form.getByLabelText("New PIN again"), again],
+      [form.getByLabelText("Confirm new PIN"), again],
     ] as const;
     for (const [field, digits] of fields) {
       await userEvent.clear(field);
@@ -792,7 +782,7 @@ describe("security", () => {
     expect(await form.findByText("PIN saved.")).toBeVisible();
     expect(pins).toEqual([{ pin: "4071" }]);
     // Masked while typed, and gone once saved.
-    for (const label of ["New PIN", "New PIN again"]) {
+    for (const label of ["New PIN", "Confirm new PIN"]) {
       expect(form.getByLabelText(label)).toHaveAttribute("type", "password");
       expect(form.getByLabelText(label)).toHaveValue("");
     }
@@ -806,7 +796,7 @@ describe("security", () => {
     ["407", "407", "Use 4 to 6 digits."],
     ["4071925", "4071925", "Use 4 to 6 digits."],
     ["40a1", "40a1", "Use 4 to 6 digits."],
-    ["4071", "4072", "The two PINs are not the same."],
+    ["4071", "4072", "PINs don’t match."],
   ])("sends no till PIN typed as %j and %j", async (pin, again, words) => {
     const pins = pinAnswers(() => new HttpResponse(null, { status: 204 }));
     open("security");
@@ -848,7 +838,7 @@ describe("security", () => {
     );
     open("security");
     const form = await fillPin("4071");
-    expect(await form.findByText("The PIN was not saved")).toBeVisible();
+    expect(await form.findByText("PIN not saved")).toBeVisible();
     expect(form.getByText(/Try again in 50 minutes/)).toBeVisible();
   });
 
@@ -861,7 +851,7 @@ describe("security", () => {
     );
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent(
-      "You are signed out on every device, this one too",
+      "You’ll be signed out on all devices, including this one.",
     );
     expect(signOut).not.toHaveBeenCalled();
     await user.click(
@@ -873,7 +863,7 @@ describe("security", () => {
   it("leads an owner to the activity log, and a manager nowhere", async () => {
     const { unmount } = open("security");
     expect(
-      screen.getByRole("link", { name: "Open the activity log" }),
+      screen.getByRole("link", { name: "View activity log" }),
     ).toHaveAttribute("href", "/admin/activity");
     unmount();
     signedIn.profile = {
@@ -884,7 +874,7 @@ describe("security", () => {
     open("security");
     expect(screen.getByLabelText("Current password")).toBeVisible();
     expect(
-      screen.queryByRole("link", { name: "Open the activity log" }),
+      screen.queryByRole("link", { name: "View activity log" }),
     ).toBeNull();
   });
 });
@@ -893,7 +883,7 @@ describe("the tabs", () => {
   it("keep the chosen part in the address", async () => {
     const user = userEvent.setup();
     show();
-    await user.click(screen.getByRole("tab", { name: "Plan" }));
+    await user.click(screen.getByRole("tab", { name: "Subscriptions" }));
     expect(push).toHaveBeenCalledWith("/admin/settings?tab=plan");
   });
 });
@@ -944,18 +934,18 @@ describe("the activity log", () => {
     );
     const table = await screen.findByRole("table", { name: "Activity" });
     const first = await within(table).findByRole("row", {
-      name: /Changed which order emails are sent/,
+      name: /Updated order emails/,
     });
     await waitFor(() => expect(first).toHaveTextContent("Asha Gurung"));
     expect(first).toHaveTextContent("Dec 20, 2026");
     expect(first).toHaveTextContent("Done");
     const failed = within(table).getByRole("row", {
-      name: /Tried to sign in with a wrong password/,
+      name: /Failed sign-in: wrong password/,
     });
-    expect(failed).toHaveTextContent("Someone no longer on the team");
+    expect(failed).toHaveTextContent("Former team member");
     expect(failed).toHaveTextContent("Failed");
     expect(
-      within(table).getByRole("row", { name: /Changed who pays the fees/ }),
+      within(table).getByRole("row", { name: /Changed who pays card fees/ }),
     ).toHaveTextContent("Heyord");
     // No code is shown as it is.
     expect(table).not.toHaveTextContent(/[A-Z]+_[A-Z]+/);

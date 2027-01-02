@@ -281,10 +281,10 @@ const paymentNames: Readonly<Record<string, string>> = {
   ONLINE: "Card, online",
   CASH_ON_PICKUP: "Cash at pickup",
   CASH_ON_DELIVERY: "Cash on delivery",
-  CASH_AT_TILL: "Cash at the till",
-  CARD_AT_TILL: "Card at the till",
+  CASH_AT_TILL: "Cash at the POS",
+  CARD_AT_TILL: "Card at the POS",
   GIFT_CARD: "Gift card",
-  SPLIT: "Split payment at the till",
+  SPLIT: "Split payment at the POS",
   ELSEWHERE: "Paid elsewhere",
 };
 export const paymentName = (method: string | undefined) =>
@@ -293,11 +293,11 @@ export const paymentName = (method: string | undefined) =>
 const channelNames: Readonly<Record<string, string>> = {
   WEBSITE: "Website",
   APP: "App",
-  TILL: "Till",
+  TILL: "POS",
   DOORDASH: "DoorDash",
   GRUBHUB: "Grubhub",
   OTHER_WEBSITE: "Other website",
-  OTHER_TILL: "Other till",
+  OTHER_TILL: "Other POS",
 };
 /** Where orders were placed (KAN-434). */
 export const channelName = (channel: string | undefined) =>
@@ -339,7 +339,7 @@ const tillPaymentNames: Readonly<Record<string, string>> = {
 };
 
 /**
- * What the tills took, by the way each payment was made, to compare with the
+ * What the POSs took, by the way each payment was made, to compare with the
  * card machine's own total and the drawers. Of an order that was paid in
  * parts, each part counts. Nothing from an older backend.
  */
@@ -354,7 +354,7 @@ export const tillTakings = ({ tillPayments = [] }: SalesCurrencyResponse) =>
   }));
 
 /**
- * What staff took off at the tills, by who did. Nothing from an older backend.
+ * What staff took off at the POSs, by who did. Nothing from an older backend.
  */
 export const staffDiscounts = ({
   discountsByPerson = [],
@@ -569,7 +569,7 @@ export function reportCsv(
         ? [
             [],
             [
-              `Till payments (${currency})`,
+              `POS payments (${currency})`,
               "Payments",
               "Collected (with tips, before refunds)",
               "Tips included",

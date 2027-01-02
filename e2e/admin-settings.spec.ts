@@ -31,23 +31,23 @@ test("an owner turns an order email off, and it stays off", async ({
   await expect(ready).toHaveAttribute("aria-checked", "true");
   // Orders accept themselves at Downtown, and the screen says what follows.
   await expect(
-    page.getByText(/arrives right beside the “order placed” one/),
+    page.getByText(/Orders are auto-accepted, so guests get this with their/),
   ).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-settings-emails");
 
   await ready.click();
-  await page.getByLabel("Reply-to address").fill("kitchen@nowhere.invalid");
-  await page.getByRole("button", { name: "Save order emails" }).click();
+  await page.getByLabel("Reply-to email").fill("kitchen@nowhere.invalid");
+  await page.getByRole("button", { name: "Save" }).click();
   // The backend refuses the address, and the form says so under the field.
   await expect(page.getByText("This address cannot get mail.")).toBeVisible();
-  await page.getByLabel("Reply-to address").fill("kitchen@demo.example");
-  await page.getByRole("button", { name: "Save order emails" }).click();
+  await page.getByLabel("Reply-to email").fill("kitchen@demo.example");
+  await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText(/^Saved\./)).toBeVisible();
 
   await page.reload();
   await expect(ready).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByLabel("Reply-to address")).toHaveValue(
+  await expect(page.getByLabel("Reply-to email")).toHaveValue(
     "kitchen@demo.example",
   );
   expect(problems).toEqual([]);
@@ -97,20 +97,20 @@ test("a manager chooses which places' emails bring orders", async ({
     "aria-pressed",
     "true",
   );
-  await choice("Your other website", "List only").focus();
+  await choice("Other website", "Test").focus();
   await page.keyboard.press("Enter");
   await expect(
-    page.getByText("Its emails are read and compared, and no order is made."),
+    page.getByText("Emails are checked, but no orders are created."),
   ).toBeVisible();
-  await choice("DoorDash", "Live").click();
-  await expect(page.getByText(/Live since/)).toBeVisible();
+  await choice("DoorDash", "On").click();
+  await expect(page.getByText(/^On since /)).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-settings-email-sources");
 
   await page.reload();
   for (const [place, mode] of [
-    ["Your other website", "List only"],
-    ["DoorDash", "Live"],
+    ["Other website", "Test"],
+    ["DoorDash", "On"],
     ["Grubhub", "Off"],
   ] as const)
     await expect(choice(place, mode)).toHaveAttribute("aria-pressed", "true");
@@ -126,35 +126,39 @@ test("an owner sets up the restaurant's own email account, tests it and removes 
     "owner",
     `/admin/settings?location=${downtown}&tab=emails`,
   );
-  const account = page.getByRole("region", { name: "Your own email account" });
+  const account = page.getByRole("region", { name: "Email account" });
   await account.getByLabel("Sender name").fill("Demo Diner");
   await account.getByLabel("Sender address").fill("orders@demo.example");
-  await account.getByLabel("Mail server").fill("smtp.demo.example");
-  await account.getByLabel("User name").fill("orders@demo.example");
-  await account.getByRole("button", { name: "Check and save" }).click();
+  await account.getByLabel("SMTP server").fill("smtp.demo.example");
+  await account.getByLabel("Username").fill("orders@demo.example");
+  await account.getByRole("button", { name: "Connect" }).click();
   await expect(
-    account.getByText("Enter the password for this server and user name."),
+    account.getByText("Enter the password for this account."),
   ).toBeVisible();
   await account.getByLabel("Password").fill("wrong");
-  await account.getByRole("button", { name: "Check and save" }).click();
+  await account.getByRole("button", { name: "Connect" }).click();
   await expect(account.getByText("Not saved")).toBeVisible();
   await account.getByLabel("Password").fill("right");
-  await account.getByRole("button", { name: "Check and save" }).click();
-  await expect(account.getByText(/^The account works\./)).toBeVisible();
-  await account.getByRole("button", { name: "Email me a test" }).click();
-  await expect(account.getByText(/^Sent\. Look for it/)).toBeVisible();
+  await account.getByRole("button", { name: "Connect" }).click();
+  await expect(
+    account.getByText(/^Connected\. Guest emails now come from this address\./),
+  ).toBeVisible();
+  await account.getByRole("button", { name: "Send test email" }).click();
+  await expect(
+    account.getByText("Test email sent to your sign-in email."),
+  ).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-settings-mail-account");
 
   await page.reload();
-  await expect(account.getByLabel("Mail server")).toHaveValue(
+  await expect(account.getByLabel("SMTP server")).toHaveValue(
     "smtp.demo.example",
   );
   await expect(account.getByLabel("Password")).toHaveValue("");
-  await account.getByRole("button", { name: "Remove the account" }).click();
+  await account.getByRole("button", { name: "Remove account" }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Remove the account" })
+    .getByRole("button", { name: "Remove account" })
     .click();
   await expect(account.getByText(/^Removed\./)).toBeVisible();
   expect(problems).toEqual([]);
@@ -165,11 +169,11 @@ test("an owner sets the sales tax of a new location that charges none", async ({
 }) => {
   const problems = watch(page);
   await signIn(page, "owner", `/admin/settings?location=${downtown}&tab=fees`);
-  const rate = page.getByLabel("Sales tax rate (%)");
+  const rate = page.getByLabel("Tax rate (%)");
   await expect(rate).toHaveValue("8.25");
-  const warning = page.getByText("Guests are charged no sales tax");
+  const warning = page.getByText("No sales tax is charged");
   await expect(warning).toHaveCount(0);
-  const save = page.getByRole("button", { name: "Save tax rate" });
+  const save = page.getByRole("button", { name: "Save" });
   await rate.fill("0");
   await save.click();
   await expect(page.getByText(/^Saved\./)).toBeVisible();
@@ -178,17 +182,15 @@ test("an owner sets the sales tax of a new location that charges none", async ({
   await checkPage(page, "admin-settings-tax-none");
 
   // The location's own screen says so too, and leads back here.
-  await page.getByRole("tab", { name: "Location and hours" }).click();
+  await page.getByRole("tab", { name: "Locations" }).click();
   await expect(
-    page.getByText(/Downtown charges guests no sales tax/),
+    page.getByText(/No sales tax is charged at this location\./),
   ).toBeVisible();
   await checkPage(page, "admin-settings-location-no-tax");
-  await page.getByRole("link", { name: "Set the tax rate" }).click();
+  await page.getByRole("link", { name: "Set tax rate" }).click();
 
   await rate.fill("8.875");
-  await expect(
-    page.getByText(/A \$20\.00 order gets \$1\.78 in tax/),
-  ).toBeVisible();
+  await expect(page.getByText(/\$1\.78 on a \$20\.00 order\./)).toBeVisible();
   await save.click();
   await expect(page.getByText(/^Saved\./)).toBeVisible();
   await expect(warning).toHaveCount(0);
@@ -204,29 +206,29 @@ test("an owner reads the fees and the plan, and accepts the surcharge notice", a
   const problems = watch(page);
   await signIn(page, "owner", `/admin/settings?location=${downtown}&tab=fees`);
   await expect(page.getByText("Guests pay a service fee.")).toBeVisible();
-  const gap = page.getByRole("table", { name: "A $40.00 order, by card" });
+  const gap = page.getByRole("table", { name: "Example: $40.00 card order" });
   await expect(gap.getByRole("row", { name: /Credit card/ })).toContainText(
     "$42.68",
   );
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-settings-fees");
   await page
-    .getByRole("button", { name: "I have read this and accept it" })
+    .getByRole("button", { name: "I have read and accept this" })
     .click();
   await expect(page.getByText(/^Accepted on /)).toBeVisible();
   await page.reload();
   await expect(page.getByText(/^Accepted on /)).toBeVisible();
 
-  await page.getByRole("tab", { name: "Plan" }).click();
+  await page.getByRole("tab", { name: "Subscriptions" }).click();
   await expect(page).toHaveURL(/tab=plan/);
-  const plans = page.getByRole("table", { name: "Plans" });
+  const plans = page.getByRole("table", { name: "Subscriptions" });
   await expect(plans.getByRole("row", { name: /Riverside/ })).toContainText(
     "Trial ending",
   );
   await expect(page.getByText(/The trial ends in 3 days\./)).toBeVisible();
-  const extras = page.getByRole("table", { name: "Extras" });
-  await expect(extras.getByRole("row", { name: /Your own app/ })).toContainText(
-    "works until Jan 31, 2027",
+  const extras = page.getByRole("table", { name: "Add-ons" });
+  await expect(extras.getByRole("row", { name: /Guest app/ })).toContainText(
+    "Ends Jan 31, 2027",
   );
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-settings-plan");
@@ -245,15 +247,13 @@ test("a manager sets order emails and sees the tax, but not the fees or the acti
   await expect(
     page.getByRole("switch", { name: "Order accepted" }),
   ).toBeVisible();
-  await page.getByRole("tab", { name: "Fees and tax" }).click();
-  await expect(
-    page.getByText("Only an owner sees who pays the fees."),
-  ).toBeVisible();
+  await page.getByRole("tab", { name: "Taxes and fees" }).click();
+  await expect(page.getByText("Only owners can see fees.")).toBeVisible();
   await expect(page.getByText("8.25%")).toBeVisible();
   await page.getByRole("tab", { name: "Security" }).click();
   await expect(page.getByLabel("Current password")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Open the activity log" }),
+    page.getByRole("link", { name: "View activity log" }),
   ).toHaveCount(0);
   // The address alone gets a manager no further.
   await page.goto("/admin/activity");
@@ -271,14 +271,14 @@ test("staff have no settings", async ({ page }) => {
   await expect(page.getByRole("tab")).toHaveCount(0);
 });
 
-test("staff set up their sign-in code app, save the recovery codes and turn it off", async ({
+test("staff set up two-step verification, save the recovery codes and turn it off", async ({
   page,
 }) => {
   const problems = watch(page);
   await signIn(page, "staff", "/admin/account");
-  const card = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Sign-in code app" }) });
+  const card = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "Two-step verification" }),
+  });
   await expect(card.getByText("Off", { exact: true })).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-code-app-off");
@@ -286,19 +286,17 @@ test("staff set up their sign-in code app, save the recovery codes and turn it o
   await card.getByRole("button", { name: "Set up" }).click();
   await page.keyboard.type("wrong");
   await page.keyboard.press("Enter");
-  await expect(
-    page.getByText("That is not your current password."),
-  ).toBeVisible();
-  await page.getByLabel("Your password", { exact: true }).fill("right");
+  await expect(page.getByText("Incorrect password.")).toBeVisible();
+  await page.getByLabel("Password", { exact: true }).fill("right");
   await page.keyboard.press("Enter");
-  const code = page.getByLabel("Code from your app");
+  const code = page.getByLabel("6-digit code");
   await expect(code).toBeFocused();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-code-app-scan");
   await page.keyboard.type("123456");
   await page.keyboard.press("Enter");
 
-  const codes = page.getByRole("region", { name: "Your recovery codes" });
+  const codes = page.getByRole("region", { name: "Recovery codes" });
   await expect(codes).toBeFocused();
   await expect(codes.getByRole("listitem")).toHaveCount(10);
   expect(await fits(page)).toBe(true);
@@ -306,10 +304,8 @@ test("staff set up their sign-in code app, save the recovery codes and turn it o
   const saving = page.waitForEvent("download");
   await codes.getByRole("button", { name: "Download" }).click();
   expect((await saving).suggestedFilename()).toBe("recovery-codes.txt");
-  await codes.getByRole("button", { name: "I have saved them" }).click();
-  await expect(
-    card.getByText("You have 10 recovery codes left."),
-  ).toBeVisible();
+  await codes.getByRole("button", { name: "Done" }).click();
+  await expect(card.getByText("10 recovery codes left")).toBeVisible();
   await expect(card.getByText("On", { exact: true })).toBeVisible();
 
   await card.getByRole("button", { name: "Turn off" }).click();
@@ -318,7 +314,7 @@ test("staff set up their sign-in code app, save the recovery codes and turn it o
   await page.keyboard.type("123456");
   await checkPage(page, "admin-code-app-turn-off", false);
   await page.keyboard.press("Enter");
-  await expect(card.getByText("Your code app is off.")).toBeVisible();
+  await expect(card.getByText("Two-step verification is off.")).toBeVisible();
   // The keyboard goes on from here, not from the top of the page.
   await expect(card.getByRole("button", { name: "Set up" })).toBeFocused();
   expect(problems).toEqual([]);
@@ -330,17 +326,17 @@ for (const [role, path] of [
   // Staff do not see Settings.
   ["staff", "/admin/account"],
 ] as const)
-  test(`the ${role} chooses their till PIN`, async ({ page }) => {
+  test(`the ${role} chooses their POS PIN`, async ({ page }) => {
     const problems = watch(page);
     await signIn(page, role, path);
-    const form = page.getByRole("form", { name: "Your till PIN" });
+    const form = page.getByRole("form", { name: "POS PIN" });
     const save = async (pin: string, again = pin) => {
       await form.getByLabel("New PIN", { exact: true }).fill(pin);
-      await form.getByLabel("New PIN again").fill(again);
+      await form.getByLabel("Confirm new PIN").fill(again);
       await form.getByRole("button", { name: "Save PIN" }).click();
     };
     await save("4071", "4072");
-    await expect(form).toContainText("The two PINs are not the same.");
+    await expect(form).toContainText("PINs don’t match.");
     await save("1234");
     await expect(form).toContainText(
       "That PIN can’t be used. Choose a different one.",
@@ -349,7 +345,7 @@ for (const [role, path] of [
     await save("4071");
     await expect(form).toContainText("PIN saved.");
     await expect(form.getByLabel("New PIN", { exact: true })).toHaveValue("");
-    await expect(form.getByLabel("New PIN again")).toHaveValue("");
+    await expect(form.getByLabel("Confirm new PIN")).toHaveValue("");
     expect(page.url()).not.toContain("4071");
     // The refused one and the saved one were two of the five in an hour.
     for (const pin of ["4072", "4073", "4074"]) {
@@ -357,7 +353,7 @@ for (const [role, path] of [
       await expect(form).toContainText("PIN saved.");
     }
     await save("4075");
-    await expect(form).toContainText("The PIN was not saved");
+    await expect(form).toContainText("PIN not saved");
     await expect(form).toContainText("Try again in 50 minutes.");
     expect(problems).toEqual([]);
   });
@@ -369,11 +365,9 @@ test("a person changes their password and signs out everywhere", async ({
   await signIn(page, "owner", "/admin/settings?tab=security");
   await page.getByLabel("Current password").fill("wrong");
   await page.getByLabel("New password", { exact: true }).fill("a-new-password");
-  await page.getByLabel("New password again").fill("a-new-password");
+  await page.getByLabel("Confirm new password").fill("a-new-password");
   await page.getByRole("button", { name: "Change password" }).click();
-  await expect(
-    page.getByText("That is not your current password."),
-  ).toBeVisible();
+  await expect(page.getByText("Incorrect password.")).toBeVisible();
   await page.getByLabel("Current password").fill("right");
   await page.getByRole("button", { name: "Change password" }).click();
   await expect(
@@ -396,7 +390,7 @@ test("an owner reads the activity log in plain words, page by page", async ({
 }) => {
   const problems = watch(page);
   await signIn(page, "owner", "/admin/settings?tab=security");
-  await page.getByRole("link", { name: "Open the activity log" }).click();
+  await page.getByRole("link", { name: "View activity log" }).click();
   await expect(
     page.getByRole("heading", { name: "Activity log" }),
   ).toBeVisible();
@@ -405,11 +399,11 @@ test("an owner reads the activity log in plain words, page by page", async ({
   await expect(first).toContainText("Signed in");
   await expect(first).toContainText("Demo Owner");
   await expect(
-    table.getByRole("row", { name: /Changed who pays the fees/ }).first(),
+    table.getByRole("row", { name: /Changed who pays card fees/ }).first(),
   ).toContainText("Heyord");
   await expect(
     table.getByRole("row", { name: /A new kind of event/ }).first(),
-  ).toContainText("Someone no longer on the team");
+  ).toContainText("Former team member");
   // No code is shown as it is.
   expect(await table.textContent()).not.toMatch(/[A-Z]+_[A-Z]+/);
   await expect(page.getByText("Showing 1–50 of 53")).toBeVisible();

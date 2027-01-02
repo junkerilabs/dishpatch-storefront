@@ -80,7 +80,7 @@ function Selling({ owner }: { owner: boolean }) {
     <Card className="divide-line grid divide-y">
       <Sells
         id="at-tills"
-        title="Sell gift cards at the till"
+        title="Sell gift cards at the POS"
         owner={owner}
         setting="soldAtTills"
         saved={saved}

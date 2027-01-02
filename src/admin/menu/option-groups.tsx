@@ -621,7 +621,7 @@ function GroupDialog({
               <b>Allow repeats</b>
               <br />
               <span className="text-mut">
-                Staff can add a choice more than once on the till. Each is
+                Staff can add a choice more than once on the POS. Each is
                 charged.
               </span>
             </p>

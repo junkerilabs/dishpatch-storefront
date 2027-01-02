@@ -44,7 +44,7 @@ test("an owner changes the logo, the colour and the legal links", async ({
   await expect(list).toContainText("3 of 20 used");
   // The look of the site is not changed here.
   await expect(
-    page.getByText(/theme|layout options|accent colour/i),
+    page.getByText(/theme|layout options|accent colou?r/i),
   ).toHaveCount(0);
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-website");

@@ -148,9 +148,9 @@ export function PrintSettings({
       {failure ? <ProblemNotice title="Not saved" error={failure} /> : null}
 
       <Card>
-        <CardHead title="Automatic printing" />
+        <CardHead title="Automatically print new orders" />
         <fieldset className="m-0 min-w-0 border-0 px-4 pb-4">
-          <legend className="sr-only">Automatic printing</legend>
+          <legend className="sr-only">Automatically print new orders</legend>
           <div className="grid gap-1">
             {autoPrintChoices.map((choice) => (
               <label
@@ -177,10 +177,10 @@ export function PrintSettings({
       </Card>
 
       <Card>
-        <CardHead title="Copies and text size" />
+        <CardHead title="Copies per order" />
         <div className="grid gap-4 px-4 pb-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Kitchen tickets per order">
+            <Field label="Order tickets">
               {(field) => (
                 <Select
                   {...field}
@@ -197,7 +197,7 @@ export function PrintSettings({
                 </Select>
               )}
             </Field>
-            <Field label="Customer receipts per order">
+            <Field label="Receipts">
               {(field) => (
                 <Select
                   {...field}
@@ -221,9 +221,9 @@ export function PrintSettings({
             </Notice>
           ) : null}
           <div className="flex items-center justify-between gap-4">
-            <b>Large item text</b>
+            <b>Large font size for items</b>
             <Switch
-              label="Large item text"
+              label="Large font size for items"
               checked={values.largeItems}
               onClick={() => set("largeItems", !values.largeItems)}
             />
@@ -232,7 +232,7 @@ export function PrintSettings({
       </Card>
 
       <Card>
-        <CardHead title="Customer receipt" />
+        <CardHead title="Receipts" />
         <div className="grid gap-4 px-4 pb-4">
           <div className="flex items-center justify-between gap-4">
             <div>
@@ -247,7 +247,10 @@ export function PrintSettings({
               onClick={() => set("fullCustomerName", !values.fullCustomerName)}
             />
           </div>
-          <Field label="Header (optional)" error={errors.headerText?.message}>
+          <Field
+            label="Header text (optional)"
+            error={errors.headerText?.message}
+          >
             {(field) => (
               <Input
                 {...field}
@@ -259,7 +262,7 @@ export function PrintSettings({
             )}
           </Field>
           <Field
-            label="Footer (optional)"
+            label="Footer text (optional)"
             hint="Replaces the thank-you line"
             error={errors.footerText?.message}
           >
@@ -275,7 +278,7 @@ export function PrintSettings({
           </Field>
           <fieldset className="m-0 min-w-0 border-0 p-0">
             <legend className="p-0 text-[13px] font-bold">
-              Hide on receipt
+              Hide on receipts
             </legend>
 
             <div className="mt-1 grid sm:grid-cols-2 sm:gap-x-4">

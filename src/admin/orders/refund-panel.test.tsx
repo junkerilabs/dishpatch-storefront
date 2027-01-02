@@ -515,7 +515,7 @@ describe("the refund panel", () => {
     const user = show();
     await start(user);
     expect(
-      await screen.findByText("Only an owner can make this refund"),
+      await screen.findByText("Only an owner can issue this refund"),
     ).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Refund $58.27" }),
@@ -531,8 +531,8 @@ describe("the refund panel", () => {
     await user.click(
       await screen.findByRole("button", { name: "Refund $58.27" }),
     );
-    expect(await screen.findByText("Refund not made")).toBeVisible();
-    expect(screen.getByText(/Ask an owner to make it/)).toBeVisible();
+    expect(await screen.findByText("Refund not issued")).toBeVisible();
+    expect(screen.getByText(/Ask an owner to issue it/)).toBeVisible();
   });
 
   it("says when a refund failed, with the reason", async () => {
@@ -554,9 +554,9 @@ describe("the refund panel", () => {
     expect(screen.getByText("Failed")).toBeVisible();
   });
 
-  it("tells how to give cash back by hand, and asks the backend nothing", async () => {
+  it("tells how to refund cash manually, and asks the backend nothing", async () => {
     show({ payment: "PAID", paymentMethod: "CASH_ON_DELIVERY" });
-    expect(screen.getByText(/Give the\s+money back by hand/)).toBeVisible();
+    expect(screen.getByText(/Refund the cash manually/)).toBeVisible();
     expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
   });
 
@@ -565,7 +565,7 @@ describe("the refund panel", () => {
     expect(
       screen.getByText(/No cash recorded yet\. Nothing to refund/),
     ).toBeVisible();
-    expect(screen.queryByText(/back by hand/)).toBeNull();
+    expect(screen.queryByText(/Refund the cash manually/)).toBeNull();
   });
 
   it.each([
@@ -584,7 +584,7 @@ describe("the refund panel", () => {
       expect(
         screen.getByText(
           payment === "PAID"
-            ? /Give the\s+money back by hand/
+            ? /Refund the cash manually/
             : /No cash recorded yet\. Nothing to refund/,
         ),
       ).toBeVisible();
@@ -613,15 +613,13 @@ describe("the refund panel", () => {
     expect(await screen.findByText("Paid by card")).toBeVisible();
   });
 
-  it("shows what went back at the till, and offers no refund here", async () => {
+  it("shows what went back at the POS, and offers no refund here", async () => {
     show({
       paymentMethod: "CASH_AT_TILL" as never,
       payment: "PARTIALLY_REFUNDED",
     });
-    expect(
-      screen.getByText(/must give the cash back at the\s+till/),
-    ).toBeVisible();
-    expect(await screen.findByText("Paid in cash at the till")).toBeVisible();
+    expect(screen.getByText(/must refund the cash at the POS/)).toBeVisible();
+    expect(await screen.findByText("Paid in cash at the POS")).toBeVisible();
     expect(screen.getByText("Reason: Late order")).toBeVisible();
     expect(screen.getByText("$58.27")).toBeVisible();
     expect(screen.queryByRole("button", { name: /Refund/ })).toBeNull();
@@ -696,7 +694,7 @@ describe("an operator's refund", () => {
     await user.click(
       await screen.findByRole("button", { name: "Refund $58.27" }),
     );
-    expect(await screen.findByText("Refund not made")).toBeVisible();
+    expect(await screen.findByText("Refund not issued")).toBeVisible();
     expect(
       screen.getByText(
         "Nothing was changed. This change needs a code and a reason.",

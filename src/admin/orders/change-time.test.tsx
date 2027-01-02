@@ -333,9 +333,7 @@ describe("a time the backend refuses", () => {
     show();
     await user.click(await button());
     const dialog = within(await screen.findByRole("dialog"));
-    expect(
-      await dialog.findByText("We could not load the times just now."),
-    ).toBeVisible();
+    expect(await dialog.findByText("Times couldn't be loaded.")).toBeVisible();
     down = false;
     await user.click(dialog.getByRole("button", { name: "Try again" }));
     expect(

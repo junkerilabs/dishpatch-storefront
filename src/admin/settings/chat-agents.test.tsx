@@ -92,13 +92,15 @@ describe("the switch", () => {
     };
     const user = userEvent.setup();
     open();
-    await screen.findByText("While this is off, no chat app can be connected.");
+    await screen.findByText(
+      "Turn on to let owners and managers connect a chat app.",
+    );
     expect(screen.queryByText(settings.address ?? "")).toBeNull();
     await user.click(screen.getByRole("switch", { name: "Chat agents" }));
     expect(
       await screen.findByText("https://api.example.com/mcp"),
     ).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Copy the address" }));
+    await user.click(screen.getByRole("button", { name: "Copy address" }));
     expect(await screen.findByText("Copied")).toBeVisible();
     expect(await navigator.clipboard.readText()).toBe(
       "https://api.example.com/mcp",
@@ -115,9 +117,7 @@ describe("the switch", () => {
     expect(screen.queryByRole("table")).toBeNull();
     expect(asked).toEqual([]);
     await user.click(chat);
-    expect(
-      await screen.findByText("No chat agent is connected."),
-    ).toBeVisible();
+    expect(await screen.findByText("No chat agents connected.")).toBeVisible();
     expect(chat).toHaveAttribute("aria-checked", "true");
     expect(asked).toEqual(["allowed true", "list"]);
   });
@@ -128,7 +128,9 @@ describe("the switch", () => {
     const chat = await screen.findByRole("switch", { name: "Chat agents" });
     await user.click(chat);
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent(/Every connected chat agent/);
+    expect(dialog).toHaveTextContent(
+      /All connected chat agents will be disconnected/,
+    );
     await user.click(within(dialog).getByRole("button", { name: /Cancel/ }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(asked).not.toContain("allowed false");
@@ -160,7 +162,9 @@ describe("the switch", () => {
   it("is the owner's: a manager reads whether it is on", async () => {
     settings.allowed = false;
     open(false);
-    expect(await screen.findByText(/An owner can turn it on\./)).toBeVisible();
+    expect(
+      await screen.findByText("Ask an owner to turn this on."),
+    ).toBeVisible();
     expect(screen.queryByRole("switch")).toBeNull();
     // Nor does a manager's chat agent see what only an owner sees.
     expect(screen.queryByText(/Payouts/)).toBeNull();
@@ -175,7 +179,7 @@ describe("the switch", () => {
     );
     const user = userEvent.setup();
     open();
-    await screen.findByText("The chat agents could not be loaded");
+    await screen.findByText("Chat agents could not be loaded");
     failing = false;
     await user.click(screen.getByRole("button", { name: /Try again/ }));
     expect(await screen.findByRole("switch")).toBeVisible();
@@ -203,7 +207,7 @@ describe("the connected chat agents", () => {
     open();
     await screen.findByText("ChatGPT");
     expect(rows()[0]).toMatch(/ChatGPT.*Demo Owner.*Dec 20.*Dec 30/);
-    expect(rows()[1]).toMatch(/Claude.*Demo Manager.*Dec 21.*Not yet/);
+    expect(rows()[1]).toMatch(/Claude.*Demo Manager.*Dec 21.*Never/);
   });
 
   it("are disconnected one at a time, and the keyboard is not lost", async () => {

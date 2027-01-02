@@ -42,7 +42,7 @@ export function CallerId({ locationId }: { locationId: string }) {
         <div>
           <b className="block">Caller ID</b>
           <span className="text-mut text-sm">
-            Show the caller’s name and past orders on tills. Needs a connected
+            Show the caller’s name and past orders on the POS. Needs a connected
             phone line.
           </span>
         </div>

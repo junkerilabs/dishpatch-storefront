@@ -293,7 +293,7 @@ export function CodeAppSetup({
       <ol className="grid gap-5">
         <Step n={1}>
           <p>
-            Open an authenticator app, such as Google Authenticator or
+            Open an authentication app, such as Google Authenticator or
             1Password.
           </p>
         </Step>
@@ -302,7 +302,7 @@ export function CodeAppSetup({
           {/* biome-ignore lint/performance/noImgElement: a picture made for this one answer, already in the page */}
           <img
             src={setup.qrCode}
-            alt="QR code for your authenticator app"
+            alt="QR code for your authentication app"
             className="border-line size-48 rounded-md border bg-white p-1 [image-rendering:pixelated]"
           />
           <div className="grid justify-items-start">
@@ -316,7 +316,7 @@ export function CodeAppSetup({
             href={setup.otpauthUri}
             className={buttonClass("outline", false, "md:hidden")}
           >
-            Open authenticator app
+            Open authentication app
           </a>
         </Step>
         <Step n={3}>

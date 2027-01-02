@@ -123,7 +123,7 @@ for (const [role, email, mine] of [
     // The kitchen's tablet is for everyone who works there.
     await page.goto(kitchen);
     await expect(
-      page.getByRole("switch", { name: "Sound for new orders" }),
+      page.getByRole("switch", { name: "New order sound" }),
     ).toBeVisible();
     await settled();
     expect(refused, `the kitchen view for ${role}`).toEqual([]);

@@ -47,7 +47,6 @@ export function TakeOffApproval({ locationId }: { locationId: string }) {
         <div>
           <b className="block">{label}</b>
           <span className="text-mut text-sm">
-            {" "}
             Applies after an order is sent to the kitchen.
           </span>
         </div>

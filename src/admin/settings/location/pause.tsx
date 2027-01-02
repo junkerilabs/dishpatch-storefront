@@ -66,15 +66,11 @@ export function Pause({
 
   return (
     <Card aria-labelledby="pause-title">
-      <CardHead id="pause-title" title="Pause online ordering" />
+      <CardHead id="pause-title" title="Pause orders" />
       <div className="grid gap-3 px-4 pb-4">
         {failure ? (
           <Refusal
-            title={
-              until
-                ? "Online ordering is still paused"
-                : "Online ordering was not paused"
-            }
+            title={until ? "Orders are still paused" : "Orders were not paused"}
             error={failure}
           />
         ) : null}
@@ -83,8 +79,7 @@ export function Pause({
             <Notice tone="warn">
               <p>
                 <b>
-                  Online ordering is paused until{" "}
-                  {untilWords(until, now, place.timeZone)}.
+                  Orders paused until {untilWords(until, now, place.timeZone)}.
                 </b>
               </p>
             </Notice>
@@ -94,12 +89,12 @@ export function Pause({
               busy={busy === "open"}
               onClick={() => void change("open")}
             >
-              Resume online ordering
+              Resume orders
             </Button>
           </>
         ) : (
           <fieldset className="m-0 flex min-w-0 flex-wrap gap-2 border-0 p-0">
-            <legend className="sr-only">Pause online ordering for</legend>
+            <legend className="sr-only">Pause orders for</legend>
             {pauseChoices.map(([choice, label]) => (
               <Button
                 key={choice}

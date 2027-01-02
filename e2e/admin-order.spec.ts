@@ -96,7 +96,7 @@ test("one page answers every question about an order", async ({ page }) => {
   await expect(card(page, "Guest")).toContainText("Asha");
   await expect(card(page, "Guest")).toContainText("+12175550123");
   await expect(card(page, "Guest")).toContainText("guest@example.test");
-  await expect(card(page, "Guest")).not.toContainText("Signed in");
+  await expect(card(page, "Guest")).not.toContainText("Has an account");
   await expect(card(page, "Payment")).toContainText("Paid");
   await expect(card(page, "History")).toContainText("Placed by guest");
   await expect(card(page, "Printing")).toContainText("Nothing printed yet.");
@@ -329,14 +329,14 @@ test("a manager is told before trying that a large refund needs an owner", async
   await open(page, "A-101");
   await startRefund(page);
   const form = page.getByRole("form", { name: "Refund" });
-  await expect(form).toContainText("Only an owner can make this refund");
+  await expect(form).toContainText("Only an owner can issue this refund");
   await expect(
     form.getByRole("button", { name: "Refund $12.50" }),
   ).toBeDisabled();
   // A smaller one is the manager's to make.
   await form.getByRole("button", { name: "Custom amount" }).click();
   await form.getByLabel("Amount (USD)").fill("5");
-  await expect(form).not.toContainText("Only an owner can make this refund");
+  await expect(form).not.toContainText("Only an owner can issue this refund");
   await form.getByRole("button", { name: "Refund $5.00" }).click();
   await expect(refundCard(page)).toContainText("Refund of $5.00 sent.");
 });
@@ -374,18 +374,18 @@ test("cash that a till took goes back at the till, and no card is offered", asyn
     page
       .locator("[data-order]")
       .filter({ visible: true, hasText: "#A-102" })
-      .getByText("Paid in cash at the till"),
+      .getByText("Paid in cash at the POS"),
   ).toBeVisible();
   await open(page, "A-102");
-  await expect(card(page, "Payment")).toContainText("Paid in cash at the till");
+  await expect(card(page, "Payment")).toContainText("Paid in cash at the POS");
   await expect(card(page, "Next step")).toContainText(
-    "a manager or owner must first give the cash back at the till",
+    "To cancel, a manager or owner must first refund the cash at the POS.",
   );
   await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(
     0,
   );
   await expect(refundCard(page)).toContainText(
-    "must give the cash back at the till",
+    "A manager or owner must refund the cash at the POS.",
   );
   await expect(refundCard(page)).not.toContainText("Paid by card");
   await expect(

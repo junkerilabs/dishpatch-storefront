@@ -144,7 +144,7 @@ beforeEach(() => {
               },
               {
                 id: "g2",
-                name: "Extras",
+                name: "Add-ons",
                 minChoices: 0,
                 maxChoices: 3,
                 choices: [{ id: "c", name: "Achar" }],
@@ -460,7 +460,7 @@ it("sets the option groups an item offers", async () => {
     screen.getByText(/Required · choose 1 · Steamed, Fried · all locations/),
   ).toBeVisible();
   expect(screen.queryByRole("checkbox", { name: "Old group" })).toBeNull();
-  await userEvent.click(screen.getByRole("checkbox", { name: "Extras" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Add-ons" }));
   await save();
   await screen.findByText("Saved.");
   expect(calls).toEqual([

@@ -67,12 +67,12 @@ test("an owner reads how the last 30 days went at one location", async ({
   const channels = page.getByRole("region", { name: "Sales by channel" });
   await expect(channels.getByRole("rowheader")).toHaveText([
     "Website",
-    "Till",
+    "POS",
     "DoorDash",
   ]);
   const ways = page.getByRole("region", { name: "Payment methods" });
   await expect(ways).toContainText("Cash at pickup");
-  await expect(ways).toContainText("Cash at the till");
+  await expect(ways).toContainText("Cash at the POS");
   await expect(ways).not.toContainText("Other");
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-reports");

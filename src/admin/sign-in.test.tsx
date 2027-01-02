@@ -411,21 +411,20 @@ describe("the admin's sign-in page", () => {
     await show();
     await fill(user);
     expect(
-      await screen.findByRole("heading", { name: "Set up your code app" }),
+      await screen.findByRole("heading", {
+        name: "Set up two-step verification",
+      }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
-    await user.type(screen.getByLabelText("Your password"), "pw");
+    await user.type(screen.getByLabelText("Password"), "pw");
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    await user.type(
-      await screen.findByLabelText("Code from your app"),
-      "123456",
-    );
+    await user.type(await screen.findByLabelText("6-digit code"), "123456");
     await user.click(screen.getByRole("button", { name: "Turn on" }));
     // The codes stay on the page until they are put away.
     expect(await screen.findByText("AAAAA-BBBBB")).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Dashboard" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "I have saved them" }));
+    await user.click(screen.getByRole("button", { name: "Done" }));
     expect(
       await screen.findByRole("heading", { name: "Dashboard" }),
     ).toBeVisible();

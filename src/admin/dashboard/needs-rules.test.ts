@@ -108,7 +108,7 @@ describe("a printer in trouble", () => {
   });
 });
 
-it("counts a dish once, however many locations are out of it", () => {
+it("counts an item once, however many locations are out of it", () => {
   const menu = {
     categories: [
       {
@@ -127,7 +127,7 @@ it("counts a dish once, however many locations are out of it", () => {
     ]),
   ).toEqual([
     expect.objectContaining({
-      title: "1 dish sold out",
+      title: "1 item sold out",
       line: "Thukpa",
       href: "/admin/menu?location=two&view=sold-out",
     }),

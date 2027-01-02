@@ -274,7 +274,7 @@ describe("who ordered, on the kitchen's tablet", () => {
     );
   });
 
-  it("calls a till order without a name a guest's", async () => {
+  it("calls a POS order without a name a guest's", async () => {
     list = [{ ...list[0], guestName: undefined, channel: "TILL" }];
     show();
     const [row] = await rows();

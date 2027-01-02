@@ -591,7 +591,7 @@ function History({
     <div className="border-line grid gap-4 border-t pt-4 text-sm">
       <section aria-labelledby="shift-pressed">
         <h3 id="shift-pressed" className="mb-1.5 font-bold">
-          Till activity
+          POS activity
         </h3>
         {punches.length === 0 ? (
           <p className="text-mut">None. A manager added this shift.</p>

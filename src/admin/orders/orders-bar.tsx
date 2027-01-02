@@ -262,11 +262,7 @@ export function OrdersBar({
     <>
       {failure ? (
         <ProblemNotice
-          title={
-            until
-              ? "Online ordering is still paused"
-              : "Online ordering was not paused"
-          }
+          title={until ? "Orders are still paused" : "Orders were not paused"}
           error={failure}
           onRetry={() => setFailure(undefined)}
         />
@@ -293,12 +289,12 @@ export function OrdersBar({
             </span>
           ) : null}
           {!locationId ? (
-            "Choose a location to pause online ordering or see its printer."
+            "Choose a location to pause orders or see its printer."
           ) : (
             <>
               {until ? (
                 <b className="text-ink">
-                  Online ordering is paused until {untilWords(until, now, zone)}
+                  Orders paused until {untilWords(until, now, zone)}
                 </b>
               ) : (
                 taking
@@ -324,14 +320,14 @@ export function OrdersBar({
         </p>
         {!manager || !locationId || !place ? null : until ? (
           <Button variant="dark" busy={busy} onClick={() => change("open")}>
-            Resume online ordering
+            Resume orders
           </Button>
         ) : choosing ? (
           <fieldset
             className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0"
             aria-busy={busy || undefined}
           >
-            <legend className="sr-only">Pause online ordering for</legend>
+            <legend className="sr-only">Pause orders for</legend>
             {pauseChoices.map(([choice, label], index) => (
               <Button
                 key={choice}
@@ -349,7 +345,7 @@ export function OrdersBar({
           </fieldset>
         ) : (
           <Button variant="danger" onClick={() => setChoosing(true)}>
-            Pause online ordering
+            Pause orders
           </Button>
         )}
       </Card>

@@ -113,13 +113,13 @@ export function OrderEmails({ locationId }: { locationId: string }) {
   if (settings.isPending || admin.isPending)
     return (
       <p role="status" className="text-mut">
-        Loading order emails…
+        Loading email notifications…
       </p>
     );
   if (settings.isError)
     return (
       <ProblemNotice
-        title="The order emails could not be loaded"
+        title="Email notifications could not be loaded"
         error={settings.error}
         onRetry={() => void settings.refetch()}
       />
@@ -127,7 +127,7 @@ export function OrderEmails({ locationId }: { locationId: string }) {
   if (!place)
     return (
       <ProblemNotice
-        title="The order emails could not be loaded"
+        title="Email notifications could not be loaded"
         error={admin.error}
         onRetry={() => void admin.refetch()}
       />
@@ -168,7 +168,7 @@ export function OrderEmails({ locationId }: { locationId: string }) {
       {failure ? <ProblemNotice title="Not saved" error={failure} /> : null}
 
       <Card>
-        <CardHead title="Guest emails" />
+        <CardHead title="Email notifications" />
         <ul className="m-0 list-none p-0">
           <li className="border-line border-t px-4 py-3">
             <div className="flex items-center justify-between gap-4">

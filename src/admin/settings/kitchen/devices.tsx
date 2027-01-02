@@ -126,7 +126,7 @@ export function Devices({
           variant="dark"
           onClick={() => setPairing(true)}
         >
-          Pair device
+          Create device code
         </Button>
       </div>
       {unlocked ? (
@@ -137,9 +137,9 @@ export function Devices({
           <p>{unlocked.words}</p>
         </Notice>
       ) : null}
-      <Card aria-label="Paired devices">
+      <Card aria-label="Devices">
         <DataTable
-          label="Paired devices"
+          label="Devices"
           rows={list.data?.data.content}
           rowKey={(device) => device.id ?? ""}
           loading={list.isPending}
@@ -164,7 +164,7 @@ export function Devices({
             },
             {
               id: "kind",
-              header: "Type",
+              header: "Device type",
               cell: (device) => enumLabel(device.kind, deviceKinds),
             },
             {
@@ -177,7 +177,7 @@ export function Devices({
             },
             {
               id: "paired",
-              header: "Paired by",
+              header: "Added by",
               cell: (device) => (
                 <span className="text-mut">
                   {[
@@ -209,13 +209,13 @@ export function Devices({
                   ) : null}
                   <Button
                     variant="danger"
-                    aria-label={`Unpair ${name(device)}`}
+                    aria-label={`Forget ${name(device)}`}
                     onClick={() => {
                       gone.current = false;
                       setUnpairing(device);
                     }}
                   >
-                    Unpair
+                    Forget
                   </Button>
                 </span>
               ),
@@ -239,21 +239,21 @@ export function Devices({
       ) : null}
       <ConfirmDialog
         open={unpairing !== undefined}
-        title={`Unpair ${name(unpairing)}?`}
-        action="Unpair"
-        busyAction="Unpairing…"
+        title={`Forget ${name(unpairing)}?`}
+        action="Forget device"
+        busyAction="Forgetting…"
         busy={busy}
         error={failure}
-        errorTitle="Not unpaired"
+        errorTitle="Device not forgotten"
         finalFocus={() => (gone.current ? heading.current : true)}
         onConfirm={() => void unpair()}
         onClose={close}
       >
         <p>
           {unpairing?.kind === "TILL"
-            ? "It will be signed out. Unsent orders stay on it until you pair it again."
+            ? "It will be signed out. Unsent orders stay on it until you add it again."
             : unpairing?.kind === "TILL_LINK"
-              ? "Orders from the other till will stop."
+              ? "Orders from the other POS will stop."
               : unpairing?.kind === "ORDER_READER"
                 ? "Email orders will stop."
                 : "It will be signed out and stop showing orders."}

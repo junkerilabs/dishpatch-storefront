@@ -39,11 +39,11 @@ export function Plan({
       ))}
       <Card>
         <CardHead
-          title="Plan"
+          title="Subscriptions"
           sub={`To change your plan, contact ${platformName} support.`}
         />
         <DataTable<LocationPlanStatus>
-          label="Plans"
+          label="Subscriptions"
           rows={rows}
           rowKey={(row, index) => row.locationId ?? String(index)}
           loading={plans.isPending}
@@ -119,11 +119,11 @@ function Extras({ locations }: { locations: LocationPlanStatus[] }) {
       ))}
       <Card>
         <CardHead
-          title="Extras"
-          sub={`To add or remove extras, contact ${platformName} support.`}
+          title="Add-ons"
+          sub={`To add or remove add-ons, contact ${platformName} support.`}
         />
         <DataTable<RestaurantExtra>
-          label="Extras"
+          label="Add-ons"
           rows={rows}
           rowKey={(row, index) =>
             row.extra ? `${row.extra}-${row.locationId}` : String(index)
@@ -131,9 +131,13 @@ function Extras({ locations }: { locations: LocationPlanStatus[] }) {
           loading={extras.isPending}
           error={extras.error ?? undefined}
           onRetry={() => void extras.refetch()}
-          empty="No extras yet."
+          empty="No add-ons yet."
           columns={[
-            { id: "extra", header: "Extra", cell: (row) => <b>{name(row)}</b> },
+            {
+              id: "extra",
+              header: "Add-on",
+              cell: (row) => <b>{name(row)}</b>,
+            },
             { id: "where", header: "Location", cell: where },
             {
               id: "state",

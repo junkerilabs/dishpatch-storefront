@@ -35,7 +35,7 @@ describe("a Stripe account", () => {
   it("tells a restricted account that still takes cards from one that does not", () => {
     expect(
       accountWords({ state: "RESTRICTED", chargesEnabled: true }).next,
-    ).toMatch(/card payments and payouts may stop/);
+    ).toMatch(/to keep card payments and payouts on/);
     expect(
       accountWords({ state: "RESTRICTED", chargesEnabled: false }).title,
     ).toMatch(/Card payments are off/);
@@ -44,7 +44,7 @@ describe("a Stripe account", () => {
   it("says when cards work but payouts are paused", () => {
     const words = accountWords({ state: "ACTIVE", payoutsEnabled: false });
     expect(words.chip).toBe("Payouts paused");
-    expect(words.next).toMatch(/can still pay by card.*restart payouts/);
+    expect(words.next).toMatch(/can still pay by card.*resume payouts/);
   });
 
   it("does not guess at a state it does not know", () => {
