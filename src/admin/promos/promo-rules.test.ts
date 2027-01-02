@@ -134,7 +134,9 @@ describe("the form for each kind", () => {
       chicago,
     );
     expect(bad.request).toBeUndefined();
-    expect(bad.errors.amountOff).toMatch(/cannot be more than the spend/);
+    expect(bad.errors.amountOff).toMatch(
+      /can’t be more than the minimum spend/,
+    );
     expect(
       checkForm(form({ kind: "SPEND_X_GET_Y", amountOff: "5" }), chicago).errors
         .minimumSpend,
@@ -153,7 +155,7 @@ describe("the form for each kind", () => {
     });
     expect(
       checkForm(form({ kind: "FREE_ITEM" }), chicago).errors.freeItemId,
-    ).toBe("Choose the item that is free.");
+    ).toBe("Choose an item.");
   });
 
   it("refuses what the backend would refuse", () => {
@@ -272,7 +274,7 @@ describe("the offer in words", () => {
         terms({ kind: "SPEND_X_GET_Y", amountOff: "5", minimumSpend: "30" }),
         words,
       ),
-    ).toBe("$5.00 off when the order comes to $30.00 or more");
+    ).toBe("$5.00 off when spending $30.00 or more");
     expect(
       offerWords(terms({ kind: "FREE_ITEM", freeItemId: "roti" }), words),
     ).toBe("A free Sel roti when it is in the order");
@@ -307,9 +309,9 @@ describe("the offer in words", () => {
       "First order only",
       "Orders of $20.00 or more",
       "At Downtown and Riverside only",
-      "For 2 chosen guests",
+      "For 2 selected guests",
       "Once per guest",
-      "1,000 uses in all",
+      "1,000 uses total",
     ]);
     expect(limitWords(terms({}), words)).toEqual([]);
   });
@@ -411,26 +413,24 @@ describe("a code's numbers", () => {
   it("says when the export stops at 10,000 uses", () => {
     const stats = { held: 10, used: 12_000, released: 5, discounts: [] };
     expect(exportWords(stats)).toBe(
-      "The file stops at 10,000 uses: it has the newest 10,000 of this code’s 12,015.",
+      "The export has the newest 10,000 of 12,015 uses.",
     );
-    expect(exportWords({ ...stats, used: 40 })).toMatch(
-      /stops at the newest 10,000 uses\.$/,
-    );
-    expect(exportWords(undefined)).toMatch(/one row for each use/);
+    expect(exportWords({ ...stats, used: 40 })).toBeUndefined();
+    expect(exportWords(undefined)).toBeUndefined();
   });
 });
 
 describe("the backend's refusals", () => {
   it("has its own words for each", () => {
     expect(promoProblem(problem("COUPON_CODE_TAKEN", 409))).toMatch(
-      /Another code already has this name/,
+      /This code already exists/,
     );
     expect(promoProblem(problem("COUPON_TARGET_NOT_FOUND"))).toMatch(
       /no longer exists/,
     );
     expect(promoProblem(problem("COUPON_TERMS_INVALID"))).toMatch(
-      /do not fit this kind of code/,
+      /Check the amounts, dates and limits/,
     );
-    expect(promoProblem(new Error("offline"))).toMatch(/could not reach/);
+    expect(promoProblem(new Error("offline"))).toMatch(/reach the server/);
   });
 });

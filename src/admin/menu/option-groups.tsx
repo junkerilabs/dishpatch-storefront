@@ -123,14 +123,14 @@ export function OptionGroups({
 
   const everywhere =
     part === "shared"
-      ? "This group is shared: the change applies to every item that offers it, at every location."
-      : `The change applies to every item at ${locationName ?? "this location"} that offers this group.`;
+      ? "Applies to every item with this group, at all locations."
+      : `Applies to every item with this group at ${locationName ?? "this location"}.`;
 
   if (list.error)
     return (
       <ProblemNotice
         error={list.error}
-        title="The option groups could not be loaded"
+        title="Option groups could not be loaded"
         onRetry={() => void refresh()}
       />
     );
@@ -141,8 +141,7 @@ export function OptionGroups({
         <div className="px-4 pt-3.5 pb-2.5">
           <h2 className="text-[17px] font-bold">Archived option groups</h2>
           <p className="text-mut text-sm">
-            No item offers these. Bringing one back does not put it back on the
-            items that offered it.
+            After restoring a group, add it to its items again.
           </p>
         </div>
         {problem ? (
@@ -180,7 +179,7 @@ export function OptionGroups({
                       )
                     }
                   >
-                    Bring back<span className="sr-only"> {group.name}</span>
+                    Restore<span className="sr-only"> {group.name}</span>
                   </Button>
                 ) : null}
               </li>
@@ -192,18 +191,14 @@ export function OptionGroups({
 
   return (
     <div className="grid gap-[clamp(10px,1.4vw,16px)]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-mut text-sm">
-          A group is written once. Tick it on each item that offers it, in the
-          item’s own page.
-        </p>
-        {mayChange ? (
+      {mayChange ? (
+        <div className="flex justify-end">
           <Button onClick={() => setAsking({ kind: "group" })}>
             <PlusIcon aria-hidden="true" className="size-[18px]" />
-            New option group
+            Add option group
           </Button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       {problem ? (
         <Notice title="Not saved">
           <p>{problem}</p>
@@ -213,9 +208,7 @@ export function OptionGroups({
         <p className="text-mut text-sm">Loading…</p>
       ) : live.length === 0 ? (
         <Card className="p-4">
-          <p className="text-mut text-sm">
-            No option groups on this part of the menu yet.
-          </p>
+          <p className="text-mut text-sm">No option groups yet.</p>
         </Card>
       ) : (
         live.map((group) => {
@@ -233,8 +226,7 @@ export function OptionGroups({
                     <LinkButton
                       onClick={() => setAsking({ kind: "group", group })}
                     >
-                      Edit rules
-                      <span className="sr-only"> of {group.name}</span>
+                      Edit group<span className="sr-only"> {group.name}</span>
                     </LinkButton>
                     <LinkButton
                       onClick={() =>
@@ -298,15 +290,15 @@ export function OptionGroups({
                             }
                           >
                             {off
-                              ? `Back on sale at ${locationName}`
-                              : `Sold out at ${locationName}`}
+                              ? `Mark in stock at ${locationName}`
+                              : `Mark sold out at ${locationName}`}
                             <span className="sr-only"> for {choice.name}</span>
                           </LinkButton>
                         ) : null}
                         {mayChange ? (
                           <>
                             <Switch
-                              label={`${choice.name} on sale${part === "shared" ? " everywhere" : ""}`}
+                              label={`${choice.name} in stock${part === "shared" ? " at all locations" : ""}`}
                               checked={choice.available !== false}
                               disabled={busy}
                               onClick={() =>
@@ -355,8 +347,7 @@ export function OptionGroups({
                     onClick={() => setAsking({ kind: "choice", group })}
                   >
                     <PlusIcon aria-hidden="true" className="size-[18px]" />
-                    Add a choice
-                    <span className="sr-only"> to {group.name}</span>
+                    Add choice<span className="sr-only"> to {group.name}</span>
                   </Button>
                 </div>
               ) : null}
@@ -372,7 +363,7 @@ export function OptionGroups({
           note={
             asking.group
               ? everywhere
-              : `The group is for ${part === "shared" ? "every location" : `${locationName ?? "this location"} only`}.`
+              : `For ${part === "shared" ? "all locations" : `${locationName ?? "this location"} only`}.`
           }
           onClose={() => setAsking(undefined)}
           onSave={(values) =>
@@ -462,18 +453,16 @@ export function OptionGroups({
         >
           {asking.kind === "archive-group" ? (
             <>
-              Every item that offers <b>{asking.group.name}</b> stops offering
-              it straight away. You can bring the group back from Archived, and
-              then tick it on the items again.
+              Removes <b>{asking.group.name}</b> from every item that has it
+              {part === "shared" ? ", at all locations" : ""}. If you restore
+              it, add it to its items again.
             </>
           ) : (
             <>
-              Guests can no longer pick <b>{asking.choice.name}</b> in{" "}
-              <b>{asking.group.name}</b>. Past orders keep it. To offer it
-              again, add it as a new choice.
+              Removes <b>{asking.choice.name}</b> from{" "}
+              <b>{asking.group.name}</b>. This can’t be undone. {everywhere}
             </>
-          )}{" "}
-          {everywhere}
+          )}
         </RemoveDialog>
       ) : null}
     </div>
@@ -550,18 +539,18 @@ function GroupDialog({
     );
 
   function confirm() {
-    setNameError(name.trim() ? undefined : "Give the group a name.");
+    setNameError(name.trim() ? undefined : "Enter a name.");
     const fewest = typedCount(min || "0");
     const most = max.trim() === "" ? undefined : typedCount(max);
     if (fewest === undefined || (max.trim() !== "" && most === undefined))
-      return setProblem("Enter whole numbers for the fewest and the most.");
+      return setProblem("Enter whole numbers for the minimum and maximum.");
     const filled = rows.filter((row) => row.name.trim());
     const choices = filled.map((row) => ({
       name: row.name.trim(),
       priceDelta: typedDelta(row.price),
     }));
     if (choices.some((choice) => choice.priceDelta === undefined))
-      return setProblem("Enter each extra price as an amount, such as 1.50.");
+      return setProblem("Enter extra prices as amounts, such as 1.50.");
     const offered = group ? active(group.choices ?? []).length : choices.length;
     const unmet = rulesProblem(fewest, most, offered, repeatable);
     if (unmet) return setProblem(unmet);
@@ -580,7 +569,7 @@ function GroupDialog({
   return (
     <ConfirmDialog
       open
-      title={group ? `Edit ${group.name}` : "New option group"}
+      title={group ? `Edit ${group.name}` : "Add option group"}
       action={group ? "Save group" : "Add group"}
       busyAction="Saving…"
       variant="dark"
@@ -592,7 +581,7 @@ function GroupDialog({
           {refused(problem)}
           <Field
             label="Name"
-            hint="Guests read it as the question, such as “Choose your spice”."
+            hint="Shown to guests, such as “Choose your spice”."
             error={nameError}
           >
             {(props) => (
@@ -606,7 +595,7 @@ function GroupDialog({
             )}
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Fewest to choose" hint="0 makes it optional.">
+            <Field label="Minimum choices" hint="0 makes it optional.">
               {(props) => (
                 <Input
                   {...props}
@@ -616,7 +605,7 @@ function GroupDialog({
                 />
               )}
             </Field>
-            <Field label="Most to choose" hint="Empty for no limit.">
+            <Field label="Maximum choices" hint="Leave blank for no limit.">
               {(props) => (
                 <Input
                   {...props}
@@ -629,15 +618,15 @@ function GroupDialog({
           </div>
           <div className="flex items-center justify-between gap-3">
             <p className="m-0 text-sm">
-              <b>The same choice more than once</b>
+              <b>Allow repeats</b>
               <br />
               <span className="text-mut">
-                Staff can add double cheese at the till. Each time counts and
-                adds its price.
+                Staff can add a choice more than once on the till. Each is
+                charged.
               </span>
             </p>
             <Switch
-              label="The same choice more than once"
+              label="Allow repeats"
               checked={repeatable}
               onClick={() => setRepeatable(!repeatable)}
             />
@@ -683,7 +672,7 @@ function GroupDialog({
         </>
       }
     >
-      <p>{note} Guests see it straight away.</p>
+      <p>{note}</p>
     </ConfirmDialog>
   );
 }
@@ -709,7 +698,7 @@ function ChoiceDialog({
   return (
     <ConfirmDialog
       open
-      title={choice ? `Edit ${choice.name}` : `Add a choice to ${groupName}`}
+      title={choice ? `Edit ${choice.name}` : `Add choice to ${groupName}`}
       action={choice ? "Save choice" : "Add choice"}
       busyAction="Saving…"
       variant="dark"
@@ -718,10 +707,10 @@ function ChoiceDialog({
       onConfirm={() => {
         const priceDelta = typedDelta(price);
         const found = {
-          name: name.trim() ? undefined : "Give the choice a name.",
+          name: name.trim() ? undefined : "Enter a name.",
           price: priceDelta
             ? undefined
-            : "Enter an amount, such as 1.50, or leave it empty.",
+            : "Enter an amount, such as 1.50, or leave it blank.",
         };
         setErrors(found);
         if (found.name || !priceDelta) return;
@@ -741,11 +730,7 @@ function ChoiceDialog({
               />
             )}
           </Field>
-          <Field
-            label="Extra price"
-            hint="What it adds to the item’s price. Empty means no extra."
-            error={errors.price}
-          >
+          <Field label="Extra price" error={errors.price}>
             {(props) => (
               <Input
                 {...props}

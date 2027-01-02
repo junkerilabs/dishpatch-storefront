@@ -247,15 +247,15 @@ it("reads each group's rules in plain words, with its live choices and extra pri
 
 it("makes a group with its first choices, for the part on screen", async () => {
   await show();
-  await press("New option group");
+  await press("Add option group");
   const dialog = await screen.findByRole("dialog");
-  expect(dialog).toHaveTextContent("The group is for every location.");
+  expect(dialog).toHaveTextContent("For all locations.");
   await userEvent.type(
     within(dialog).getByLabelText("Name"),
     "Choose your broth",
   );
-  await userEvent.clear(within(dialog).getByLabelText("Fewest to choose"));
-  await userEvent.type(within(dialog).getByLabelText("Fewest to choose"), "1");
+  await userEvent.clear(within(dialog).getByLabelText("Minimum choices"));
+  await userEvent.type(within(dialog).getByLabelText("Minimum choices"), "1");
   await userEvent.type(within(dialog).getByLabelText("Choice 1"), "Jhol");
   await userEvent.type(within(dialog).getByLabelText("Choice 2"), "Clear");
   await userEvent.type(
@@ -283,28 +283,28 @@ it("makes a group with its first choices, for the part on screen", async () => {
 
 it("refuses rules that cannot be met, before anything is sent", async () => {
   await show();
-  await press(/^Edit rules\s*of Spice$/);
+  await press(/^Edit group\s*Spice$/);
   const dialog = await screen.findByRole("dialog");
   // It says the change reaches every item that offers the group.
   expect(dialog).toHaveTextContent(
-    "the change applies to every item that offers it, at every location",
+    "Applies to every item with this group, at all locations.",
   );
-  await userEvent.clear(within(dialog).getByLabelText("Fewest to choose"));
-  await userEvent.type(within(dialog).getByLabelText("Fewest to choose"), "3");
-  await userEvent.clear(within(dialog).getByLabelText("Most to choose"));
-  await userEvent.type(within(dialog).getByLabelText("Most to choose"), "3");
+  await userEvent.clear(within(dialog).getByLabelText("Minimum choices"));
+  await userEvent.type(within(dialog).getByLabelText("Minimum choices"), "3");
+  await userEvent.clear(within(dialog).getByLabelText("Maximum choices"));
+  await userEvent.type(within(dialog).getByLabelText("Maximum choices"), "3");
   await press("Save group", dialog);
   expect(
     within(dialog).getByText(
-      "Guests would have to choose 3, but the group has 2 choices. Add choices or lower the number.",
+      "The minimum is 3, but the group has 2 choices. Add choices or lower the minimum.",
     ),
   ).toBeVisible();
   expect(calls).toEqual([]);
   // Rules that can be met are saved with the group's version.
-  await userEvent.clear(within(dialog).getByLabelText("Fewest to choose"));
-  await userEvent.type(within(dialog).getByLabelText("Fewest to choose"), "0");
-  await userEvent.clear(within(dialog).getByLabelText("Most to choose"));
-  await userEvent.type(within(dialog).getByLabelText("Most to choose"), "2");
+  await userEvent.clear(within(dialog).getByLabelText("Minimum choices"));
+  await userEvent.type(within(dialog).getByLabelText("Minimum choices"), "0");
+  await userEvent.clear(within(dialog).getByLabelText("Maximum choices"));
+  await userEvent.type(within(dialog).getByLabelText("Maximum choices"), "2");
   await press("Save group", dialog);
   await waitFor(() => expect(spice()).toHaveTextContent("Up to 2"));
   expect(calls[0]).toEqual({
@@ -316,7 +316,7 @@ it("refuses rules that cannot be met, before anything is sent", async () => {
 
 it("adds, changes and removes a choice, and says what the backend refuses", async () => {
   await show();
-  await press(/^Add a choice\s*to Spice$/);
+  await press(/^Add choice\s*to Spice$/);
   let dialog = await screen.findByRole("dialog");
   await userEvent.type(within(dialog).getByLabelText("Name"), "Fire");
   await userEvent.type(within(dialog).getByLabelText("Extra price"), "lots");
@@ -348,10 +348,12 @@ it("adds, changes and removes a choice, and says what the backend refuses", asyn
   refuse = "MODIFIER_LIMITS_INVALID";
   await press(/^Remove\s*Mild$/);
   dialog = await screen.findByRole("dialog");
-  expect(dialog).toHaveTextContent("Guests can no longer pick Mild in Spice.");
+  expect(dialog).toHaveTextContent(
+    "Removes Mild from Spice. This can’t be undone.",
+  );
   await press("Remove choice", dialog);
   expect(
-    await within(dialog).findByText(/guests could not meet the group's rules/),
+    await within(dialog).findByText(/This leaves too few choices/),
   ).toBeVisible();
   refuse = undefined;
   await press("Remove choice", dialog);
@@ -360,7 +362,7 @@ it("adds, changes and removes a choice, and says what the backend refuses", asyn
 
 it("marks a choice sold out everywhere, or at this location only", async () => {
   await show();
-  await press(/^Sold out at Downtown\s*for Hot$/);
+  await press(/^Mark sold out at Downtown\s*for Hot$/);
   await waitFor(() =>
     expect(spice()).toHaveTextContent("Sold out at Downtown"),
   );
@@ -370,17 +372,17 @@ it("marks a choice sold out everywhere, or at this location only", async () => {
   });
   await userEvent.click(
     await screen.findByRole("button", {
-      name: /^Back on sale at Downtown\s*for Hot$/,
+      name: /^Mark in stock at Downtown\s*for Hot$/,
     }),
   );
   await waitFor(() => expect(calls.at(-1)?.what).toBe("back on sale b at loc"));
 
   await userEvent.click(
-    screen.getByRole("switch", { name: "Mild on sale everywhere" }),
+    screen.getByRole("switch", { name: "Mild in stock at all locations" }),
   );
   await waitFor(() =>
     expect(
-      screen.getByRole("switch", { name: "Mild on sale everywhere" }),
+      screen.getByRole("switch", { name: "Mild in stock at all locations" }),
     ).not.toBeChecked(),
   );
   expect(calls.at(-1)).toMatchObject({
@@ -399,7 +401,7 @@ it("archives a group after asking and brings one back", async () => {
   await press(/^Archive\s*Spice$/);
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent(
-    "Every item that offers Spice stops offering it straight away.",
+    "Removes Spice from every item that has it, at all locations.",
   );
   await press("Archive group", dialog);
   await waitFor(() =>
@@ -412,7 +414,7 @@ it("lists archived groups with their rules and brings one back", async () => {
   await show("shared", true, "archived");
   expect((await screen.findAllByText("Old sauces"))[0]).toBeVisible();
   expect(screen.getByText("Optional · Up to 2")).toBeVisible();
-  await press(/^Bring back\s*Old sauces$/);
+  await press(/^Restore\s*Old sauces$/);
   await waitFor(() =>
     expect(calls[0]).toMatchObject({ what: "restore g9", ifMatch: '"2"' }),
   );
@@ -424,36 +426,38 @@ it("shows a location's own groups without the per-location button", async () => 
     "Up to 1",
   );
   expect(
-    screen.queryByRole("button", { name: /Sold out at Downtown/ }),
+    screen.queryByRole("button", { name: /sold out at Downtown/i }),
   ).toBeNull();
-  expect(screen.getByRole("switch", { name: "Slaw on sale" })).toBeChecked();
-  await press("New option group");
+  expect(screen.getByRole("switch", { name: "Slaw in stock" })).toBeChecked();
+  await press("Add option group");
   expect(await screen.findByRole("dialog")).toHaveTextContent(
-    "The group is for Downtown only.",
+    "For Downtown only.",
   );
 });
 
 it("lets a manager mark a shared choice sold out at their location, and nothing else", async () => {
   await show("shared", false);
-  expect(screen.queryByRole("button", { name: "New option group" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Add option group" })).toBeNull();
   expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
   expect(screen.queryByRole("switch")).toBeNull();
   expect(
-    screen.getByRole("button", { name: /^Sold out at Downtown\s*for Mild$/ }),
+    screen.getByRole("button", {
+      name: /^Mark sold out at Downtown\s*for Mild$/,
+    }),
   ).toBeVisible();
 });
 
 it("lets staff pick the same choice more than once", async () => {
   await show();
-  await press(/^Edit rules\s*of Spice$/);
+  await press(/^Edit group\s*Spice$/);
   const dialog = await screen.findByRole("dialog");
-  await userEvent.clear(within(dialog).getByLabelText("Most to choose"));
-  await userEvent.type(within(dialog).getByLabelText("Most to choose"), "4");
+  await userEvent.clear(within(dialog).getByLabelText("Maximum choices"));
+  await userEvent.type(within(dialog).getByLabelText("Maximum choices"), "4");
   await press("Save group", dialog);
   expect(calls).toEqual([]);
   await userEvent.click(
     within(dialog).getByRole("switch", {
-      name: "The same choice more than once",
+      name: "Allow repeats",
     }),
   );
   await press("Save group", dialog);

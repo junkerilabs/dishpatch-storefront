@@ -200,8 +200,7 @@ const editor = (campaignId?: string) =>
       <CampaignEditor campaignId={campaignId} />
     </Providers>,
   );
-const sentence = () =>
-  within(screen.getByRole("region", { name: "In one sentence" }));
+const sentence = () => within(screen.getByRole("region", { name: "Summary" }));
 
 it("lists the campaigns with what each gives and has given", async () => {
   list();
@@ -243,12 +242,10 @@ it("archives a campaign, and brings one back paused", async () => {
     }),
   );
   const dialog = within(await screen.findByRole("dialog"));
-  expect(dialog.getByText(/it comes back paused/)).toBeInTheDocument();
+  expect(dialog.getByText(/You can restore it later/)).toBeInTheDocument();
   await user.click(dialog.getByRole("button", { name: "Archive campaign" }));
   expect(
-    await screen.findByText(
-      "Double points Tuesday is archived. It gives no more points.",
-    ),
+    await screen.findByText("Double points Tuesday archived."),
   ).toBeInTheDocument();
   expect(calls.at(-1)).toMatchObject({ what: "archive c1", ifMatch: '"4"' });
 
@@ -256,10 +253,10 @@ it("archives a campaign, and brings one back paused", async () => {
     screen.getByRole("button", { name: "Show archived campaigns" }),
   );
   await user.click(
-    await screen.findByRole("button", { name: /Bring back\s*Dashain welcome/ }),
+    await screen.findByRole("button", { name: /Restore\s*Dashain welcome/ }),
   );
   expect(
-    await screen.findByText(/Dashain welcome is back, paused/),
+    await screen.findByText(/Dashain welcome restored and paused/),
   ).toBeInTheDocument();
   expect(calls.at(-1)).toMatchObject({ what: "restore c3", ifMatch: '"2"' });
 });
@@ -269,25 +266,21 @@ it("makes a more-points campaign with only its own fields", async () => {
   editor();
   await waitFor(() => expect(screen.getByLabelText("Name")).toBeEnabled());
   expect(screen.getByLabelText("More points")).toBeChecked();
-  expect(
-    screen.queryByText("Items that earn the bonus"),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByText("Bonus items")).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/Extra points/)).not.toBeInTheDocument();
-  expect(sentence().getByText(/Fill in the campaign/)).toBeInTheDocument();
+  expect(sentence().getByText(/Enter the details/)).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Save campaign" }));
-  expect(
-    await screen.findByText("Give the campaign a name."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Enter a name.")).toBeInTheDocument();
   expect(calls).toEqual([]);
 
   await user.type(screen.getByLabelText("Name"), "Double points Tuesday");
-  await user.type(screen.getByLabelText("Points are multiplied by"), "2");
+  await user.type(screen.getByLabelText("Points multiplier"), "2");
   await user.click(screen.getByLabelText("Tue"));
-  await user.type(screen.getByLabelText("Starts on"), "2027-01-05");
+  await user.type(screen.getByLabelText("Start date"), "2027-01-05");
   expect(
     sentence().getByText(
-      "Every member earns 2× points on Tuesdays, at every location, from Jan 5, 2027, with no end date.",
+      "Every member earns 2× points on Tuesdays, at all locations, from Jan 5, 2027, with no end date.",
     ),
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Save campaign" }));
@@ -311,18 +304,16 @@ it("makes an item bonus with points and items", async () => {
   editor();
   await waitFor(() => expect(screen.getByLabelText("Name")).toBeEnabled());
   await user.click(screen.getByLabelText("Item bonus"));
-  expect(
-    screen.queryByLabelText("Points are multiplied by"),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Points multiplier")).not.toBeInTheDocument();
   await user.type(screen.getByLabelText("Name"), "Roti week");
-  await user.type(screen.getByLabelText("Extra points for each item"), "25");
+  await user.type(screen.getByLabelText("Extra points per item"), "25");
   await user.click(screen.getByRole("button", { name: "Save campaign" }));
   expect(
-    await screen.findByText("Choose at least one item that earns the bonus."),
+    await screen.findByText("Choose at least one item."),
   ).toBeInTheDocument();
   await user.click(await screen.findByLabelText("Sel roti"));
   await user.click(screen.getByLabelText("Riverside"));
-  await user.selectOptions(screen.getByLabelText("Smallest tier"), "Gold");
+  await user.selectOptions(screen.getByLabelText("Minimum tier"), "Gold");
   expect(
     sentence().getByText(
       "Gold members and above earn 25 extra points for each Sel roti, at Riverside, with no end date.",
@@ -347,17 +338,15 @@ it("makes a first-order bonus with points, days and locations but no items", asy
   editor();
   await waitFor(() => expect(screen.getByLabelText("Name")).toBeEnabled());
   await user.click(screen.getByLabelText("First order"));
-  expect(
-    screen.queryByText("Items that earn the bonus"),
-  ).not.toBeInTheDocument();
+  expect(screen.queryByText("Bonus items")).not.toBeInTheDocument();
   expect(screen.getByText("Days")).toBeInTheDocument();
-  expect(screen.getByText("Only at these locations")).toBeInTheDocument();
+  expect(screen.getByText("Limit to locations")).toBeInTheDocument();
   await user.type(screen.getByLabelText("Name"), "Welcome");
   await user.type(screen.getByLabelText("Extra points"), "100");
-  await user.click(screen.getByLabelText("Running (untick to pause it)"));
+  await user.click(screen.getByLabelText("Active"));
   expect(
     sentence().getByText(
-      "Every member earns 100 extra points on their first order, at every location, with no end date.",
+      "Every member earns 100 extra points on their first order, at all locations, with no end date.",
     ),
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Save campaign" }));
@@ -382,13 +371,11 @@ it("makes a birthday bonus with no days or locations", async () => {
   await user.click(screen.getByLabelText("Downtown"));
   await user.click(screen.getByLabelText("Birthday"));
   expect(screen.queryByText("Days")).not.toBeInTheDocument();
-  expect(screen.queryByText("Only at these locations")).not.toBeInTheDocument();
-  expect(
-    screen.queryByText("Items that earn the bonus"),
-  ).not.toBeInTheDocument();
-  expect(screen.getByLabelText("Smallest tier")).toBeInTheDocument();
+  expect(screen.queryByText("Limit to locations")).not.toBeInTheDocument();
+  expect(screen.queryByText("Bonus items")).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Minimum tier")).toBeInTheDocument();
   await user.type(screen.getByLabelText("Name"), "Happy birthday");
-  await user.type(screen.getByLabelText("Points on their birthday"), "100");
+  await user.type(screen.getByLabelText("Birthday points"), "100");
   expect(
     sentence().getByText(
       "Every member gets 100 points on their birthday, with no end date.",
@@ -410,15 +397,13 @@ it("makes a birthday bonus with no days or locations", async () => {
 it("changes a saved campaign with the version it read", async () => {
   const user = userEvent.setup();
   editor("c1");
-  const times = await screen.findByLabelText("Points are multiplied by");
+  const times = await screen.findByLabelText("Points multiplier");
   await waitFor(() => expect(times).toHaveValue("2"));
   expect(screen.getByLabelText("Tue")).toBeChecked();
   await user.clear(times);
   await user.type(times, "3");
   await user.click(screen.getByRole("button", { name: "Save campaign" }));
-  expect(
-    await screen.findByText("Saved. Orders from now on follow the new terms."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Saved.")).toBeInTheDocument();
   expect(calls.at(-1)).toMatchObject({
     what: "update c1",
     ifMatch: '"4"',
@@ -432,11 +417,11 @@ it("says the backend's refusal, and offers the newer one after a clash", async (
   editor();
   await waitFor(() => expect(screen.getByLabelText("Name")).toBeEnabled());
   await user.type(screen.getByLabelText("Name"), "One more");
-  await user.type(screen.getByLabelText("Points are multiplied by"), "2");
+  await user.type(screen.getByLabelText("Points multiplier"), "2");
   await user.click(screen.getByRole("button", { name: "Save campaign" }));
   expect(
     await screen.findByText(
-      "The program has as many campaigns as it may. Archive one first.",
+      "You’ve reached the maximum number of campaigns. Archive one first.",
     ),
   ).toBeInTheDocument();
 });
@@ -445,7 +430,7 @@ it("keeps the form from a manager", async () => {
   roles = ["MANAGER"];
   editor();
   expect(
-    await screen.findByText("Campaigns are an owner’s to set up"),
+    await screen.findByText("Only an owner can manage campaigns"),
   ).toBeInTheDocument();
   expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
 });

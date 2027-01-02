@@ -155,7 +155,7 @@ it("starts selling them, and says what they brought in and paid for", async () =
     name: "Sell gift cards at the till",
   });
   await waitFor(() => expect(sell).toBeEnabled());
-  expect(screen.getByText(/Guests can still spend/)).toBeVisible();
+  expect(screen.getByText("Existing gift cards still work.")).toBeVisible();
   await user.click(sell);
   await waitFor(() => expect(sell).toBeChecked());
   expect(calls).toEqual([{ sells: true }]);
@@ -164,7 +164,7 @@ it("starts selling them, and says what they brought in and paid for", async () =
   expect(numbers).toBeVisible();
   for (const text of ["$75.00", "2 cards", "$46.00", "3 payments", "$1,250.00"])
     expect(screen.getByText(text)).toBeVisible();
-  expect(screen.getByText(/\$21\.00 put back/)).toBeVisible();
+  expect(screen.getByText(/\$21\.00 returned to gift cards/)).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Today" }));
   await waitFor(() => {
     const report = asked.filter((one) => one.has("from")).at(-1);
@@ -191,8 +191,8 @@ it("lists the cards, and finds one by its last four or a name", async () => {
   const table = await screen.findByRole("table", { name: "Gift cards" });
   const anna = (await within(table).findByText("Anna")).closest("tr");
   expect(anna).toHaveTextContent("$4.00");
-  expect(anna).toHaveTextContent("Open");
-  expect(within(table).getByText("Used up")).toBeVisible();
+  expect(anna).toHaveTextContent("Active");
+  expect(within(table).getByText("Empty")).toBeVisible();
   expect(
     within(table).getByRole("link", { name: /ending in D6ZL/ }),
   ).toHaveAttribute("href", `/admin/gift-cards/${ANNA}?location=loc`);
@@ -209,53 +209,50 @@ it("says all that happened to a card, and blocks and unblocks it", async () => {
   expect(
     await screen.findByRole("heading", { name: "Gift card ending in D6ZL" }),
   ).toBeVisible();
-  const history = screen.getByRole("table", { name: /What happened/ });
+  const history = screen.getByRole("table", { name: "Activity" });
   expect(within(history).getByText("Sold, in cash")).toBeVisible();
-  expect(within(history).getByText("Paid an order")).toBeVisible();
+  expect(within(history).getByText("Used on order")).toBeVisible();
   expect(
-    within(history).getByRole("link", { name: "See the order" }),
+    within(history).getByRole("link", { name: "View order" }),
   ).toHaveAttribute("href", "/admin/orders/o1?location=loc");
 
-  await user.click(screen.getByRole("button", { name: "Block it" }));
+  await user.click(screen.getByRole("button", { name: "Block card" }));
   const dialog = await screen.findByRole("dialog");
-  expect(dialog).toHaveTextContent("Its $4.00 stay on it");
-  await user.click(within(dialog).getByRole("button", { name: "Block it" }));
+  expect(dialog).toHaveTextContent("The $4.00 balance stays on the card.");
+  await user.click(within(dialog).getByRole("button", { name: "Block card" }));
   expect(await screen.findByText("Blocked")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Unblock it" }));
+  await user.click(screen.getByRole("button", { name: "Unblock card" }));
   await user.click(
     within(await screen.findByRole("dialog")).getByRole("button", {
-      name: "Unblock it",
+      name: "Unblock card",
     }),
   );
-  expect(await screen.findByText("Open")).toBeVisible();
+  expect(await screen.findByText("Active")).toBeVisible();
   expect(calls).toEqual([{ blocked: true }, { blocked: false }]);
 });
 
 it("replaces a lost card and shows the new code once", async () => {
   const user = userEvent.setup();
   open();
-  await user.click(
-    await screen.findByRole("button", { name: "Replace a lost card" }),
-  );
+  await user.click(await screen.findByRole("button", { name: "Replace card" }));
   const dialog = await screen.findByRole("dialog");
-  expect(dialog).toHaveTextContent("The old code stops working at once");
+  expect(dialog).toHaveTextContent("The old code stops working for good.");
   await user.click(
-    within(dialog).getByRole("button", { name: "Make the new card" }),
+    within(dialog).getByRole("button", { name: "Replace card" }),
   );
   expect(await screen.findByText("ABCD-EFGH-JKMN-PQRS")).toBeVisible();
   expect(await screen.findByText("Replaced")).toBeVisible();
-  expect(
-    screen.getByRole("link", { name: "See the card that took its place" }),
-  ).toHaveAttribute("href", `/admin/gift-cards/${NEW}?location=loc`);
-  expect(
-    screen.queryByRole("button", { name: "Replace a lost card" }),
-  ).toBeNull();
+  expect(screen.getByRole("link", { name: "View new card" })).toHaveAttribute(
+    "href",
+    `/admin/gift-cards/${NEW}?location=loc`,
+  );
+  expect(screen.queryByRole("button", { name: "Replace card" })).toBeNull();
   expect(calls).toEqual(["replaced"]);
 });
 
 it("says so when there is no such card", async () => {
   open("nonsense");
-  expect(await screen.findByText("There is no such gift card")).toBeVisible();
+  expect(await screen.findByText("Gift card not found")).toBeVisible();
 });
 
 it("sells them on the website once an owner switches it on", async () => {
@@ -279,7 +276,7 @@ it("sells them on the website once an owner switches it on", async () => {
   await user.click(sell);
   await waitFor(() => expect(sell).toBeChecked());
   expect(sent).toEqual({ soldOnline: true });
-  expect(screen.getByText(/the code goes out by email/)).toBeVisible();
+  expect(screen.getByText(/Adds a Gift cards page/)).toBeVisible();
 });
 
 it("refunds what is left of a card from the website, and emails its code again", async () => {
@@ -321,12 +318,10 @@ it("refunds what is left of a card from the website, and emails its code again",
   );
   open();
   expect(await screen.findByText("Sold, on the website")).toBeVisible();
-  await user.click(
-    screen.getByRole("button", { name: "Email the code again" }),
-  );
-  await user.click(screen.getByRole("button", { name: "Send it" }));
+  await user.click(screen.getByRole("button", { name: "Resend code" }));
+  await user.click(screen.getByRole("button", { name: "Send code" }));
   expect(
-    await screen.findByText("The code is on its way to anna@example.test"),
+    await screen.findByText("Code sent to anna@example.test"),
   ).toBeVisible();
 
   // $4.00 of the $25.00 are left, so no more can go back.
@@ -336,9 +331,7 @@ it("refunds what is left of a card from the website, and emails its code again",
       name: "Refund $4.00",
     }),
   );
-  expect(
-    await screen.findByText("$4.00 is on its way back to Sam"),
-  ).toBeVisible();
+  expect(await screen.findByText("$4.00 refunded to Sam")).toBeVisible();
   await waitFor(() =>
     expect(screen.queryByRole("button", { name: /^Refund/ })).toBeNull(),
   );

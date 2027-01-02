@@ -39,9 +39,9 @@ const pageSize = 20;
 const standingWords = {
   on: undefined,
   off: undefined,
-  soon: "Not started yet",
+  soon: "Scheduled",
   ended: "Ended",
-  spent: "Every use is taken",
+  spent: "Limit reached",
 } as const;
 
 /** Rewards and promos: the rewards program, then the promo codes. */
@@ -101,11 +101,7 @@ export function PromosScreen() {
       const version = ifMatch(versionTag(code));
       if (on) await restoreCoupon(code.id ?? "", version);
       else await archiveCoupon(code.id ?? "", version);
-      setSaid(
-        on
-          ? `${code.code} is on again. Orders can use it.`
-          : `${code.code} is switched off. No order can use it; it is under “Switched off”.`,
-      );
+      setSaid(on ? `${code.code} is on.` : `${code.code} is off.`);
     } catch (error) {
       setProblem(promoProblem(error));
     } finally {
@@ -130,7 +126,7 @@ export function PromosScreen() {
     },
     {
       id: "offer",
-      header: "What guests get",
+      header: "Discount",
       cell: (code) => {
         const terms = termsOf(code);
         const limits = limitWords(terms, words);
@@ -184,11 +180,7 @@ export function PromosScreen() {
       header: "On",
       cell: (code) => (
         <Switch
-          label={
-            code.archivedAt
-              ? `${code.code} is off. Switch it on to bring it back`
-              : `${code.code} is on. Switching it off archives it`
-          }
+          label={code.code ?? "Promo code"}
           checked={!code.archivedAt}
           disabled={busy !== undefined}
           onClick={() => turn(code, Boolean(code.archivedAt))}
@@ -217,17 +209,14 @@ export function PromosScreen() {
 
   return (
     <PageMain>
-      <PageHeader
-        title="Rewards and promos"
-        sub="Bring guests back without giving a cut to anyone"
-      >
+      <PageHeader title="Rewards and promos">
         {owner ? (
           <Link
             href="/admin/promos/codes/new"
             className={buttonClass("primary")}
           >
             <PlusIcon aria-hidden="true" className="size-[18px]" />
-            New promo code
+            Add promo code
           </Link>
         ) : null}
       </PageHeader>
@@ -240,27 +229,17 @@ export function PromosScreen() {
         locationName={words.locationName}
       >
         {signedIn && !owner ? (
-          <Notice tone="info" title="Promo codes are an owner’s to set up">
-            <p>
-              A code gives money away across the whole business, so only an
-              owner makes and changes them. Ask an owner if a code needs
-              changing.
-            </p>
-          </Notice>
+          <Notice tone="info" title="Only an owner can manage promo codes" />
         ) : (
           <Card aria-labelledby="promo-codes">
-            <CardHead
-              id="promo-codes"
-              title="Promo codes"
-              sub="Switching a code off archives it: no order can use it, and past orders keep their discount. Switch it on to bring it back."
-            >
+            <CardHead id="promo-codes" title="Promo codes">
               <Segmented
-                label="Which codes"
+                label="Status"
                 value={view}
                 onChange={(next) => router.push(href({ view: next }))}
                 options={[
                   { value: "on", label: "On" },
-                  { value: "off", label: "Switched off" },
+                  { value: "off", label: "Off" },
                 ]}
               />
             </CardHead>
@@ -269,14 +248,14 @@ export function PromosScreen() {
             </p>
             {problem ? (
               <div className="px-4 pb-3">
-                <Notice tone="bad" title="That did not work">
+                <Notice tone="bad" title="Not saved">
                   <p>{problem}</p>
                 </Notice>
               </div>
             ) : null}
             <DataTable
               label={
-                view === "off" ? "Switched-off promo codes" : "Promo codes"
+                view === "off" ? "Promo codes that are off" : "Promo codes"
               }
               columns={columns}
               rows={codes}
@@ -286,8 +265,8 @@ export function PromosScreen() {
               onRetry={() => list.refetch()}
               empty={
                 view === "off"
-                  ? "No code is switched off."
-                  : "No promo codes yet. “New promo code” makes the first one."
+                  ? "No promo codes are off."
+                  : "No promo codes yet."
               }
             />
             <Pager

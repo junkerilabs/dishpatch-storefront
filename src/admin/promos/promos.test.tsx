@@ -243,17 +243,17 @@ it("lists the codes with what guests get and the server's numbers", async () => 
     .getByRole("link", { name: "MOMO5" })
     .closest("tr") as HTMLElement;
   expect(
-    within(momo).getByText("$5.00 off when the order comes to $30.00 or more"),
+    within(momo).getByText("$5.00 off when spending $30.00 or more"),
   ).toBeVisible();
   expect(
-    within(momo).getByText("At Downtown only · 200 uses in all"),
+    within(momo).getByText("At Downtown only · 200 uses total"),
   ).toBeVisible();
   expect(within(momo).getByText("41 of 200")).toBeVisible();
   expect(within(momo).getByText("Dec 31, 2098")).toBeVisible();
   expect(await within(momo).findByText("None yet")).toBeVisible();
   // The switched-off code is not among them.
   expect(within(table).queryByRole("link", { name: "DASHAIN15" })).toBeNull();
-  expect(screen.getByRole("link", { name: "New promo code" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Add promo code" })).toHaveAttribute(
     "href",
     "/admin/promos/codes/new",
   );
@@ -263,12 +263,9 @@ it("switches a code off by archiving it, with its version", async () => {
   const user = userEvent.setup();
   show(<PromosScreen />);
   const off = await screen.findByRole("switch", {
-    name: "WELCOME10 is on. Switching it off archives it",
+    name: "WELCOME10",
   });
   expect(off).toBeChecked();
-  expect(
-    screen.getByText(/Switching a code off archives it: no order can use it/),
-  ).toBeVisible();
   await user.click(off);
   await waitFor(() =>
     expect(calls).toContainEqual(
@@ -278,9 +275,7 @@ it("switches a code off by archiving it, with its version", async () => {
   await waitFor(() =>
     expect(screen.queryByRole("link", { name: "WELCOME10" })).toBeNull(),
   );
-  expect(
-    screen.getByText(/WELCOME10 is switched off\. No order can use it/),
-  ).toBeInTheDocument();
+  expect(screen.getByText("WELCOME10 is off.")).toBeInTheDocument();
 });
 
 it("brings a switched-off code back", async () => {
@@ -288,14 +283,14 @@ it("brings a switched-off code back", async () => {
   address.search = "view=off";
   show(<PromosScreen />);
   const table = await screen.findByRole("table", {
-    name: "Switched-off promo codes",
+    name: "Promo codes that are off",
   });
   const row = (
     await within(table).findByRole("link", { name: "DASHAIN15" })
   ).closest("tr") as HTMLElement;
   expect(within(row).getByText("Ended Oct 24, 2025")).toBeVisible();
   const on = within(row).getByRole("switch", {
-    name: "DASHAIN15 is off. Switch it on to bring it back",
+    name: "DASHAIN15",
   });
   expect(on).not.toBeChecked();
   await user.click(on);
@@ -305,7 +300,7 @@ it("brings a switched-off code back", async () => {
     ),
   );
   expect(
-    await screen.findByText("No code is switched off."),
+    await screen.findByText("No promo codes are off."),
   ).toBeInTheDocument();
 });
 
@@ -313,7 +308,7 @@ it("changes the view through the address", async () => {
   const user = userEvent.setup();
   show(<PromosScreen />);
   await screen.findByRole("link", { name: "WELCOME10" });
-  await user.click(screen.getByRole("button", { name: "Switched off" }));
+  await user.click(screen.getByRole("button", { name: "Off" }));
   expect(push).toHaveBeenCalledWith("/admin/promos?view=off");
 });
 
@@ -321,43 +316,39 @@ it("tells a manager that codes are an owner's", async () => {
   roles = ["MANAGER"];
   show(<PromosScreen />);
   expect(
-    await screen.findByText("Promo codes are an owner’s to set up"),
+    await screen.findByText("Only an owner can manage promo codes"),
   ).toBeVisible();
-  expect(screen.queryByRole("link", { name: "New promo code" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Add promo code" })).toBeNull();
   expect(screen.queryByRole("table")).toBeNull();
 });
 
 it("makes a percent code: only its fields, one sentence, then saved", async () => {
   const user = userEvent.setup();
   show(<PromoEditor />);
-  await screen.findByRole("heading", { name: "New promo code" });
-  expect(screen.getByLabelText("Percent to take off")).toBeVisible();
-  expect(screen.getByLabelText("Most it takes off")).toBeVisible();
-  expect(screen.queryByLabelText("Amount to take off")).toBeNull();
-  expect(screen.queryByLabelText("Spend that earns it")).toBeNull();
-  expect(screen.queryByLabelText("Item that is free")).toBeNull();
+  await screen.findByRole("heading", { name: "Add promo code" });
+  expect(screen.getByLabelText("Discount percentage")).toBeVisible();
+  expect(screen.getByLabelText("Maximum discount")).toBeVisible();
+  expect(screen.queryByLabelText("Discount amount")).toBeNull();
+  expect(screen.queryByLabelText("Minimum spend")).toBeNull();
+  expect(screen.queryByLabelText("Menu item")).toBeNull();
   expect(
-    (
-      await screen.findAllByText(
-        /Times are on Downtown’s clock \(America\/Chicago\)/,
-      )
-    ).length,
+    (await screen.findAllByText("Times are in Downtown’s time zone.")).length,
   ).toBeGreaterThan(0);
 
   // Nothing is sent while the form is not right.
   await user.click(screen.getByRole("button", { name: "Save code" }));
-  expect(screen.getByText("Give the code guests will type.")).toBeVisible();
+  expect(screen.getByText("Enter a code.")).toBeVisible();
   expect(calls).toEqual([]);
 
   await user.type(screen.getByLabelText("Code"), "winter20");
-  await user.type(screen.getByLabelText("Percent to take off"), "20");
-  await user.type(screen.getByLabelText("Most it takes off"), "8");
-  await user.type(screen.getByLabelText("Smallest order"), "25");
+  await user.type(screen.getByLabelText("Discount percentage"), "20");
+  await user.type(screen.getByLabelText("Maximum discount"), "8");
+  await user.type(screen.getByLabelText("Minimum order"), "25");
   await user.type(screen.getByLabelText("Uses per guest"), "1");
   expect(
-    screen.getByText(/Guests have to sign in to use a code with this limit/),
+    screen.getByText("Guests must sign in to use this code."),
   ).toBeVisible();
-  await user.type(screen.getByLabelText("Ends on"), "2099-12-31");
+  await user.type(screen.getByLabelText("End date"), "2099-12-31");
   await user.click(screen.getByRole("checkbox", { name: "Riverside" }));
   expect(sentenceText()).toMatch(
     /^Guests who type WINTER20 get 20% off the order, up to \$8\.00\. Orders of \$25\.00 or more\. At Riverside only\. Once per guest\. From .+ until Dec 31, 2099, 11:59 PM\.$/,
@@ -389,13 +380,13 @@ it("makes a percent code: only its fields, one sentence, then saved", async () =
 it("makes an amount-off code", async () => {
   const user = userEvent.setup();
   show(<PromoEditor />);
-  await screen.findByRole("heading", { name: "New promo code" });
+  await screen.findByRole("heading", { name: "Add promo code" });
   await user.click(screen.getByRole("radio", { name: "Amount off" }));
-  expect(screen.getByLabelText("Amount to take off")).toBeVisible();
-  expect(screen.queryByLabelText("Percent to take off")).toBeNull();
-  expect(screen.queryByLabelText("Most it takes off")).toBeNull();
+  expect(screen.getByLabelText("Discount amount")).toBeVisible();
+  expect(screen.queryByLabelText("Discount percentage")).toBeNull();
+  expect(screen.queryByLabelText("Maximum discount")).toBeNull();
   await user.type(screen.getByLabelText("Code"), "five");
-  await user.type(screen.getByLabelText("Amount to take off"), "5");
+  await user.type(screen.getByLabelText("Discount amount"), "5");
   expect(sentenceText()).toMatch(/get \$5\.00 off the order\./);
   await user.click(screen.getByRole("button", { name: "Save code" }));
   await waitFor(() =>
@@ -409,25 +400,23 @@ it("makes an amount-off code", async () => {
 it("makes a spend-and-save code on one category", async () => {
   const user = userEvent.setup();
   show(<PromoEditor />);
-  await screen.findByRole("heading", { name: "New promo code" });
+  await screen.findByRole("heading", { name: "Add promo code" });
   await user.click(screen.getByRole("radio", { name: "Spend and save" }));
   await user.type(screen.getByLabelText("Code"), "big");
-  await user.type(screen.getByLabelText("Amount to take off"), "40");
-  await user.type(screen.getByLabelText("Spend that earns it"), "30");
+  await user.type(screen.getByLabelText("Discount amount"), "40");
+  await user.type(screen.getByLabelText("Minimum spend"), "30");
   await user.click(screen.getByRole("button", { name: "Save code" }));
   expect(
-    screen.getByText("The amount off cannot be more than the spend."),
+    screen.getByText("The discount can’t be more than the minimum spend."),
   ).toBeVisible();
-  await user.clear(screen.getByLabelText("Amount to take off"));
-  await user.type(screen.getByLabelText("Amount to take off"), "4");
-  await user.click(
-    screen.getByText("Only on these categories and items", { exact: false }),
-  );
+  await user.clear(screen.getByLabelText("Discount amount"));
+  await user.type(screen.getByLabelText("Discount amount"), "4");
+  await user.click(screen.getByText("Categories and items", { exact: false }));
   await user.click(
     await screen.findByRole("checkbox", { name: "Everything in Mains" }),
   );
   expect(sentenceText()).toMatch(
-    /get \$4\.00 off when everything in Mains come to \$30\.00 or more\./,
+    /get \$4\.00 off when spending \$30\.00 or more on everything in Mains\./,
   );
   await user.click(screen.getByRole("button", { name: "Save code" }));
   await waitFor(() =>
@@ -445,16 +434,13 @@ it("makes a spend-and-save code on one category", async () => {
 it("makes a free-item code from the menu", async () => {
   const user = userEvent.setup();
   show(<PromoEditor />);
-  await screen.findByRole("heading", { name: "New promo code" });
+  await screen.findByRole("heading", { name: "Add promo code" });
   await user.click(screen.getByRole("radio", { name: "Free item" }));
   await user.type(screen.getByLabelText("Code"), "roti");
   await user.click(screen.getByRole("button", { name: "Save code" }));
-  expect(screen.getByText("Choose the item that is free.")).toBeVisible();
+  expect(screen.getByText("Choose an item.")).toBeVisible();
   await screen.findByRole("option", { name: "Sel roti" });
-  await user.selectOptions(
-    screen.getByLabelText("Item that is free"),
-    "Sel roti",
-  );
+  await user.selectOptions(screen.getByLabelText("Menu item"), "Sel roti");
   expect(sentenceText()).toMatch(
     /get a free Sel roti when it is in the order\./,
   );
@@ -470,13 +456,11 @@ it("says when another code has the name", async () => {
   const user = userEvent.setup();
   refuse = { status: 409, code: "COUPON_CODE_TAKEN" };
   show(<PromoEditor />);
-  await screen.findByRole("heading", { name: "New promo code" });
+  await screen.findByRole("heading", { name: "Add promo code" });
   await user.type(screen.getByLabelText("Code"), "welcome10");
-  await user.type(screen.getByLabelText("Percent to take off"), "10");
+  await user.type(screen.getByLabelText("Discount percentage"), "10");
   await user.click(screen.getByRole("button", { name: "Save code" }));
-  expect(
-    await screen.findByText(/Another code already has this name/),
-  ).toBeVisible();
+  expect(await screen.findByText(/This code already exists/)).toBeVisible();
   // What was typed is still there.
   expect(screen.getByLabelText("Code")).toHaveValue("WELCOME10");
 });
@@ -485,9 +469,9 @@ it("changes a saved code with its version, and keeps what was typed on a conflic
   const user = userEvent.setup();
   show(<PromoEditor codeId="k1" />);
   await screen.findByRole("heading", { name: "WELCOME10" });
-  const percent = screen.getByLabelText("Percent to take off");
+  const percent = screen.getByLabelText("Discount percentage");
   expect(percent).toHaveValue("10.00");
-  expect(screen.getByLabelText("Starts on")).toHaveValue("2026-01-01");
+  expect(screen.getByLabelText("Start date")).toHaveValue("2026-01-01");
   expect(
     screen.getByRole("checkbox", { name: "First order only" }),
   ).toBeChecked();
@@ -507,9 +491,7 @@ it("changes a saved code with its version, and keeps what was typed on a conflic
   );
   expect(percent).toHaveValue("12");
   await user.click(screen.getByRole("button", { name: "Save code" }));
-  expect(
-    await screen.findByText("Saved. Orders from now on follow the new terms."),
-  ).toBeVisible();
+  expect(await screen.findByText("Saved.")).toBeVisible();
   expect(calls.at(-1)).toMatchObject({
     what: "update k1",
     ifMatch: '"5"',
@@ -526,18 +508,16 @@ it("shows a code's uses from the server, older ones on request", async () => {
   const table = within(uses).getByRole("table", { name: "Uses of WELCOME10" });
   expect(await within(table).findByText("$3.50")).toBeVisible();
   expect(within(table).getByText("Signed in")).toBeVisible();
-  expect(within(table).getByText("Without an account")).toBeVisible();
-  expect(within(table).getByText("Waiting for payment")).toBeVisible();
+  expect(within(table).getByText("Guest checkout")).toBeVisible();
+  expect(within(table).getByText("Pending payment")).toBeVisible();
   expect(
-    within(table).getAllByRole("link", { name: "Open the order" })[0],
+    within(table).getAllByRole("link", { name: "View order" })[0],
   ).toHaveAttribute("href", "/admin/orders/o1");
-  await user.click(
-    within(uses).getByRole("button", { name: "Show older uses" }),
-  );
-  expect(await within(table).findByText("Given back")).toBeVisible();
+  await user.click(within(uses).getByRole("button", { name: "Show more" }));
+  expect(await within(table).findByText("Canceled or unpaid")).toBeVisible();
   await waitFor(() =>
     expect(
-      within(uses).queryByRole("button", { name: "Show older uses" }),
+      within(uses).queryByRole("button", { name: "Show more" }),
     ).toBeNull(),
   );
 });
@@ -554,12 +534,10 @@ it("exports the uses, and says when the file stops at 10,000", async () => {
   const uses = await screen.findByRole("region", { name: "Uses" });
   expect(
     await within(uses).findByText(
-      "The file stops at 10,000 uses: it has the newest 10,000 of this code’s 12,003.",
+      "The export has the newest 10,000 of 12,003 uses.",
     ),
   ).toBeVisible();
-  await user.click(
-    within(uses).getByRole("button", { name: "Export uses (CSV)" }),
-  );
+  await user.click(within(uses).getByRole("button", { name: "Export CSV" }));
   await waitFor(() => expect(clicked).toHaveBeenCalled());
   expect(calls).toContainEqual(expect.objectContaining({ what: "export" }));
   const link = clicked.mock.instances[0] as unknown as HTMLAnchorElement;
@@ -571,7 +549,7 @@ it("does not offer the form to a manager", async () => {
   roles = ["MANAGER"];
   show(<PromoEditor codeId="k1" />);
   expect(
-    await screen.findByText("Promo codes are an owner’s to set up"),
+    await screen.findByText("Only an owner can manage promo codes"),
   ).toBeVisible();
   expect(screen.queryByLabelText("Code")).toBeNull();
 });
@@ -580,7 +558,5 @@ it("says a new code was saved on its own page", async () => {
   address.search = "saved=1";
   show(<PromoEditor codeId="k2" />);
   await screen.findByRole("heading", { name: "MOMO5" });
-  expect(
-    screen.getByText("Saved. Guests can use the code at checkout now."),
-  ).toBeVisible();
+  expect(screen.getByText("Saved.")).toBeVisible();
 });

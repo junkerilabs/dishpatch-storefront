@@ -56,10 +56,7 @@ export function GiftCardsScreen() {
 
   return (
     <PageMain>
-      <PageHeader
-        title="Gift cards"
-        sub="Sold at the till, and spent at any of your locations"
-      />
+      <PageHeader title="Gift cards" />
       <Selling owner={owner} />
       {ready && place ? <Report key={place.id} location={place} /> : null}
       <Cards locationId={location?.id} timeZone={place?.timeZone} />
@@ -74,7 +71,7 @@ function Selling({ owner }: { owner: boolean }) {
   if (settings.error)
     return (
       <ProblemNotice
-        title="The gift card setting could not be loaded"
+        title="Gift card settings could not be loaded"
         error={settings.error}
         onRetry={() => void settings.refetch()}
       />
@@ -88,11 +85,9 @@ function Selling({ owner }: { owner: boolean }) {
         setting="soldAtTills"
         saved={saved}
       >
-        {saved?.soldAtTills
-          ? "Staff sell them for cash or by card, and print a slip with the code. They never expire and have no fees."
-          : saved?.takenAtTills
-            ? "No new ones are sold. Guests can still spend what is on theirs."
-            : "Tills don’t sell them yet. Switch it on and the button is on every till within a minute."}
+        {!saved?.soldAtTills && saved?.takenAtTills
+          ? "Existing gift cards still work."
+          : "Gift cards never expire and have no fees."}
       </Sells>
       <Sells
         id="online"
@@ -101,9 +96,7 @@ function Selling({ owner }: { owner: boolean }) {
         setting="soldOnline"
         saved={saved}
       >
-        {saved?.soldOnline
-          ? "Guests pay by card, and the code goes out by email. Your website has a Gift cards page, at each location that takes cards online."
-          : "Your website doesn’t sell them yet. Switch it on and it gets a Gift cards page, at each location that takes cards online."}
+        Adds a Gift cards page at locations that take cards online.
       </Sells>
       {owner ? null : (
         <p className="text-mut p-4 text-sm sm:px-5">
@@ -183,8 +176,7 @@ function Report({
             {location.name ?? "This location"}
           </h2>
           <p className="text-mut text-sm">
-            Selling a card is no sale of food. The food counts when a guest
-            spends the card.
+            Gift cards count as sales when spent, not when sold.
           </p>
         </div>
         <Segmented
@@ -196,7 +188,7 @@ function Report({
       </div>
       {report.error ? (
         <ProblemNotice
-          title="The numbers could not be loaded"
+          title="Report could not be loaded"
           error={report.error}
           onRetry={() => void report.refetch()}
         />
@@ -204,7 +196,7 @@ function Report({
         <StatBand label="Gift cards" stats={reportStats(report.data.data)} />
       ) : (
         <p role="status" className="text-mut">
-          Loading the numbers…
+          Loading…
         </p>
       )}
     </section>
@@ -255,7 +247,7 @@ function Cards({
     },
     {
       id: "recipient",
-      header: "For",
+      header: "Recipient",
       cell: (card) => card.recipient ?? "—",
     },
     {
@@ -271,7 +263,7 @@ function Cards({
     },
     {
       id: "balance",
-      header: "Left",
+      header: "Balance",
       numeric: true,
       sortable: true,
       cell: (card) =>
@@ -288,14 +280,10 @@ function Cards({
   ];
   return (
     <Card aria-labelledby="cards" className="min-w-0">
-      <CardHead
-        id="cards"
-        title="Every card"
-        sub="A code is never shown again. For a lost card, open it and replace it."
-      />
+      <CardHead id="cards" title="All gift cards" />
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
         <Segmented
-          label="Which cards"
+          label="Status"
           value={blocked ? "blocked" : "all"}
           options={[
             { value: "all", label: "All" },
@@ -307,7 +295,7 @@ function Cards({
         />
         <SearchBox
           label="Search gift cards"
-          placeholder="Last 4 of the code, or a name"
+          placeholder="Last 4 or name"
           value={params.q}
           onSearch={(q) => replace({ q })}
         />
@@ -328,10 +316,10 @@ function Cards({
         onRetry={() => void list.refetch()}
         empty={
           params.q
-            ? "No card matches that search."
+            ? "No gift cards found."
             : blocked
-              ? "No card is blocked."
-              : "No gift card was sold yet."
+              ? "No blocked gift cards."
+              : "No gift cards yet."
         }
       />
       {cards && cards.length > 0 ? (
@@ -349,10 +337,10 @@ function Cards({
 /** For an address that names no card. */
 export function NoSuchCard() {
   return (
-    <Notice tone="info" title="There is no such gift card">
+    <Notice tone="info" title="Gift card not found">
       <p>
         <Link href="/admin/gift-cards" className="underline">
-          See every card
+          View all gift cards
         </Link>
       </p>
     </Notice>

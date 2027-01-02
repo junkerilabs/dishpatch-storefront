@@ -56,9 +56,9 @@ function stockFor(choice: Choice, opening: Opening | undefined) {
 const stockOptions = (
   <>
     <option value="in">In stock</option>
-    <option value="today">Sold out until it next opens</option>
-    <option value="out">Sold out until switched back</option>
-    <option value="hidden">Hidden from the menu</option>
+    <option value="today">Sold out until next opening</option>
+    <option value="out">Sold out indefinitely</option>
+    <option value="hidden">Hidden</option>
   </>
 );
 
@@ -156,12 +156,8 @@ export function ItemStock({
     currency ? formatMoney({ amount, currency }) : (amount ?? "");
 
   return (
-    <Card aria-label="Where and when it is sold" className="p-4">
-      <h2 className="text-[17px] font-bold">Where and when it is sold</h2>
-      <p className="text-mut mb-2 text-sm">
-        A change here is saved at once, and guests see it straight away. “Sold
-        out until it next opens” ends by itself when the location next opens.
-      </p>
+    <Card aria-label="Availability" className="p-4">
+      <h2 className="mb-2 text-[17px] font-bold">Availability</h2>
       {problem ? (
         <Notice title="Not saved" className="mb-2">
           <p>{problem}</p>
@@ -171,7 +167,7 @@ export function ItemStock({
         {shared ? (
           <li className="border-line flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t py-2">
             <span className="min-w-0">
-              <b className="block">Every location</b>
+              <b className="block">All locations</b>
               <span className="text-mut text-[13px]">
                 {stockWords(item.availability, item.soldOutUntil)} ·{" "}
                 {money(item.price)}
@@ -179,7 +175,7 @@ export function ItemStock({
             </span>
             {mayChange ? (
               <Select
-                aria-label="Stock at every location"
+                aria-label="Stock at all locations"
                 className="w-auto"
                 disabled={busy}
                 value={choiceOf(item.availability ?? "AVAILABLE", undefined)}
@@ -188,8 +184,8 @@ export function ItemStock({
                 }
               >
                 <option value="in">In stock</option>
-                <option value="out">Sold out until switched back</option>
-                <option value="hidden">Hidden from the menu</option>
+                <option value="out">Sold out indefinitely</option>
+                <option value="hidden">Hidden</option>
               </Select>
             ) : null}
           </li>
@@ -217,7 +213,7 @@ export function ItemStock({
                       place.timeZone,
                     )}{" "}
                     · {money(here.price)}
-                    {here.ownPrice ? " (its own price)" : ""}
+                    {here.ownPrice ? " (location price)" : ""}
                   </span>
                 </span>
                 <Select
@@ -240,7 +236,7 @@ export function ItemStock({
                   }}
                 >
                   {shared ? (
-                    <option value="same">Same as every location</option>
+                    <option value="same">Same as all locations</option>
                   ) : null}
                   {stockOptions}
                 </Select>
@@ -248,11 +244,11 @@ export function ItemStock({
               {shared ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <Input
-                    aria-label={`Own price at ${place.name}`}
+                    aria-label={`Price at ${place.name}`}
                     className="w-32"
                     inputMode="decimal"
                     autoComplete="off"
-                    placeholder={here.ownPrice ? here.price : "Own price"}
+                    placeholder={here.ownPrice ? here.price : "Location price"}
                     value={typed}
                     onChange={(event) =>
                       setPrices({
@@ -270,14 +266,15 @@ export function ItemStock({
                       )
                     }
                   >
-                    Set {place.name}’s price
+                    Set price<span className="sr-only"> at {place.name}</span>
                   </Button>
                   {here.ownPrice ? (
                     <LinkButton
                       disabled={busy}
                       onClick={() => void setPlace(place, own, { price: null })}
                     >
-                      Use the menu price at {place.name}
+                      Use menu price
+                      <span className="sr-only"> at {place.name}</span>
                     </LinkButton>
                   ) : null}
                   {typed && !amount ? (

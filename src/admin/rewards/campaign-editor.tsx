@@ -115,21 +115,19 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
     }
   }
 
-  const title = id ? (campaign?.name ?? "Campaign") : "New campaign";
+  const title = id ? (campaign?.name ?? "Campaign") : "Add campaign";
   if (signedIn && !owner)
     return (
       <PageMain>
         <PageHeader title="Campaign" />
-        <Notice tone="info" title="Campaigns are an owner’s to set up">
-          <p>Ask an owner if a campaign needs changing.</p>
-        </Notice>
+        <Notice tone="info" title="Only an owner can manage campaigns" />
       </PageMain>
     );
   if (id && read.error && !campaign)
     return (
       <PageMain>
         <PageHeader title="Campaign" />
-        <Notice tone="bad" title="This campaign could not be loaded">
+        <Notice tone="bad" title="Campaign could not be loaded">
           <p>{campaignProblem(read.error)}</p>
           <Button small className="mt-2" onClick={() => read.refetch()}>
             Try again
@@ -140,17 +138,10 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
 
   const loading = !ready || (Boolean(id) && !campaign);
   const birthday = form.kind === "BIRTHDAY";
-  const clock = `Days are on ${clockOf ? `${clockOf}’s` : "the restaurant’s"} clock (${timeZone.replaceAll("_", " ")}).`;
+  const clock = `Dates are in ${clockOf ? `${clockOf}’s` : "the restaurant’s"} time zone.`;
   return (
     <PageMain>
-      <PageHeader
-        title={title}
-        sub={
-          id
-            ? "Points already given stay with the members"
-            : "Extra points on top of what the program gives"
-        }
-      >
+      <PageHeader title={title}>
         <Button
           disabled={!dirty || busy}
           onClick={() => {
@@ -159,7 +150,7 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
             setProblem(undefined);
           }}
         >
-          Discard changes
+          Discard
         </Button>
         <Button
           variant="primary"
@@ -181,15 +172,11 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
       </nav>
       {(done || (justMade && id)) && !dirty ? (
         <Notice tone="ok">
-          <p>
-            {done
-              ? "Saved. Orders from now on follow the new terms."
-              : "Saved. The sentence on this page says when it gives points."}
-          </p>
+          <p>Saved.</p>
         </Notice>
       ) : null}
       {problem ? (
-        <Notice tone="bad" title="The campaign was not saved">
+        <Notice tone="bad" title="Not saved">
           <p>{problem}</p>
         </Notice>
       ) : null}
@@ -205,10 +192,7 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
       ) : null}
       {campaign?.archivedAt ? (
         <Notice tone="warn" quiet title="This campaign is archived">
-          <p>
-            It gives no points. Bring it back from “Show archived campaigns” on
-            Rewards and promos.
-          </p>
+          <p>Restore it from the archived campaigns in Rewards and promos.</p>
         </Notice>
       ) : null}
 
@@ -218,16 +202,18 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
       >
         <div className="grid min-w-0 gap-[clamp(14px,1.8vw,20px)]">
           <Card aria-labelledby="campaign-what">
-            <CardHead id="campaign-what" title="The campaign" />
+            <CardHead id="campaign-what" title="Details" />
             <div className="grid gap-4 px-4 pb-4">
               <div className="grid gap-1.5">
                 <Pick
-                  label="Kind"
+                  label="Campaign type"
                   value={form.kind}
                   onChange={(next) => set("kind", next)}
                   options={campaignKinds}
                 />
-                <p className="text-mut text-[13px]">{kindNotes[form.kind]}</p>
+                {kindNotes[form.kind] ? (
+                  <p className="text-mut text-[13px]">{kindNotes[form.kind]}</p>
+                ) : null}
               </div>
               <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <Field label="Name" error={errors.name}>
@@ -242,8 +228,8 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
                 </Field>
                 {form.kind === "MULTIPLIER" ? (
                   <Field
-                    label="Points are multiplied by"
-                    hint="Above 1, at most 10."
+                    label="Points multiplier"
+                    hint="More than 1, up to 10."
                     error={errors.multiplier}
                   >
                     {(props) => (
@@ -261,9 +247,9 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
                   <Field
                     label={
                       form.kind === "ITEM_BONUS"
-                        ? "Extra points for each item"
+                        ? "Extra points per item"
                         : birthday
-                          ? "Points on their birthday"
+                          ? "Birthday points"
                           : "Extra points"
                     }
                     error={errors.bonusPoints}
@@ -289,14 +275,12 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
                   }
                 >
                   <legend className="p-0 text-[13px] font-bold">
-                    Items that earn the bonus
+                    Bonus items
                   </legend>
                   {setting.menuLoading ? (
-                    <p className="text-mut text-sm">Loading the menu…</p>
+                    <p className="text-mut text-sm">Loading…</p>
                   ) : setting.items.length === 0 ? (
-                    <p className="text-mut text-sm">
-                      The menu has no items yet.
-                    </p>
+                    <p className="text-mut text-sm">No menu items yet.</p>
                   ) : (
                     <div className="grid max-h-[260px] grid-cols-[repeat(auto-fill,minmax(min(200px,100%),1fr))] gap-x-6 overflow-y-auto">
                       {setting.items.map((item) => (
@@ -334,8 +318,8 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
           <Card aria-labelledby="campaign-when">
             <CardHead
               id="campaign-when"
-              title="When and for whom"
-              sub="Leave a limit empty and it does not apply."
+              title="Limits"
+              sub="Leave blank for no limit."
             />
             <div className="grid gap-4 px-4 pb-4">
               {birthday ? null : (
@@ -361,23 +345,19 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
                     ))}
                   </div>
                   <p className="text-mut text-[13px]">
-                    Tick none and it runs every day. A day is the day at the
-                    location the order is placed with.
+                    Leave unchecked for every day.
                   </p>
                 </fieldset>
               )}
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  label="Smallest tier"
-                  hint="Members of this tier and above get it."
-                >
+                <Field label="Minimum tier">
                   {(props) => (
                     <Select
                       {...props}
                       value={form.minTierId}
                       onChange={(event) => set("minTierId", event.target.value)}
                     >
-                      <option value="">Every member</option>
+                      <option value="">All members</option>
                       {tiers.map((tier) => (
                         <option key={tier.id} value={tier.id}>
                           {tier.name}
@@ -387,7 +367,7 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
                   )}
                 </Field>
                 <span className="hidden sm:block" />
-                <Field label="Starts on" error={errors.startDate}>
+                <Field label="Start date" error={errors.startDate}>
                   {(props) => (
                     <Input
                       {...props}
@@ -397,7 +377,7 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
                     />
                   )}
                 </Field>
-                <Field label="Ends on" error={errors.endDate}>
+                <Field label="End date" error={errors.endDate}>
                   {(props) => (
                     <Input
                       {...props}
@@ -412,7 +392,7 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
               {birthday ? null : (
                 <fieldset className="m-0 min-w-0 border-0 p-0">
                   <legend className="p-0 text-[13px] font-bold">
-                    Only at these locations
+                    Limit to locations
                   </legend>
                   <div className="flex flex-wrap gap-x-6">
                     {setting.locations.map((location) => (
@@ -441,7 +421,7 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
 
         <div className="grid min-w-0 gap-[clamp(14px,1.8vw,20px)]">
           <Card aria-labelledby="campaign-summary">
-            <CardHead id="campaign-summary" title="In one sentence" />
+            <CardHead id="campaign-summary" title="Summary" />
             <div className="grid gap-3 px-4 pb-4">
               <p className="text-[15px]" aria-live="polite">
                 {checked.request
@@ -452,10 +432,10 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
                       tierName: (tierId) =>
                         tiers.find((tier) => tier.id === tierId)?.name,
                     })
-                  : "Fill in the campaign to see what members will get."}
+                  : "Enter the details to see the summary."}
               </p>
               <Check
-                label="Running (untick to pause it)"
+                label="Active"
                 checked={form.active}
                 onChange={(event) => set("active", event.target.checked)}
               />

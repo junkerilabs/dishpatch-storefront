@@ -140,9 +140,9 @@ export function ItemEditor({
 
   const category = categories.find(({ id }) => id === values.categoryId);
   const itemLocation = item ? item.locationId : own ? locationId : undefined;
-  const reach = itemLocation
-    ? `${location?.id === itemLocation ? location.name : "one location"} only`
-    : "every location";
+  const only = itemLocation
+    ? `${location?.id === itemLocation ? location.name : "One location"} only`
+    : undefined;
   const mayChange = Boolean(itemLocation) || atLeast(profile, "OWNER");
   const choosable = active(categories).filter((one) =>
     own ? one.locationId === locationId : !one.locationId,
@@ -305,8 +305,8 @@ export function ItemEditor({
       const photo = waiting ? await sendPhoto(latest, waiting.file) : latest;
       setDone(
         photo
-          ? "Saved. Guests see it now."
-          : "The dish is saved. Its photo was not; you can send it again.",
+          ? "Saved."
+          : "Item saved, but not its photo. Try the photo again.",
       );
     } catch (error) {
       if (isEditConflict(error)) setConflict(true);
@@ -367,7 +367,7 @@ export function ItemEditor({
         <PageHeader title="Menu item" />
         <ProblemNotice
           error={loadError}
-          title="The item could not be loaded"
+          title="Item could not be loaded"
           onRetry={() => void refresh()}
         />
       </PageMain>
@@ -383,11 +383,10 @@ export function ItemEditor({
     return (
       <PageMain>
         <PageHeader title="Menu item" />
-        <Notice tone="warn" quiet title="This item is not on the menu">
+        <Notice tone="warn" quiet title="Item not found">
           <p>
-            It may have been removed, or belong to another location.{" "}
             <Link href={back} className={linkClass}>
-              Back to the menu
+              Back to menu
             </Link>
           </p>
         </Notice>
@@ -396,10 +395,7 @@ export function ItemEditor({
 
   return (
     <PageMain>
-      <PageHeader
-        title={title}
-        sub={`${category ? `In ${category.name} · ` : ""}for ${reach} · changes go live straight away`}
-      >
+      <PageHeader title={title} sub={only ?? "All locations"}>
         {mayChange ? (
           <>
             <Button
@@ -413,7 +409,7 @@ export function ItemEditor({
                 setProblem(undefined);
               }}
             >
-              Discard changes
+              Discard
             </Button>
             <Button variant="primary" busy={busy} onClick={() => void save()}>
               {busy ? "Saving…" : "Save item"}
@@ -426,12 +422,7 @@ export function ItemEditor({
           href={back}
           className="font-semibold underline underline-offset-[3px]"
           onClick={(event) => {
-            if (
-              dirty &&
-              !window.confirm(
-                "You have changes that are not saved. Leave without saving them?",
-              )
-            )
+            if (dirty && !window.confirm("Leave without saving your changes?"))
               event.preventDefault();
           }}
         >
@@ -444,10 +435,7 @@ export function ItemEditor({
 
       {mayChange ? null : (
         <Notice quiet tone="warn">
-          <p>
-            This item is on the menu every location shows. Only an owner changes
-            it.
-          </p>
+          <p>Only an owner can edit items for all locations.</p>
         </Notice>
       )}
       {conflict ? (
@@ -476,8 +464,8 @@ export function ItemEditor({
             disabled={!mayChange || busy}
             className="m-0 grid min-w-0 gap-[clamp(10px,1.4vw,16px)] border-0 p-0"
           >
-            <Card aria-label="The basics" className="p-4">
-              <h2 className="mb-3 text-[17px] font-bold">The basics</h2>
+            <Card aria-label="Details" className="p-4">
+              <h2 className="mb-3 text-[17px] font-bold">Details</h2>
               <div className="flex flex-wrap items-start gap-4">
                 <div className="grid w-[148px] flex-none gap-2">
                   <span className="bg-soft text-mut flex size-[148px] items-center justify-center overflow-hidden rounded-md">
@@ -485,7 +473,7 @@ export function ItemEditor({
                       // biome-ignore lint/performance/noImgElement: the photo's host is the backend's storage, which this app does not resize
                       <img
                         src={photoUrl}
-                        alt={values.name || "The item as it looks now"}
+                        alt={values.name || "Item photo"}
                         width={148}
                         height={148}
                         decoding="async"
@@ -516,20 +504,15 @@ export function ItemEditor({
                   >
                     <CameraIcon aria-hidden="true" className="size-4" />
                     {photoBusy
-                      ? "Sending…"
+                      ? "Uploading…"
                       : photoUrl
                         ? "Change photo"
-                        : "Add a photo"}
+                        : "Add photo"}
                   </Button>
-                  {waiting && !id ? (
-                    <p className="text-mut text-[13px]">
-                      Sent when the item is saved.
-                    </p>
-                  ) : null}
                 </div>
                 <div className="grid min-w-0 flex-[1_1_260px] gap-3">
                   {photoProblem ? (
-                    <Notice title="The photo was not saved">
+                    <Notice title="Photo not saved">
                       <p>{photoProblem}</p>
                     </Notice>
                   ) : null}
@@ -577,7 +560,7 @@ export function ItemEditor({
                       error={errors.categoryId}
                       hint={
                         id
-                          ? "An item stays in the category it was added to."
+                          ? "Can’t be changed after the item is added."
                           : undefined
                       }
                     >
@@ -624,7 +607,7 @@ export function ItemEditor({
                             {tag}
                             <button
                               type="button"
-                              aria-label={`Remove the label ${tag}`}
+                              aria-label={`Remove label ${tag}`}
                               className="inline-flex size-7 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-inherit hover:bg-card"
                               onClick={() =>
                                 set({
@@ -647,7 +630,7 @@ export function ItemEditor({
                         value={typedTag}
                         maxLength={maxTagLength}
                         autoComplete="off"
-                        placeholder="Such as Vegan or Contains nuts"
+                        placeholder="Vegan, Contains nuts"
                         disabled={values.tags.length >= maxTags}
                         onChange={(event) => setTypedTag(event.target.value)}
                         onKeyDown={(event) => {
@@ -670,7 +653,7 @@ export function ItemEditor({
                     </datalist>
                     {suggestions.length > 0 ? (
                       <p className="text-mut flex flex-wrap items-center gap-x-2 text-[13px]">
-                        Already in use:
+                        Suggestions:
                         {suggestions.slice(0, 6).map((tag) => (
                           <button
                             key={tag}
@@ -688,11 +671,9 @@ export function ItemEditor({
               </div>
             </Card>
 
-            <Card aria-label="Options guests choose" className="p-4">
-              <h2 className="text-[17px] font-bold">Options guests choose</h2>
+            <Card aria-label="Option groups" className="p-4">
+              <h2 className="text-[17px] font-bold">Option groups</h2>
               <p className="text-mut mb-2 text-sm">
-                Tick the option groups this item offers. A group changes
-                everywhere it is used.{" "}
                 <Link
                   href={`${back}${locationId ? "&" : "?"}view=groups`}
                   className="font-semibold underline underline-offset-[3px]"
@@ -703,15 +684,12 @@ export function ItemEditor({
               {offered === undefined && !publicMenu.isPending ? (
                 <Notice quiet tone="info">
                   <p>
-                    The groups this item offers can only be read while guests
-                    can see it on {location?.name ?? "this location"}'s menu.
-                    They are left as they are.
+                    Option groups can be edited only while this item is on{" "}
+                    {location?.name ?? "this location"}’s menu.
                   </p>
                 </Notice>
               ) : groups.length === 0 ? (
-                <p className="text-mut text-sm">
-                  There are no option groups for this part of the menu yet.
-                </p>
+                <p className="text-mut text-sm">No option groups yet.</p>
               ) : (
                 <ul className="m-0 grid list-none gap-0 p-0">
                   {groups.map((group) => (
@@ -735,7 +713,7 @@ export function ItemEditor({
                         {active(group.choices ?? [])
                           .map((choice) => choice.name)
                           .join(", ") || "no choices yet"}
-                        {group.locationId ? "" : " · shared"}
+                        {group.locationId ? "" : " · all locations"}
                       </span>
                     </li>
                   ))}
@@ -743,17 +721,11 @@ export function ItemEditor({
               )}
             </Card>
 
-            <Card aria-label="On kitchen tickets" className="grid gap-3 p-4">
-              <div>
-                <h2 className="text-[17px] font-bold">On kitchen tickets</h2>
-                <p className="text-mut text-sm">
-                  What it says itself wins over its category. Guests never see
-                  it.
-                </p>
-              </div>
+            <Card aria-label="Kitchen tickets" className="grid gap-3 p-4">
+              <h2 className="text-[17px] font-bold">Kitchen tickets</h2>
               <TicketLine
-                name={values.name.trim() || "This item"}
-                comment="Its comments"
+                name={values.name.trim() || "Item name"}
+                comment="Comments"
                 mark={{
                   kitchenIcon:
                     values.kitchenIcon ?? markOf(category).kitchenIcon,
@@ -766,7 +738,7 @@ export function ItemEditor({
               <MarkFields
                 mark={values}
                 follows
-                none={`Same as ${category?.name ?? "its category"}`}
+                none={`Same as ${category?.name ?? "category"}`}
                 onChange={set}
               />
             </Card>
@@ -788,29 +760,22 @@ export function ItemEditor({
         >
           <Card className="p-4">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="text-[17px] font-bold">How guests see it</h2>
-              <Chip>On your site</Chip>
+              <h2 className="text-[17px] font-bold">Preview</h2>
+              <Chip>Website</Chip>
             </div>
             <iframe
               ref={frame}
               src="/preview/dish"
-              title="The item as guests see it"
+              title="Item preview"
               className="border-line block h-[190px] w-full rounded-md border"
               onLoad={() => sendPreview.current()}
             />
-            <p className="text-mut mt-2 text-[13px]">
-              This is a preview. Colours and type follow your site’s design.
-            </p>
           </Card>
           {item && mayChange ? (
             <Card className="p-4">
-              <h2 className="text-[17px] font-bold">Remove from the menu</h2>
-              <p className="text-mut mb-3 text-sm">
-                An archived item can be brought back from the menu’s Archived
-                list. Past orders keep it.
-              </p>
+              <h2 className="mb-3 text-[17px] font-bold">Remove from menu</h2>
               <Button variant="danger" onClick={() => setArchiving(true)}>
-                Archive this item
+                Archive item
               </Button>
             </Card>
           ) : null}
@@ -852,8 +817,9 @@ export function ItemEditor({
         }
       >
         <p>
-          Guests stop seeing <b>{item?.name}</b> straight away, for{" "}
-          <b>{reach}</b>.{dirty ? " Changes you have not saved are lost." : ""}
+          Removes <b>{item?.name}</b> from the menu at{" "}
+          <b>{only ?? "all locations"}</b>. You can restore it later.
+          {dirty ? " Unsaved changes will be lost." : ""}
         </p>
       </ConfirmDialog>
     </PageMain>

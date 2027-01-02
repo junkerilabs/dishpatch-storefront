@@ -75,7 +75,7 @@ export const colorOptions = (Object.keys(markColors) as MarkColor[]).map(
   }),
 );
 
-const paces = { slow: "Takes longer", usual: "Like most dishes" } as const;
+const paces = { slow: "Takes longer", usual: "Standard" } as const;
 
 /**
  * The icon and the color of a category or a dish on kitchen tickets, and
@@ -119,7 +119,7 @@ export function MarkFields({
       />
       <div>
         <Choices
-          legend="Time to make"
+          legend="Cook time"
           none={follows ? none : paces.usual}
           value={paceOf(mark.kitchenSlow, follows)}
           options={(follows
@@ -131,8 +131,8 @@ export function MarkFields({
           }
         />
         <p className="text-mut mt-1.5 text-[13px]">
-          A dish that takes longer has a flame and an orange edge on its ticket,
-          so cooks start it first.
+          Items that take longer are flagged on the ticket so cooks start them
+          first.
         </p>
       </div>
     </div>
@@ -154,7 +154,7 @@ export function TicketLine({
   return (
     <div
       role="img"
-      aria-label="How it looks on a ticket"
+      aria-label="Ticket preview"
       className="relative flex items-center gap-3 overflow-hidden rounded-md border border-[#E3DCCD] bg-white px-4 py-2.5 text-[#14110F]"
     >
       {hex ? (

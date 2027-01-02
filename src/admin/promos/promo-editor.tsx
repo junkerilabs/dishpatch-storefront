@@ -110,7 +110,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
       setConflict(false);
       if (id) {
         setSaved(data);
-        setDone("Saved. Orders from now on follow the new terms.");
+        setDone("Saved.");
       }
       await queries.invalidateQueries({
         predicate: ({ queryKey }) =>
@@ -128,21 +128,19 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
     }
   }
 
-  const title = id ? (code?.code ?? "Promo code") : "New promo code";
+  const title = id ? (code?.code ?? "Promo code") : "Add promo code";
   if (signedIn && !owner)
     return (
       <PageMain>
         <PageHeader title="Promo code" />
-        <Notice tone="info" title="Promo codes are an owner’s to set up">
-          <p>Ask an owner if a code needs changing.</p>
-        </Notice>
+        <Notice tone="info" title="Only an owner can manage promo codes" />
       </PageMain>
     );
   if (id && read.error && !code)
     return (
       <PageMain>
         <PageHeader title="Promo code" />
-        <Notice tone="bad" title="This code could not be loaded">
+        <Notice tone="bad" title="Promo code could not be loaded">
           <p>{promoProblem(read.error)}</p>
           <Button small className="mt-2" onClick={() => read.refetch()}>
             Try again
@@ -152,20 +150,12 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
     );
 
   const loading = !ready || (Boolean(id) && !code);
-  const kind = kinds.find(({ value }) => value === form.kind);
   const limited = form.itemIds.length + form.categoryIds.length;
-  const clock = `Times are on ${clockOf ? `${clockOf}’s` : "the restaurant’s"} clock (${timeZone.replaceAll("_", " ")}).`;
+  const clock = `Times are in ${clockOf ? `${clockOf}’s` : "the restaurant’s"} time zone.`;
 
   return (
     <PageMain>
-      <PageHeader
-        title={title}
-        sub={
-          id
-            ? "Past orders keep the discount they got"
-            : "A code guests type at checkout"
-        }
-      >
+      <PageHeader title={title}>
         <Button
           disabled={!dirty || busy}
           onClick={() => {
@@ -174,7 +164,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
             setProblem(undefined);
           }}
         >
-          Discard changes
+          Discard
         </Button>
         <Button
           variant="primary"
@@ -196,11 +186,11 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
       </nav>
       {done || (justMade && id && !dirty) ? (
         <Notice tone="ok">
-          <p>{done ?? "Saved. Guests can use the code at checkout now."}</p>
+          <p>{done ?? "Saved."}</p>
         </Notice>
       ) : null}
       {problem ? (
-        <Notice tone="bad" title="The code was not saved">
+        <Notice tone="bad" title="Not saved">
           <p>{problem}</p>
         </Notice>
       ) : null}
@@ -215,11 +205,8 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
         />
       ) : null}
       {code?.archivedAt ? (
-        <Notice tone="warn" quiet title="This code is switched off">
-          <p>
-            No order can use it. Switch it on again from the list under
-            “Switched off”.
-          </p>
+        <Notice tone="warn" quiet title="This code is off">
+          <p>Turn it on from the Off list in Promo codes.</p>
         </Notice>
       ) : null}
 
@@ -229,13 +216,9 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
       >
         <div className="grid min-w-0 gap-[clamp(14px,1.8vw,20px)]">
           <Card aria-labelledby="promo-offer">
-            <CardHead id="promo-offer" title="The offer" />
+            <CardHead id="promo-offer" title="Offer" />
             <div className="grid gap-4 px-4 pb-4">
-              <Field
-                label="Code"
-                hint="What guests type. No spaces; capitals do not matter."
-                error={errors.code}
-              >
+              <Field label="Code" error={errors.code}>
                 {(props) => (
                   <Input
                     {...props}
@@ -252,15 +235,14 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                 )}
               </Field>
               <Pick
-                label="Kind of offer"
+                label="Discount type"
                 value={form.kind}
                 onChange={(next) => set("kind", next)}
                 options={kinds.map(({ value, label }) => ({ value, label }))}
               />
-              <p className="text-mut -mt-2 text-[13px]">{kind?.hint}</p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {form.kind === "PERCENTAGE" ? (
-                  <Field label="Percent to take off" error={errors.percentOff}>
+                  <Field label="Discount percentage" error={errors.percentOff}>
                     {(props) => (
                       <Input
                         {...props}
@@ -276,7 +258,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                 ) : null}
                 {form.kind === "FIXED_AMOUNT" ||
                 form.kind === "SPEND_X_GET_Y" ? (
-                  <Field label="Amount to take off" error={errors.amountOff}>
+                  <Field label="Discount amount" error={errors.amountOff}>
                     {(props) => (
                       <Input
                         {...props}
@@ -291,10 +273,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                   </Field>
                 ) : null}
                 {form.kind === "SPEND_X_GET_Y" ? (
-                  <Field
-                    label="Spend that earns it"
-                    error={errors.minimumSpend}
-                  >
+                  <Field label="Minimum spend" error={errors.minimumSpend}>
                     {(props) => (
                       <Input
                         {...props}
@@ -310,8 +289,8 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                 ) : null}
                 {form.kind === "FREE_ITEM" ? (
                   <Field
-                    label="Item that is free"
-                    hint="It is free when the guest has it in the order."
+                    label="Menu item"
+                    hint="Guests must add it to their order."
                     error={errors.freeItemId}
                   >
                     {(props) => (
@@ -323,9 +302,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                         }
                       >
                         <option value="">
-                          {setting.menuLoading
-                            ? "Loading the menu…"
-                            : "Choose an item"}
+                          {setting.menuLoading ? "Loading…" : "Choose an item"}
                         </option>
                         {setting.items.map((item) => (
                           <option key={item.id} value={item.id}>
@@ -338,8 +315,8 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                 ) : null}
                 {form.kind === "PERCENTAGE" || form.kind === "FREE_ITEM" ? (
                   <Field
-                    label="Most it takes off"
-                    hint="Leave empty for no cap."
+                    label="Maximum discount"
+                    hint="Leave blank for no limit."
                     error={errors.maximumDiscount}
                   >
                     {(props) => (
@@ -355,11 +332,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                   </Field>
                 ) : null}
               </div>
-              <Field
-                label="Note for staff"
-                hint="Guests do not see it."
-                error={errors.description}
-              >
+              <Field label="Staff note" error={errors.description}>
                 {(props) => (
                   <Textarea
                     {...props}
@@ -376,7 +349,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
           <Card aria-labelledby="promo-limits">
             <CardHead id="promo-limits" title="Limits" sub={clock} />
             <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2">
-              <Field label="Starts on" error={errors.startDate}>
+              <Field label="Start date" error={errors.startDate}>
                 {(props) => (
                   <Input
                     {...props}
@@ -386,7 +359,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                   />
                 )}
               </Field>
-              <Field label="Starts at">
+              <Field label="Start time">
                 {(props) => (
                   <Input
                     {...props}
@@ -397,8 +370,8 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                 )}
               </Field>
               <Field
-                label="Ends on"
-                hint="Leave empty for no end date."
+                label="End date"
+                hint="Leave blank for no end date."
                 error={errors.endDate}
               >
                 {(props) => (
@@ -410,7 +383,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                   />
                 )}
               </Field>
-              <Field label="Ends at">
+              <Field label="End time">
                 {(props) => (
                   <Input
                     {...props}
@@ -422,8 +395,8 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                 )}
               </Field>
               <Field
-                label="Smallest order"
-                hint="The order’s subtotal has to reach this. Empty for any order."
+                label="Minimum order"
+                hint="Subtotal. Leave blank for no minimum."
                 error={errors.minimumOrder}
               >
                 {(props) => (
@@ -438,8 +411,8 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                 )}
               </Field>
               <Field
-                label="Uses in all"
-                hint="How many orders may use it. Empty for no limit."
+                label="Total uses"
+                hint="Leave blank for no limit."
                 error={errors.maxUses}
               >
                 {(props) => (
@@ -453,7 +426,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
               </Field>
               <Field
                 label="Uses per guest"
-                hint="1 makes it a one-time code. Empty for no limit."
+                hint="Leave blank for no limit."
                 error={errors.maxUsesPerCustomer}
               >
                 {(props) => (
@@ -477,8 +450,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
                 />
                 {form.firstOrderOnly || form.maxUsesPerCustomer.trim() ? (
                   <p className="text-mut text-[13px]">
-                    Guests have to sign in to use a code with this limit, so the
-                    restaurant knows who they are.
+                    Guests must sign in to use this code.
                   </p>
                 ) : null}
               </div>
@@ -488,14 +460,12 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
           <Card aria-labelledby="promo-where">
             <CardHead
               id="promo-where"
-              title="Where and on what"
-              sub="Tick nothing and the code works at every location, on the whole order."
+              title="Applies to"
+              sub="Leave unchecked for all locations and the whole order."
             />
             <div className="grid gap-4 px-4 pb-4">
               <fieldset className="m-0 min-w-0 border-0 p-0">
-                <legend className="p-0 text-[13px] font-bold">
-                  Only at these locations
-                </legend>
+                <legend className="p-0 text-[13px] font-bold">Locations</legend>
                 <div className="flex flex-wrap gap-x-6">
                   {setting.locations.map((location) => (
                     <Check
@@ -522,15 +492,15 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
               >
                 <summary className="min-h-11 cursor-pointer py-2.5 text-[15px] font-bold">
                   {form.kind === "FREE_ITEM"
-                    ? "Only when the order has one of these"
-                    : "Only on these categories and items"}
+                    ? "Order must include one of these"
+                    : "Categories and items"}
                   <span className="text-mut font-normal">
                     {" "}
-                    ({limited === 0 ? "none chosen" : `${limited} chosen`})
+                    ({limited === 0 ? "none selected" : `${limited} selected`})
                   </span>
                 </summary>
                 {setting.menuLoading ? (
-                  <p className="text-mut text-sm">Loading the menu…</p>
+                  <p className="text-mut text-sm">Loading…</p>
                 ) : (
                   <div className="grid gap-3">
                     {setting.categories.map((category) => (
@@ -582,9 +552,9 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
               </details>
               {form.customerIds.length > 0 ? (
                 <p className="text-mut text-sm">
-                  This code is for {form.customerIds.length} chosen{" "}
-                  {form.customerIds.length === 1 ? "guest" : "guests"}. That
-                  stays as it is; this screen does not choose guests.
+                  Only for {form.customerIds.length} selected{" "}
+                  {form.customerIds.length === 1 ? "guest" : "guests"}. This
+                  can’t be changed here.
                 </p>
               ) : null}
             </div>
@@ -592,7 +562,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
         </div>
 
         <Card aria-labelledby="promo-sentence" className="lg:sticky lg:top-4">
-          <CardHead id="promo-sentence" title="What guests get" />
+          <CardHead id="promo-sentence" title="Summary" />
           <div className="grid gap-3 px-4 pb-4">
             {checked.request ? (
               <p className="text-[15px]" data-testid="promo-sentence">
@@ -600,11 +570,9 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
               </p>
             ) : (
               <p className="text-mut text-sm">
-                Fill in the code and its offer to read it here in one sentence
-                before saving.
+                Enter a code and discount to see the summary.
               </p>
             )}
-            <p className="text-mut text-[13px]">{clock}</p>
           </div>
         </Card>
       </fieldset>
@@ -637,6 +605,7 @@ function CodeUses({
     getNextPageParam: (last) => last.data.next || undefined,
   });
   const rows = uses.data?.pages.flatMap((page) => page.data.content ?? []);
+  const shortened = exportWords(stats);
   const [exporting, setExporting] = useState(false);
   const [problem, setProblem] = useState<string>();
 
@@ -669,7 +638,7 @@ function CodeUses({
   const columns: Column<UseResponse>[] = [
     {
       id: "usedAt",
-      header: "When",
+      header: "Date",
       cell: (use) => (use.usedAt ? when.format(new Date(use.usedAt)) : ""),
     },
     {
@@ -680,18 +649,18 @@ function CodeUses({
           href={`/admin/orders/${use.orderId}`}
           className="font-semibold underline underline-offset-[3px]"
         >
-          Open the order
+          View order
         </Link>
       ),
     },
     {
       id: "guest",
       header: "Guest",
-      cell: (use) => (use.customerId ? "Signed in" : "Without an account"),
+      cell: (use) => (use.customerId ? "Signed in" : "Guest checkout"),
     },
     {
       id: "status",
-      header: "Use",
+      header: "Status",
       cell: (use) => (
         <Chip
           tone={
@@ -722,19 +691,15 @@ function CodeUses({
 
   return (
     <Card aria-labelledby="uses" className="scroll-mt-4">
-      <CardHead
-        id="uses"
-        title="Uses"
-        sub="These numbers come from the server as they stand now."
-      >
+      <CardHead id="uses" title="Uses">
         <Button small busy={exporting} onClick={() => void download()}>
-          {exporting ? "Preparing…" : "Export uses (CSV)"}
+          {exporting ? "Preparing…" : "Export CSV"}
         </Button>
       </CardHead>
       <div className="grid gap-3 px-4 pb-3">
-        <p className="text-mut text-[13px]">{exportWords(stats)}</p>
+        {shortened ? <p className="text-mut text-[13px]">{shortened}</p> : null}
         {problem ? (
-          <Notice tone="bad" title="The export did not work">
+          <Notice tone="bad" title="Export failed">
             <p>{problem}</p>
           </Notice>
         ) : null}
@@ -747,13 +712,12 @@ function CodeUses({
                 value: stats.used.toLocaleString("en-US"),
               },
               {
-                label: "Waiting for payment",
+                label: "Pending payment",
                 value: stats.held.toLocaleString("en-US"),
               },
               {
-                label: "Given back",
+                label: "Canceled or unpaid",
                 value: stats.released.toLocaleString("en-US"),
-                note: "Orders that were cancelled or not paid",
               },
               {
                 label: "Discounts given",
@@ -772,7 +736,7 @@ function CodeUses({
         loading={uses.isPending}
         error={uses.error ?? undefined}
         onRetry={() => uses.refetch()}
-        empty="No order has used this code yet."
+        empty="No uses yet."
       />
       {uses.hasNextPage ? (
         <div className="border-line border-t px-4 py-2">
@@ -781,7 +745,7 @@ function CodeUses({
             busy={uses.isFetchingNextPage}
             onClick={() => void uses.fetchNextPage()}
           >
-            Show older uses
+            Show more
           </Button>
         </div>
       ) : null}

@@ -87,7 +87,7 @@ it("refuses program rules the backend would refuse", () => {
   ]);
   expect(
     checkProgram({ ...form, minRedeemPoints: "50" }).errors.minRedeemPoints,
-  ).toBe("It cannot be fewer than one block of 100 points.");
+  ).toBe("Enter at least 100 points.");
   // All time is a tier window too.
   expect(
     checkProgram({ ...form, tierWindowMonths: "0" }).request?.tierWindowMonths,
@@ -97,7 +97,7 @@ it("refuses program rules the backend would refuse", () => {
 it("works an example from the rules as typed", () => {
   expect(worthOf(250, saved)).toBe(10);
   expect(programExample(saved, "USD")).toBe(
-    "A $40.00 order earns 40 points. 200 points take $10.00 off, and points pay at most $20.00 of this order.",
+    "A $40.00 order earns 40 points. 200 points take $10.00 off. Points can cover up to $20.00 of this order.",
   );
   expect(
     programExample(
@@ -105,7 +105,7 @@ it("works an example from the rules as typed", () => {
       "USD",
     ),
   ).toBe(
-    "A $40.00 order earns 80 points. Members do not pay with points; they spend them on rewards.",
+    "A $40.00 order earns 80 points. Points can only be used for rewards.",
   );
 });
 
@@ -114,7 +114,7 @@ it("warns only when a change makes points worth less", () => {
   expect(
     lowerWorthWarning(saved, { ...saved, redeemValue: "2.50" }, held, "USD"),
   ).toBe(
-    "This makes points worth less. 1,052 members hold 96,400 points, worth $4,820.00 now and $2,410.00 after this change.",
+    "1,052 members have 96,400 points, worth $4,820.00 now and $2,410.00 after you save.",
   );
   expect(
     lowerWorthWarning(
@@ -124,7 +124,7 @@ it("warns only when a change makes points worth less", () => {
       "USD",
     ),
   ).toBe(
-    "This makes points worth less. 1 member holds 300 points, worth $15.00 now and nothing at checkout after this change.",
+    "1 member has 300 points, worth $15.00 now and nothing at checkout after you save.",
   );
   expect(
     lowerWorthWarning(saved, { ...saved, redeemValue: "6.00" }, held, "USD"),
@@ -149,30 +149,30 @@ it("warns only when a change makes points worth less", () => {
 
 it("says members keep their points when the program is turned off", () => {
   expect(offWarning({ members: 3, points: 420 })).toContain(
-    "Members keep their 420 points, and can use them again",
+    "They keep their 420 points.",
   );
   expect(offWarning({ members: undefined, points: undefined })).toContain(
-    "Members keep their points",
+    "They keep their points.",
   );
 });
 
 it("sums the program up in tiles", () => {
   expect(programTiles(saved, "USD")).toEqual([
-    { label: "Earning", value: "1 point", note: "for every $1 spent" },
+    { label: "Earning", value: "1 point", note: "per $1 spent" },
     {
       label: "Spending",
       value: "100 points",
-      note: "take $5.00 off an order",
+      note: "for $5.00 off",
     },
     {
       label: "First order",
       value: "50 points",
-      note: "with a member’s first order",
+      note: "bonus",
     },
     {
       label: "Expiry",
       value: "12 months",
-      note: "without an order, points expire",
+      note: "without an order",
     },
   ]);
   expect(
@@ -233,7 +233,7 @@ it("builds a reward with only its kind's terms", () => {
   expect(percent).not.toHaveProperty("menuItemId");
   expect(percent).not.toHaveProperty("amountOff");
   expect(percent && rewardSentence(percent, words)).toBe(
-    "Gold members with 150 points can claim 10% off an order, up to $8.00, at Downtown, from Dec 1, 2026 to Dec 31, 2026. On orders of $20.00 or more. Once per member. 500 times in all.",
+    "Gold members with 150 points can claim 10% off an order, up to $8.00, at Downtown, from Dec 1, 2026 to Dec 31, 2026. On orders of $20.00 or more. Once per member. 500 total claims.",
   );
 });
 
@@ -242,9 +242,9 @@ it("refuses a reward the backend would refuse", () => {
     checkReward({ ...reward, name: "", pointsCost: "0", menuItemId: "" }, zone)
       .errors,
   ).toEqual({
-    name: "Give the reward a name guests will read.",
-    pointsCost: "Give what it costs in points, 1 or more.",
-    menuItemId: "Choose the item that is free.",
+    name: "Enter a name.",
+    pointsCost: "Enter 1 or more points.",
+    menuItemId: "Choose an item.",
   });
   expect(
     checkReward({ ...reward, kind: "AMOUNT_OFF", amountOff: "0" }, zone).errors
@@ -259,7 +259,7 @@ it("refuses a reward the backend would refuse", () => {
       { ...reward, startDate: "2026-12-10", endDate: "2026-12-01" },
       zone,
     ).errors.endDate,
-  ).toBe("It must end on or after the day it starts.");
+  ).toBe("The end date can’t be before the start date.");
 });
 
 it("reads a saved reward back into the form", () => {
@@ -307,7 +307,7 @@ it("says what a reward gives", () => {
       words,
     ),
   ).toBe(
-    "Members with 1 point can claim $5.00 off an order, at every location, with no end date.",
+    "Members with 1 point can claim $5.00 off an order, at all locations, with no end date.",
   );
 });
 
@@ -328,7 +328,7 @@ it("checks a tier and says how it is reached", () => {
     active: true,
   });
   expect(request && tierExample(request, saved, 12, "USD")).toBe(
-    "Gold: 500 points in the last 12 months. A $40.00 order earns 60 points, not 40.",
+    "Gold: 500 points in the last 12 months. A $40.00 order earns 60 points instead of 40.",
   );
   expect(checkTier({ ...form, name: "", earnMultiplier: "11" }).errors).toEqual(
     expect.objectContaining({
@@ -337,10 +337,10 @@ it("checks a tier and says how it is reached", () => {
     }),
   );
   expect(tierReach(0, 12)).toBe("From the first order");
-  expect(tierReach(500, 0)).toBe("500 points in all");
+  expect(tierReach(500, 0)).toBe("500 points all time");
   expect(tierReach(500, 1)).toBe("500 points in the last month");
-  expect(memberWords(1)).toBe("1 guest");
-  expect(memberWords(1052)).toBe("1,052 guests");
+  expect(memberWords(1)).toBe("1 member");
+  expect(memberWords(1052)).toBe("1,052 members");
   expect(memberWords(undefined)).toBe("");
 });
 
@@ -352,7 +352,9 @@ it("puts the backend's refusals in plain words", () => {
   expect(refusal("LOYALTY_TIER_NAME_TAKEN")).toContain(
     "Another tier already has this name",
   );
-  expect(refusal("LOYALTY_TIER_IN_USE")).toContain("still needs this tier");
+  expect(refusal("LOYALTY_TIER_IN_USE")).toContain(
+    "uses this as its minimum tier",
+  );
 });
 
 it("asks for the month so far on the restaurant's clock", () => {

@@ -17,10 +17,10 @@ const changeOrder = async (page: Page) => {
   await expect(
     page.getByRole("button", { name: "More for Mains" }),
   ).toBeVisible();
-  const link = page.getByRole("button", { name: "Change order" });
+  const link = page.getByRole("button", { name: "Reorder" });
   // A phone has it behind the category's small menu.
   if (await link.isVisible()) return link.click();
-  await more(page, "Mains", "Change order");
+  await more(page, "Mains", "Reorder");
 };
 const more = async (page: Page, name: string, action: string) => {
   await page.getByRole("button", { name: `More for ${name}` }).click();
@@ -32,7 +32,7 @@ const archive = async (page: Page, name: string) => {
   const button = page.getByRole("button", { name: `More for ${name}` });
   if (await button.isVisible()) return more(page, name, "Archive");
   await page.getByRole("link", { name }).click();
-  await page.getByRole("button", { name: "Archive this item" }).click();
+  await page.getByRole("button", { name: "Archive item" }).click();
 };
 const moved = (page: Page, region: string) =>
   page
@@ -53,12 +53,12 @@ const addItem = async (
 ) => {
   await page.getByRole("link", { name: "Add item" }).click();
   await expect(page.getByRole("heading", { name: "New item" })).toBeVisible();
-  await expect(page.getByText(new RegExp(`for ${reach}`))).toBeVisible();
+  await expect(page.getByText(reach, { exact: true })).toBeVisible();
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Price").fill(price);
   await page.getByLabel("Description").fill("Spiced potato fritters");
   await page.getByRole("button", { name: "Save item" }).click();
-  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await toMenu(page);
   await expect(page.getByRole("heading", { name: "Menu" })).toBeVisible();
 };
@@ -80,7 +80,7 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   const problems = watch(page);
   await signIn(page);
   await expect(
-    page.getByRole("button", { name: /^All dishes\W+3 items$/ }),
+    page.getByRole("button", { name: /^All items\W+3 items$/ }),
   ).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-menu");
@@ -97,7 +97,7 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   expect(before).not.toContain("Aloo chop");
 
   // Add.
-  await addItem(page, "Aloo chop", "6.5", "every location");
+  await addItem(page, "Aloo chop", "6.5", "All locations");
   const dialog = page.getByRole("dialog");
   await changeOrder(page);
   await expect(moved(page, "Items in Mains")).toHaveCount(3);
@@ -151,7 +151,7 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   // Archive.
   await page.getByRole("button", { name: "Done" }).click();
   await archive(page, "Aloo chop");
-  await expect(dialog).toContainText(/Guests stop seeing/);
+  await expect(dialog).toContainText(/Removes Aloo chop from the menu/);
   await dialog.getByRole("button", { name: "Archive item" }).click();
   await expect(dialog).toBeHidden();
   const mainsList = page.getByRole("region", { name: "Items in Mains" });
@@ -165,7 +165,7 @@ test("an owner adds, moves, archives and restores an item, and guests see each s
   await expect(gone).toContainText("Yak cheese toast");
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-menu-archived");
-  await gone.getByRole("button", { name: "Bring back Aloo chop" }).click();
+  await gone.getByRole("button", { name: "Restore Aloo chop" }).click();
   await expect(gone).not.toContainText("Aloo chop");
   await page.getByRole("button", { name: "Items", exact: true }).click();
   await changeOrder(page);
@@ -182,12 +182,12 @@ test("a manager reads the shared menu and changes only their location's own", as
 }) => {
   const problems = watch(page);
   await signIn(page, "manager");
-  await expect(page.getByText(/Only an owner changes the menu/)).toBeVisible();
+  await expect(page.getByText(/Only an owner can edit the menu/)).toBeVisible();
   await expect(page.getByRole("button", { name: /^More for / })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Add item" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Downtown only" }).click();
-  await expect(page.getByText("No categories on this menu yet.")).toBeVisible();
+  await expect(page.getByText("No categories yet.")).toBeVisible();
   await page.getByRole("button", { name: "Add category" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Downtown only");
@@ -202,7 +202,7 @@ test("a manager reads the shared menu and changes only their location's own", as
   expect(await fits(page)).toBe(true);
 
   // Search finds it, and says which category it is in.
-  await page.getByRole("searchbox", { name: "Search the menu" }).fill("chaat");
+  await page.getByRole("searchbox", { name: "Search menu" }).fill("chaat");
   await expect(
     page.getByRole("region", { name: "Search results" }),
   ).toContainText("In Patio plates");
@@ -231,13 +231,13 @@ test("an owner gives a category and one of its dishes a look on kitchen tickets"
   await expect(dialog).toHaveCount(0);
 
   await page.getByRole("link", { name: "Chicken momo" }).click();
-  const card = page.getByRole("region", { name: "On kitchen tickets" });
+  const card = page.getByRole("region", { name: "Kitchen tickets" });
   const follows = card.getByRole("radio", { name: "Same as Mains" });
   await expect(follows.first()).toBeChecked();
   await card.getByText("Green", { exact: true }).click();
   await checkPage(page, "admin-item-look");
   await page.getByRole("button", { name: "Save item" }).click();
-  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await page.reload();
   await expect(card.getByRole("radio", { name: "Green" })).toBeChecked();
   await expect(follows.first()).toBeChecked();
@@ -264,7 +264,7 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
   await signIn(page);
   await page.getByRole("link", { name: "Add item" }).click();
   await expect(page.getByRole("heading", { name: "New item" })).toBeVisible();
-  await expect(page.getByText(/for every location/)).toBeVisible();
+  await expect(page.getByText("All locations", { exact: true })).toBeVisible();
 
   // A file that is not a picture is refused with the reason.
   await page.getByLabel("Photo file").setInputFiles({
@@ -286,10 +286,10 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
     mimeType: "image/png",
     buffer: onePixel,
   });
-  await expect(page.getByText("Sent when the item is saved.")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Aloo chop" })).toBeVisible();
 
   // The preview is the storefront's own card, in its theme.
-  const frame = page.locator('iframe[title="The item as guests see it"]');
+  const frame = page.locator('iframe[title="Item preview"]');
   // Safari's engine draws a frame only once it is on the screen.
   await frame.scrollIntoViewIfNeeded();
   const preview = frame.contentFrame();
@@ -302,7 +302,7 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
   await checkPage(page, "admin-item-new");
 
   await page.getByRole("button", { name: "Save item" }).click();
-  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Aloo chop" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Change photo" }),
@@ -353,7 +353,7 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
   // Back in the editor: change the price; the list shows it.
   await page.getByLabel("Price", { exact: true }).fill("7");
   await page.getByRole("button", { name: "Save item" }).click();
-  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await toMenu(page);
   await expect(page.getByText("$7.00", { exact: true })).toBeVisible();
   expect(problems).toEqual([]);
@@ -377,7 +377,7 @@ test("the editor says so when the site has no picture storage, and still saves",
   ).toBeVisible();
   await page.getByLabel("Description").fill("Steamed, with tomato achar");
   await page.getByRole("button", { name: "Save item" }).click();
-  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-item");
 });
@@ -397,22 +397,22 @@ test("an owner makes an option group, offers it on a dish, and a guest picks fro
     "Up to 2",
   );
 
-  await page.getByRole("button", { name: "New option group" }).click();
+  await page.getByRole("button", { name: "Add option group" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("The group is for every location.");
+  await expect(dialog).toContainText("For all locations.");
   await dialog.getByLabel("Name").fill("Choose your broth");
   // Rules that cannot be met are refused, in words.
-  await dialog.getByLabel("Fewest to choose").fill("3");
-  await dialog.getByLabel("Most to choose").fill("3");
+  await dialog.getByLabel("Minimum choices").fill("3");
+  await dialog.getByLabel("Maximum choices").fill("3");
   await dialog.getByLabel("Choice 1", { exact: true }).fill("Jhol");
   await dialog.getByLabel("Choice 2", { exact: true }).fill("Clear");
   await dialog.getByLabel("Extra price for choice 2").fill("1.5");
   await dialog.getByRole("button", { name: "Add group" }).click();
   await expect(dialog).toContainText(
-    "Guests would have to choose 3, but the group has 2 choices.",
+    "The minimum is 3, but the group has 2 choices.",
   );
-  await dialog.getByLabel("Fewest to choose").fill("1");
-  await dialog.getByLabel("Most to choose").fill("1");
+  await dialog.getByLabel("Minimum choices").fill("1");
+  await dialog.getByLabel("Maximum choices").fill("1");
   await dialog.getByRole("button", { name: "Add group" }).click();
   await expect(dialog).toBeHidden();
   const broth = page.getByRole("region", { name: "Choose your broth" });
@@ -427,7 +427,7 @@ test("an owner makes an option group, offers it on a dish, and a guest picks fro
   await page.getByRole("link", { name: "Chicken momo", exact: true }).click();
   await page.getByRole("checkbox", { name: "Choose your broth" }).check();
   await page.getByRole("button", { name: "Save item" }).click();
-  await expect(page.getByText("Saved. Guests see it now.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
 
   const guest = await (await browser.newContext()).newPage();
   await guest.goto("/menu");
@@ -443,7 +443,7 @@ test("an owner makes an option group, offers it on a dish, and a guest picks fro
   // Sold out at this location only: the guest can no longer pick it.
   await page.getByRole("link", { name: "Manage option groups" }).click();
   await broth
-    .getByRole("button", { name: "Sold out at Downtown for Clear" })
+    .getByRole("button", { name: "Mark sold out at Downtown for Clear" })
     .click();
   await expect(broth).toContainText("Sold out at Downtown");
   // The dish's sheet has its own address, so it is open again after a reload.
@@ -509,17 +509,17 @@ test("the kitchen marks a dish sold out from the list, and a location gets its o
 
   // The location's own price, from the item's page, and back again.
   await page.getByRole("link", { name: "Chicken momo", exact: true }).click();
-  const sold = page.getByRole("region", { name: "Where and when it is sold" });
-  await sold.getByLabel("Own price at Downtown").fill("13.25");
-  await sold.getByRole("button", { name: "Set Downtown’s price" }).click();
-  await expect(sold).toContainText("$13.25 (its own price)");
+  const sold = page.getByRole("region", { name: "Availability" });
+  await sold.getByLabel("Price at Downtown").fill("13.25");
+  await sold.getByRole("button", { name: "Set price at Downtown" }).click();
+  await expect(sold).toContainText("$13.25 (location price)");
   expect(await fits(page)).toBe(true);
   await guest.reload();
   await expect(guest.getByText("$13.25").first()).toBeVisible();
   await sold
-    .getByRole("button", { name: "Use the menu price at Downtown" })
+    .getByRole("button", { name: "Use menu price at Downtown" })
     .click();
-  await expect(sold).not.toContainText("its own price");
+  await expect(sold).not.toContainText("location price");
   await guest.reload();
   await expect(guest.getByText("$12.50").first()).toBeVisible();
 
@@ -541,11 +541,11 @@ test("several dishes are sold out in one press, and come back together", async (
 }) => {
   const problems = watch(page);
   await signIn(page, "manager");
-  await page.getByRole("button", { name: /^All dishes/ }).click();
-  await page.getByRole("checkbox", { name: "Choose Chicken momo" }).check();
-  await page.getByRole("checkbox", { name: "Choose Thali plate" }).check();
-  const bar = page.getByRole("region", { name: "Chosen dishes" });
-  await expect(bar).toContainText("2 chosen");
+  await page.getByRole("button", { name: /^All items/ }).click();
+  await page.getByRole("checkbox", { name: "Select Chicken momo" }).check();
+  await page.getByRole("checkbox", { name: "Select Thali plate" }).check();
+  const bar = page.getByRole("region", { name: "Selected items" });
+  await expect(bar).toContainText("2 selected");
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-menu-chosen");
   await bar.getByRole("button", { name: "Sold out today" }).click();
@@ -559,7 +559,7 @@ test("several dishes are sold out in one press, and come back together", async (
   await page.getByRole("button", { name: /^Sold out\W+3 items$/ }).click();
   const list = page.getByRole("region", { name: "Sold out", exact: true });
   await expect(list.getByRole("listitem")).toHaveCount(3);
-  await page.getByRole("checkbox", { name: "Choose all: Sold out" }).check();
+  await page.getByRole("checkbox", { name: "Select all: Sold out" }).check();
   await bar.getByRole("button", { name: "In stock" }).click();
   await expect(page.getByText("Nothing is sold out.")).toBeVisible();
   await guest.reload();
@@ -572,8 +572,8 @@ test("several dishes are sold out in one press, and come back together", async (
 test("two items added one after the other are two items", async ({ page }) => {
   await signIn(page);
   // The page for a new item can be kept as it was; it must start empty.
-  await addItem(page, "Aloo chop", "6.50", "every location");
-  await addItem(page, "Sel roti", "4.00", "every location");
+  await addItem(page, "Aloo chop", "6.50", "All locations");
+  await addItem(page, "Sel roti", "4.00", "All locations");
   const mains = page.getByRole("region", { name: "Items in Mains" });
   await expect(
     mains.getByRole("link", { name: "Aloo chop", exact: true }),

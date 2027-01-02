@@ -32,7 +32,6 @@ import { usePromoSetting } from "../promos/use-promo-setting";
 import {
   activityWords,
   everyMember,
-  exportHolds,
   type MemberFilter,
   type MemberSort,
   memberProblem,
@@ -104,11 +103,11 @@ export function Members() {
     Boolean(filter.search.trim()) || Boolean(filter.tier) || filter.withPoints;
   return (
     <PageMain>
-      <PageHeader title="Rewards members" sub="Guests who joined the program">
+      <PageHeader title="Rewards members">
         {owner ? (
           <Button busy={exporting} onClick={() => void download()}>
             <DownloadIcon aria-hidden="true" className="size-[18px]" />
-            {exporting ? "Preparing…" : "Export members (CSV)"}
+            {exporting ? "Preparing…" : "Export CSV"}
           </Button>
         ) : null}
       </PageHeader>
@@ -123,19 +122,15 @@ export function Members() {
       </nav>
       {owner ? (
         <p className="text-mut -mt-2 text-[13px]">
-          {exportHolds} Each export is recorded in the activity log with who
-          made it.
+          Exports are recorded in the activity log.
         </p>
       ) : signedIn ? (
         <Notice tone="info" quiet>
-          <p>
-            As a manager you see only part of each email. Only an owner can
-            export members.
-          </p>
+          <p>Only an owner can see full emails and export members.</p>
         </Notice>
       ) : null}
       {exportProblem ? (
-        <Notice tone="bad" title="The export did not work">
+        <Notice tone="bad" title="Export failed">
           <p>{exportProblem}</p>
         </Notice>
       ) : null}
@@ -147,7 +142,7 @@ export function Members() {
         <div className="flex flex-wrap items-center gap-2 px-4 pb-3">
           <SearchBox
             label="Search members"
-            placeholder="Name, or a whole email"
+            placeholder="Name or full email"
             value={filter.search}
             onSearch={(search) => setFilter({ ...filter, search })}
           />
@@ -158,7 +153,7 @@ export function Members() {
               setFilter({ ...filter, tier: event.target.value })
             }
           >
-            <option value="">Every tier</option>
+            <option value="">All tiers</option>
             {tiers.map((tier) => (
               <option key={tier.id} value={tier.id}>
                 {tier.name}
@@ -176,7 +171,7 @@ export function Members() {
               })
             }
           >
-            <option value="">With or without points</option>
+            <option value="">All members</option>
             <option value="with">With points</option>
           </FilterSelect>
           <FilterSelect
@@ -197,19 +192,19 @@ export function Members() {
           <div className="px-4 pb-4">
             <ProblemNotice
               error={pages.error}
-              title="The members could not be loaded"
+              title="Members could not be loaded"
               onRetry={() => pages.refetch()}
             />
           </div>
         ) : !members ? (
           <p className="text-mut px-4 pb-4" aria-busy>
-            Loading the members…
+            Loading members…
           </p>
         ) : members.length === 0 ? (
           <p className="text-ink2 px-4 pb-4 text-sm">
             {filtered
-              ? "No member matches. An email must be typed whole to be found."
-              : "No members yet. Guests join from their account page or at checkout."}
+              ? "No members found. To search by email, enter the full address."
+              : "No members yet."}
           </p>
         ) : (
           <>
@@ -260,7 +255,7 @@ export function Members() {
                   busy={pages.isFetchingNextPage}
                   onClick={() => void pages.fetchNextPage()}
                 >
-                  {pages.isFetchingNextPage ? "Loading…" : "Show more members"}
+                  {pages.isFetchingNextPage ? "Loading…" : "Show more"}
                 </Button>
               </p>
             ) : null}
@@ -320,8 +315,8 @@ function Waiting({
       else await declinePendingLoyaltyAdjustment(one.id ?? "");
       setSaid(
         approve
-          ? `Approved. ${who}’s balance has changed, and they can read the reason in their points history.`
-          : `Declined. ${who}’s balance stays as it was.`,
+          ? `Approved. ${who}’s balance is updated.`
+          : `Declined. ${who}’s balance didn’t change.`,
       );
     } catch (error) {
       setProblem(memberProblem(error));
@@ -335,18 +330,14 @@ function Waiting({
     return (
       <ProblemNotice
         error={list.error}
-        title="What waits for an owner could not be loaded"
+        title="Approval requests could not be loaded"
         onRetry={() => list.refetch()}
       />
     );
   if (waiting.length === 0 && !said && !problem) return null;
   return (
     <Card aria-labelledby="members-waiting">
-      <CardHead
-        id="members-waiting"
-        title="Waiting for an owner"
-        sub="Points a manager asked to add or take, over what a manager may do alone. Nothing changes until you decide."
-      />
+      <CardHead id="members-waiting" title="Needs your approval" />
       <div className="grid gap-3 px-4 pb-4">
         {said ? (
           <Notice tone="ok">
@@ -354,12 +345,12 @@ function Waiting({
           </Notice>
         ) : null}
         {problem ? (
-          <Notice tone="bad" title="That did not work">
+          <Notice tone="bad" title="Not saved">
             <p>{problem}</p>
           </Notice>
         ) : null}
         {waiting.length === 0 ? (
-          <p className="text-mut text-sm">Nothing else is waiting.</p>
+          <p className="text-mut text-sm">No more requests.</p>
         ) : (
           <ul className="m-0 grid list-none gap-2.5 p-0">
             {waiting.map((one) => {
@@ -382,8 +373,10 @@ function Waiting({
                       {pendingWhy(one, timeZone, now)}
                     </p>
                     <p className="text-sm [overflow-wrap:anywhere]">
-                      Guest reads: “{one.reason}”
-                      {one.internalNote ? ` · Note: ${one.internalNote}` : ""}
+                      Shown to guest: “{one.reason}”
+                      {one.internalNote
+                        ? ` · Staff note: ${one.internalNote}`
+                        : ""}
                     </p>
                     <p className="text-mut text-[13px]">
                       {pendingLapses(one, timeZone, now)}

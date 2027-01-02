@@ -114,13 +114,11 @@ export function ProgramEditor() {
     return (
       <PageMain>
         <PageHeader title="Rewards program" />
-        <Notice tone="info" title="The program’s rules are an owner’s to set">
+        <Notice tone="info" title="Only an owner can edit the rewards program">
           <p>
-            You can read them on{" "}
             <Link href="/admin/promos" className="font-semibold underline">
-              Rewards and promos
+              Back to Rewards and promos
             </Link>
-            .
           </p>
         </Notice>
       </PageMain>
@@ -129,7 +127,7 @@ export function ProgramEditor() {
     return (
       <PageMain>
         <PageHeader title="Rewards program" />
-        <Notice tone="bad" title="The program could not be loaded">
+        <Notice tone="bad" title="Rewards program could not be loaded">
           <p>{rewardProblem(read.error)}</p>
           <Button small className="mt-2" onClick={() => read.refetch()}>
             Try again
@@ -159,10 +157,7 @@ export function ProgramEditor() {
 
   return (
     <PageMain>
-      <PageHeader
-        title="Rewards program"
-        sub="What guests earn and what their points are worth"
-      >
+      <PageHeader title="Rewards program">
         <Button
           disabled={!dirty || busy}
           onClick={() => {
@@ -171,7 +166,7 @@ export function ProgramEditor() {
             setProblem(undefined);
           }}
         >
-          Discard changes
+          Discard
         </Button>
         <Button
           variant="primary"
@@ -193,11 +188,11 @@ export function ProgramEditor() {
       </nav>
       {done && !dirty ? (
         <Notice tone="ok">
-          <p>Saved. Orders from now on follow the new rules.</p>
+          <p>Saved.</p>
         </Notice>
       ) : null}
       {problem ? (
-        <Notice tone="bad" title="The program was not saved">
+        <Notice tone="bad" title="Not saved">
           <p>{problem}</p>
         </Notice>
       ) : null}
@@ -218,10 +213,10 @@ export function ProgramEditor() {
       >
         <div className="grid min-w-0 gap-[clamp(14px,1.8vw,20px)]">
           <Card aria-labelledby="program-on">
-            <CardHead id="program-on" title="The program" />
+            <CardHead id="program-on" title="Status" />
             <div className="grid gap-3 px-4 pb-4">
               <Check
-                label="The rewards program is on"
+                label="Rewards program on"
                 checked={form.enabled}
                 onChange={(event) => set("enabled", event.target.checked)}
               />
@@ -238,27 +233,23 @@ export function ProgramEditor() {
             <div className="grid gap-4 px-4 pb-4 sm:grid-cols-2">
               {number(
                 "pointsPerDollar",
-                "Points for each 1.00 spent",
-                "0 means orders earn nothing.",
+                "Points per 1.00 spent",
+                undefined,
                 true,
               )}
               {number(
                 "signupBonus",
-                "Points with a member’s first order",
-                "0 for none.",
+                "First-order bonus points",
+                "0 for no bonus.",
               )}
             </div>
           </Card>
 
           <Card aria-labelledby="program-pay">
-            <CardHead
-              id="program-pay"
-              title="Paying with points"
-              sub="Members take money off an order at checkout, in whole blocks of points."
-            />
+            <CardHead id="program-pay" title="Paying with points" />
             <div className="grid gap-4 px-4 pb-4">
               <Check
-                label="Members can pay with points at checkout"
+                label="Accept points at checkout"
                 checked={form.pointsDiscountEnabled}
                 onChange={(event) =>
                   set("pointsDiscountEnabled", event.target.checked)
@@ -266,27 +257,21 @@ export function ProgramEditor() {
               />
               {form.pointsDiscountEnabled ? (
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {number("redeemPoints", "Points in one block")}
                   {number(
-                    "redeemValue",
-                    "What one block takes off",
-                    undefined,
-                    true,
+                    "redeemPoints",
+                    "Points per discount",
+                    "Members use points in multiples of this.",
                   )}
-                  {number(
-                    "minRedeemPoints",
-                    "Fewest points a member can use",
-                    "At least one block.",
-                  )}
+                  {number("redeemValue", "Discount amount", undefined, true)}
+                  {number("minRedeemPoints", "Minimum points per order")}
                   {number(
                     "maxRedeemPercent",
-                    "Most of an order points can pay, in percent",
-                    "From 1 to 100.",
+                    "Maximum % of order paid with points",
                   )}
                 </div>
               ) : null}
               {lower ? (
-                <Notice tone="warn" title="Check this before you save">
+                <Notice tone="warn" title="Points will be worth less">
                   <p>{lower}</p>
                 </Notice>
               ) : null}
@@ -297,27 +282,23 @@ export function ProgramEditor() {
             <CardHead id="program-more" title="Expiry and tiers" />
             <div className="grid gap-4 px-4 pb-4">
               <Check
-                label="Points expire when a member stops ordering"
+                label="Expire points for inactive members"
                 checked={form.expiryEnabled}
                 onChange={(event) => set("expiryEnabled", event.target.checked)}
               />
               {form.expiryEnabled
-                ? number(
-                    "expiryMonths",
-                    "Months without an order before points expire",
-                    "From 1 to 120.",
-                  )
+                ? number("expiryMonths", "Months without an order")
                 : null}
               <Check
-                label="Members move up tiers"
+                label="Use tiers"
                 checked={form.tiersEnabled}
                 onChange={(event) => set("tiersEnabled", event.target.checked)}
               />
               {form.tiersEnabled
                 ? number(
                     "tierWindowMonths",
-                    "Months of earning that count toward a tier",
-                    "0 counts everything a member ever earned.",
+                    "Months of points that count toward a tier",
+                    "0 counts all time.",
                   )
                 : null}
             </div>
@@ -326,21 +307,21 @@ export function ProgramEditor() {
 
         <div className="grid min-w-0 gap-[clamp(14px,1.8vw,20px)]">
           <Card aria-labelledby="program-example">
-            <CardHead id="program-example" title="What this means" />
+            <CardHead id="program-example" title="Example" />
             <p className="px-4 pb-4 text-[15px]" aria-live="polite">
               {checked.request
                 ? programExample(checked.request, currency)
-                : "Fill in the rules to see an example."}
+                : "Enter the rules to see an example."}
             </p>
           </Card>
           <Card aria-labelledby="program-where">
             <CardHead
               id="program-where"
-              title="Where it runs"
-              sub="Tick nothing and the program runs at every location."
+              title="Locations"
+              sub="Leave unchecked for all locations."
             />
             <fieldset className="m-0 min-w-0 border-0 px-4 pb-4">
-              <legend className="sr-only">Only at these locations</legend>
+              <legend className="sr-only">Locations</legend>
               <div className="flex flex-wrap gap-x-6">
                 {locations.map((location) => (
                   <Check
