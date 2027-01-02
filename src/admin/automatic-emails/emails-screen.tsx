@@ -52,8 +52,7 @@ export function Readers({
       {readers === 0 ? (
         <Notice tone="info" quiet>
           <p>
-            No guest has asked for offers yet. They tick a box at checkout or
-            switch offers on in their account, and only they get these emails.
+            No subscribers yet. Guests sign up at checkout or in their account.
           </p>
         </Notice>
       ) : null}
@@ -91,8 +90,8 @@ export function AutomaticEmails() {
       );
       setSaid(
         on
-          ? `${about.title} is on. It goes out from now on.`
-          : `${about.title} is off. Codes that guests have keep working.`,
+          ? `${about.title} is on.`
+          : `${about.title} is off. Sent codes still work.`,
       );
     } catch (error) {
       setProblem(emailProblem(error));
@@ -108,7 +107,7 @@ export function AutomaticEmails() {
     return (
       <PageMain>
         <PageHeader title="Automatic emails" />
-        <Notice tone="info" title="These emails are an owner’s to set up">
+        <Notice tone="info" title="Only owners can edit these emails">
           <p>Ask an owner if one needs changing.</p>
         </Notice>
       </PageMain>
@@ -121,8 +120,8 @@ export function AutomaticEmails() {
         title="Automatic emails"
         sub={
           readers
-            ? `${readers.toLocaleString("en-US")} ${readers === 1 ? "guest wants" : "guests want"} your offers by email`
-            : "Offers that go to your guests by themselves"
+            ? `${readers.toLocaleString("en-US")} ${readers === 1 ? "subscriber" : "subscribers"}`
+            : undefined
         }
       />
       <Readers readers={readers} guestEmailsOff={overview?.guestEmailsOff} />
@@ -182,10 +181,7 @@ export function AutomaticEmails() {
                   </div>
                   {email.dishGone ? (
                     <Notice tone="warn" quiet>
-                      <p>
-                        The free dish left the menu, so this email waits until
-                        you choose another one.
-                      </p>
+                      <p>This dish is off the menu. Choose another.</p>
                     </Notice>
                   ) : null}
                   <p className="font-bold">{offerLine(email, words)}</p>
@@ -210,7 +206,7 @@ export function AutomaticEmails() {
                     href={href}
                     className={`${linkClass} justify-self-start`}
                   >
-                    Edit and preview
+                    Edit
                     <span className="sr-only"> {about.title}</span>
                   </Link>
                 </Card>
@@ -220,8 +216,8 @@ export function AutomaticEmails() {
         </ul>
       ) : null}
       <p className="text-mut text-[13px]">
-        They go out between 10 AM and 1 PM, and nobody gets two in 28 days. Only
-        a birthday treat comes anyway.
+        Sent between 10 AM and 1 PM. One email per guest every 28 days, plus
+        birthdays.
       </p>
     </PageMain>
   );

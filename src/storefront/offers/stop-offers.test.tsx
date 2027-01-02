@@ -33,27 +33,23 @@ test("opening the link stops the offers at once, and one press undoes it", async
   show();
   expect(
     await screen.findByRole("heading", {
-      name: "You won’t get our offers any more",
+      name: "You’re unsubscribed",
     }),
   ).toBeVisible();
   expect(screen.getByRole("status")).toHaveTextContent(
-    "Momo House sends you no more offers at a***@example.test. Emails about your orders go on.",
+    "Momo House won’t send offers to a***@example.test. You’ll still get order emails.",
   );
   // Once, and the token is out of the address.
   expect(asked).toEqual(["stop abc-123"]);
   expect(window.location.search).toBe("?from=mail");
 
-  await userEvent.click(
-    screen.getByRole("button", { name: "Send me offers again" }),
-  );
+  await userEvent.click(screen.getByRole("button", { name: "Resubscribe" }));
   expect(
-    await screen.findByRole("heading", { name: "You get our offers again" }),
+    await screen.findByRole("heading", { name: "You’re subscribed" }),
   ).toBeVisible();
-  await userEvent.click(
-    screen.getByRole("button", { name: "Stop the offers" }),
-  );
+  await userEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
   expect(
-    await screen.findByRole("heading", { name: /won’t get our offers/ }),
+    await screen.findByRole("heading", { name: /unsubscribed/ }),
   ).toBeVisible();
   expect(asked).toEqual(["stop abc-123", "restart abc-123", "stop abc-123"]);
 });
@@ -69,7 +65,7 @@ test("a link nobody was sent says who to call", async () => {
   expect(await screen.findByText(/call \(212\) 555-0123/)).toBeVisible();
 });
 
-test("a failure says the offers are still on, and can be tried again", async () => {
+test("a failure says You’re still subscribed, and can be tried again", async () => {
   let down = true;
   server.use(
     http.post("*/api/v1/offer-emails/links/:token/stop", () =>
@@ -80,19 +76,17 @@ test("a failure says the offers are still on, and can be tried again", async () 
   );
   open("/offers/stop?token=abc");
   show();
-  expect(await screen.findByText(/the offers are still on/)).toBeVisible();
+  expect(await screen.findByText(/You’re still subscribed/)).toBeVisible();
   down = false;
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(
-    await screen.findByRole("heading", { name: /won’t get our offers/ }),
+    await screen.findByRole("heading", { name: /unsubscribed/ }),
   ).toBeVisible();
 });
 
 test("without a link the page says which one to use, and asks for nothing", async () => {
   open("/offers/stop?token=%3Cscript%3E");
   show();
-  expect(
-    await screen.findByText(/at the foot of one of our offers/),
-  ).toBeVisible();
+  expect(await screen.findByText(/Use the unsubscribe link/)).toBeVisible();
   expect(screen.queryByRole("button")).toBeNull();
 });

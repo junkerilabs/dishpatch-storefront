@@ -21,9 +21,7 @@ test("the owner sees each email with its offer and results, and switches one off
 }) => {
   const problems = watch(page);
   await signIn(page, "owner", "/admin/automatic-emails");
-  await expect(
-    page.getByText("412 guests want your offers by email"),
-  ).toBeVisible();
+  await expect(page.getByText("412 subscribers")).toBeVisible();
   const missed = page.getByRole("region", { name: "We miss you" });
   await expect(missed).toContainText("15% off on orders of $20.00 or more");
   await expect(missed).toContainText("$3,204.50");
@@ -34,9 +32,7 @@ test("the owner sees each email with its offer and results, and switches one off
   await expect(on).toBeChecked();
   await on.click();
   await expect(missed.getByRole("switch")).not.toBeChecked();
-  await expect(
-    page.getByText("Codes that guests have keep working."),
-  ).toBeAttached();
+  await expect(page.getByText("Sent codes still work.")).toBeAttached();
   expect(problems).toEqual([]);
 });
 
@@ -53,9 +49,9 @@ test("switching on the birthday treat asks for the dish, shows the email and sen
     page.getByRole("heading", { level: 1, name: "Birthday treat" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Choose the dish.")).toBeVisible();
+  await expect(page.getByText("Choose a dish.")).toBeVisible();
   await page
-    .getByLabel("Dish that is free")
+    .getByLabel("Dish", { exact: true })
     .selectOption({ label: "Chicken momo" });
   const subject = page.getByLabel("Subject");
   await subject.fill("Happy birthday from all of us");
@@ -69,14 +65,10 @@ test("switching on the birthday treat asks for the dish, shows the email and sen
 
   await page.getByRole("button", { name: "Send me a test" }).click();
   await expect(
-    page.getByText(
-      "Sent to owner@demo.example. The code in it is only an example.",
-    ),
+    page.getByText("Test sent to owner@demo.example."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(
-    page.getByText("Saved. The email is on and goes out from now on."),
-  ).toBeVisible();
+  await expect(page.getByText("Saved. This email is on.")).toBeVisible();
   await page
     .getByRole("navigation", { name: "Breadcrumb" })
     .getByRole("link", { name: "Automatic emails" })

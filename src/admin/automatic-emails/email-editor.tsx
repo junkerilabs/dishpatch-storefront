@@ -89,7 +89,7 @@ export function EmailEditor({ slug }: { slug: string }) {
     return (
       <PageMain>
         <PageHeader title="Automatic emails" />
-        <Notice tone="info" title="These emails are an owner’s to set up">
+        <Notice tone="info" title="Only owners can edit these emails">
           <p>Ask an owner if one needs changing.</p>
         </Notice>
       </PageMain>
@@ -121,9 +121,7 @@ export function EmailEditor({ slug }: { slug: string }) {
       setTyped(undefined);
       setConflict(false);
       setDone(
-        enabled
-          ? "Saved. The email is on and goes out from now on."
-          : "Saved. The email is off.",
+        enabled ? "Saved. This email is on." : "Saved. This email is off.",
       );
     } catch (error) {
       if (isEditConflict(error)) setConflict(true);
@@ -141,7 +139,7 @@ export function EmailEditor({ slug }: { slug: string }) {
     setBusy("test");
     try {
       const { data } = await sendAutomaticEmailTest(kind, checked.request);
-      setDone(`Sent to ${data.sentTo}. The code in it is only an example.`);
+      setDone(`Test sent to ${data.sentTo}.`);
     } catch (error) {
       setProblem(emailProblem(error));
     } finally {
@@ -217,10 +215,7 @@ export function EmailEditor({ slug }: { slug: string }) {
       />
       {email?.dishGone ? (
         <Notice tone="warn">
-          <p>
-            The free dish left the menu, so this email waits until you choose
-            another one.
-          </p>
+          <p>This dish is off the menu. Choose another.</p>
         </Notice>
       ) : null}
 
@@ -232,7 +227,7 @@ export function EmailEditor({ slug }: { slug: string }) {
               className="m-0 grid min-w-0 gap-[clamp(14px,1.8vw,20px)] border-0 p-0"
             >
               <Card aria-labelledby="email-when">
-                <CardHead id="email-when" title="When it goes out">
+                <CardHead id="email-when" title="Timing">
                   <span className="flex items-center gap-2 font-bold">
                     {form.enabled ? "On" : "Off"}
                     <Switch
@@ -281,26 +276,23 @@ export function EmailEditor({ slug }: { slug: string }) {
                   {kind === "WIN_BACK" ? (
                     <div>
                       <Check
-                        label="Also guests who stopped ordering in the last 6 months"
+                        label="Include guests from the last 6 months"
                         checked={form.includePast}
                         onChange={(event) =>
                           set("includePast", event.target.checked)
                         }
                       />
-                      <p className="text-mut text-[13px]">
-                        At most 50 of them a day. Without it, only guests whose
-                        days are over from now on.
-                      </p>
+                      <p className="text-mut text-[13px]">Up to 50 a day.</p>
                     </div>
                   ) : null}
                 </div>
               </Card>
 
               <Card aria-labelledby="email-offer">
-                <CardHead id="email-offer" title="What guests get" />
+                <CardHead id="email-offer" title="Offer" />
                 <div className="grid gap-4 px-4 pb-4">
                   <Pick
-                    label="Offer"
+                    label="Type"
                     value={form.offer}
                     onChange={(next) => set("offer", next)}
                     error={errors.offer}
@@ -311,10 +303,7 @@ export function EmailEditor({ slug }: { slug: string }) {
                   {form.offer === "NONE" ? null : (
                     <div className="grid items-start gap-4 sm:grid-cols-2">
                       {form.offer === "PERCENT_OFF" ? (
-                        <Field
-                          label="Percent to take off"
-                          error={errors.percentOff}
-                        >
+                        <Field label="Percent" error={errors.percentOff}>
                           {(props) => (
                             <Input
                               {...props}
@@ -329,10 +318,7 @@ export function EmailEditor({ slug }: { slug: string }) {
                         </Field>
                       ) : null}
                       {form.offer === "AMOUNT_OFF" ? (
-                        <Field
-                          label="Amount to take off"
-                          error={errors.amountOff}
-                        >
+                        <Field label="Amount" error={errors.amountOff}>
                           {(props) => (
                             <Input
                               {...props}
@@ -348,11 +334,7 @@ export function EmailEditor({ slug }: { slug: string }) {
                         </Field>
                       ) : null}
                       {form.offer === "FREE_DISH" ? (
-                        <Field
-                          label="Dish that is free"
-                          hint="Guests add it to their order, and the code takes it off."
-                          error={errors.freeItemId}
-                        >
+                        <Field label="Dish" error={errors.freeItemId}>
                           {(props) => (
                             <Select
                               {...props}
@@ -376,8 +358,8 @@ export function EmailEditor({ slug }: { slug: string }) {
                         </Field>
                       ) : null}
                       <Field
-                        label="Smallest order"
-                        hint="Leave it empty for any order."
+                        label="Minimum order"
+                        hint="Optional"
                         error={errors.minimumOrder}
                       >
                         {(props) => (
@@ -395,10 +377,10 @@ export function EmailEditor({ slug }: { slug: string }) {
                       <Field
                         label={
                           kind === "BIRTHDAY"
-                            ? "Days it works after the birthday"
-                            : "Days it works"
+                            ? "Days valid after birthday"
+                            : "Days valid"
                         }
-                        hint="Each guest gets their own code. It works once, online and at the till."
+                        hint="Each guest gets a one-time code."
                         error={errors.validDays}
                       >
                         {(props) => (
@@ -417,7 +399,7 @@ export function EmailEditor({ slug }: { slug: string }) {
                   )}
                   {form.offer === "NONE" ? null : (
                     <Check
-                      label="Remind them 3 days before an unused code ends"
+                      label="Remind guests 3 days before it expires"
                       checked={form.remind}
                       onChange={(event) => set("remind", event.target.checked)}
                     />
@@ -426,7 +408,7 @@ export function EmailEditor({ slug }: { slug: string }) {
               </Card>
 
               <Card aria-labelledby="email-words">
-                <CardHead id="email-words" title="Your words" />
+                <CardHead id="email-words" title="Content" />
                 <div className="grid gap-4 px-4 pb-4">
                   <Field label="Subject" error={errors.subject}>
                     {(props) => (
@@ -484,7 +466,7 @@ export function EmailEditor({ slug }: { slug: string }) {
                   <p className="text-mut">
                     {checked?.request
                       ? "Loading the preview…"
-                      : "Fill in what is missing to see the email."}
+                      : "Complete the form to see a preview."}
                   </p>
                 )}
               </div>
@@ -502,9 +484,9 @@ export function EmailEditor({ slug }: { slug: string }) {
                 value: (email.codesUsed ?? 0).toLocaleString("en-US"),
               },
               {
-                label: "Sales with a code",
+                label: "Sales",
                 value: salesLine(email),
-                note: "Refunds are taken off",
+                note: "After refunds",
               },
             ]}
           />

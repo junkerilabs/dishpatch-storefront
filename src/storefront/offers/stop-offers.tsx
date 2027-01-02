@@ -74,32 +74,32 @@ export function StopOffers({
     return (
       <section className={card} aria-busy="true">
         <p role="status" className="m-0 text-quiet">
-          Stopping the offers…
+          Unsubscribing…
         </p>
       </section>
     );
 
-  const at = email ? ` at ${email}` : "";
+  const at = email ? ` to ${email}` : "";
   const says = {
     stopped: {
-      title: "You won’t get our offers any more",
-      text: `${restaurant} sends you no more offers${at}. Emails about your orders go on.`,
+      title: "You’re unsubscribed",
+      text: `${restaurant} won’t send offers${at}. You’ll still get order emails.`,
     },
     on: {
-      title: "You get our offers again",
-      text: `${restaurant} sends you offers${at}.`,
+      title: "You’re subscribed",
+      text: `${restaurant} will send you offers${at}.`,
     },
     old: {
-      title: "We don’t know this link",
-      text: `Use the link at the foot of one of our offers, or ${phone ? `call ${phone}` : "call us"} and we stop them for you.`,
+      title: "This link doesn’t work",
+      text: `Use the unsubscribe link in a recent offer, or ${phone ? `call ${phone}` : "call us"}.`,
     },
     none: {
-      title: "Stop offers by email",
-      text: "Use the link “Stop these emails” at the foot of one of our offers.",
+      title: "Unsubscribe from offers",
+      text: "Use the unsubscribe link in one of our offers.",
     },
     failed: {
-      title: "That didn’t work just now",
-      text: "Something went wrong on our side, and the offers are still on.",
+      title: "Something went wrong",
+      text: "You’re still subscribed. Please try again.",
     },
   }[state];
 
@@ -121,7 +121,7 @@ export function StopOffers({
           onClick={() => void choose(true)}
           className="sf-btn sf-btn-o w-full cursor-pointer justify-center disabled:opacity-60"
         >
-          {busy ? "One moment…" : "Send me offers again"}
+          {busy ? "One moment…" : "Resubscribe"}
         </button>
       )}
       {(state === "on" || state === "failed") && (
@@ -131,11 +131,7 @@ export function StopOffers({
           onClick={() => void choose(false)}
           className="sf-btn sf-btn-o w-full cursor-pointer justify-center disabled:opacity-60"
         >
-          {busy
-            ? "One moment…"
-            : state === "on"
-              ? "Stop the offers"
-              : "Try again"}
+          {busy ? "One moment…" : state === "on" ? "Unsubscribe" : "Try again"}
         </button>
       )}
       <Link href={pages.menu} className="justify-self-center font-semibold">

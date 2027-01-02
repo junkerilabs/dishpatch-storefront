@@ -60,7 +60,7 @@ export function Birthday({
       </h2>
       <p className={note}>
         {treat
-          ? `Add it at least a week before, and we email you a treat: ${midSentence(treat)}. We keep the month and day, never the year.`
+          ? `Get ${midSentence(treat)}. Add it at least a week ahead.`
           : "Used only for a birthday bonus when the restaurant offers one. We keep the month and day, never the year."}
       </p>
       <form onSubmit={save} className="grid gap-4">
@@ -109,8 +109,7 @@ export function Birthday({
         </div>
         {treat && !offersOn && (
           <p className="m-0 font-semibold text-[14px]">
-            The treat comes with the restaurant’s offers by email. Switch those
-            on to get it.
+            Turn on offers by email to get it.
           </p>
         )}
         <Said ok={outcome?.ok} text={outcome?.text} />
