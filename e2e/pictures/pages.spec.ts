@@ -210,7 +210,7 @@ test("room sizes", async ({ page }) => {
     name: `${n}`, x, y, shape, seats, width: 100, height: 100,
   });
   await patched(page, /dining-setup/, () => ({
-    enabled: true,
+    tablesOn: true,
     service: { askGuests: true, seats: true, courses: false, longAfterMinutes: 60, tooLongAfterMinutes: 90 },
     rooms: [
       {
