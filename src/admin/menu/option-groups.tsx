@@ -24,8 +24,10 @@ import { Chip } from "@/components/admin/chip";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { Field, Input } from "@/components/admin/field";
 import { Notice } from "@/components/admin/notice";
+import { Pick } from "@/components/admin/pick";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Switch } from "@/components/admin/switch";
+import { Chilis } from "./chilis";
 import {
   deltaWords,
   groupProblem,
@@ -265,6 +267,12 @@ export function OptionGroups({
                           <span className="text-mut text-[13px]">
                             {deltaWords(choice.priceDelta, currency)}
                           </span>
+                          {choice.spiceLevel ? (
+                            <>
+                              {" "}
+                              <Chilis level={choice.spiceLevel} />
+                            </>
+                          ) : null}
                           {choice.available === false ? (
                             <Chip tone="bad" className="ml-2">
                               Sold out
@@ -413,6 +421,10 @@ export function OptionGroups({
         <ChoiceDialog
           key={asking.choice?.id ?? "new"}
           groupName={asking.group.name ?? ""}
+          // An older backend has none to set.
+          hasChilis={(asking.group.choices ?? []).some(
+            ({ spiceLevel }) => spiceLevel !== undefined,
+          )}
           choice={asking.choice}
           note={everywhere}
           onClose={() => setAsking(undefined)}
@@ -688,22 +700,28 @@ function GroupDialog({
   );
 }
 
-/** A choice's name and what it adds to the price. */
+type ChoiceValues = { name: string; priceDelta: string; spiceLevel?: number };
+
+/** A choice's name, what it adds to the price and its chilis. */
 function ChoiceDialog({
   groupName,
+  hasChilis,
   choice,
   note,
   onSave,
   onClose,
 }: {
   groupName: string;
+  hasChilis: boolean;
   choice?: ChoiceResponse;
   note: string;
-  onSave: (values: { name: string; priceDelta: string }) => Promise<unknown>;
+  onSave: (values: ChoiceValues) => Promise<unknown>;
   onClose: () => void;
 }) {
   const [name, setName] = useState(choice?.name ?? "");
   const [price, setPrice] = useState(choice?.priceDelta ?? "");
+  // Until one is picked, a new choice starts as its name says.
+  const [spiceLevel, setSpiceLevel] = useState(choice?.spiceLevel);
   const [errors, setErrors] = useState<{ name?: string; price?: string }>({});
   const { busy, problem, save } = useSave(onClose);
   return (
@@ -725,7 +743,13 @@ function ChoiceDialog({
         };
         setErrors(found);
         if (found.name || !priceDelta) return;
-        void save(() => onSave({ name: name.trim(), priceDelta }));
+        void save(() =>
+          onSave({
+            name: name.trim(),
+            priceDelta,
+            ...(spiceLevel === choice?.spiceLevel ? {} : { spiceLevel }),
+          }),
+        );
       }}
       fields={
         <>
@@ -757,6 +781,18 @@ function ChoiceDialog({
               />
             )}
           </Field>
+          {hasChilis ? (
+            <Pick
+              label="Chilis on KDS"
+              options={["0", "1", "2", "3"].map((value) => ({
+                value,
+                label:
+                  value === "0" ? "None" : <Chilis level={Number(value)} />,
+              }))}
+              value={spiceLevel === undefined ? undefined : `${spiceLevel}`}
+              onChange={(value) => setSpiceLevel(Number(value))}
+            />
+          ) : null}
         </>
       }
     >

@@ -13,6 +13,7 @@ type Choice = {
   priceDelta?: string;
   available?: boolean;
   archived?: boolean;
+  spiceLevel?: number;
 };
 type Group = {
   id: string;
@@ -356,6 +357,40 @@ it("adds, changes and removes a choice, and says what the backend refuses", asyn
   refuse = undefined;
   await press("Remove choice", dialog);
   await waitFor(() => expect(spice()).not.toHaveTextContent("Mild"));
+});
+
+it("sets how many chilis a KDS ticket shows for a choice", async () => {
+  groups[0].choices[0].spiceLevel = 0;
+  groups[0].choices[1].spiceLevel = 3;
+  await show();
+  expect(spice()).toHaveTextContent("Hot +$0.50 3 chilis");
+  await press(/^Edit\s*Hot$/);
+  const dialog = await screen.findByRole("dialog");
+  const pick = within(dialog).getByRole("group", { name: "Chilis on KDS" });
+  expect(within(pick).getByRole("radio", { name: "3 chilis" })).toBeChecked();
+  await userEvent.click(within(pick).getByRole("radio", { name: "2 chilis" }));
+  await press("Save choice", dialog);
+  await waitFor(() => expect(spice()).toHaveTextContent("2 chilis"));
+  expect(calls[0].body).toEqual({
+    name: "Hot",
+    priceDelta: "0.50",
+    spiceLevel: 2,
+  });
+
+  // A new one starts as its name says, which the backend knows.
+  await press(/^Add a choice\s*to Spice$/);
+  const added = await screen.findByRole("dialog");
+  await userEvent.type(within(added).getByLabelText("Name"), "Very hot");
+  await press("Add choice", added);
+  await waitFor(() => expect(calls).toHaveLength(2));
+  expect(calls[1].body).toEqual({ name: "Very hot", priceDelta: "0.00" });
+});
+
+it("asks for no chilis with a backend that has none", async () => {
+  await show();
+  await press(/^Edit\s*Hot$/);
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).queryByRole("radio")).toBeNull();
 });
 
 it("marks a choice sold out everywhere, or at this location only", async () => {
