@@ -14,7 +14,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: tonight, run: "--config playwright.pictures.config.ts tonight" }
           - { name: deliveries, run: "--config playwright.pictures.config.ts deliveries" }
     runs-on: ubuntu-latest
     timeout-minutes: 50

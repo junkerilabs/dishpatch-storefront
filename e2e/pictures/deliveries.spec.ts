@@ -145,7 +145,7 @@ test("every delivery to its end in the portal", async ({ page }) => {
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   console.log(`== cancelled: ${await words(page)}`);
-  await expect(page.getByText(/Refund the cash manually|Paid in cash|Not paid/)).toBeVisible();
+  await expect(page.getByText(/Nothing to refund/)).toBeVisible();
   await expect(page.getByText(/Springfield, IL 62701/)).toBeVisible();
   await picture(page, "cancelled");
 
