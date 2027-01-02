@@ -29,7 +29,7 @@ describe("the parts of Settings", () => {
       "Stations",
       "Devices",
       "Tables",
-      "Till payment methods",
+      "Payment methods",
       "Order emails",
       "Fees and tax",
       "Plan",

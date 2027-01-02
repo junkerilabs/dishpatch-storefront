@@ -7,7 +7,7 @@ import type {
 import { ApiProblem } from "@/api/http";
 import { problemText } from "../../problems";
 
-// The words and rules of the Till payment methods part of Settings (KAN-461). The
+// The words and rules of the Payment methods part of Settings (KAN-461). The
 // backend takes a location's own ways to pay whole and in order, so every
 // change here is a function from the newest list read to the one to save.
 
