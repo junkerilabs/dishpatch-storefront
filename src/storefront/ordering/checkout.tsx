@@ -1475,7 +1475,7 @@ export function Checkout({
                 }
                 className="sf-btn w-full cursor-pointer flex-wrap justify-between gap-x-3 gap-y-0 whitespace-normal border-0 bg-brand py-2 text-on-brand disabled:cursor-not-allowed disabled:opacity-60"
               >
-                <span>
+                <span className="flex-[1_1_96px] text-left">
                   {cardBusy
                     ? "Checking your card…"
                     : place_.isPending
