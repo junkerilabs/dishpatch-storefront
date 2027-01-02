@@ -36,7 +36,7 @@ test("dates, the file, pay and labor cost with the real server", async ({
   const row = (name: string) => hours.getByRole("row", { name });
   await expect(row("Maya Rai")).toContainText("72 h 00 min");
   await expect(row("Maya Rai")).toContainText("10 h 00 min");
-  await expect(page.getByText(/These dates cut the weeks? of/)).toBeVisible();
+  await expect(page.getByText(/Overtime counts the full weeks? of/)).toBeVisible();
   const cost = page.getByRole("region", { name: "Labor cost" });
   const costRow = (name: string) => cost.getByRole("row", { name });
   await expect(costRow("Maya Rai")).toContainText("$1,303.25");
@@ -58,8 +58,8 @@ test("dates, the file, pay and labor cost with the real server", async ({
   const pay = page.getByRole("region", { name: "Pay" });
   await pay.getByRole("button", { name: "Set pay" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("For an hour (USD)").fill("14.75");
-  await dialog.getByLabel("First day").fill("2026-12-01");
+  await dialog.getByLabel("Hourly rate (USD)").fill("14.75");
+  await dialog.getByLabel("Start date").fill("2026-12-01");
   await shot(page, "4 setting pay", false);
   await dialog.getByRole("button", { name: "Save pay" }).click();
   await expect(pay).toContainText("$14.75");
@@ -71,7 +71,7 @@ test("dates, the file, pay and labor cost with the real server", async ({
   await shot(page, "5 employee number and pay");
   await page.getByRole("link", { name: "Team", exact: true }).first().click();
   await page.getByRole("link", { name: "Demo Manager", exact: true }).click();
-  const allow = page.getByRole("switch", { name: "Sees what people earn" });
+  const allow = page.getByRole("switch", { name: "Can see pay" });
   await expect(allow).not.toBeChecked();
   await shot(page, "6 a manager, pay not allowed");
 
@@ -91,8 +91,8 @@ test("dates, the file, pay and labor cost with the real server", async ({
   await cost.screenshot({ path: join(out, "9 labor cost by location.png") });
 
   // The file somebody puts together.
-  await page.getByRole("button", { name: "Choose what goes in…" }).click();
-  await dialog.getByLabel("Each person", { exact: true }).check();
+  await page.getByRole("button", { name: "Customize…" }).click();
+  await dialog.getByLabel("By person", { exact: true }).check();
   await dialog.getByLabel("All 2").check();
   await dialog.getByLabel("Employee number").check();
   await dialog.getByLabel("Pay (estimate)").check();
@@ -133,7 +133,7 @@ test("dates, the file, pay and labor cost with the real server", async ({
   await expect(theirs).toContainText("$3,070.22");
   await manager.goto("/admin/settings?tab=team");
   await manager.getByRole("link", { name: "Demo Manager", exact: true }).click();
-  await expect(manager.getByText("An owner sets your pay.")).toBeVisible();
+  await expect(manager.getByText("Only an owner can change your pay.")).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${days}&location=${main}`);
