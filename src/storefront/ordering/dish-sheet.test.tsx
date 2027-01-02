@@ -225,9 +225,9 @@ describe("the dish sheet", () => {
 });
 
 it("with nothing to order, the pop-up shows the reason in place of the add button", () => {
-  show({ closed: <p>This location is not taking online orders right now.</p> });
+  show({ closed: <p>This location isn't taking online orders right now.</p> });
   expect(
-    screen.getByText("This location is not taking online orders right now."),
+    screen.getByText("This location isn't taking online orders right now."),
   ).toBeVisible();
   expect(screen.queryByRole("button", { name: /Add to order/ })).toBeNull();
   // The dish can still be read.

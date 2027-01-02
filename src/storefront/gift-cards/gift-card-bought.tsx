@@ -56,20 +56,20 @@ export function GiftCardBought({
         {paid
           ? "Thank you"
           : over
-            ? "This card is not paid"
-            : "One moment, we're checking your payment"}
+            ? "Payment not completed"
+            : "Checking your payment…"}
       </h2>
       <p role="status" className="m-0">
         {paid
-          ? `The ${formatMoney(now ?? {})} gift card is on its way to ${now?.sentTo}. Your receipt comes by email too.`
+          ? `The ${formatMoney(now ?? {})} gift card is on its way to ${now?.sentTo}. Your receipt is on its way too.`
           : over
-            ? "Nothing was charged, and no card was made. You can try again."
-            : "You don't need to pay again. This page updates by itself."}
+            ? "Nothing was charged. You can try again."
+            : "You don't need to pay again. This page updates automatically."}
       </p>
       {paid && (
         <p className="m-0 text-[14px] text-quiet">
-          Nothing there in a few minutes? Look in the spam folder, or call{" "}
-          {phone || "the restaurant"}: they can send it again.
+          Nothing after a few minutes? Check the spam folder, or call{" "}
+          {phone || "the restaurant"} to have it sent again.
         </p>
       )}
       {over && again && (
@@ -78,7 +78,7 @@ export function GiftCardBought({
           className="sf-btn sf-btn-o cursor-pointer"
           onClick={again}
         >
-          {paid ? "Buy another one" : "Try again"}
+          {paid ? "Buy another gift card" : "Try again"}
         </button>
       )}
     </section>

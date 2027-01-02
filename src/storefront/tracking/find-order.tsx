@@ -75,8 +75,8 @@ export function FindOrder({
         <h1 className="sf-h m-0 text-(length:--sf-h2)">Find your order</h1>
         {note && <p className="m-0 font-semibold">{note}</p>}
         <p className="m-0 text-quiet">
-          Enter the order number from your confirmation email and the email
-          address you ordered with. The link in that email opens your order too.
+          Enter the order number from your confirmation email and the email you
+          ordered with.
         </p>
       </div>
       <form

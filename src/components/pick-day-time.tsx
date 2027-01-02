@@ -224,7 +224,7 @@ export function PickDayTime({
                 </span>
               ))}
             {times.state === "failed" && (
-              <p className="m-0">We could not load the times just now.</p>
+              <p className="m-0">Times couldn't be loaded.</p>
             )}
           </div>
           {times.state === "failed" && (

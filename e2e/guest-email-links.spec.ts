@@ -72,7 +72,7 @@ test("the link for a changed sign-in email confirms the new address", async ({
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Your sign-in email is changed",
+      name: "Your email is changed",
     }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/confirm-email$/);
@@ -83,7 +83,7 @@ test("the link for a changed sign-in email confirms the new address", async ({
   await page.goto("/confirm-email?token=used");
   await expect(
     page.locator("main [role=alert], section [role=alert]").first(),
-  ).toContainText("Your sign-in email has not changed.");
+  ).toContainText("Your email hasn't changed.");
   await expect(
     page.getByRole("link", { name: "Go to your account" }),
   ).toBeVisible();

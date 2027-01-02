@@ -119,8 +119,8 @@ describe("saved cards on the account page", () => {
   });
 
   it.each([
-    [403, "EMAIL_NOT_VERIFIED", /Confirm your email address to save cards/],
-    [502, "PAYMENT_PROVIDER_FAILED", /We could not read your saved cards/],
+    [403, "EMAIL_NOT_VERIFIED", /To save cards, confirm your email/],
+    [502, "PAYMENT_PROVIDER_FAILED", /Your saved cards couldn't be loaded/],
   ])("says what to do after %i %s", async (status, code, words) => {
     backend({ "loc-1": () => refusal(status, code) });
     render(<SavedCards locations={one} />);
@@ -233,7 +233,7 @@ describe("saved cards on the account page", () => {
       render(<SavedCards locations={one} />);
       await add();
       expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Something went wrong on our side",
+        "Something went wrong",
       );
     });
   });
@@ -275,7 +275,7 @@ describe("saved cards on the account page", () => {
     await userEvent.click(screen.getByRole("button", { name: /Make default/ }));
     expect(
       await screen.findByText(
-        "American Express ending 0005 is offered first at checkout from now on.",
+        "American Express ending 0005 is now your default card.",
       ),
     ).toBeVisible();
     expect(asked).toEqual(["loc-1 pm_2"]);

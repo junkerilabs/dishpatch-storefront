@@ -289,9 +289,7 @@ for (const way of ["pickup", "delivery"] as const)
 
     // Back to as soon as possible, and then to the later time again.
     await change.click();
-    await guest
-      .getByRole("button", { name: "Order for as soon as possible instead" })
-      .click();
+    await guest.getByRole("button", { name: "Order ASAP instead" }).click();
     await expect(
       form.getByText("As soon as possible", { exact: true }),
     ).toBeVisible();
@@ -302,9 +300,9 @@ for (const way of ["pickup", "delivery"] as const)
     if (way === "delivery") {
       await guest.getByLabel("Street address").fill(home.line1);
       await guest.getByLabel("City").fill(home.city);
-      await guest.getByLabel("State or region").fill(home.region);
-      await guest.getByLabel("ZIP or postal code").fill(home.postalCode);
-      await guest.getByRole("button", { name: "Check this address" }).click();
+      await guest.getByLabel("State").fill(home.region);
+      await guest.getByLabel("ZIP code").fill(home.postalCode);
+      await guest.getByRole("button", { name: "Check address" }).click();
       await expect(guest.getByText(/Delivery fee \$3\.99/)).toBeVisible();
       await guest.getByRole("radio", { name: "Cash on delivery" }).check();
     } else await guest.getByRole("radio", { name: "Pay at pickup" }).check();
@@ -542,7 +540,7 @@ test("the home page offers an order only while one can be placed", async ({
   await checkPage(page, "home-switched-off");
   // The menu says so, and a dish opens to be read, not ordered.
   await page.goto("/menu");
-  const off = /This location is not taking online orders right now/;
+  const off = /This location isn't taking online orders right now/;
   await expect(page.locator("[data-no-orders]")).toContainText(off);
   await page.getByRole("link", { name: /^Add / }).first().click();
   const dialog = page.getByRole("dialog");

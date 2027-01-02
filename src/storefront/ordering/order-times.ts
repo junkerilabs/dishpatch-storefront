@@ -53,6 +53,6 @@ export function soonLine(
       : location?.pickupPreparationMinutes) ?? location?.preparationMinutes;
   if (minutes === undefined || minutes <= 0) return undefined;
   return fulfillment === "DELIVERY"
-    ? `Leaves the kitchen in about ${minutes} minutes`
+    ? `On its way in about ${minutes} minutes`
     : `Ready in about ${minutes} minutes`;
 }

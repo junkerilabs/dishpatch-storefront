@@ -47,7 +47,7 @@ export function Booking() {
         <h1 className="sf-h m-0 text-[32px]">Your booking</h1>
         <p role="alert" className="m-0">
           {unread ??
-            "This link does not open a booking. Use the link in your confirmation email."}
+            "Booking not found. Use the link in your confirmation email."}
         </p>
         {pages.reserve && (
           <Link
@@ -62,7 +62,7 @@ export function Booking() {
   if (!booking)
     return (
       <p className="m-0 text-center text-quiet" aria-busy>
-        Opening your booking…
+        Loading your booking…
       </p>
     );
 
@@ -70,7 +70,7 @@ export function Booking() {
   const phone = booking.locationPhone;
   const call = phone ? (
     <>
-      call {booking.locationName ?? "the restaurant"} on{" "}
+      call {booking.locationName ?? "the restaurant"} at{" "}
       <a href={`tel:${phone}`} className="font-bold">
         {phoneLabel(phone)}
       </a>
@@ -131,17 +131,14 @@ export function Booking() {
         </p>
       )}
       {cancelled ? (
-        <>
-          <p className="m-0">The table has been released.</p>
-          {pages.reserve && (
-            <Link
-              href={pages.reserve}
-              className="sf-btn sf-btn-o justify-self-start no-underline"
-            >
-              Book another table
-            </Link>
-          )}
-        </>
+        pages.reserve && (
+          <Link
+            href={pages.reserve}
+            className="sf-btn sf-btn-o justify-self-start no-underline"
+          >
+            Book another table
+          </Link>
+        )
       ) : booking.cancellable ? (
         asking ? (
           <div className="grid gap-3 rounded-[calc(var(--sf-r)*0.5)] bg-band p-4">
@@ -180,8 +177,8 @@ export function Booking() {
         )
       ) : (
         <p className="m-0">
-          This booking can no longer be cancelled here. To change or cancel it,{" "}
-          {call}.
+          This booking can't be cancelled online anymore. To change or cancel
+          it, {call}.
         </p>
       )}
     </section>

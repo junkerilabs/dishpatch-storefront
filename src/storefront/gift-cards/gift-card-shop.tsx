@@ -81,7 +81,9 @@ export function GiftCardShop({
     );
   if (!offer || !locationId)
     return (
-      <p className="m-0">{restaurant} doesn't sell gift cards here now.</p>
+      <p className="m-0">
+        {restaurant} doesn't sell gift cards here right now.
+      </p>
     );
   if (payment)
     return (
@@ -193,7 +195,7 @@ export function GiftCardShop({
       </fieldset>
       <fieldset className={choices}>
         <legend className="mb-2 p-0 font-bold text-[14px]">
-          Whom is it for?
+          Who is it for?
         </legend>
         <div className="grid grid-cols-2 gap-2">
           {[false, true].map((gift) => (
@@ -205,7 +207,7 @@ export function GiftCardShop({
                 checked={card.gift === gift}
                 onChange={() => set({ gift })}
               />
-              {gift ? "Somebody else" : "Me"}
+              {gift ? "Someone else" : "Me"}
             </label>
           ))}
         </div>

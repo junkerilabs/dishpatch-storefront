@@ -60,9 +60,7 @@ test("a guest books a table, opens the link and cancels", async ({
   await guests(6);
   await expect(form.getByText(/No tables are open for 6 guests/)).toBeVisible();
   await form.getByText("7 or more").click();
-  await expect(form.getByRole("status")).toContainText(
-    "Tables for 7 or more are not booked online",
-  );
+  await expect(form.getByRole("status")).toContainText("For 7 or more guests,");
 
   await guests(4);
   // Two days from now it is closed, and the day after is full for four.
@@ -107,7 +105,7 @@ test("a guest books a table, opens the link and cancels", async ({
   // The table went a moment ago: said so, and the other times are offered.
   await form.getByRole("button", { name: "Confirm reservation" }).click();
   await expect(form.getByRole("alert")).toContainText(
-    "That time was taken a moment ago",
+    "That time was just booked",
   );
   await expect(form.getByText("7:00 pm")).toHaveCount(0);
   await expect(
@@ -123,7 +121,7 @@ test("a guest books a table, opens the link and cancels", async ({
   await expect(page.getByRole("status")).toContainText(
     /4 guests · .* at 6:30 pm/,
   );
-  await expect(page.getByText(/confirmation is on its way to/)).toContainText(
+  await expect(page.getByText(/We emailed a confirmation to/)).toContainText(
     "asha@example.test",
   );
   const { bookings } = await (
@@ -137,7 +135,7 @@ test("a guest books a table, opens the link and cancels", async ({
   });
 
   // The private page the emailed link opens.
-  await page.getByRole("link", { name: "See or cancel this booking" }).click();
+  await page.getByRole("link", { name: "View or cancel booking" }).click();
   await expect(page).toHaveURL(/\/reservations\?token=booking-link-1$/);
   const booking = page.getByRole("region", { name: "Your table is booked" });
   await expect(booking).toContainText("4 guests");
@@ -166,6 +164,6 @@ test("a guest books a table, opens the link and cancels", async ({
 test("a link that opens no booking says so", async ({ page }) => {
   await page.goto(`${lotus}/reservations?token=nothing-here`);
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-    "This booking link does not open a booking.",
+    "Booking not found. Use the link in your confirmation email.",
   );
 });

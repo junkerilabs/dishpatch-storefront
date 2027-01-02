@@ -42,7 +42,7 @@ test("a guest follows their order from the kitchen to the counter", async ({
     "step",
   );
   await expect(page.getByText("1 × Chicken momo")).toBeVisible();
-  await expect(page.getByText("Pay in cash when you collect it")).toBeVisible();
+  await expect(page.getByText("Pay in cash at pickup")).toBeVisible();
   await expect(
     page.getByText(/To change or cancel your order, call/),
   ).toBeVisible();
@@ -153,9 +153,7 @@ test("a link that opens no order leads to the form that finds it", async ({
 }) => {
   await page.goto("/orders/lookup?token=nope");
   await expect(
-    page.getByText(
-      "We could not find this order. The link may be old or mistyped.",
-    ),
+    page.getByText("Order not found. The link may be old or incorrect."),
   ).toBeVisible();
   await expect(findForm(page)).toBeVisible();
   // A crafted address is no link at all, and asks the backend nothing.
@@ -200,7 +198,7 @@ test("a wrong number or email gets one answer, and too many tries says when to c
   await placeCashOrder(page);
   await page.goto("/orders/lookup");
   const answer =
-    "We could not find an order with that number and email. Check both and try again.";
+    "No order matches that number and email. Check both and try again.";
   // A right number with a wrong email, a wrong number with the right email,
   // and a pair that matches nothing all read the same.
   for (const [number, email] of [
@@ -214,7 +212,7 @@ test("a wrong number or email gets one answer, and too many tries says when to c
   }
   await find(page, "A-200", "someone@else.test");
   await expect(findForm(page).getByRole("alert")).toHaveText(
-    "Too many tries. Please try again in 2 minutes.",
+    "Too many attempts. Try again in 2 minutes.",
   );
   await checkPage(page, "find-order-too-many");
 });

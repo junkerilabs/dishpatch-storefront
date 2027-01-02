@@ -59,26 +59,26 @@ export type GiftCardProblem = { text: string; field?: string };
 export function giftCardProblem(error: unknown): GiftCardProblem {
   if (!(error instanceof ApiProblem))
     return {
-      text: "We could not reach the restaurant's site. Check your connection and try again.",
+      text: "Couldn't connect. Check your connection and try again.",
     };
   switch (error.code) {
     case "TURNSTILE_REQUIRED":
-      return { text: "Please complete the check below, then try again." };
+      return { text: "Complete the security check below, then try again." };
     case "TURNSTILE_FAILED":
-      return { text: "The check did not pass. Please do it again." };
+      return { text: "The security check failed. Please try it again." };
     case "GIFT_CARDS_NOT_SOLD":
-      return { text: "The restaurant doesn't sell gift cards here right now." };
+      return { text: "Gift cards aren't available here right now." };
     case "PAYMENTS_NOT_CONFIGURED":
       return {
         text: "The restaurant can't take card payments right now. Nothing was charged.",
       };
     case "GIFT_CARD_NOT_FOUND":
-      return { text: "We don't know this code. Check it and try again." };
+      return { text: "Gift card not found. Check the code and try again." };
   }
   if (error.status === 429)
-    return { text: "Too many tries. Please wait a few minutes." };
+    return { text: "Too many attempts. Try again in a few minutes." };
   const [first] = error.errors;
   if (error.status === 400 && first?.field)
     return { text: fieldWords(first.field), field: first.field };
-  return { text: "That didn't work. Please try again in a moment." };
+  return { text: "Something went wrong. Please try again in a moment." };
 }

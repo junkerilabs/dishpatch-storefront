@@ -58,7 +58,7 @@ test("someone who has not joined sees how it works and joins", async () => {
     await screen.findByText("Earn 2 points for every $1 you spend."),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Join rewards" }));
-  expect(await screen.findByText("You are a member. Welcome.")).toBeVisible();
+  expect(await screen.findByText("You're now a member.")).toBeVisible();
   expect(screen.getByText("175 points")).toBeInTheDocument();
 });
 
@@ -84,7 +84,7 @@ test("a member sees the server's balance, value, tier and what is left to the ne
   ).toBeInTheDocument();
   expect(within(standing).getByText("Silver member")).toBeInTheDocument();
   expect(
-    within(standing).getByText("25 points to go for Gold"),
+    within(standing).getByText("25 points to reach Gold"),
   ).toBeInTheDocument();
   const bar = within(standing).getByRole("progressbar");
   expect(bar).toHaveAttribute("value", "175");
@@ -124,7 +124,7 @@ test("a member leaves after confirming, and is told what is kept", async () => {
     screen.getByRole("button", { name: "Yes, leave the program" }),
   );
   expect(
-    await screen.findByText(/Your 175 points and history are kept/),
+    await screen.findByText(/Your 175 points are saved/),
   ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Join again" })).toBeVisible();
 });
@@ -140,7 +140,7 @@ test("the birthday is saved as a month and a day", async () => {
   );
   show();
   const birthday = await screen.findByRole("region", { name: "Your birthday" });
-  expect(birthday).toHaveTextContent(/never the year/);
+  expect(birthday).toHaveTextContent(/year is never saved/);
   await userEvent.selectOptions(
     within(birthday).getByLabelText("Month"),
     "February",
@@ -180,7 +180,7 @@ test("a balance below one step shows no money value", async () => {
   expect(within(standing).getByText("62 points")).toBeVisible();
   expect(within(standing).queryByText(/\$/)).toBeNull();
   expect(
-    within(standing).getByText("Not enough yet to take money off an order"),
+    within(standing).getByText("Not enough points for a discount yet"),
   ).toBeVisible();
 });
 
@@ -189,5 +189,5 @@ test("with paying by points off, no money value and no note are shown", async ()
   show();
   const standing = await screen.findByRole("region", { name: "Lotus rewards" });
   expect(within(standing).getByText("162 points")).toBeVisible();
-  expect(within(standing).queryByText(/\$|Not enough yet/)).toBeNull();
+  expect(within(standing).queryByText(/\$|Not enough points/)).toBeNull();
 });

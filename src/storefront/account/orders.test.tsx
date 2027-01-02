@@ -45,9 +45,7 @@ beforeEach(() => localStorage.clear());
 test("someone who has not ordered is pointed to the menu", async () => {
   server.use(http.get("*/api/v1/orders", () => HttpResponse.json({})));
   show();
-  expect(
-    await screen.findByText("You have not ordered here yet."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("No orders yet.")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "See the menu" })).toBeVisible();
 });
 
@@ -165,9 +163,7 @@ test("a failure to read the orders says so and can be tried again", async () => 
     ),
   );
   show();
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    /went wrong on our side/,
-  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(/went wrong/);
   fail = false;
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   expect(

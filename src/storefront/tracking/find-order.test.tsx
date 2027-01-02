@@ -54,7 +54,7 @@ it("gives a wrong pair one answer, and says when to try again after too many", a
   expect(screen.getByText("The link may be old.")).toBeVisible();
   await fill("A-999", "asha@example.test");
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "We could not find an order with that number and email. Check both and try again.",
+    "No order matches that number and email. Check both and try again.",
   );
   backend(() =>
     HttpResponse.json(
@@ -63,7 +63,7 @@ it("gives a wrong pair one answer, and says when to try again after too many", a
     ),
   );
   await userEvent.click(screen.getByRole("button", { name: "Find my order" }));
-  expect(await screen.findByText(/try again in 5 minutes/)).toBeVisible();
+  expect(await screen.findByText(/Try again in 5 minutes/)).toBeVisible();
   expect(onFound).not.toHaveBeenCalled();
 });
 

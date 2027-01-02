@@ -170,21 +170,19 @@ export function TrackOrder({
     // A link that opens nothing leads to the form, which finds the order
     // another way.
     if (token && found.error.status === 404)
-      return find(
-        "We could not find this order. The link may be old or mistyped.",
-      );
+      return find("Order not found. The link may be old or incorrect.");
     return (
       <Missing>
         {found.error.status === 404
-          ? "We could not find this order. The link may be old or mistyped."
+          ? "Order not found. The link may be old or incorrect."
           : found.error.status === 429
-            ? "Too many tries. Please wait a moment, then reload this page."
-            : "We could not load your order just now. Please reload this page in a moment."}
+            ? "Too many attempts. Wait a moment, then reload this page."
+            : "Your order couldn't be loaded. Reload this page in a moment."}
       </Missing>
     );
   }
   const order = found.data ?? looked;
-  if (!order) return <p className="m-0 text-quiet">Finding your order…</p>;
+  if (!order) return <p className="m-0 text-quiet">Loading your order…</p>;
 
   const tracking = trackingOf(order);
   const totals = order.totals;
@@ -253,15 +251,14 @@ export function TrackOrder({
           <p className={lede}>
             {isDelivery
               ? "Going to "
-              : `Collect it from ${location?.name ?? "the restaurant"}, `}
+              : `Pick up from ${location?.name ?? "the restaurant"}, `}
             {address.line1}
             {address.city ? `, ${address.city}` : ""}.
           </p>
         )}
         {found.isError && (
           <p role="alert" className="m-0 font-semibold">
-            Connection lost. This is the last we heard. Reload the page to try
-            again.
+            Connection lost. Reload the page for the latest status.
           </p>
         )}
       </div>
@@ -283,8 +280,8 @@ export function TrackOrder({
                   {/* A payment made a moment ago can take a few seconds to
                       show, so the card form opens only when asked for. */}
                   <p className="m-0">
-                    This order is not paid yet. If you have just paid, wait a
-                    moment: this page updates by itself.
+                    This order isn't paid yet. If you just paid, wait a moment
+                    for this page to update.
                   </p>
                   <button
                     type="button"
@@ -553,7 +550,7 @@ export function TrackOrder({
                 <span>
                   {paymentLine(order)}
                   {order.payment === "CASH_DUE" &&
-                    (isDelivery ? " on delivery" : " when you collect it")}
+                    (isDelivery ? " on delivery" : " at pickup")}
                 </span>
               </p>
             )}
@@ -702,14 +699,11 @@ function Money({
         {money.kind === "paid" && (
           <>
             You paid {amount(total)} for this order, and no refund shows here
-            yet. It can take a little while to appear. If it does not, call{" "}
-            {call}.
+            yet. If it doesn't appear soon, call {call}.
           </>
         )}
-        {money.kind === "cash" &&
-          "You were going to pay in cash, so you have not been charged."}
-        {money.kind === "unpaid" &&
-          "This order was not paid for, so you have not been charged."}
+        {(money.kind === "cash" || money.kind === "unpaid") &&
+          "You haven't been charged."}
       </p>
     </section>
   );

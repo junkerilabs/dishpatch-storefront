@@ -55,7 +55,7 @@ export async function cardToken(
   if (error || !confirmationToken)
     return {
       problem:
-        error?.message ?? "We could not read the card. Please try again.",
+        error?.message ?? "Your card couldn't be read. Please try again.",
     };
   return { token: confirmationToken.id };
 }
@@ -96,7 +96,7 @@ export function Wallets({
       />
       <p role="status" className="m-0 font-semibold text-[14px] empty:hidden">
         {again &&
-          "Your total is now for paying online. Press the button once more."}
+          "Your total was updated for online payment. Press the button again."}
       </p>
       {any && (
         <p className="m-0 flex items-center gap-3 text-[14px] text-quiet">

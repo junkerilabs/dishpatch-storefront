@@ -49,9 +49,7 @@ test("a guest who forgot their password asks for a link and chooses a new one", 
     .fill("a new password 1");
   await page.getByLabel("Type it again").fill("not the same");
   await page.getByRole("button", { name: "Save new password" }).click();
-  await expect(
-    page.getByText("The two passwords are not the same."),
-  ).toBeVisible();
+  await expect(page.getByText("The passwords don't match.")).toBeVisible();
   await page.getByLabel("Type it again").fill("a new password 1");
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(

@@ -63,8 +63,8 @@ test("once its time has come it says to call the restaurant", async () => {
   );
   render(<Booking />);
   expect(
-    await screen.findByText(/can no longer be cancelled here/),
-  ).toHaveTextContent("call Maple Avenue on (217) 555-0100");
+    await screen.findByText(/can't be cancelled online anymore/),
+  ).toHaveTextContent("call Maple Avenue at (217) 555-0100");
   expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
 });
 
@@ -88,7 +88,7 @@ test("too late to cancel is explained, and the booking is read again", async () 
   );
   await userEvent.click(screen.getByRole("button", { name: "Yes, cancel it" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "It is too late to cancel this booking online. Please call the restaurant on (217) 555-0100.",
+    "This booking can't be cancelled online anymore. Please call the restaurant at (217) 555-0100.",
   );
   expect(screen.queryByRole("button", { name: "Cancel booking" })).toBeNull();
 });
@@ -101,12 +101,10 @@ test("a link that opens nothing, or no link, says so", async () => {
   );
   const { unmount } = render(<Booking />);
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "This booking link does not open a booking.",
+    "Booking not found. Use the link in your confirmation email.",
   );
   unmount();
   query = "token=../../orders";
   render(<Booking />);
-  expect(screen.getByRole("alert")).toHaveTextContent(
-    /does not open a booking/,
-  );
+  expect(screen.getByRole("alert")).toHaveTextContent(/Booking not found/);
 });

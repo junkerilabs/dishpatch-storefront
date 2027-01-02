@@ -72,7 +72,7 @@ export function MenuPromo({
       </div>
       {applied ? (
         <p role="status" className="m-0 font-bold">
-          {code} is on your order
+          {code} applied
         </p>
       ) : (
         <button

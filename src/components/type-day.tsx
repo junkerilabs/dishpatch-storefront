@@ -79,17 +79,14 @@ export function TypeDay({
     if (text.trim() === "") return leaving ? setDraft(undefined) : undefined;
     const next = readDay(text, today);
     if (!next)
-      return refuse(
-        `Type the date as month/day/year, like ${written(days[0] ?? today)}.`,
-      );
+      return refuse(`Enter a date, such as ${written(days[0] ?? today)}.`);
     const first = days[0] ?? today;
     const last = days.at(-1) ?? today;
     if (next < today) return refuse("That day has passed. Try a later one.");
-    if (next < first) return refuse(`The first day is ${dayInFull(first)}.`);
+    if (next < first)
+      return refuse(`The first available day is ${dayInFull(first)}.`);
     if (next > last)
-      return refuse(
-        `That is too far ahead. The last day is ${dayInFull(last)}.`,
-      );
+      return refuse(`The last available day is ${dayInFull(last)}.`);
     // A day that cannot be read is shown, with its own "Try again".
     const has = await open.hasTimes(next).catch(() => true);
     // Typed on, or another day tapped, while the backend answered.
@@ -151,9 +148,7 @@ export function TypeDay({
         className="mt-1.5 mb-1 min-h-[1.25rem] max-w-[22rem] text-[14px] text-foreground leading-5"
       >
         {typed?.refused ??
-          (skipped
-            ? `Today has no open times, so this starts on ${dayInFull(day)}.`
-            : null)}
+          (skipped ? `No times left today. Showing ${dayInFull(day)}.` : null)}
       </p>
     </>
   );

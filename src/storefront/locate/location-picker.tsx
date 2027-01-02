@@ -59,7 +59,7 @@ export function LocationPicker({
     if (!navigator.geolocation)
       return setPosition({
         state: "refused",
-        text: "This browser cannot share your position. Pick a location by its address.",
+        text: "This browser can't share your location. Search by city or ZIP code.",
       });
     setPosition({ state: "asking" });
     navigator.geolocation.getCurrentPosition(
@@ -72,7 +72,7 @@ export function LocationPicker({
       () =>
         setPosition({
           state: "refused",
-          text: "We could not get your position. Pick a location by its address.",
+          text: "Your location couldn't be found. Search by city or ZIP code.",
         }),
       { maximumAge: 300_000, timeout: 10_000 },
     );
@@ -160,8 +160,8 @@ export function LocationPicker({
             type="button"
             aria-label={
               position.state === "asking"
-                ? "Finding you…"
-                : "Find the nearest to me"
+                ? "Finding your location…"
+                : "Use my location"
             }
             className="grid size-[50px] shrink-0 cursor-pointer place-items-center rounded-button border border-line bg-card text-brand disabled:opacity-60"
             disabled={position.state === "asking"}
@@ -174,15 +174,15 @@ export function LocationPicker({
           {position.state === "refused"
             ? position.text
             : position.state === "known"
-              ? "Sorted by distance from you. Your position is not kept."
+              ? "Sorted by distance. Your location isn't saved."
               : ""}
         </p>
       </div>
       <p role="status" className="m-0 font-bold">
         {rows.length === 0
           ? typed.trim()
-            ? "No location matches that. Try a city or a ZIP code."
-            : "No location offers that right now."
+            ? "No locations found. Try a city or ZIP code."
+            : "No locations offer this right now."
           : `${rows.length} ${restaurant} ${rows.length === 1 ? "location" : "locations"}${position.state === "known" ? ", nearest first" : ""}`}
       </p>
       <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0">
@@ -227,10 +227,9 @@ export function LocationPicker({
           role="status"
           className="m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band p-4"
         >
-          Your order from {current.name} has {inCart}{" "}
-          {inCart === 1 ? "dish" : "dishes"}. It stays with {current.name}:
-          menus and prices differ by location, so at {chosen.name} you start a
-          new order.
+          Your order from {current.name} ({inCart}{" "}
+          {inCart === 1 ? "dish" : "dishes"}) is saved. You'll start a new order
+          at {chosen.name}.
         </p>
       )}
       <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5">

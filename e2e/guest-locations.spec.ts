@@ -48,14 +48,14 @@ test("a guest with a full cart changes location and it is remembered", async ({
   await expect(rows).toHaveText([/Riverside/]);
   await expect(picker).toContainText("1 Namche Kitchen location");
   await find.fill("nowhere at all");
-  await expect(picker).toContainText("No location matches that.");
+  await expect(picker).toContainText("No locations found.");
   await find.fill("");
   await expect(rows).toHaveCount(2);
 
   // Only on the button: the position, and the nearest first.
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 39.86, longitude: -89.6 });
-  await picker.getByRole("button", { name: "Find the nearest to me" }).click();
+  await picker.getByRole("button", { name: "Use my location" }).click();
   await expect(rows.first()).toContainText("Riverside");
   await expect(rows.first()).toContainText(/0\.\d mi/);
   await expect(picker).toContainText("nearest first");
@@ -63,7 +63,7 @@ test("a guest with a full cart changes location and it is remembered", async ({
   // A full cart: the guest is told what happens to it.
   await picker.getByRole("radio", { name: /Riverside/ }).check();
   await expect(picker.getByRole("status").last()).toContainText(
-    "Your order from Downtown has 1 dish. It stays with Downtown",
+    "Your order from Downtown (1 dish) is saved",
   );
   await picker.getByLabel("Remember this location for next time").check();
   await checkPage(page, "guest-locations");

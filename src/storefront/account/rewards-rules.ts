@@ -19,15 +19,15 @@ export const signed = (points: number | undefined) =>
 const kinds: Record<string, string> = {
   EARN: "Earned on an order",
   CAMPAIGN_BONUS: "Bonus points",
-  SIGNUP_BONUS: "Joining bonus",
+  SIGNUP_BONUS: "Sign-up bonus",
   BIRTHDAY_BONUS: "Birthday bonus",
   REDEEM: "Used on an order",
   REDEEM_REVERSAL: "Points returned: the order was cancelled or refunded",
   EARN_REVERSAL: "Points taken back: the order was cancelled or refunded",
-  SIGNUP_BONUS_REVERSAL: "Joining bonus taken back",
+  SIGNUP_BONUS_REVERSAL: "Sign-up bonus taken back",
   ADJUSTMENT: "Changed by the restaurant",
   EXPIRY: "Points expired",
-  OWED_RECOVERY: "Points owed, taken from new points",
+  OWED_RECOVERY: "Applied to points you owed",
 };
 
 /** One row of the points history, in words. */
@@ -82,15 +82,15 @@ export function rewardMissing(
     case "SOLD_OUT":
       return "Sold out today";
     case "MEMBER_LIMIT":
-      return "You have used this reward as often as it allows";
+      return "You've reached the limit for this reward";
     case "BELOW_MIN_SUBTOTAL": {
       const least = formatMoney({ amount: reward.minSubtotal, currency });
       return least
         ? `For orders of ${least} or more`
-        : "Your order is too small for it";
+        : "Your order is below the minimum";
     }
     case "NOTHING_TO_DISCOUNT":
-      return "Nothing in your order it applies to";
+      return "Doesn't apply to your items";
     default:
       return "Not available right now";
   }

@@ -63,7 +63,7 @@ export function ReservePage({
                 turnstileSiteKey={botCheckKey(restaurant)}
               />
             ) : (
-              <p className="m-0">There are no days to book right now.</p>
+              <p className="m-0">No tables are available to book right now.</p>
             )}
           </div>
           <aside

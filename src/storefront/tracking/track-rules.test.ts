@@ -148,7 +148,7 @@ it("a card order waiting for its payment says so", () => {
   const found = trackingOf(
     order({ status: "PENDING", payment: "AWAITING_CARD_PAYMENT" }),
   );
-  expect(found.headline).toBe("Your order is waiting for its payment");
+  expect(found.headline).toBe("Your order is waiting for payment");
   expect(found.steps[0]?.label).toBe("Order received and confirmed");
 });
 
@@ -265,7 +265,7 @@ describe("finding an order by its number and email", () => {
   it("gives one answer for every wrong pair", () => {
     const answer = lookupProblem({ status: 404, code: "ORDER_NOT_FOUND" });
     expect(answer).toBe(
-      "We could not find an order with that number and email. Check both and try again.",
+      "No order matches that number and email. Check both and try again.",
     );
     for (const problem of [
       { status: 400, code: "VALIDATION_FAILED" },
@@ -278,25 +278,25 @@ describe("finding an order by its number and email", () => {
 
   it("says when to try again after too many tries", () => {
     expect(lookupProblem({ status: 429, retryAfter: 120 })).toBe(
-      "Too many tries. Please try again in 2 minutes.",
+      "Too many attempts. Try again in 2 minutes.",
     );
     expect(lookupProblem({ status: 429, retryAfter: 61 })).toBe(
-      "Too many tries. Please try again in 2 minutes.",
+      "Too many attempts. Try again in 2 minutes.",
     );
     expect(lookupProblem({ status: 429, retryAfter: 30 })).toBe(
-      "Too many tries. Please try again in a minute.",
+      "Too many attempts. Try again in a minute.",
     );
     expect(lookupProblem({ status: 429 })).toBe(
-      "Too many tries. Please wait a while, then try again.",
+      "Too many attempts. Try again later.",
     );
   });
 
   it("tells a failed check and a failing server apart from a wrong pair", () => {
     expect(lookupProblem({ status: 400, code: "TURNSTILE_FAILED" })).toMatch(
-      /complete the check/,
+      /Complete the security check/,
     );
-    expect(lookupProblem({ status: 503 })).toMatch(/just now/);
-    expect(lookupProblem({ status: 0 })).toMatch(/just now/);
+    expect(lookupProblem({ status: 503 })).toMatch(/couldn't be loaded/);
+    expect(lookupProblem({ status: 0 })).toMatch(/couldn't be loaded/);
   });
 });
 
