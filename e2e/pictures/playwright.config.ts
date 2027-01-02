@@ -3,6 +3,7 @@ import local from "../../playwright.local.config";
 
 export default defineConfig({
   ...local,
+  webServer: { ...(local.webServer as object), cwd: process.cwd() } as typeof local.webServer,
   testDir: ".",
   globalSetup: undefined,
   reporter: "list",

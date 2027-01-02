@@ -32,6 +32,7 @@ jobs:
           cd /tmp/backend && docker compose exec -T postgres psql -U dishpatch -d dishpatch -v ON_ERROR_STOP=1 < $GITHUB_WORKSPACE/e2e/pictures/people.sql
       - name: Practice data and pictures
         run: |
+          set -o pipefail
           export E2E_SEED_PASSWORD=$(grep ^DISHPATCH_SEED_PASSWORD= /tmp/backend/.env | cut -d= -f2-)
           export SEED_PASSWORD=$E2E_SEED_PASSWORD BACKEND=/tmp/backend PSQL="compose exec -T postgres psql -U dishpatch -d dishpatch"
           node e2e/pictures/practice.mjs > out/practice.txt 2>&1
