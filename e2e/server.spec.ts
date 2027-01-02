@@ -12,6 +12,20 @@ test("renders the restaurant named by the Host header", async ({ request }) => {
   expect(html).toContain("Chicken momo");
 });
 
+test("lets a mail program load the theme's fonts, and nothing else", async ({
+  request,
+}) => {
+  const css = await request.get("/theme-fonts/himal.css");
+  const font = /url\((\/theme-fonts\/files\/[^)]+)\)/.exec(
+    await css.text(),
+  )?.[1];
+  const file = await request.get(font ?? "");
+  expect(file.status()).toBe(200);
+  expect(file.headers()["access-control-allow-origin"]).toBe("*");
+  const page = await request.get("/menu");
+  expect(page.headers()["access-control-allow-origin"]).toBeUndefined();
+});
+
 test("forwards API calls with the tenant, ETag and If-Match", async ({
   request,
 }) => {
