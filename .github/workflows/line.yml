@@ -29,7 +29,7 @@ jobs:
       - name: The update
         run: |
           ssh runner@127.0.0.1 'sudo -n -u dishpatch -H sh -c "set -e; cd /opt/dishpatch/storefront; git fetch origin e3379889e56ee7ed89db4a92a92bc93aa828d8b4; git checkout -B main e3379889e56ee7ed89db4a92a92bc93aa828d8b4; git log -1 --oneline; sh deploy/deploy.sh"' && echo "GOOD: website e3379889 is running" || echo "BAD: website not updated"
-          echo "@@ $(docker ps --format '{{.Image}} {{.Status}}')"; curl -fsS -o /dev/null -w '@@ health %{http_code}\n' http://127.0.0.1:3100/api/health
+          echo "@@ $(docker ps --format '{{.Image}} {{.Status}}')"; curl -fsS -o /dev/null -w 'health %{http_code}\n' http://127.0.0.1:3100/api/health
       - name: And back
         run: |
           date -u +"@@ %T"
