@@ -45,8 +45,8 @@ export function checkRate(
   const typed = typedAmount(amount);
   const errors: PayErrors = {};
   if (!typed || Number(typed) <= 0 || Number(typed) >= 10_000)
-    errors.amount = "Enter an amount for an hour, such as 16.50.";
-  if (!startsOn) errors.startsOn = "Choose the first day.";
+    errors.amount = "Enter an hourly rate, like 16.50.";
+  if (!startsOn) errors.startsOn = "Choose a start date.";
   return { errors, hourlyRate: typed };
 }
 
@@ -55,9 +55,9 @@ export function payProblem(error: unknown): string | undefined {
   if (!(error instanceof ApiProblem)) return undefined;
   switch (error.code) {
     case "PAY_NOT_ALLOWED":
-      return "Only an owner, or a manager whom an owner allows it, does this.";
+      return "You don’t have access to pay.";
     case "STALE_VERSION":
-      return "Somebody else changed this person’s pay just now. Look at it again.";
+      return "Someone else just changed this. Check it again.";
     default:
       return undefined;
   }

@@ -230,11 +230,11 @@ test("an owner sets somebody's pay, and lets a manager see it", async ({
   await page.getByRole("button", { name: "Save number" }).click();
   await expect(page.getByText("Number saved.")).toBeVisible();
   const pay = page.getByRole("region", { name: "Pay" });
-  await expect(pay.getByText(/No hourly pay yet/)).toBeVisible();
+  await expect(pay.getByText("Not set")).toBeVisible();
   const dialog = page.getByRole("dialog", { name: "Demo Staff’s pay" });
   const set = async (amount: string, day: string) => {
-    await dialog.getByLabel("For an hour (USD)").fill(amount);
-    await dialog.getByLabel("First day").fill(day);
+    await dialog.getByLabel("Hourly rate (USD)").fill(amount);
+    await dialog.getByLabel("Start date").fill(day);
     await dialog.getByRole("button", { name: "Save pay" }).click();
     await expect(dialog).toBeHidden();
   };
@@ -245,12 +245,12 @@ test("an owner sets somebody's pay, and lets a manager see it", async ({
   await checkPage(page, "admin-team-change-pay");
   await set("16.50", "2026-06-01");
   await expect(pay.getByText(/an hour since/)).toContainText("$16.50");
-  await pay.getByRole("button", { name: /^Take back \$15.00/ }).click();
+  await pay.getByRole("button", { name: /^Remove \$15.00/ }).click();
   await page
-    .getByRole("dialog", { name: "Take this rate back?" })
-    .getByRole("button", { name: "Take it back" })
+    .getByRole("dialog", { name: "Remove this rate?" })
+    .getByRole("button", { name: "Remove" })
     .click();
-  await expect(pay.getByText(/Taken back by/)).toBeVisible();
+  await expect(pay.getByText(/Removed by/)).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-team-pay");
 
@@ -267,7 +267,7 @@ test("an owner sets somebody's pay, and lets a manager see it", async ({
 
   await page.getByRole("link", { name: "Team" }).click();
   await page.getByRole("link", { name: "Demo Manager", exact: true }).click();
-  const allow = page.getByRole("switch", { name: "Sees what people earn" });
+  const allow = page.getByRole("switch", { name: "Can see pay" });
   await expect(allow).not.toBeChecked();
   await allow.click();
   await expect(allow).toBeChecked();

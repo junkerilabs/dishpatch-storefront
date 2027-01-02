@@ -21,9 +21,9 @@ export type FileChoice = {
 };
 
 export const rowNames: Record<Rows, string> = {
-  PEOPLE: "Each person",
-  WEEKS: "Each person and week",
-  SHIFTS: "Each shift",
+  PEOPLE: "By person",
+  WEEKS: "By person and week",
+  SHIFTS: "By shift",
 };
 
 export const columnNames: Record<FileColumn, string> = {

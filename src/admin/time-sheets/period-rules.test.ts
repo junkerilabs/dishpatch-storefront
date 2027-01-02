@@ -84,11 +84,11 @@ describe("custom dates", () => {
     const half = { from: "2027-01-01", to: "2027-01-15" };
     const weeks = ["2026-12-28", "2027-01-04", "2027-01-11"];
     expect(cutWeeksText(half, weeks)).toBe(
-      "Overtime is counted by whole weeks. These dates cut the weeks of Dec 28 and Jan 11, and the overtime shows on the days it was worked.",
+      "Overtime counts the full weeks of Dec 28 and Jan 11.",
     );
     expect(
       cutWeeksText({ from: "2027-01-05", to: "2027-01-06" }, ["2027-01-04"]),
-    ).toContain("cut the week of Jan 4,");
+    ).toContain("full week of Jan 4");
     expect(
       cutWeeksText({ from: "2027-01-04", to: "2027-01-10" }, ["2027-01-04"]),
     ).toBeUndefined();

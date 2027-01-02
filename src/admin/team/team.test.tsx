@@ -657,7 +657,7 @@ describe("an employee without an email", () => {
     refusal = "EMPLOYEE_NUMBER_TAKEN";
     await user.type(number, " 1042 ");
     await user.click(save);
-    expect(await screen.findByText(/Somebody else has this/)).toBeVisible();
+    expect(await screen.findByText(/already in use/)).toBeVisible();
     refusal = undefined;
     await user.click(save);
     expect(await screen.findByText("Number saved.")).toBeVisible();
@@ -671,7 +671,9 @@ describe("an employee without an email", () => {
     asManager();
     Object.assign(people[2], { employeeNumber: "7" });
     showPerson("olga");
-    expect(await screen.findByText(/7 Only an owner changes it/)).toBeVisible();
+    expect(
+      await screen.findByText(/7 Only an owner can change this/),
+    ).toBeVisible();
     expect(screen.queryByLabelText("Number")).toBeNull();
   });
 
@@ -716,23 +718,25 @@ describe("an employee without an email", () => {
     const dialog = screen.getByRole("dialog", { name: "Ana Lopez’s pay" });
     const save = within(dialog).getByRole("button", { name: "Save pay" });
     await user.click(save);
-    expect(within(dialog).getByText(/Enter an amount/)).toBeVisible();
-    await user.type(within(dialog).getByLabelText("For an hour (USD)"), "16.5");
-    const day = within(dialog).getByLabelText("First day");
+    expect(within(dialog).getByText(/Enter an hourly rate/)).toBeVisible();
+    await user.type(within(dialog).getByLabelText("Hourly rate (USD)"), "16.5");
+    const day = within(dialog).getByLabelText("Start date");
     await user.clear(day);
     await user.type(day, "2026-01-01");
     refusal = "PAY_NOT_ALLOWED";
     await user.click(save);
-    expect(await within(dialog).findByText(/Only an owner/)).toBeVisible();
+    expect(
+      await within(dialog).findByText(/don’t have access to pay/),
+    ).toBeVisible();
     refusal = undefined;
     await user.click(save);
     expect(await screen.findByText("Pay saved.")).toBeVisible();
     expect(screen.getByText(/an hour since/)).toHaveTextContent("$16.50");
 
-    await user.click(screen.getByRole("button", { name: /^Take back/ }));
-    await user.click(screen.getByRole("button", { name: "Take it back" }));
-    expect(await screen.findByText(/Taken back by Olga/)).toBeVisible();
-    expect(screen.getByText(/No hourly pay yet/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /^Remove ?\$16/ }));
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByText(/Removed by Olga/)).toBeVisible();
+    expect(screen.getByText("Not set")).toBeVisible();
     expect(calls).toEqual([
       "pay 16.50 from 2026-01-01",
       "pay 16.50 from 2026-01-01",
@@ -756,7 +760,7 @@ describe("an employee without an email", () => {
     signedIn.profile = { id: "olga", roles: ["OWNER"], seesPay: true };
     showPerson("mia");
     const allow = await screen.findByRole("switch", {
-      name: "Sees what people earn",
+      name: "Can see pay",
     });
     await waitFor(() => expect(allow).toBeEnabled());
     expect(allow).not.toBeChecked();

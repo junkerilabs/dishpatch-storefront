@@ -131,5 +131,5 @@ export function cutWeeksText(
   ].filter((week, index, all) => week && all.indexOf(week) === index);
   if (cut.length === 0) return undefined;
   const named = cut.map((week) => shortDay(week as string)).join(" and ");
-  return `Overtime is counted by whole weeks. These dates cut the ${cut.length > 1 ? "weeks" : "week"} of ${named}, and the overtime shows on the days it was worked.`;
+  return `Overtime counts the full ${cut.length > 1 ? "weeks" : "week"} of ${named}.`;
 }

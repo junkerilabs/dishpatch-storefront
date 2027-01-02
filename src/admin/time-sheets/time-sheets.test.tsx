@@ -403,9 +403,7 @@ describe("the time sheet", () => {
     await table("Hours by person");
     expect(asked[0].searchParams.get("to")).toBe("2026-12-31");
     expect(asked[0].searchParams.get("weeks")).toBeNull();
-    expect(
-      screen.getByText(/These dates cut the weeks of Dec 14 and Dec 28/),
-    ).toBeVisible();
+    expect(screen.getByText(/full weeks of Dec 14 and Dec 28/)).toBeVisible();
     expect(
       screen.getByRole("columnheader", { name: "From Dec 16" }),
     ).toBeVisible();
@@ -480,13 +478,13 @@ describe("the time sheet", () => {
     address.search = "location=maple";
     show();
     await table("Hours by person");
-    const choose = screen.getByRole("button", { name: "Choose what goes in…" });
+    const choose = screen.getByRole("button", { name: "Customize…" });
     await userEvent.click(choose);
     const dialog = await screen.findByRole("dialog");
     const inside = within(dialog);
-    expect(inside.getByLabelText("Each person and week")).toBeChecked();
+    expect(inside.getByLabelText("By person and week")).toBeChecked();
     expect(inside.queryByLabelText("Clocked in")).toBeNull();
-    await userEvent.click(inside.getByLabelText("Each shift"));
+    await userEvent.click(inside.getByLabelText("By shift"));
     expect(inside.getByLabelText("Clocked in")).toBeChecked();
     await userEvent.click(inside.getByLabelText("Cash tips"));
     await userEvent.click(inside.getByLabelText("Employee number"));
@@ -494,7 +492,7 @@ describe("the time sheet", () => {
     expect(inside.getByLabelText("Location")).toBeChecked();
     await userEvent.click(inside.getByLabelText("Choose people"));
     await userEvent.click(inside.getByRole("button", { name: "Download" }));
-    expect(inside.getByText("Tick at least one person.")).toBeVisible();
+    expect(inside.getByText("Choose at least one person.")).toBeVisible();
     await userEvent.click(inside.getByLabelText("Maya R."));
     await userEvent.click(inside.getByLabelText("Excel"));
     await userEvent.click(inside.getByRole("button", { name: "Download" }));
@@ -518,7 +516,7 @@ describe("the time sheet", () => {
 
     await userEvent.click(choose);
     const again = within(await screen.findByRole("dialog"));
-    expect(again.getByLabelText("Each shift")).toBeChecked();
+    expect(again.getByLabelText("By shift")).toBeChecked();
     expect(again.getByLabelText("Excel")).toBeChecked();
     expect(again.getByLabelText("Cash tips")).not.toBeChecked();
     // Whose hours they were is not kept.
@@ -802,8 +800,8 @@ describe("pay", () => {
       "No pay set",
     );
     expect(screen.getByText("25.0%")).toBeVisible();
-    expect(screen.getByText(/It is not a payroll run/)).toBeVisible();
-    expect(screen.getByText("The cost is too low")).toBeVisible();
+    expect(screen.getByText(/before taxes and tips/)).toBeVisible();
+    expect(screen.getByText("Missing pay")).toBeVisible();
     expect(screen.getByRole("link", { name: "Dev K." })).toHaveAttribute(
       "href",
       "/admin/settings/team/dev?location=maple",
@@ -818,9 +816,7 @@ describe("pay", () => {
       }),
     ).toHaveTextContent("No sales");
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Choose what goes in…" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Customize…" }));
     const pay = await screen.findByLabelText("Pay (estimate)");
     expect(pay).not.toBeChecked();
   });

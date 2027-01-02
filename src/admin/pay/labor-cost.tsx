@@ -55,7 +55,7 @@ export function LaborCost({
       <CardHead
         id="labor-title"
         title="Labor cost"
-        sub="An estimate from the hours and the hourly pay. It is not a payroll run: taxes and tips are not in it."
+        sub="Estimate, before taxes and tips."
       />
       {!data ? (
         <div className="px-4 pb-4 text-sm">
@@ -93,17 +93,14 @@ export function LaborCost({
                     total?.share && costKnown(total)
                       ? shareText(total.share)
                       : "None yet",
-                  note: total?.share
-                    ? "Labor cost for what was sold"
-                    : "Nothing was sold in this time",
+                  note: total?.share ? "Of net sales" : "No sales",
                 },
               ]}
             />
             {unpaid.length > 0 ? (
-              <Notice tone="warn" quiet title="The cost is too low">
+              <Notice tone="warn" quiet title="Missing pay">
                 <p>
-                  {hoursText(total?.withoutRateMinutes)} have no hourly pay. Set
-                  it for{" "}
+                  {hoursText(total?.withoutRateMinutes)} not included:{" "}
                   {unpaid.map(({ userId, name }, index) => (
                     <span key={userId}>
                       {index > 0 ? ", " : ""}
@@ -115,14 +112,13 @@ export function LaborCost({
                       </Link>
                     </span>
                   ))}
-                  .
                 </p>
               </Notice>
             ) : null}
             <p className="text-ink2 text-sm">
               {data.overtimeAfterHours === undefined
-                ? "This location counts no overtime."
-                : `Overtime, after ${data.overtimeAfterHours} hours a week at this location, costs one and a half times the pay.`}
+                ? "No overtime."
+                : `Overtime: 1.5× after ${data.overtimeAfterHours} hours a week.`}
             </p>
             <div>
               <Segmented
@@ -150,7 +146,7 @@ export function LaborCost({
                 ...hours<LaborCostPerson>(),
                 cost<LaborCostPerson>(() => currency),
               ]}
-              empty="Nobody clocked in during this time."
+              empty="No hours."
             />
           ) : by === "days" ? (
             <DataTable<LaborCostDay>
@@ -168,7 +164,7 @@ export function LaborCost({
                 cost<LaborCostDay>(() => currency),
                 ...sales<LaborCostDay>(() => currency),
               ]}
-              empty="No hours and no sales in this time."
+              empty="No hours or sales."
             />
           ) : (
             <DataTable<LaborCostLocation>
@@ -182,7 +178,7 @@ export function LaborCost({
                 cost<LaborCostLocation>((row) => row.currency),
                 ...sales<LaborCostLocation>((row) => row.currency),
               ]}
-              empty="No hours in this time."
+              empty="No hours."
             />
           )}
         </>

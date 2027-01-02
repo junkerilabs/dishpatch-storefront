@@ -49,8 +49,8 @@ describe("pay", () => {
   it("says what a refusal means", () => {
     const refused = (code: string) =>
       payProblem(new ApiProblem({ code }, new Response(null, { status: 403 })));
-    expect(refused("PAY_NOT_ALLOWED")).toMatch(/Only an owner/);
-    expect(refused("STALE_VERSION")).toMatch(/Somebody else/);
+    expect(refused("PAY_NOT_ALLOWED")).toMatch(/don’t have access to pay/);
+    expect(refused("STALE_VERSION")).toMatch(/Someone else/);
     expect(refused("OTHER")).toBeUndefined();
     expect(payProblem(new Error("x"))).toBeUndefined();
   });
