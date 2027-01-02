@@ -213,15 +213,26 @@ test.afterAll(() => {
   console.log(`== problems: ${problems.length}\n${problems.join("\n")}`);
 });
 
+const campaign = (page: Page, name: string) =>
+  page
+    .getByRole("region", { name: "Automated campaigns" })
+    .getByRole("row")
+    .filter({ hasText: name });
+
 test("the owner sets the emails up", async ({ page }) => {
-  await signIn(page, accounts.owner, "/admin/automatic-emails");
-  await expect(page.getByRole("region", { name: "We miss you" })).toBeVisible();
+  await signIn(page, accounts.owner, "/admin/promos");
+  await expect(campaign(page, "We miss you")).toBeVisible();
+  await shot(
+    page,
+    "1-admin-campaigns-close-up",
+    page.getByRole("region", { name: "Automated campaigns" }),
+  );
   await both(page, "1-admin-all-off");
 
   await page.getByRole("link", { name: "Edit We miss you" }).click();
   await expect(page.getByRole("switch")).toHaveCount(1);
   await page.getByRole("switch").click();
-  await page.getByLabel("Percent", { exact: true }).fill("15");
+  await page.getByLabel("Percent off", { exact: true }).last().fill("15");
   await page.getByLabel("Minimum order").fill("5");
   await page.getByText("Remind guests 3 days before").click();
   await expect(
@@ -239,15 +250,15 @@ test("the owner sets the emails up", async ({ page }) => {
   });
   await page.setViewportSize(sizes.computer);
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText(/Saved. This email is on/)).toBeVisible();
+  await expect(page.getByText(/Saved. Campaign is on/)).toBeVisible();
 
-  await page.goto("/admin/automatic-emails/birthday");
+  await page.goto("/admin/promos/automated/birthday");
   await expect(page.getByRole("switch")).toHaveCount(1);
   await page.getByRole("switch").click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Choose a dish.")).toBeVisible();
+  await expect(page.getByText("Choose an item.")).toBeVisible();
   await shot(page, "3-admin-birthday-dish-missing");
-  await page.getByLabel("Dish", { exact: true }).selectOption(dish.id);
+  await page.getByLabel("Item", { exact: true }).selectOption(dish.id);
   await expect(
     page.frameLocator("iframe").getByText(`A free ${dish.name}`),
   ).toBeVisible();
@@ -255,23 +266,24 @@ test("the owner sets the emails up", async ({ page }) => {
   await page.getByRole("button", { name: "Send me a test" }).click();
   await expect(page.getByText(/Test sent to owner@demo.example/)).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText(/Saved. This email is on/)).toBeVisible();
+  await expect(page.getByText(/Saved. Campaign is on/)).toBeVisible();
   for (const [slug, as] of [
     ["welcome", "5-admin-welcome"],
-    ["thank-you", "6-admin-thank-you"],
+    ["frequent-guest", "6-admin-frequent-guest"],
   ]) {
-    await page.goto(`/admin/automatic-emails/${slug}`);
+    await page.goto(`/admin/promos/automated/${slug}`);
     await expect(page.getByRole("switch")).toHaveCount(1);
     await page.getByRole("switch").click();
-    if (slug === "thank-you") {
+    if (slug === "frequent-guest") {
       await page.getByLabel("Number of orders").fill("2");
-      await page.getByRole("radio", { name: "Amount off" }).check();
-      await page.getByLabel("Amount", { exact: true }).fill("5");
+      await page.getByRole("radio", { name: "Spend and save" }).check();
+      await page.getByLabel("Amount off", { exact: true }).last().fill("2");
+      await page.getByLabel("Minimum spend").fill("5");
     }
     await page.waitForTimeout(1200);
     await shot(page, `${as}-computer`);
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText(/Saved. This email is on/)).toBeVisible();
+    await expect(page.getByText(/Saved. Campaign is on/)).toBeVisible();
   }
 });
 
@@ -490,12 +502,14 @@ test("a customer switches offers on, adds a birthday and gets the treat", async 
 });
 
 test("the owner sees what came back", async ({ page }) => {
-  await signIn(page, accounts.owner, "/admin/automatic-emails");
-  const missed = page.getByRole("region", { name: "We miss you" });
-  await expect(missed).toContainText("Codes used1");
+  await signIn(page, accounts.owner, "/admin/promos");
+  const missed = campaign(page, "We miss you");
+  await expect(
+    missed.getByRole("cell", { name: "1", exact: true }).last(),
+  ).toBeVisible();
   await both(page, "17-admin-results");
   await page.goto("/admin/activity");
   await expect(
-    page.getByText("Switched an automatic email on").first(),
+    page.getByText("Switched an automated campaign on").first(),
   ).toBeVisible();
 });

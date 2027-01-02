@@ -117,7 +117,7 @@ jobs:
       - run: npm run build:e2e
       - run: npx playwright install --with-deps chromium
       - run: >-
-          npx playwright test --project=${{ matrix.project }} admin-automatic-emails guest-offers guest-account
+          npx playwright test --project=${{ matrix.project }} admin-automated-campaigns admin-members guest-offers guest-account
           admin-menu admin-promos card-first card-payment checkout keyboard scheduled-order track stack.spec guest-orders
           admin-shell admin-operator.spec guest-rewards
       - run: npx playwright test --project=${{ matrix.project }} theme-boards -g "(checkout|track|account) page"
