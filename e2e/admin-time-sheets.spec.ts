@@ -124,11 +124,11 @@ test("the owner chooses overtime, and a payroll file covers two weeks", async ({
 
   await page.getByRole("button", { name: "Choose what goes in…" }).click();
   const window = page.getByRole("dialog", { name: "Download hours" });
-  await window.getByText("Each person", { exact: true }).click();
-  await window.getByText("Choose people").click();
+  await window.getByLabel("Each person", { exact: true }).check();
+  await window.getByLabel("Choose people").check();
   await window.getByLabel("Maya Rai").check();
   await window.getByLabel("Employee number").check();
-  await window.getByText("Excel").click();
+  await window.getByLabel("Excel").check();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-time-sheets-download");
   const workbook = page.waitForEvent("download");

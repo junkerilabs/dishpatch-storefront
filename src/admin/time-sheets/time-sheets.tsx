@@ -151,16 +151,18 @@ export function TimeSheets() {
         title="Time sheets"
         sub={[period, location?.name].filter(Boolean).join(" · ")}
       >
-        <PeriodPicker
-          dates={dates}
-          today={today}
-          weekStartsOn={rules?.weekStartsOn}
-          onChange={show}
-        />
-        <Button variant="dark" onClick={() => setAsked({ add: true })}>
-          <PlusIcon aria-hidden="true" className="size-4" />
-          Add a shift
-        </Button>
+        <div className="flex flex-wrap items-end gap-2">
+          <PeriodPicker
+            dates={dates}
+            today={today}
+            weekStartsOn={rules?.weekStartsOn}
+            onChange={show}
+          />
+          <Button variant="dark" onClick={() => setAsked({ add: true })}>
+            <PlusIcon aria-hidden="true" className="size-4" />
+            Add a shift
+          </Button>
+        </div>
       </PageHeader>
 
       {note ? (
