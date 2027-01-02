@@ -1504,18 +1504,24 @@ describe("offers by email", () => {
               { code: "COUPON_NOT_FOR_GUEST", status: 422 },
               { status: 422 },
             )
-          : HttpResponse.json(quoteBase),
+          : HttpResponse.json(
+              body.couponCode
+                ? { ...quoteBase, discount: "1.25", total: "12.28" }
+                : quoteBase,
+            ),
     });
     const user = show();
     await screen.findByTestId("total");
     expect(quotes[0]).not.toHaveProperty("guest");
     await user.type(screen.getByLabelText("Promo code"), "K7QX2MPA");
     await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText("Discount")).toBeVisible();
     await fill(user);
     expect(
       await screen.findByText(/That code belongs to another email address/),
     ).toBeVisible();
     expect(pay()).toBeDisabled();
+    expect(screen.queryByText("Discount")).toBeNull();
     // Someone else's code is no dead end.
     await user.click(
       screen.getByRole("button", { name: "Go on without K7QX2MPA" }),
@@ -1712,9 +1718,12 @@ describe("checkout with the card form on the page", () => {
       await screen.findByTestId("total");
       await waitFor(() => expect(placeOrder()).toBeEnabled());
       await user.click(placeOrder());
-      expect(
-        await screen.findByText(/The card form was open for a long time/),
-      ).toBeVisible();
+      // Found anew each time: the page draws it again with the new form.
+      await waitFor(() =>
+        expect(
+          screen.getByText(/The card form was open for a long time/),
+        ).toBeVisible(),
+      );
       await waitFor(() =>
         expect(elementsOptions.at(-1)).toMatchObject({
           customerSessionClientSecret: "secret-2",

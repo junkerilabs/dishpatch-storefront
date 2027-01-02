@@ -167,7 +167,10 @@ export function CartPrice({
           )}
         </div>
       )}
-      <OrderTotals quote={shown} busy={quote.status === "asking"} />
+      <OrderTotals
+        quote={codeProblem && charged(shown?.discount) ? undefined : shown}
+        busy={quote.status === "asking"}
+      />
     </>
   );
 }
