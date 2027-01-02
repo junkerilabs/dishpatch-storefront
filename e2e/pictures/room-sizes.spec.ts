@@ -25,7 +25,7 @@ async function open(browser: Browser, baseURL: string, options: BrowserContextOp
   await page.getByLabel("Password", { exact: true }).fill(password);
   await pressSignIn(page);
   await page.goto(`/admin/settings?location=${await main(page)}&tab=tables`);
-  await expect(plan(page)).toBeVisible();
+  await expect(button(page, "Add a room")).toBeVisible({ timeout: 20_000 });
   return page;
 }
 const main = async (page: Page) =>
@@ -147,7 +147,11 @@ test("after: sizes by mouse, finger and keyboard, kept and shown", async ({ brow
   for (let i = 0; i < 4; i++) await button(page, "Make the room wider").click();
   await button(page, "Make the room higher").click();
   await shot(page, "4 a wider room, desktop", true);
-  await button(page, "Round").last().click();
+  await page
+    .getByText("Add a table", { exact: true })
+    .locator("..")
+    .getByRole("button", { name: "Round" })
+    .click();
   // By keyboard alone: the new table's corner.
   const ten = page.getByRole("button", { name: /^Size of table 10$/ });
   await ten.focus();
@@ -166,10 +170,10 @@ test("after: sizes by mouse, finger and keyboard, kept and shown", async ({ brow
 
   // Not smaller than its tables allow.
   for (let i = 0; i < 9; i++) {
-    if (await page.getByText(/stands there\. Move it in/).count()) break;
+    if (await page.getByText(/is in the way\. Move it first/).count()) break;
     await button(page, "Make the room narrower").click();
   }
-  await expect(page.getByText(/stands there\. Move it in/)).toBeVisible();
+  await expect(page.getByText(/is in the way\. Move it first/)).toBeVisible();
   await shot(page, "6 the room goes no smaller, desktop", true);
 
   // The website from before keeps the sizes when it saves.
