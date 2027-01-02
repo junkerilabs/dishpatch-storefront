@@ -70,7 +70,7 @@ test("a customer switches offers on in the account", async ({ page }) => {
   await expect(offers).toBeEnabled();
   await expect(offers).not.toBeChecked();
   await offers.click();
-  await expect(page.getByText("Offers by email are on.")).toBeVisible();
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
   await page.reload();
   await expect(offers).toBeChecked();
 });

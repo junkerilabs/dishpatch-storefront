@@ -137,7 +137,7 @@ describe("the account page", () => {
     await waitFor(() => expect(offers).toBeEnabled());
     expect(screen.getByText("Offers from Momo House.")).toBeVisible();
     await userEvent.click(offers);
-    expect(await screen.findByText("Offers by email are on.")).toBeVisible();
+    expect(await screen.findByText("Saved.")).toBeVisible();
     expect(offers).toBeChecked();
     expect(sent).toEqual([{ orderUpdates: true, marketingEmails: true }]);
 

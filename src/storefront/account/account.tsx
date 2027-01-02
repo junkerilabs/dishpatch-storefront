@@ -324,14 +324,14 @@ function Notifications({
   const id = useId();
   const read = choices === "unread" ? undefined : choices;
 
-  function choose(next: EmailPreferences, said: string) {
+  function choose(next: EmailPreferences) {
     const before = read;
     // Shown at once, and put back if the backend refuses.
     onChoices(next);
     void send(async () => {
       const { data } = await changeEmailPreferences(next);
       onChoices(data);
-      return said;
+      return "Saved.";
     }).then((saved) => saved || (before && onChoices(before)));
   }
 
@@ -353,12 +353,8 @@ function Notifications({
               checked={read?.orderUpdates ?? false}
               disabled={!read || busy}
               onChange={(event) => {
-                const on = event.target.checked;
                 // Offers left out stay as they are.
-                choose(
-                  { ...read, orderUpdates: on },
-                  `Order update emails are ${on ? "on" : "off"}.`,
-                );
+                choose({ ...read, orderUpdates: event.target.checked });
               }}
             />
             <span className="grid gap-0.5">
@@ -377,14 +373,10 @@ function Notifications({
               checked={read?.marketingEmails ?? false}
               disabled={!read || read.marketingEmails === undefined || busy}
               onChange={(event) => {
-                const on = event.target.checked;
-                choose(
-                  {
-                    orderUpdates: read?.orderUpdates ?? true,
-                    marketingEmails: on,
-                  },
-                  `Offers by email are ${on ? "on" : "off"}.`,
-                );
+                choose({
+                  orderUpdates: read?.orderUpdates ?? true,
+                  marketingEmails: event.target.checked,
+                });
               }}
             />
             <span className="grid gap-0.5">
