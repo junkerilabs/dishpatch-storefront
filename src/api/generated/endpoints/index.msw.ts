@@ -88,6 +88,7 @@ export { getOrderTableControllerMock } from './order-table-controller/order-tabl
 export { getOrderTimesControllerMock } from './order-times-controller/order-times-controller.msw'
 export { getOtherTillControllerMock } from './other-till-controller/other-till-controller.msw'
 export { getPasskeyControllerMock } from './passkey-controller/passkey-controller.msw'
+export { getPayControllerMock } from './pay-controller/pay-controller.msw'
 export { getPaymentAccountControllerMock } from './payment-account-controller/payment-account-controller.msw'
 export { getPaymentControllerMock } from './payment-controller/payment-controller.msw'
 export { getPayoutControllerMock } from './payout-controller/payout-controller.msw'

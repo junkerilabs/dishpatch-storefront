@@ -10,10 +10,12 @@ import type { TeamMember } from './teamMember';
 
 export interface TimeSheetResponse {
   correctedEntryIds?: string[];
+  from?: string;
   offlineEntryIds?: string[];
   overtimeAfterHours?: number;
   people?: PersonHours[];
   team?: TeamMember[];
   timeZone?: string;
+  to?: string;
   weeks?: string[];
 }

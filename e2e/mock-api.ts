@@ -36,7 +36,10 @@ const { emailSourceRoutes, resetEmailSources } = (await import(
 const { resetTenders, tenderRoutes } = (await import(
   new URL("./mock-tenders.ts", import.meta.url).href
 )) as typeof import("./mock-tenders");
-const { resetTime, timeRoutes } = (await import(
+const { payRoutes, resetPay, seesPay } = (await import(
+  new URL("./mock-pay.ts", import.meta.url).href
+)) as typeof import("./mock-pay");
+const { resetTime, sheetOf, timeRoutes } = (await import(
   new URL("./mock-time.ts", import.meta.url).href
 )) as typeof import("./mock-time");
 const { kitchenRoutes, resetKitchen } = (await import(
@@ -1150,6 +1153,7 @@ createServer(async (request, response) => {
     resetTenders();
     resetEmailSources();
     resetTime();
+    resetPay();
     memberPoints = 175;
     resetRewards();
     resetSettings();
@@ -2150,6 +2154,7 @@ createServer(async (request, response) => {
     phone: account.phone,
     emailVerified: !emailUnverified,
     roles: [who.role],
+    seesPay: seesPay(slug, who.role),
   });
   if (route === "PATCH /me") {
     if (header("if-match") !== `"${account.version}"`)
@@ -2465,6 +2470,8 @@ createServer(async (request, response) => {
   if (tenderRoutes(call)) return;
   if (emailSourceRoutes(call)) return;
   if (timeRoutes(call)) return;
+  // Hourly pay and the labor cost, for an owner or a manager they allow.
+  if (payRoutes(call, sheetOf)) return;
   // Payments: the Stripe account, payouts, refunds and flagged payments.
   if (paymentsRoutes(call)) return;
   // Promo codes, for owners only.
