@@ -414,9 +414,12 @@ export const rangeRefused = (error: unknown) =>
 
 const cell = (value: string | number | undefined) => {
   const text = `${value ?? ""}`;
-  // A leading =, +, - or @ would run as a formula in a spreadsheet.
+  // A leading =, +, - or @ would run as a formula in a spreadsheet, also
+  // behind spaces, which some of them drop.
   const safe =
-    /^[=+\-@\t\r]/.test(text) && Number.isNaN(Number(text)) ? `'${text}` : text;
+    /^(\s*[=+\-@]|[\t\r])/.test(text) && Number.isNaN(Number(text))
+      ? `'${text}`
+      : text;
   return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 };
 

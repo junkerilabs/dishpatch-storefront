@@ -1001,8 +1001,10 @@ describe("checkout", () => {
     };
     const checks: unknown[] = [];
     server.use(
-      http.get("*/api/v1/me/addresses", () =>
-        HttpResponse.json({
+      http.get("*/api/v1/me/addresses", ({ request }) => {
+        // As many as the account's own page shows.
+        expect(new URL(request.url).searchParams.get("size")).toBe("50");
+        return HttpResponse.json({
           content: [
             {
               id: "home",
@@ -1017,8 +1019,8 @@ describe("checkout", () => {
               isDefault: true,
             },
           ],
-        }),
-      ),
+        });
+      }),
       http.post(
         "*/api/v1/locations/loc/delivery-check",
         async ({ request }) => {

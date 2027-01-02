@@ -248,6 +248,7 @@ describe("the CSV", () => {
               shareOfSales: "0.38",
             },
             { name: "=SUM(A1)", sold: 1, foodSales: "1.00" },
+            { name: " +1+1", sold: 1, foodSales: "1.00" },
           ],
           byPaymentMethod: [
             { paymentMethod: "ONLINE", orders: 15, sales: "352.50" },
@@ -351,6 +352,7 @@ describe("the CSV", () => {
     // Commas and quotes are escaped, and a formula is defused.
     expect(lines).toContain('"Momo, ""steamed""",14,175.00,0.38');
     expect(lines).toContain("'=SUM(A1),1,1.00,");
+    expect(lines).toContain("' +1+1,1,1.00,");
     expect(lines).toContain('"Card, online",15,352.50,');
     expect(lines).toContain("Cash at the till,4,71.20,");
     expect(csv.endsWith("\r\n")).toBe(true);

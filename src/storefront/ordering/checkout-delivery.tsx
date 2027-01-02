@@ -159,7 +159,8 @@ export function DeliveryAddress({
       return;
     }
     let live = true;
-    listAddresses()
+    // As many as the account's own page shows.
+    listAddresses({ size: 50 })
       .then(({ data }) => {
         if (!live) return;
         const usable = (data.content ?? []).filter(
