@@ -211,7 +211,7 @@ test("room sizes", async ({ page }) => {
   });
   await patched(page, /dining-setup/, () => ({
     enabled: true,
-    askGuestCount: true,
+    service: { askGuests: true, seats: true, courses: false, longAfterMinutes: 60, tooLongAfterMinutes: 90 },
     rooms: [
       {
         id: "00000000-0000-4000-8000-0000000000c1",
@@ -221,7 +221,7 @@ test("room sizes", async ({ page }) => {
         tables: [
           table(1, 20, 25, "SQUARE", 4),
           table(2, 50, 25, "ROUND", 2),
-          table(3, 50, 70, "LONG", 6),
+          table(3, 50, 70, "RECTANGLE", 6),
         ],
       },
     ],
