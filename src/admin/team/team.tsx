@@ -195,10 +195,10 @@ export function Team({
           {rolesOffered(me).length > 0 ? (
             <div className="flex flex-wrap gap-2">
               <Button small onClick={() => setInviting(true)}>
-                Invite team member
+                Invite
               </Button>
               <Button variant="dark" small onClick={() => setAdding(true)}>
-                Add POS-only team member
+                Add team member
               </Button>
             </div>
           ) : null}

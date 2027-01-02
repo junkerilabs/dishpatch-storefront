@@ -194,9 +194,7 @@ describe("the Team tab", () => {
   it("lets an owner invite a manager, and opens their page", async () => {
     const user = userEvent.setup();
     showTeam();
-    await user.click(
-      await screen.findByRole("button", { name: "Invite team member" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Invite" }));
     const dialog = screen.getByRole("dialog", { name: "Invite team member" });
     // Nothing is sent until the name and the address are there.
     await user.click(
@@ -225,9 +223,7 @@ describe("the Team tab", () => {
     asManager();
     const user = userEvent.setup();
     showTeam();
-    await user.click(
-      await screen.findByRole("button", { name: "Invite team member" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Invite" }));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).queryByRole("radio")).toBeNull();
     expect(
@@ -247,9 +243,7 @@ describe("the Team tab", () => {
     refusal = "USER_ALREADY_EXISTS";
     const user = userEvent.setup();
     showTeam();
-    await user.click(
-      await screen.findByRole("button", { name: "Invite team member" }),
-    );
+    await user.click(await screen.findByRole("button", { name: "Invite" }));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("Name"), "Sam");
     await user.type(within(dialog).getByLabelText("Email"), "sam@example.test");
@@ -521,13 +515,13 @@ describe("an employee without an email", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Add POS-only team member" }),
+      await screen.findByRole("button", { name: "Add team member" }),
     );
     const dialog = screen.getByRole("dialog", {
-      name: "Add POS-only team member",
+      name: "Add team member",
     });
     const add = within(dialog).getByRole("button", {
-      name: "Add POS-only team member",
+      name: "Add team member",
     });
     // The page's own location is offered first.
     await waitFor(() =>
@@ -562,13 +556,13 @@ describe("an employee without an email", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Add POS-only team member" }),
+      await screen.findByRole("button", { name: "Add team member" }),
     );
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("Name"), "Ana Lopez");
     await user.type(within(dialog).getByLabelText("PIN"), "1234");
     const add = within(dialog).getByRole("button", {
-      name: "Add POS-only team member",
+      name: "Add team member",
     });
     await waitFor(() => expect(add).toBeEnabled());
     await user.click(add);
