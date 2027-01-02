@@ -104,7 +104,7 @@ export const canChangeTime = (
   Boolean(order.requestedTime) && stageOf(order) === "new" && !isUnpaid(order);
 
 export const changedByOther =
-  "Someone else changed this order a moment ago. Nothing was changed.";
+  "Not saved. Someone else just changed this order.";
 
 /**
  * Why the backend would not move an order to a time. `final` when no other
@@ -118,33 +118,33 @@ export function timeRefusal(
   switch (error.code) {
     case "ORDER_RESCHEDULE_TOO_LATE":
       return {
-        text: "The kitchen has started this order, or it was cancelled, so its time can no longer change.",
+        text: "The time can’t be changed. This order was started or cancelled.",
         final: true,
       };
     case "ORDER_NOT_SCHEDULED":
     case "ORDER_NOT_PAID":
-      return { text: "This order’s time cannot change now.", final: true };
+      return { text: "This order’s time can’t be changed.", final: true };
     case "REQUESTED_TIME_TOO_SOON":
     case "REQUESTED_TIME_TOO_FAR_AHEAD":
     case "REQUESTED_TIME_NOT_AVAILABLE":
       return {
-        text: "That time is no longer offered. Choose another.",
+        text: "That time is no longer available. Choose another.",
         final: false,
       };
     case "CATERING_DAY_FULL":
       return {
-        text: "That day has all the catering orders it can take. Choose another day.",
+        text: "That day is full for catering. Choose another day.",
         final: false,
       };
     case "LOCATION_CLOSED":
       return {
-        text: "Online orders are switched off for this location, so no order can move to another time.",
+        text: "Online ordering is off, so order times can’t be changed.",
         final: false,
       };
     case "SCHEDULED_ORDERS_NOT_OFFERED":
     case "CATERING_NOT_OFFERED":
       return {
-        text: "This location no longer takes orders for later, so no order can move to another time.",
+        text: "Scheduled orders are off, so order times can’t be changed.",
         final: false,
       };
     default:
@@ -248,7 +248,7 @@ const paidWords = {
   card: "Paid",
   cash: "Paid in cash",
   till: "Paid in cash at the till",
-  parts: "Paid in several payments",
+  parts: "Split payment",
   elsewhere: "Paid",
   other: "Paid",
 } as const;
@@ -377,14 +377,14 @@ export function sourceWords(
 export function placedWords(order: Pick<OrderResponse, "channel">) {
   switch (order.channel) {
     case "APP":
-      return "Placed by the guest in the app";
+      return "Placed in the app";
     case "TILL":
-      return "Taken at the till";
+      return "Placed at the till";
     case "OTHER_TILL":
-      return "Taken at the other till";
+      return "Placed at the other till";
     default: {
       const place = outsideName(order);
-      return place ? `Placed on ${place}` : "Placed by the guest";
+      return place ? `Placed on ${place}` : "Placed by guest";
     }
   }
 }
@@ -450,9 +450,9 @@ export function tillMoneyFirst(order: Paid) {
   const paid =
     order.payment === "PAID" || order.payment === "PARTIALLY_REFUNDED";
   if (some(order.balance?.paid) || (paid && howPaid(order) === "parts"))
-    return "This order was paid at the till in parts. It can be cancelled once a manager or an owner has given each payment back there.";
+    return "To cancel, a manager or owner must first give each payment back at the till.";
   return paid && howPaid(order) === "till"
-    ? "This order was paid in cash at the till. It can be cancelled once a manager or an owner has given all of the cash back there."
+    ? "To cancel, a manager or owner must first give the cash back at the till."
     : undefined;
 }
 
@@ -467,45 +467,46 @@ export function cancelMoneyWords(order: Paid, total: string) {
   if (howPaid(order) === "elsewhere") {
     const where = paidWhere(order.channel);
     return order.payment === "PAID"
-      ? `The guest paid ${where}, so cancelling here gives no money back. Cancel or refund it there too.`
-      : `The guest pays ${where}, so there is nothing to refund here. Cancel it there too.`;
+      ? `This doesn’t refund the guest. Cancel or refund it ${where} too.`
+      : `Nothing to refund here. Cancel it ${where} too.`;
   }
   switch (order.payment) {
     case "PAID":
     case "PARTIALLY_REFUNDED":
       if (howPaid(order) !== "card") return ifPaidOnline;
-      return `The guest paid online. What is left of ${total} goes back to their card by itself. It can take a few days to show on their statement.`;
+      return order.payment === "PAID"
+        ? `${total} goes back to the guest’s card. It can take a few days.`
+        : `What’s left of ${total} goes back to the guest’s card. It can take a few days.`;
     case "AWAITING_CARD_PAYMENT":
-      return "The guest has not paid yet. The card payment is closed, so it can no longer be made.";
+      return "The guest hasn’t paid and won’t be charged.";
     case "CASH_DUE":
-      return "Nothing was paid online, so there is nothing to refund.";
+      return "No online payment to refund.";
     case "REFUNDED":
-      return "This order is already refunded in full.";
+      return "This order is already fully refunded.";
     default:
       return ifPaidOnline;
   }
 }
 const ifPaidOnline =
-  "If the guest paid online, the payment goes back to their card by itself.";
+  "If the guest paid online, the money goes back to their card.";
 
 /** Why a finished order has no cancel button. */
 export function cannotCancelWords(
   order: Pick<OrderSummaryResponse, "status"> & Omit<Paid, "payment">,
 ) {
-  if (order.status === "CANCELLED") return "This order is already cancelled.";
+  if (order.status === "CANCELLED") return "This order is cancelled.";
   const paid = howPaid(order);
-  return `This order is finished, so it can no longer be cancelled.${
+  return `Finished orders can’t be cancelled.${
     paid === "elsewhere"
-      ? ` It was paid ${paidWhere(order.channel)}, so money goes back there.`
+      ? ` This one was paid ${paidWhere(order.channel)}, so refund it there.`
       : giveBackWords[paid]
   }`;
 }
 const giveBackWords = {
-  card: " To give money back, use a refund.",
-  cash: " It was paid in cash, so give money back by hand.",
-  till: " It was paid in cash at the till, so money goes back there.",
-  parts:
-    " It was paid in several payments at the till, so each goes back there.",
+  card: " Refund it instead.",
+  cash: " Give the cash back by hand.",
+  till: " Give the cash back at the till.",
+  parts: " Give each payment back at the till.",
   other: "",
 } as const;
 
@@ -517,24 +518,24 @@ export function printOutcomeWords(outcome: string | undefined) {
     case "RECEIVED_NOT_PRINTED":
       return {
         tone: "bad" as const,
-        words: "Reached the printer, but did not print",
+        words: "Received, not printed",
       };
     case "TIMED_OUT":
       return {
         tone: "bad" as const,
-        words: "The printer did not answer in time",
+        words: "Printer didn’t respond",
       };
     case "NOT_RECEIVED":
-      return { tone: "bad" as const, words: "Never reached the printer" };
+      return { tone: "bad" as const, words: "Didn’t reach printer" };
     case "EXPIRED":
       return {
         tone: "bad" as const,
-        words: "Waited too long for the printer and was dropped",
+        words: "Expired before printing",
       };
     case "DISCARDED":
       return { tone: "warn" as const, words: "Discarded" };
     case undefined:
-      return { tone: "info" as const, words: "Waiting for the printer" };
+      return { tone: "info" as const, words: "Waiting for printer" };
     default:
       return { tone: "plain" as const, words: "Other" };
   }

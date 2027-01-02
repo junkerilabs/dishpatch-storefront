@@ -23,13 +23,13 @@ test("an owner sees how today is going, each currency apart", async ({
   await expect(
     page.getByRole("region", { name: "Sales in CAD" }).getByText("CA$95.00"),
   ).toBeVisible();
-  await expect(page.getByText("Compared with last Friday")).toBeVisible();
+  await expect(page.getByText("Compared to last Friday")).toBeVisible();
   await expect(page.getByText("5 open orders")).toBeVisible();
   await expect(
     usd.getByRole("rowheader", { name: "Chicken momo" }),
   ).toBeVisible();
   // The chart can be read as a table.
-  await usd.getByText("Read as a table").click();
+  await usd.getByText("View as table").click();
   await expect(
     usd.getByRole("table", { name: "Sales by hour" }).getByText("$214.00"),
   ).toBeVisible();
@@ -56,13 +56,13 @@ test("what waits for a person is on top, each with its one button", async ({
   });
   await request.post("http://localhost:4010/test/printer-goes-offline");
   await signIn(page, "owner");
-  const needs = page.getByRole("region", { name: "Needs you" });
+  const needs = page.getByRole("region", { name: "Action needed" });
   const need = (title: string) =>
     needs.getByRole("listitem").filter({ hasText: title });
   await expect(need("1 order not started")).toContainText("12 min ago");
   await expect(need("Kitchen printer is offline")).toContainText("Downtown");
   await expect(need("sold out")).toContainText("Thukpa");
-  await expect(need("2 payments to check")).toContainText("$186.40");
+  await expect(need("2 payments to review")).toContainText("$186.40");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

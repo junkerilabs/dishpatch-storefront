@@ -92,16 +92,16 @@ test("one press moves an order on, and the last step asks first", async ({
 
   await zoe.getByRole("button", { name: /Picked up/ }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Picked up: order #A-101?");
-  await expect(dialog).toContainText("An order cannot be moved back");
+  await expect(dialog).toContainText("Mark order #A-101 as picked up?");
+  await expect(dialog).toContainText("This can’t be undone.");
   await checkPage(page, "admin-kitchen-ask", false);
   // A slip: nothing changes.
-  await dialog.getByRole("button", { name: "Not yet" }).click();
+  await dialog.getByRole("button", { name: "Go back" }).click();
   await expect(dialog).toBeHidden();
   await expect(zoe).toContainText("Ready");
 
   await zoe.getByRole("button", { name: /Picked up/ }).click();
-  await dialog.getByRole("button", { name: "Yes, picked up" }).click();
+  await dialog.getByRole("button", { name: "Mark picked up" }).click();
   await expect(zoe).toHaveCount(0);
   await expect(rows(page)).toHaveCount(1);
 });
@@ -160,6 +160,6 @@ test("the orders screen leads to the kitchen view and back", async ({
   await page.getByRole("link", { name: "Kitchen view" }).click();
   await expect(page).toHaveURL(/\/admin\/orders\/kitchen/);
   await expect(page.getByRole("heading", { name: /Kitchen/ })).toBeVisible();
-  await page.getByRole("link", { name: "Leave kitchen view" }).click();
+  await page.getByRole("link", { name: "Exit kitchen view" }).click();
   await expect(page.getByRole("heading", { name: "Orders" })).toBeVisible();
 });

@@ -96,7 +96,7 @@ export function NeedsYou({
   if (needs.length === 0) return null;
   return (
     <Card aria-labelledby="dash-needs">
-      <CardHead id="dash-needs" title="Needs you" />
+      <CardHead id="dash-needs" title="Action needed" />
       <ul className="m-0 grid list-none p-0 lg:grid-cols-2">
         {needs.map(({ id, kind, urgent, title, line, act, href }) => {
           const Icon = icons[kind];

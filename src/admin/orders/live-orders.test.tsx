@@ -181,9 +181,7 @@ describe("the live orders list", () => {
     const row = await rowOf("1047");
     expect(within(row).queryByRole("button")).toBeNull();
     expect(row).toHaveTextContent("Not paid yet");
-    expect(row).toHaveTextContent(
-      "Waiting for the card payment. It can only wait or be cancelled.",
-    );
+    expect(row).toHaveTextContent("Waiting for card payment");
   });
 
   it("filters by stage, with counts, and keeps the filter in the address", async () => {
@@ -286,11 +284,7 @@ describe("the live orders list", () => {
   it("says so when nothing is open", async () => {
     list = [];
     show();
-    expect(
-      await screen.findByText(
-        "No open orders. New ones show here by themselves.",
-      ),
-    ).toBeVisible();
+    expect(await screen.findByText("No open orders.")).toBeVisible();
   });
 });
 
@@ -348,7 +342,7 @@ describe("moving an order along", () => {
     );
     expect(
       await screen.findByText(
-        "Order 1046 was already moved on by someone else: it is now preparing.",
+        "Someone else already updated order 1046. It’s now preparing.",
       ),
     ).toBeVisible();
     expect(changes).toBe(0);
@@ -382,7 +376,7 @@ describe("moving an order along", () => {
     );
     expect(
       await screen.findByText(
-        /already moved on by someone else: it is now preparing/,
+        /Someone else already updated order \d+\. It’s now preparing\./,
       ),
     ).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -412,7 +406,7 @@ describe("moving an order along", () => {
     });
     fireEvent.click(ready);
     expect(
-      await screen.findByText(/already moved on by someone else/),
+      await screen.findByText(/Someone else already updated order/),
     ).toBeVisible();
     // Once it has been there for a while, the press is meant.
     await new Promise((done) => setTimeout(done, settleMs));
@@ -482,7 +476,7 @@ describe("moving an order along", () => {
         await within(await rowOf("1046")).findByRole("button", { name }),
       );
     const row = await rowOf("1046");
-    expect(await within(row).findByText("No longer open")).toBeVisible();
+    expect(await within(row).findByText("Closed")).toBeVisible();
     expect(within(row).queryByRole("button")).toBeNull();
   });
 
@@ -506,7 +500,7 @@ describe("moving an order along", () => {
       }),
     );
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("The order was not changed");
+    expect(alert).toHaveTextContent("Order not updated");
     expect(alert).toHaveTextContent("Request ID: req-7");
   });
 
@@ -543,9 +537,7 @@ describe("keeping up", () => {
       ),
     );
     show();
-    expect(
-      await screen.findByText("The orders could not be loaded"),
-    ).toBeVisible();
+    expect(await screen.findByText("Orders could not be loaded")).toBeVisible();
     expect(screen.getByText("Connection lost")).toBeVisible();
   });
 });
@@ -568,7 +560,7 @@ describe("orders asked for a set time", () => {
     show();
     const all = within(await table()).getAllByRole("row");
     const heading = all.findIndex((row) =>
-      row.textContent?.includes("For later · not to start yet"),
+      row.textContent?.includes("Scheduled for later"),
     );
     // Every order for now comes before the heading, the later one after it.
     expect(heading).toBe(all.length - 2);
@@ -588,7 +580,7 @@ describe("orders asked for a set time", () => {
     show();
     const row = await rowOf("1051");
     expect(row).toHaveTextContent(/For today at|For tomorrow at/);
-    expect(screen.queryByText("For later · not to start yet")).toBeNull();
+    expect(screen.queryByText("Scheduled for later")).toBeNull();
   });
 
   it("writes the day of an order further ahead with its capital", async () => {
@@ -609,7 +601,7 @@ describe("orders asked for a set time", () => {
   it("leaves a list of orders for now as it was", async () => {
     show();
     await table();
-    expect(screen.queryByText("For later · not to start yet")).toBeNull();
+    expect(screen.queryByText("Scheduled for later")).toBeNull();
     expect(screen.queryByText(/^For (today|tomorrow)/)).toBeNull();
   });
 });

@@ -143,7 +143,7 @@ it("offers every day when nothing was found in a few", async () => {
   show();
   expect(await screen.findByText("No past orders found.")).toBeVisible();
   await userEvent.click(
-    screen.getByRole("button", { name: "Look at any day" }),
+    screen.getByRole("button", { name: "Search all dates" }),
   );
   expect(new URLSearchParams(address.search).get("days")).toBe("all");
 });
@@ -155,7 +155,5 @@ it("says so when the orders cannot be loaded", async () => {
     ),
   );
   show();
-  expect(
-    await screen.findByText("The orders could not be loaded"),
-  ).toBeVisible();
+  expect(await screen.findByText("Orders could not be loaded")).toBeVisible();
 });

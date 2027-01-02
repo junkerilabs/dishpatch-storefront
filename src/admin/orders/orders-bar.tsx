@@ -251,11 +251,11 @@ export function OrdersBar({
   const taking = until
     ? undefined
     : place?.acceptingOrders === false
-      ? "Online orders are switched off for this location"
+      ? "Online ordering is off"
       : place?.autoAcceptOrders
-        ? "Orders are accepted as they come in"
+        ? "Auto-accepting orders"
         : place
-          ? "Taking online orders"
+          ? "Online ordering is on"
           : undefined;
 
   return (
@@ -264,8 +264,8 @@ export function OrdersBar({
         <ProblemNotice
           title={
             until
-              ? "Online orders are still paused"
-              : "Online orders were not paused"
+              ? "Online ordering is still paused"
+              : "Online ordering was not paused"
           }
           error={failure}
           onRetry={() => setFailure(undefined)}
@@ -276,9 +276,9 @@ export function OrdersBar({
         className="flex flex-wrap items-center gap-x-5 gap-y-2 py-1.5 pr-2 pl-4"
       >
         <span className="inline-flex items-center gap-1 font-semibold">
-          Sound for new orders
+          New order sound
           <Switch
-            label="Sound for new orders"
+            label="New order sound"
             checked={sound.on}
             aria-describedby={sound.held ? "orders-sound-held" : undefined}
             onClick={() => void sound.toggle()}
@@ -288,17 +288,17 @@ export function OrdersBar({
           {sound.held ? (
             <span id="orders-sound-held" className="text-warntx font-bold">
               {sound.held === "press"
-                ? "Sound is blocked until you press somewhere on this page. "
-                : "This browser is not letting the page play sound. Check that the tab is not muted. "}
+                ? "Tap anywhere to turn on sound. "
+                : "Sound is blocked. Check that this tab isn’t muted. "}
             </span>
           ) : null}
           {!locationId ? (
-            "Choose a location to pause its online orders or see its printer."
+            "Choose a location to pause online ordering or see its printer."
           ) : (
             <>
               {until ? (
                 <b className="text-ink">
-                  Online orders are paused until {untilWords(until, now, zone)}
+                  Online ordering is paused until {untilWords(until, now, zone)}
                 </b>
               ) : (
                 taking
@@ -324,14 +324,14 @@ export function OrdersBar({
         </p>
         {!manager || !locationId || !place ? null : until ? (
           <Button variant="dark" busy={busy} onClick={() => change("open")}>
-            Open again
+            Resume online ordering
           </Button>
         ) : choosing ? (
           <fieldset
             className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0"
             aria-busy={busy || undefined}
           >
-            <legend className="sr-only">Pause online orders for</legend>
+            <legend className="sr-only">Pause online ordering for</legend>
             {pauseChoices.map(([choice, label], index) => (
               <Button
                 key={choice}
@@ -349,7 +349,7 @@ export function OrdersBar({
           </fieldset>
         ) : (
           <Button variant="danger" onClick={() => setChoosing(true)}>
-            Pause online orders
+            Pause online ordering
           </Button>
         )}
       </Card>

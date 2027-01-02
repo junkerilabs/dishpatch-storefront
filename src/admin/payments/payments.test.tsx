@@ -207,18 +207,19 @@ const show = () =>
 describe("an owner with a working account", () => {
   it("sees the next payout, what is processing and this month", async () => {
     show();
-    const band = await screen.findByLabelText("Payouts and this month");
+    const band = await screen.findByLabelText("Payout summary");
     expect(within(band).getByText("$2,418.60")).toBeVisible();
     expect(band).toHaveTextContent(
       "Thursday, December 24 to Example Bank ending 6789",
     );
     expect(within(band).getByText("$1,206.35")).toBeVisible();
-    expect(band).toHaveTextContent("$38,912.4017 payouts since December 1");
+    expect(band).toHaveTextContent("$38,912.4017 payouts");
     expect(band).toHaveTextContent("$1,214.08on $41,860.20 of card sales");
-    expect(screen.getByText("Payouts are on")).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: /Open your Stripe Dashboard/ }),
-    ).toHaveAttribute("href", "https://dashboard.stripe.com/");
+    expect(screen.getByText("Payouts on")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Open Stripe/ })).toHaveAttribute(
+      "href",
+      "https://dashboard.stripe.com/",
+    );
   });
 
   it("lists the payouts with what adds up to each, and loads older ones", async () => {
@@ -232,7 +233,7 @@ describe("an owner with a working account", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent(
       // The year shows only once the day is in another year.
-      /^Dec 24(, 2026)?71\$2,510\.20−\$71\.60−\$20\.00\$2,418\.60On its way$/,
+      /^Dec 24(, 2026)?71\$2,510\.20−\$71\.60−\$20\.00\$2,418\.60In transit$/,
     );
     expect(rows[1]).toHaveTextContent("Paid");
     expect(
@@ -249,7 +250,7 @@ describe("an owner with a working account", () => {
 
   it.each([
     ["PENDING", "Scheduled"],
-    ["IN_TRANSIT", "On its way"],
+    ["IN_TRANSIT", "In transit"],
     ["PAID", "Paid"],
     ["FAILED", "Failed"],
     ["CANCELED", "Cancelled"],
@@ -268,7 +269,7 @@ describe("an owner with a working account", () => {
     ];
     show();
     expect(
-      await screen.findByText("The bank refused the last payout"),
+      await screen.findByText("Last payout rejected by bank"),
     ).toBeVisible();
     expect(screen.getByText("The bank account is closed.")).toBeVisible();
   });
@@ -276,9 +277,9 @@ describe("an owner with a working account", () => {
   it("says so when there is no payout yet", async () => {
     payouts = [];
     show();
-    expect(await screen.findByText(/No payout yet/)).toBeVisible();
-    const band = screen.getByLabelText("Payouts and this month");
-    expect(band).toHaveTextContent("None yet");
+    expect(await screen.findByText(/No payouts yet/)).toBeVisible();
+    const band = screen.getByLabelText("Payout summary");
+    expect(band).toHaveTextContent("None");
   });
 
   it("lists recent refunds, each to its order", async () => {
@@ -303,9 +304,9 @@ describe("an owner with a working account", () => {
 
   it("shows what needs a person, for this location only", async () => {
     show();
-    const card = await screen.findByRole("region", { name: "Needs you" });
+    const card = await screen.findByRole("region", { name: "Action needed" });
     expect(
-      await within(card).findByText("A payment of $186.40 was flagged"),
+      await within(card).findByText("$186.40 payment flagged"),
     ).toBeVisible();
     expect(
       within(card).getByText(
@@ -314,18 +315,18 @@ describe("an owner with a working account", () => {
     ).toBeVisible();
     expect(within(card).queryByText("Somewhere else.")).toBeNull();
     expect(
-      within(card).getByRole("link", { name: "Open the order" }),
+      within(card).getByRole("link", { name: "View order" }),
     ).toHaveAttribute("href", "/admin/orders/order-1?location=loc-maple");
   });
 
   it("shows the server's worked example, as sent", async () => {
     show();
     const card = await screen.findByRole("region", {
-      name: "How the money splits on a $40 order",
+      name: "Fees on a $40 order",
     });
     expect(card).toHaveTextContent("Guest pays$45.49");
     expect(card).toHaveTextContent("Credit card surcharge$1.20");
-    expect(card).toHaveTextContent("Card processing, about$1.62");
+    expect(card).toHaveTextContent("Card processing (estimated)$1.62");
     expect(card).toHaveTextContent("You keep$42.68");
   });
 
@@ -333,18 +334,18 @@ describe("an owner with a working account", () => {
     feePayer = "CUSTOMER_PLATFORM_FEE";
     show();
     await screen.findByRole("region", { name: "Payouts" });
-    await screen.findByText("A payment of $186.40 was flagged");
+    await screen.findByText("$186.40 payment flagged");
     expect(
-      screen.queryByRole("heading", { name: /How the money splits/ }),
+      screen.queryByRole("heading", { name: /Fees on a \$40 order/ }),
     ).toBeNull();
   });
 });
 
 describe("an account that is not ready", () => {
   it.each([
-    ["NOT_STARTED", "Card payments are not set up"],
-    ["ONBOARDING", "Stripe set-up is not finished"],
-    ["DISCONNECTED", "The Stripe account was disconnected"],
+    ["NOT_STARTED", "Set up card payments"],
+    ["ONBOARDING", "Finish Stripe setup"],
+    ["DISCONNECTED", "Stripe account disconnected"],
   ] as const)(
     "%s says what to do next, and asks for no payouts",
     async (state, title) => {
@@ -356,10 +357,10 @@ describe("an account that is not ready", () => {
       };
       show();
       expect(await screen.findByText(title)).toBeVisible();
-      expect(screen.getByText(/cannot pay by card/)).toBeVisible();
+      expect(screen.getByText(/can’t pay by card/)).toBeVisible();
       if (state === "DISCONNECTED")
         expect(
-          screen.getByText(/disconnected on December 20, 2026/),
+          screen.getByText(/Disconnected on December 20, 2026/),
         ).toBeVisible();
       // Refunds from before still show.
       expect(
@@ -380,18 +381,18 @@ describe("an account that is not ready", () => {
       requirementsDue: ["external_account", "individual.dob.day"],
     };
     show();
-    expect(await screen.findByText("Stripe needs more from you")).toBeVisible();
-    expect(screen.getByText("A bank account for payouts")).toBeVisible();
+    expect(await screen.findByText("Stripe needs more details")).toBeVisible();
+    expect(screen.getByText("Bank account for payouts")).toBeVisible();
     expect(screen.getByText("Your date of birth")).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Give Stripe what it needs" }),
+      screen.getByRole("button", { name: "Update details in Stripe" }),
     ).toBeVisible();
     expect(
       await screen.findByRole("region", { name: "Payouts" }),
     ).toBeVisible();
     expect(
-      within(screen.getByRole("region", { name: "Needs you" })).getByText(
-        "Stripe is waiting for details",
+      within(screen.getByRole("region", { name: "Action needed" })).getByText(
+        "Update Stripe details",
       ),
     ).toBeVisible();
   });
@@ -399,10 +400,8 @@ describe("an account that is not ready", () => {
   it("says when cards work but payouts are paused", async () => {
     account = { ...account, payoutsEnabled: false };
     show();
-    expect(
-      await screen.findByText("Cards work, but payouts are paused"),
-    ).toBeVisible();
-    expect(screen.getByText("Payouts are paused")).toBeVisible();
+    expect(await screen.findByText("Stripe paused your payouts")).toBeVisible();
+    expect(screen.getByText("Payouts paused")).toBeVisible();
   });
 });
 
@@ -420,12 +419,8 @@ describe("a manager", () => {
     expect(
       await screen.findByRole("region", { name: "Recent refunds" }),
     ).toBeVisible();
-    expect(
-      await screen.findByText("A payment of $186.40 was flagged"),
-    ).toBeVisible();
-    expect(
-      screen.getByText("Refunds and flagged payments at Maple Avenue"),
-    ).toBeVisible();
+    expect(await screen.findByText("$186.40 payment flagged")).toBeVisible();
+
     expect(called.filter((name) => !name.startsWith("refunds"))).toEqual([]);
     expect(screen.queryByRole("region", { name: "Payouts" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Stripe/ })).toBeNull();
@@ -437,7 +432,9 @@ describe("a manager", () => {
         <PayoutPage />
       </Providers>,
     );
-    expect(await screen.findByText("Only an owner sees payouts")).toBeVisible();
+    expect(
+      await screen.findByText("Only owners can see payouts"),
+    ).toBeVisible();
   });
 });
 
@@ -469,7 +466,7 @@ describe("an operator inside the restaurant", () => {
     expect(
       await screen.findByRole("heading", { name: "Payout of $2,418.60" }),
     ).toBeVisible();
-    expect(screen.queryByText("Only an owner sees payouts")).toBeNull();
+    expect(screen.queryByText("Only owners can see payouts")).toBeNull();
   });
 });
 
@@ -487,17 +484,17 @@ describe("a payout's page", () => {
       await screen.findByRole("heading", { name: "Payout of $2,418.60" }),
     ).toBeVisible();
     expect(screen.getByText(/Expected Thursday, December 24/)).toBeVisible();
-    const sum = screen.getByRole("region", { name: "What adds up to it" });
+    const sum = screen.getByRole("region", { name: "Summary" });
     expect(sum).toHaveTextContent("BankExample Bank ending 6789");
     expect(sum).toHaveTextContent("Card payments71");
     expect(sum).toHaveTextContent("Card sales$2,510.20");
     expect(sum).toHaveTextContent("Fees-$71.60");
     expect(sum).toHaveTextContent("Refunds-$20.00");
-    expect(sum).toHaveTextContent("Paid to you$2,418.60");
+    expect(sum).toHaveTextContent("Net payout$2,418.60");
     // The server sent no "other" part, so there is no such row.
     expect(sum).not.toHaveTextContent("Other");
 
-    const inside = screen.getByRole("region", { name: "Inside this payout" });
+    const inside = screen.getByRole("region", { name: "Transactions" });
     const rows = within(inside).getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent("Card paymentA-101");
     expect(rows[0]).toHaveTextContent("$46.20-$1.64");
@@ -516,11 +513,9 @@ describe("a payout's page", () => {
       }),
     ];
     showPayout();
-    expect(
-      await screen.findByText("The bank refused this payout"),
-    ).toBeVisible();
+    expect(await screen.findByText("Payout rejected by bank")).toBeVisible();
     expect(screen.getByText("The bank account is closed.")).toBeVisible();
-    expect(screen.getByText("Stripe did not say which bank")).toBeVisible();
-    expect(screen.getByText(/The bank refused it/)).toBeVisible();
+    expect(screen.getByText("Not available")).toBeVisible();
+    expect(screen.getByText(/Rejected by bank/)).toBeVisible();
   });
 });

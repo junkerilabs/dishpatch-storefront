@@ -113,7 +113,7 @@ const problem = (status: number, code: string) =>
 describe("the flagged payments of a location", () => {
   it("says why each was flagged, since when, and links to its order", async () => {
     show();
-    await screen.findByText("A payment of $186.40 was flagged");
+    await screen.findByText("$186.40 payment flagged");
     const [first, second] = flags();
     expect(flags()).toHaveLength(2);
     expect(first).toHaveTextContent(
@@ -121,7 +121,7 @@ describe("the flagged payments of a location", () => {
     );
     expect(first).toHaveTextContent("Dec 22, 2026, 12:02 PM · Waiting 1 hour");
     expect(
-      within(first).getByRole("link", { name: "Open the order" }),
+      within(first).getByRole("link", { name: "View order" }),
     ).toHaveAttribute("href", "/admin/orders/order-p1?location=loc-maple");
     // A bare code is put in words.
     expect(second).toHaveTextContent("Fee not reported.");
@@ -132,11 +132,9 @@ describe("the flagged payments of a location", () => {
   it("says that a note moves no money", async () => {
     show();
     expect(
-      await screen.findByText("Writing a note moves no money"),
+      await screen.findByText("Clearing a flag doesn’t refund money"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/does not\s+refund or release/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/To refund, open the order/)).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /refund|release/i }),
     ).not.toBeInTheDocument();
@@ -145,10 +143,10 @@ describe("the flagged payments of a location", () => {
   it("clears a flag with a note of what was done", async () => {
     const user = userEvent.setup();
     show();
-    await screen.findByText("A payment of $186.40 was flagged");
+    await screen.findByText("$186.40 payment flagged");
     await user.click(
       screen.getByRole("button", {
-        name: "Write down what was done about the payment of $186.40",
+        name: "Add note for the $186.40 payment",
       }),
     );
     await user.type(
@@ -156,12 +154,11 @@ describe("the flagged payments of a location", () => {
       "  Refunded the guest from the order  ",
     );
     await user.click(
-      screen.getByRole("button", { name: "Save the note and clear the flag" }),
+      screen.getByRole("button", { name: "Save and clear flag" }),
     );
-    expect(await screen.findByText("Noted")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "The flag on the payment of $186.40 is cleared and your note is kept with it.",
+      await screen.findByText(
+        "Flag cleared on the $186.40 payment. Note saved.",
       ),
     ).toBeInTheDocument();
     expect(sent).toEqual([
@@ -173,17 +170,13 @@ describe("the flagged payments of a location", () => {
   it("does not clear a flag without a note", async () => {
     const user = userEvent.setup();
     show();
-    await screen.findByText("A payment of $186.40 was flagged");
-    await user.click(
-      screen.getAllByRole("button", { name: /Write down what was done/ })[0],
-    );
+    await screen.findByText("$186.40 payment flagged");
+    await user.click(screen.getAllByRole("button", { name: /Add note/ })[0]);
     await user.type(screen.getByLabelText("What was done"), "   ");
     await user.click(
-      screen.getByRole("button", { name: "Save the note and clear the flag" }),
+      screen.getByRole("button", { name: "Save and clear flag" }),
     );
-    expect(
-      screen.getByText("Write what was done about this payment."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Enter what was done.")).toBeInTheDocument();
     expect(screen.getByLabelText("What was done")).toBeInvalid();
     expect(sent).toEqual([]);
   });
@@ -192,20 +185,16 @@ describe("the flagged payments of a location", () => {
     resolveAnswer = () => problem(500, "INTERNAL_ERROR");
     const user = userEvent.setup();
     show();
-    await screen.findByText("A payment of $186.40 was flagged");
-    await user.click(
-      screen.getAllByRole("button", { name: /Write down what was done/ })[0],
-    );
+    await screen.findByText("$186.40 payment flagged");
+    await user.click(screen.getAllByRole("button", { name: /Add note/ })[0]);
     await user.type(
       screen.getByLabelText("What was done"),
       "Checked in Stripe",
     );
     await user.click(
-      screen.getByRole("button", { name: "Save the note and clear the flag" }),
+      screen.getByRole("button", { name: "Save and clear flag" }),
     );
-    expect(
-      await screen.findByText("The note was not saved"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Note not saved")).toBeInTheDocument();
     expect(screen.getByLabelText("What was done")).toHaveValue(
       "Checked in Stripe",
     );
@@ -219,17 +208,15 @@ describe("the flagged payments of a location", () => {
     };
     const user = userEvent.setup();
     show();
-    await screen.findByText("A payment of $186.40 was flagged");
-    await user.click(
-      screen.getAllByRole("button", { name: /Write down what was done/ })[0],
-    );
+    await screen.findByText("$186.40 payment flagged");
+    await user.click(screen.getAllByRole("button", { name: /Add note/ })[0]);
     await user.type(screen.getByLabelText("What was done"), "Refunded");
     await user.click(
-      screen.getByRole("button", { name: "Save the note and clear the flag" }),
+      screen.getByRole("button", { name: "Save and clear flag" }),
     );
     expect(
       await screen.findByText(
-        "Someone else already cleared the flag on the payment of $186.40.",
+        "Someone else already cleared the flag on the $186.40 payment.",
       ),
     ).toBeInTheDocument();
     await vi.waitFor(() => expect(flags()).toHaveLength(1));
@@ -238,9 +225,7 @@ describe("the flagged payments of a location", () => {
   it("says when nothing is flagged", async () => {
     open = [];
     show();
-    expect(
-      await screen.findByText("No payment is flagged"),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("No flagged payments")).toBeInTheDocument();
   });
 
   it("says when the list could not be loaded", async () => {
@@ -259,7 +244,9 @@ describe("the flagged payments of a location", () => {
     signedIn.profile = { id: "s", roles: ["STAFF"] } as ProfileResponse;
     show();
     expect(
-      await screen.findByText("Only a manager or an owner sees these"),
+      await screen.findByText(
+        "Only managers and owners can see flagged payments",
+      ),
     ).toBeInTheDocument();
     expect(sent).toEqual([]);
   });

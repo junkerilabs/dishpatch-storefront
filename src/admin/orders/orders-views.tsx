@@ -21,7 +21,7 @@ export function OrdersViews({
   return (
     <>
       <Segmented
-        label="Which orders"
+        label="Open or past orders"
         value={view}
         onChange={(next) =>
           go({ q: "", filters: { view: next === "past" ? "past" : "" } })

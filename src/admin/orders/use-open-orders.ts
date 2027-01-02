@@ -159,7 +159,7 @@ export function useOpenOrders(show: Filter) {
     const already = (current: OrderSummaryResponse["status"]) => {
       const stage = stageOf({ status: current });
       setMoved(
-        `Order ${order.orderNumber} was already moved on by someone else${stage ? `: it is now ${stageNames[stage].toLowerCase()}` : ""}.`,
+        `Someone else already updated order ${order.orderNumber}.${stage ? ` It’s now ${stageNames[stage].toLowerCase()}.` : ""}`,
       );
     };
     const since = Date.now() - (changed.current.get(order.id)?.at ?? 0);

@@ -148,7 +148,7 @@ export function OrderPage() {
       const fresh = await getOrder(order.id);
       if (fresh.data.status !== order.status) {
         setNote(
-          `Someone else changed this order a moment ago: it is now ${statusWords(fresh.data.status).toLowerCase()}. Nothing was changed.`,
+          `Not saved. Someone else just changed this order to ${statusWords(fresh.data.status).toLowerCase()}.`,
         );
         return false;
       }
@@ -201,10 +201,7 @@ export function OrderPage() {
         {missing ? (
           // An order at a location this person does not work at reads the same.
           <Notice tone="info" title="Order not found">
-            <p>
-              There is no such order, or it belongs to a location you do not
-              work at.
-            </p>
+            <p>It may belong to a location you can’t access.</p>
           </Notice>
         ) : (
           <ProblemNotice error={found.error} onRetry={() => found.refetch()} />
@@ -220,7 +217,7 @@ export function OrderPage() {
       <PageMain>
         <PageHeader title="Order" />
         <p className="text-mut" aria-busy>
-          Loading the order…
+          Loading order…
         </p>
       </PageMain>
     );
@@ -299,7 +296,7 @@ export function OrderPage() {
         <Notice tone="info" title="Scheduled order" quiet>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <p>
-              This order is for <b>{askedWords}</b>, not for now.
+              For <b>{askedWords}</b>
             </p>
             {!places.isPending && (
               <ChangeTime
@@ -320,10 +317,7 @@ export function OrderPage() {
       {failure ? <ProblemNotice error={failure} /> : null}
       {found.isError && (
         <Notice tone="warn" title="Connection lost">
-          <p>
-            This is the order as it last was. It updates when the connection is
-            back.
-          </p>
+          <p>This order may be out of date.</p>
         </Notice>
       )}
 
@@ -345,10 +339,7 @@ export function OrderPage() {
                   {next.label}
                 </Button>
               ) : isUnpaid(summary) && !finished ? (
-                <p className="text-mut text-sm">
-                  Waiting for the card payment. It can only wait or be
-                  cancelled.
-                </p>
+                <p className="text-mut text-sm">Waiting for card payment</p>
               ) : null}
               {finished ? (
                 <p className="text-mut text-sm">{cannotCancelWords(order)}</p>
@@ -356,8 +347,7 @@ export function OrderPage() {
                 <p className="text-mut text-sm">{tillMoneyFirst(order)}</p>
               ) : holdsCardPayment(order) && !manager ? (
                 <p className="text-mut text-sm">
-                  This order is paid by card, so only a manager or an owner can
-                  cancel it.
+                  Only a manager or owner can cancel an order paid by card.
                 </p>
               ) : (
                 <Button
@@ -478,11 +468,7 @@ export function OrderPage() {
           )}
 
           <Card aria-labelledby="order-history">
-            <CardHead
-              id="order-history"
-              title="History"
-              sub="What changed, when, and who did it"
-            />
+            <CardHead id="order-history" title="History" />
             <ol className="grid gap-2.5 px-4 pb-4 text-sm">
               <li className="grid grid-cols-[1fr_auto] gap-x-3">
                 <span>{placedWords(order)}</span>
@@ -506,8 +492,8 @@ export function OrderPage() {
                         {entry.changedBy
                           ? entry.changedBy === me
                             ? "by you"
-                            : "by a person"
-                          : "by the system"}
+                            : "by someone else"
+                          : "automatically"}
                       </span>
                       {entry.reason && (
                         <span className="block text-[13px]">
@@ -531,7 +517,7 @@ export function OrderPage() {
                   ? [
                       ["Name", contact.name || NO_NAME],
                       ...(order.label
-                        ? ([["Called", order.label]] as [string, string][])
+                        ? ([["Order name", order.label]] as [string, string][])
                         : []),
                       [
                         "Phone",
@@ -543,10 +529,8 @@ export function OrderPage() {
                           >
                             {contact.phone}
                           </a>
-                        ) : order.customerId ? (
-                          "None on their account"
                         ) : (
-                          "None given"
+                          "None"
                         ),
                       ],
                       [
@@ -560,29 +544,27 @@ export function OrderPage() {
                             {contact.email}
                           </a>
                         ) : (
-                          "None given"
+                          "None"
                         ),
                       ],
                       ...(order.customerId
-                        ? ([["Account", "Signed in when ordering"]] as [
+                        ? ([["Account", "Has an account"]] as [
                             string,
                             string,
                           ][])
                         : []),
                     ]
                   : isDeleted(order)
-                    ? [
-                        [
-                          "Account",
-                          "This customer has deleted their account, so their name, phone and email are gone.",
-                        ],
-                      ]
+                    ? [["Account", "Deleted. Contact details were removed."]]
                     : [
                         ["Name", NO_NAME],
                         ...(order.label
-                          ? ([["Called", order.label]] as [string, string][])
+                          ? ([["Order name", order.label]] as [
+                              string,
+                              string,
+                            ][])
                           : []),
-                        ["Contact", "No name, phone or email was given."],
+                        ["Contact", "None"],
                       ]
               }
             />
@@ -643,9 +625,7 @@ export function OrderPage() {
             <CardHead id="order-print" title="Printing" />
             <div className="grid gap-3 px-4 pb-4 text-sm">
               {prints.isError ? (
-                <p className="text-mut">
-                  The print history could not be loaded.
-                </p>
+                <p className="text-mut">Print history could not be loaded.</p>
               ) : lastPrint ? (
                 <p>
                   Last print: {printDocumentWords(lastPrint.document)},{" "}
@@ -656,7 +636,7 @@ export function OrderPage() {
                   </Chip>
                 </p>
               ) : prints.isSuccess ? (
-                <p className="text-mut">Nothing was printed for this order.</p>
+                <p className="text-mut">Nothing printed yet.</p>
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -665,7 +645,7 @@ export function OrderPage() {
                   disabled={busy !== undefined}
                   onClick={() => void printAgain("KITCHEN_TICKET")}
                 >
-                  Print ticket again
+                  Reprint ticket
                 </Button>
                 <Button
                   small
@@ -673,7 +653,7 @@ export function OrderPage() {
                   disabled={busy !== undefined}
                   onClick={() => void printAgain("CUSTOMER_RECEIPT")}
                 >
-                  Print receipt again
+                  Reprint receipt
                 </Button>
               </div>
               {jobs.length > 1 && (
@@ -707,7 +687,7 @@ export function OrderPage() {
           }
         }}
         fields={
-          <Field label="Reason" hint="The guest and your team see this.">
+          <Field label="Reason" hint="The guest will see this.">
             {(props) => (
               <Textarea
                 {...props}
@@ -721,7 +701,7 @@ export function OrderPage() {
           </Field>
         }
       >
-        <p>The kitchen stops, and the guest is told. This cannot be undone.</p>
+        <p>The guest is notified. This can’t be undone.</p>
         <p>{cancelMoneyWords(summary, money(totals?.total))}</p>
       </ConfirmDialog>
     </PageMain>

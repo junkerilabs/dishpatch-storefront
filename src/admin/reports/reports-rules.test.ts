@@ -53,7 +53,7 @@ describe("periods", () => {
     const today = "2026-12-22";
     expect(customProblem(undefined, "2026-12-01", today)).toMatch(/Choose/);
     expect(customProblem("2026-12-10", "2026-12-01", today)).toMatch(
-      /before the first/,
+      /before the start date/,
     );
     expect(customProblem("2026-12-01", "2026-12-23", today)).toMatch(
       /after today/,
@@ -61,7 +61,7 @@ describe("periods", () => {
     // 366 days are allowed, 367 are not.
     expect(customProblem("2025-12-22", "2026-12-22", today)).toBeUndefined();
     expect(customProblem("2025-12-21", "2026-12-22", today)).toBe(
-      "A period can be at most 366 days. This one is 367.",
+      "Choose 366 days or fewer. You chose 367.",
     );
     expect(customProblem("2026-12-01", "2026-12-01", today)).toBeUndefined();
   });
@@ -76,7 +76,7 @@ describe("periods", () => {
     expect(rangeWords("2026-12-22", "2026-12-22")).toBe("December 22, 2026");
     expect(rangeWords(undefined, "2026-12-22")).toBeUndefined();
     expect(beforeWords("30", "2026-10-24", "2026-11-22")).toBe(
-      "vs the 30 days before",
+      "vs previous 30 days",
     );
     expect(beforeWords("custom", "2026-10-24", "2026-11-22")).toBe(
       "vs Oct 24 to Nov 22",
@@ -89,7 +89,7 @@ describe("periods", () => {
       { code: "REPORT_RANGE_INVALID" },
       new Response(null, { status: 400 }),
     );
-    expect(rangeRefused(refused)).toMatch(/at most 366 days/);
+    expect(rangeRefused(refused)).toMatch(/up to 366 days/);
     expect(rangeRefused(new Error("offline"))).toBeUndefined();
   });
 });
@@ -317,14 +317,14 @@ describe("the CSV", () => {
     // And what to compare with the card machine and the drawers.
     expect(lines).toContain("Card,2,44.10,4.00,0.00");
     expect(lines).toContain("House voucher,2,21.00,0.00,1.00");
-    // What staff took off, by who did.
+    // Discounts by staff, by who did.
     expect(lines).toContain("Asha Rai,3,4.00,12.50,2,9.00,25.50");
     expect(csv).not.toContain("31.00");
     // So do the places that orders were made and paid at.
     expect(lines).toContain("Paid on DoorDash,3,60.00,");
     expect(lines).toContain("Paid at the other till,2,30.00,");
     expect(csv).not.toContain("90.00");
-    expect(lines).toContain("Part of it on delivery services' orders,3.10,");
+    expect(lines).toContain("Sales tax on delivery service orders,3.10,");
     expect(lines[0]).toBe("Report,2026-12-21 to 2026-12-22,Downtown");
     // Each money column says whether tax and tips are in it. A name with
     // commas is quoted, as CSV asks.
@@ -392,10 +392,10 @@ it("lists the orders without sales tax for the accountant", () => {
     );
   expect(csvOf([order]).split("\r\n")).toEqual(
     expect.arrayContaining([
-      "Food and drink without sales tax (tax exempt buyers),28.00,0.00",
+      "Tax-exempt food and drink,28.00,0.00",
       '2026-12-21,MAIN-7,"Lincoln School, PTA",E-123456,28.00,0.00',
     ]),
   );
-  expect(csvOf([order])).not.toContain("Only the newest");
-  expect(csvOf(Array(1000).fill(order))).toContain("Only the newest 1,000");
+  expect(csvOf([order])).not.toContain("Showing the newest");
+  expect(csvOf(Array(1000).fill(order))).toContain("Showing the newest 1,000");
 });

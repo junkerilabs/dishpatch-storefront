@@ -188,14 +188,14 @@ describe("changing an order's time", () => {
 
   it("says before the change who is told and what must be printed again", async () => {
     const { dialog } = await open();
-    expect(dialog.getByText(/It is for/)).toHaveTextContent(
-      /It is for tomorrow at 6:00\sPM now\./,
+    expect(dialog.getByText(/Scheduled for/)).toHaveTextContent(
+      /Scheduled for tomorrow at 6:00\sPM\./,
     );
     expect(
-      dialog.getByText("The customer gets an email with the new time."),
+      dialog.getByText("The guest gets an email with the new time."),
     ).toBeVisible();
     expect(
-      dialog.getByText(/ticket that has already printed keeps the old time/),
+      dialog.getByText(/If the kitchen ticket already printed, reprint it/),
     ).toBeVisible();
     expect(sent).toEqual([]);
   });
@@ -210,11 +210,11 @@ describe("changing an order's time", () => {
     ]);
     expect(
       screen.getByText(
-        /^This order is now for tomorrow at 6:30\sPM\. The customer gets an email\.$/,
+        /^Time changed to tomorrow at 6:30\sPM\. The guest gets an email\.$/,
       ),
     ).toBeVisible();
-    expect(screen.getByText(/, not for now\./)).toHaveTextContent(
-      /This order is for tomorrow at 6:30\sPM, not for now\./,
+    expect(screen.getByText(/^For$/)).toHaveTextContent(
+      /^For tomorrow at 6:30\sPM$/,
     );
   });
 
@@ -224,18 +224,20 @@ describe("changing an order's time", () => {
     await user.click(time("6:30 pm"));
     await user.click(confirm);
     expect(
-      await screen.findByText(/ticket shows the old time: print it again/),
+      await screen.findByText(
+        /Reprint the kitchen ticket\. It shows the old time/,
+      ),
     ).toBeVisible();
   });
 
   it("promises no email for an order without an address", async () => {
     order = { ...order, customer: { name: "Maya", phone: "+12175550188" } };
     const { user, dialog, time, confirm } = await open();
-    expect(dialog.getByText(/tell the customer yourself/)).toBeVisible();
+    expect(dialog.getByText(/Tell the guest yourself/)).toBeVisible();
     expect(dialog.queryByText(/gets an email/)).toBeNull();
     await user.click(time("6:30 pm"));
     await user.click(confirm);
-    expect(await screen.findByText(/This order is now for/)).toBeVisible();
+    expect(await screen.findByText(/Time changed to/)).toBeVisible();
     expect(screen.queryByText(/gets an email/)).toBeNull();
   });
 
@@ -263,11 +265,15 @@ describe("a time the backend refuses", () => {
   };
 
   it.each([
-    ["REQUESTED_TIME_NOT_AVAILABLE", 422, /no longer offered. Choose another/],
-    ["REQUESTED_TIME_TOO_SOON", 422, /no longer offered. Choose another/],
-    ["CATERING_DAY_FULL", 409, /all the catering orders it can take/],
-    ["LOCATION_CLOSED", 409, /switched off for this location/],
-    ["SCHEDULED_ORDERS_NOT_OFFERED", 422, /no longer takes orders for later/],
+    [
+      "REQUESTED_TIME_NOT_AVAILABLE",
+      422,
+      /no longer available. Choose another/,
+    ],
+    ["REQUESTED_TIME_TOO_SOON", 422, /no longer available. Choose another/],
+    ["CATERING_DAY_FULL", 409, /full for catering/],
+    ["LOCATION_CLOSED", 409, /Online ordering is off/],
+    ["SCHEDULED_ORDERS_NOT_OFFERED", 422, /Scheduled orders are off/],
   ])(
     "%s keeps the dialog open, says why and reads the times again",
     async (code, status, why) => {
@@ -286,7 +292,7 @@ describe("a time the backend refuses", () => {
       "the kitchen started it",
       422,
       "ORDER_RESCHEDULE_TOO_LATE",
-      /can no longer/,
+      /was started or cancelled/,
     ],
     ["someone changed it first", 412, "PRECONDITION_FAILED", /Someone else/],
   ])("closes the dialog and says so when %s", async (_, status, code, why) => {
@@ -301,7 +307,7 @@ describe("a time the backend refuses", () => {
     await user.click(time("6:30 pm"));
     await user.click(confirm);
     expect(
-      await screen.findByText(/Someone else changed this order/),
+      await screen.findByText(/Someone else just changed this order/),
     ).toBeVisible();
     expect(sent).toEqual([]);
   });

@@ -97,7 +97,7 @@ const bar = (orders: OrderSummaryResponse[], loaded = true) => (
   </Providers>
 );
 const soundSwitch = () =>
-  screen.getByRole("switch", { name: "Sound for new orders" });
+  screen.getByRole("switch", { name: "New order sound" });
 
 describe("the sound for new orders", () => {
   it("is off until the switch is pressed, which plays it once to show it", async () => {
@@ -143,9 +143,7 @@ describe("the sound for new orders", () => {
     sound.pressedBefore.mockReturnValue(false);
     const view = render(bar([]));
     expect(
-      await screen.findByText(
-        /Sound is blocked until you press somewhere on this page/,
-      ),
+      await screen.findByText(/Tap anywhere to turn on sound/),
     ).toBeVisible();
     expect(soundSwitch()).toHaveAttribute("aria-checked", "true");
     // Held back, a new order is not claimed: another tab may sound for it.
@@ -155,7 +153,7 @@ describe("the sound for new orders", () => {
 
     fireEvent.pointerDown(document.body);
     await waitFor(() =>
-      expect(screen.queryByText(/Sound is blocked/)).toBeNull(),
+      expect(screen.queryByText(/turn on sound|Sound is blocked/)).toBeNull(),
     );
   });
 
@@ -165,7 +163,9 @@ describe("the sound for new orders", () => {
     render(bar([]));
     await user.click(soundSwitch());
     expect(
-      await screen.findByText(/not letting the page play sound/),
+      await screen.findByText(
+        /Sound is blocked\. Check that this tab isn’t muted/,
+      ),
     ).toBeVisible();
     expect(sound.ring).not.toHaveBeenCalled();
   });
@@ -184,11 +184,9 @@ describe("pausing online orders", () => {
   it("pauses for the time picked, says until when, and opens again with one press", async () => {
     const user = userEvent.setup();
     render(bar([]));
-    expect(
-      await screen.findByText(/Orders are accepted as they come in/),
-    ).toBeVisible();
+    expect(await screen.findByText(/Auto-accepting orders/)).toBeVisible();
     await user.click(
-      await screen.findByRole("button", { name: "Pause online orders" }),
+      await screen.findByRole("button", { name: "Pause online ordering" }),
     );
     const before = Date.now();
     const first = screen.getByRole("button", { name: "30 minutes" });
@@ -198,16 +196,20 @@ describe("pausing online orders", () => {
     await user.click(first);
 
     expect(
-      await screen.findByText(/Online orders are paused until \d+:\d\d\s[AP]M/),
+      await screen.findByText(
+        /Online ordering is paused until \d+:\d\d\s[AP]M/,
+      ),
     ).toBeVisible();
     expect(closures).toHaveLength(1);
     const until = new Date(closures[0].until ?? "").getTime();
     expect(until).toBeGreaterThanOrEqual(before + 30 * 60_000);
     expect(until).toBeLessThan(before + 31 * 60_000);
 
-    await user.click(screen.getByRole("button", { name: "Open again" }));
+    await user.click(
+      screen.getByRole("button", { name: "Resume online ordering" }),
+    );
     expect(
-      await screen.findByRole("button", { name: "Pause online orders" }),
+      await screen.findByRole("button", { name: "Pause online ordering" }),
     ).toBeVisible();
     expect(screen.queryByText(/paused until/)).toBeNull();
   });
@@ -216,11 +218,11 @@ describe("pausing online orders", () => {
     const user = userEvent.setup();
     render(bar([]));
     await user.click(
-      await screen.findByRole("button", { name: "Pause online orders" }),
+      await screen.findByRole("button", { name: "Pause online ordering" }),
     );
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(
-      screen.getByRole("button", { name: "Pause online orders" }),
+      screen.getByRole("button", { name: "Pause online ordering" }),
     ).toBeVisible();
     expect(closures).toHaveLength(0);
   });
@@ -229,9 +231,11 @@ describe("pausing online orders", () => {
     place.closedUntil = new Date(Date.now() + 40 * 60_000).toISOString();
     render(bar([]));
     expect(
-      await screen.findByText(/Online orders are paused until/),
+      await screen.findByText(/Online ordering is paused until/),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Open again" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Resume online ordering" }),
+    ).toBeVisible();
   });
 
   it("says why when the backend refuses, and stays as it was", async () => {
@@ -243,11 +247,11 @@ describe("pausing online orders", () => {
     const user = userEvent.setup();
     render(bar([]));
     await user.click(
-      await screen.findByRole("button", { name: "Pause online orders" }),
+      await screen.findByRole("button", { name: "Pause online ordering" }),
     );
     await user.click(screen.getByRole("button", { name: "1 hour" }));
     expect(
-      await screen.findByText("Online orders were not paused"),
+      await screen.findByText("Online ordering was not paused"),
     ).toBeVisible();
     expect(screen.queryByText(/paused until/)).toBeNull();
   });
@@ -274,9 +278,7 @@ describe("the printer line", () => {
   it("says the printer is online and prints each ticket", async () => {
     render(bar([]));
     expect(
-      await screen.findByText(
-        "kitchen printer online, a ticket prints for each one",
-      ),
+      await screen.findByText("kitchen printer online, prints every order"),
     ).toBeVisible();
   });
 
@@ -306,9 +308,7 @@ describe("the printer line", () => {
       ),
     );
     render(bar([]));
-    expect(
-      await screen.findByText(/Orders are accepted as they come in/),
-    ).toBeVisible();
+    expect(await screen.findByText(/Auto-accepting orders/)).toBeVisible();
     expect(screen.queryByText(/printer/)).toBeNull();
   });
 });

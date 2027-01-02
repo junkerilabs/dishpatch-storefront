@@ -88,7 +88,7 @@ export function Kind({ order }: { order: OrderSummaryResponse }) {
 function StageChip({ order }: { order: OrderSummaryResponse }) {
   const stage = stageOf(order);
   // An order that left the open list while a finger held the rows still.
-  if (!stage) return <Chip>No longer open</Chip>;
+  if (!stage) return <Chip>Closed</Chip>;
   return <Chip tone={stageTones[stage]}>{stageNames[stage]}</Chip>;
 }
 
@@ -116,7 +116,7 @@ function AskedFor({ words }: { words: string | undefined }) {
   );
 }
 
-const laterHeading = "For later · not to start yet";
+const laterHeading = "Scheduled for later";
 
 /** The row's one button, or why it has none. */
 function Next({
@@ -147,7 +147,7 @@ function Next({
   if (isUnpaid(order))
     return (
       <p className="text-mut max-w-[22ch] text-[13px]">
-        Waiting for the card payment. It can only wait or be cancelled.
+        Waiting for card payment
       </p>
     );
   return null;
@@ -187,15 +187,14 @@ export function LiveOrders() {
       {list.lost ? (
         <Notice tone="warn" title="Connection lost">
           <p>
-            This list may be out of date
-            {list.updatedAt ? `: it was last updated at ${list.updatedAt}` : ""}
-            . It will catch up by itself when the connection is back.
+            Orders may be out of date.
+            {list.updatedAt ? ` Last updated at ${list.updatedAt}.` : ""}
           </p>
         </Notice>
       ) : null}
       {failure ? (
         <ProblemNotice
-          title="The order was not changed"
+          title="Order not updated"
           error={failure}
           onRetry={list.clearFailure}
         />
@@ -220,7 +219,7 @@ export function LiveOrders() {
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
           <fieldset className="m-0 flex min-w-0 flex-wrap gap-1.5 border-0 p-0">
-            <legend className="sr-only">Which orders to list</legend>
+            <legend className="sr-only">Filter orders</legend>
             {filters.map((filter) => (
               <label key={filter} className="relative block cursor-pointer">
                 <input
@@ -242,15 +241,12 @@ export function LiveOrders() {
               </label>
             ))}
           </fieldset>
-          <span className="text-mut hidden text-sm md:inline">
-            New first, then the longest wait
-          </span>
         </div>
 
         {list.waiting > 0 ? (
           <p role="status" className="bg-soft px-4 py-2 text-sm font-semibold">
-            {list.waiting} new {list.waiting === 1 ? "order" : "orders"} will
-            show in a moment.
+            {list.waiting} new {list.waiting === 1 ? "order" : "orders"}{" "}
+            loading…
           </p>
         ) : null}
 
@@ -261,16 +257,14 @@ export function LiveOrders() {
         ) : list.loadError ? (
           <div className="px-4 pb-4">
             <ProblemNotice
-              title="The orders could not be loaded"
+              title="Orders could not be loaded"
               error={list.loadError}
               onRetry={list.retry}
             />
           </div>
         ) : rows.length === 0 ? (
           <p role="status" className="text-mut px-4 py-8 text-center">
-            {show === "all"
-              ? "No open orders. New ones show here by themselves."
-              : `No orders are ${filterNames[show].toLowerCase()}.`}
+            {show === "all" ? "No open orders." : "No orders with this status."}
           </p>
         ) : (
           <>
