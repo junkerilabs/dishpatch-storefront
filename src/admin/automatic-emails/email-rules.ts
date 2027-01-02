@@ -62,7 +62,7 @@ export const emailKinds: readonly {
     who: (orders) => `Goes to guests after every ${nth(orders)} order.`,
     count: {
       label: "After every how many orders",
-      hint: "From 2 to 50. 5 means the 5th order, the 10th and so on.",
+      hint: "From 2 to 50. With 5, it goes out after the 5th order, the 10th and so on.",
     },
     mayBeWords: true,
   },

@@ -98,6 +98,7 @@ export function EmailEditor({ slug }: { slug: string }) {
 
   const set = <K extends keyof EmailForm>(field: K, value: EmailForm[K]) => {
     if (form) setTyped({ ...form, [field]: value });
+    setErrors((before) => ({ ...before, [field]: undefined }));
     setDone(undefined);
   };
   const refresh = () =>
@@ -477,7 +478,7 @@ export function EmailEditor({ slug }: { slug: string }) {
                     // No scripts, no links that leave, and nothing of ours in reach.
                     sandbox=""
                     srcDoc={preview.email.html}
-                    className="border-line block h-[640px] w-full rounded-md border bg-white"
+                    className="border-line block h-[720px] w-full rounded-md border bg-white"
                   />
                 ) : preview.problem ? null : (
                   <p className="text-mut">
