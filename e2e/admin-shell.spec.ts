@@ -26,13 +26,13 @@ async function sections(page: Page) {
 }
 
 const menus = {
-  staff: ["Orders", "Your sign-in"],
+  staff: ["Orders", "Security"],
   manager: [
     "Dashboard",
     "Orders",
     "Menu",
     "Customers",
-    "Rewards and promos",
+    "Loyalty and promos",
     "Gift cards",
     "Reviews",
     "Reports",
@@ -46,7 +46,7 @@ const menus = {
     "Orders",
     "Menu",
     "Customers",
-    "Rewards and promos",
+    "Loyalty and promos",
     "Gift cards",
     "Reviews",
     "Reports",
@@ -90,7 +90,7 @@ test("a screen that is not the role's is refused by its address too", async ({
 }) => {
   await signIn(page, "manager", "/admin/activity");
   await expect(
-    page.getByText("This screen is not for your role"),
+    page.getByText("You don’t have access to this page"),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Activity log" })).toHaveCount(
     0,
@@ -104,7 +104,7 @@ test("the owner's dashboard shows in the shell, with the way to the site", async
   await expect(
     page.getByRole("heading", { name: "Sales by hour" }),
   ).toBeVisible();
-  const site = page.getByRole("link", { name: /View my site/ });
+  const site = page.getByRole("link", { name: /View site/ });
   await expect(site).toHaveAttribute("href", "/");
   await expect(page.getByRole("searchbox")).toHaveCount(0);
   if (onPhone(page)) {

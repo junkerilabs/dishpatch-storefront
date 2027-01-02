@@ -49,7 +49,7 @@ test("days and times read in words, in the restaurant's time zone", () => {
 test("a time taken a moment ago is explained and the open times are read again", () => {
   expect(
     reserveProblem(refused(409, "RESERVATION_TIME_UNAVAILABLE")),
-  ).toMatchObject({ timeGone: true, text: /taken a moment ago/ });
+  ).toMatchObject({ timeGone: true, text: /just booked/ });
   expect(reserveProblem(refused(409, "GUEST_LIMIT_EXCEEDED")).timeGone).toBe(
     true,
   );
@@ -60,16 +60,16 @@ test("other refusals say what to do", () => {
     reserveProblem(refused(422, "PARTY_SIZE_NOT_ACCEPTED"), "(217) 555-0100")
       .text,
   ).toBe(
-    "A party of this size cannot be booked online. Please call the restaurant on (217) 555-0100.",
+    "A party of this size can't be booked online. Please call the restaurant at (217) 555-0100.",
   );
   expect(reserveProblem(refused(422, "RESERVATIONS_OFF")).text).toMatch(
-    /not taking reservations online/,
+    /isn't taking online reservations/,
   );
   expect(
     reserveProblem(refused(429, "RATE_LIMITED", { "Retry-After": "120" })).text,
-  ).toBe("Too many tries from here. You can try again in 2 minutes.");
+  ).toBe("Too many attempts. Try again in 2 minutes.");
   expect(reserveProblem(new TypeError("offline")).text).toMatch(
-    /will not book twice/,
+    /won't be booked twice/,
   );
 });
 

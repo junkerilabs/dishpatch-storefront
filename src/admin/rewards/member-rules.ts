@@ -50,11 +50,11 @@ const monthWords = (instant: string, timeZone: string) =>
 
 /** What the backend sorts by, most useful first. */
 export const sortChoices = [
-  { value: "balance,desc", label: "Most points first" },
-  { value: "lifetimePoints,desc", label: "Most earned in all first" },
-  { value: "lastActivityAt,desc", label: "Latest activity first" },
+  { value: "balance,desc", label: "Most points" },
+  { value: "lifetimePoints,desc", label: "Most earned all time" },
+  { value: "lastActivityAt,desc", label: "Latest activity" },
   { value: "name,asc", label: "Name, A to Z" },
-  { value: "joinedAt,desc", label: "Newest members first" },
+  { value: "joinedAt,desc", label: "Newest members" },
 ] as const;
 export type MemberSort = (typeof sortChoices)[number]["value"];
 
@@ -88,7 +88,7 @@ export function memberQuery(filter: MemberFilter) {
   } satisfies ListLoyaltyMembersParams;
 }
 
-export const NO_NAME = "Guest without a name";
+export const NO_NAME = "No name";
 
 /** "Gold · set by staff", "No tier" */
 export function tierWords(
@@ -115,13 +115,9 @@ export function activityWords(
     : "No activity yet";
 }
 
-/** What the export holds, said before it is downloaded. */
-export const exportHolds =
-  "One row per member in this view: name, email, tier, balance, points owed, lifetime points, last activity, expiry, joined and left.";
-
 // ───────────────────────── One member ─────────────────────────
 
-/** "Gold until cleared (set by staff) · joined Mar 2026 · 4 rewards claimed" */
+/** "Gold until removed (set by staff) · joined Mar 2026 · 4 rewards claimed" */
 export function standingLine(
   member: MemberDetail,
   timeZone: string,
@@ -133,7 +129,7 @@ export function standingLine(
     ? `${held.tierName ?? standing?.tier?.name ?? "A tier"} ${
         held.until
           ? `until ${dayWords(held.until, timeZone, now)}`
-          : "until cleared"
+          : "until removed"
       } (set by staff)`
     : (standing?.tier?.name ?? "No tier");
   const claimed = member.rewardsRedeemed ?? 0;
@@ -157,11 +153,11 @@ export const firstName = (name: string | undefined) =>
 export function ledgerWords(line: LedgerLine) {
   switch (line.type) {
     case "EARN":
-      return "Earned on an order";
+      return "Earned on order";
     case "CAMPAIGN_BONUS":
       return `Bonus from ${line.campaignName ?? "a campaign"}`;
     case "SIGNUP_BONUS":
-      return "Bonus for joining";
+      return "First-order bonus";
     case "BIRTHDAY_BONUS":
       return "Birthday bonus";
     case "REDEEM":
@@ -169,11 +165,11 @@ export function ledgerWords(line: LedgerLine) {
         ? `Spent on ${line.rewardName}`
         : "Spent at checkout";
     case "REDEEM_REVERSAL":
-      return "Spent points given back";
+      return "Spent points returned";
     case "EARN_REVERSAL":
-      return "Earned points taken back";
+      return "Earned points removed";
     case "SIGNUP_BONUS_REVERSAL":
-      return "Joining bonus taken back";
+      return "First-order bonus removed";
     case "ADJUSTMENT":
       return `Adjustment: “${line.reason ?? "no reason given"}”${
         line.createdByName ? ` · by ${line.createdByName}` : ""
@@ -181,9 +177,9 @@ export function ledgerWords(line: LedgerLine) {
     case "EXPIRY":
       return "Points expired";
     case "OWED_RECOVERY":
-      return "Taken for points owed";
+      return "Applied to points owed";
     default:
-      return "Points changed";
+      return "Points adjusted";
   }
 }
 
@@ -231,21 +227,18 @@ export function checkAdjustment(
   const errors: AdjustErrors = {};
   const points = typedPoints(form.points);
   if (points === undefined)
-    errors.points = "Give a whole number of points, 1 or more.";
+    errors.points = "Enter a whole number of 1 or more.";
   else if (points > MOST_AT_ONCE)
-    errors.points = `One adjustment moves at most ${count(MOST_AT_ONCE)} points.`;
+    errors.points = `Enter ${count(MOST_AT_ONCE)} points or fewer.`;
   else if (form.way === "take" && points > balance)
     errors.points =
       balance > 0
-        ? `They hold ${pointsWords(balance)}. You cannot take more than that.`
-        : "They hold no points to take.";
+        ? `This member has ${pointsWords(balance)}. Enter ${count(balance)} or fewer.`
+        : "This member has no points to remove.";
   const reason = form.reason.trim();
-  if (!reason)
-    errors.reason = "Say why. The guest reads this in their points history.";
-  else if (reason.length > 255)
-    errors.reason = "The reason is at most 255 characters.";
-  if (form.note.length > 1000)
-    errors.note = "The note is at most 1,000 characters.";
+  if (!reason) errors.reason = "Enter a reason.";
+  else if (reason.length > 255) errors.reason = "Use 255 characters or fewer.";
+  if (form.note.length > 1000) errors.note = "Use 1,000 characters or fewer.";
   if (Object.keys(errors).length > 0 || points === undefined) return { errors };
   return {
     errors,
@@ -266,13 +259,11 @@ export function managerLimitWords(
   points: number | undefined,
   name: string | undefined,
 ) {
-  const limit = `As a manager you can add or take up to ${count(MANAGER_AT_ONCE)} points at a time, and add up to ${count(MANAGER_IN_A_DAY)} in 24 hours.`;
+  const limit = `Managers can add or remove up to ${count(MANAGER_AT_ONCE)} points at a time, and add up to ${count(MANAGER_IN_A_DAY)} in 24 hours.`;
   if (points === undefined || Math.abs(points) <= MANAGER_AT_ONCE)
-    return `${limit} More than that waits for an owner to approve.`;
+    return `${limit} More needs owner approval.`;
   const whose = firstName(name);
-  return `${limit} ${pointsWords(Math.abs(points))} will wait for an owner to approve; ${
-    whose ? `${whose}’s` : "the member’s"
-  } balance does not change until then.`;
+  return `${pointsWords(Math.abs(points))} need owner approval. ${whose ? `${whose}’s` : "The member’s"} balance won’t change until then.`;
 }
 
 // ───────────────────────── Waiting for an owner ─────────────────────────
@@ -281,22 +272,22 @@ export function managerLimitWords(
 export const pendingTitle = (pending: Pending, name: string | undefined) =>
   `${signed(pending.points)} ${Math.abs(pending.points ?? 0) === 1 ? "point" : "points"} for ${name ?? "a member"}`;
 
-/** "Asked Dec 26 by a manager · over the 500-point limit" */
+/** "Requested Dec 26 by a manager · over the 500-point limit" */
 export function pendingWhy(pending: Pending, timeZone: string, now: Date) {
   const why =
     pending.why === "OVER_DAILY_TOTAL"
       ? `over ${count(MANAGER_IN_A_DAY)} points added in 24 hours`
       : `over the ${count(MANAGER_AT_ONCE)}-point limit`;
-  return `Asked ${dayWords(pending.requestedAt, timeZone, now)} by a manager · ${why}`;
+  return `Requested ${dayWords(pending.requestedAt, timeZone, now)} by a manager · ${why}`;
 }
 
-/** "Lapses Jan 2 if nobody decides" */
+/** "Expires Jan 2" */
 export function pendingLapses(pending: Pending, timeZone: string, now: Date) {
   if (!pending.requestedAt) return "";
   const end = new Date(
     new Date(pending.requestedAt).getTime() + WAITS_DAYS * 86_400_000,
   );
-  return `Lapses ${dayWords(end.toISOString(), timeZone, now)} if nobody decides`;
+  return `Expires ${dayWords(end.toISOString(), timeZone, now)}`;
 }
 
 // ───────────────────────── Put in a tier ─────────────────────────
@@ -329,13 +320,13 @@ export function checkOverride(
   now: Date,
 ): { request?: TierOverrideRequest; errors: OverrideErrors } {
   const errors: OverrideErrors = {};
-  if (!form.tierId) errors.tierId = "Choose the tier.";
+  if (!form.tierId) errors.tierId = "Choose a tier.";
   // The whole of the day named, on the restaurant's clock.
   const end =
     form.until === "date" ? momentOf(form.date, "23:59", timeZone) : undefined;
-  if (form.until === "date" && !end) errors.date = "Give the last day.";
-  else if (end && end <= now) errors.date = "The day must be today or later.";
-  if (form.note.length > 255) errors.note = "This is at most 255 characters.";
+  if (form.until === "date" && !end) errors.date = "Enter the last day.";
+  else if (end && end <= now) errors.date = "Choose today or a later date.";
+  if (form.note.length > 255) errors.note = "Use 255 characters or fewer.";
   if (Object.keys(errors).length > 0) return { errors };
   return {
     errors,
@@ -351,26 +342,22 @@ export function checkOverride(
 
 const refusals: Record<string, string> = {
   LOYALTY_ADJUSTMENT_SELF:
-    "You cannot change your own points. Ask another manager or an owner.",
+    "You can’t change your own points. Ask another manager or an owner.",
   LOYALTY_ADJUSTMENT_OVER_LIMIT:
-    "That is more points than one adjustment can move. Use a smaller number.",
+    "That’s too many points for one change. Enter fewer.",
   LOYALTY_INSUFFICIENT_POINTS:
-    "They do not hold that many points now. Reload to see their balance.",
+    "This member doesn’t have that many points. Reload to see their balance.",
   LOYALTY_MEMBER_NOT_FOUND:
-    "This guest is not a rewards member, or their account was removed.",
+    "This guest isn’t a rewards member, or their account was removed.",
   LOYALTY_MEMBERSHIP_LEFT:
-    "This guest left the program, so their points cannot change.",
+    "This guest left the program, so their points can’t change.",
   LOYALTY_PENDING_ADJUSTMENT_DECIDED:
-    "This one was already decided, or it lapsed. The list is up to date now.",
-  LOYALTY_PENDING_ADJUSTMENT_NOT_FOUND:
-    "This one is no longer waiting. The list is up to date now.",
-  LOYALTY_OVERRIDE_END_PAST: "The day must be today or later.",
-  LOYALTY_TIER_UNKNOWN:
-    "That tier no longer exists or is archived. Choose another.",
-  LOYALTY_INVALID_FILTER:
-    "Choose a tier or “No tier”, not both. Clear the filters and try again.",
-  LOYALTY_CURSOR_INVALID:
-    "The list changed while it was open. Reload to see it from the top.",
+    "This request was already decided or has expired.",
+  LOYALTY_PENDING_ADJUSTMENT_NOT_FOUND: "This request is no longer waiting.",
+  LOYALTY_OVERRIDE_END_PAST: "Choose today or a later date.",
+  LOYALTY_TIER_UNKNOWN: "This tier is no longer available. Choose another.",
+  LOYALTY_INVALID_FILTER: "Clear the filters and try again.",
+  LOYALTY_CURSOR_INVALID: "The list changed. Reload the page.",
 };
 
 /** What to tell the person when the backend refuses. */

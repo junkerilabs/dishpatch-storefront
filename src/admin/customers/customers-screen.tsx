@@ -166,7 +166,7 @@ export function CustomersScreen() {
               aria-current={customer.id === chosenId ? "true" : undefined}
               className="block font-bold underline-offset-[3px] hover:underline"
             >
-              {customer.name || "No name given"}
+              {customer.name || "No name"}
             </Link>
             <span className="text-mut block truncate text-[13px]">
               {customer.userId
@@ -219,23 +219,22 @@ export function CustomersScreen() {
         {owner ? (
           <Button busy={exporting} onClick={() => void download()}>
             <DownloadIcon aria-hidden="true" className="size-[18px]" />
-            {exporting ? "Preparing…" : "Export"}
+            {exporting ? "Preparing…" : "Export CSV"}
           </Button>
         ) : null}
       </PageHeader>
       {owner ? (
         <p className="text-mut -mt-2 text-[13px]">
-          Export downloads the guests in this view as a CSV file, at most{" "}
-          {exportRows.toLocaleString("en-US")} rows. Each export is recorded in
-          the activity log with who made it.
+          Exports include up to {exportRows.toLocaleString("en-US")} rows and
+          are recorded in the activity log.
         </p>
       ) : session.status === "signedIn" ? (
         <Notice tone="info" quiet>
-          <p>{managerNote} Only an owner can export guests.</p>
+          <p>{managerNote}</p>
         </Notice>
       ) : null}
       {exportProblem ? (
-        <Notice tone="bad" title="The export did not work">
+        <Notice tone="bad" title="Export failed">
           <p>{exportProblem}</p>
         </Notice>
       ) : null}
@@ -267,7 +266,7 @@ export function CustomersScreen() {
         <SearchBox
           label="Search guests"
           placeholder={
-            owner ? "Name, email or phone" : "Name, whole email or full phone"
+            owner ? "Name, email or phone" : "Name, full email or phone"
           }
           value={params.q}
           onSearch={(q) => replace({ q, filters: { guest: "" } })}
@@ -297,14 +296,14 @@ export function CustomersScreen() {
             empty={
               params.q
                 ? owner
-                  ? "No guest matches that search."
-                  : "No guest matches. Search by a whole email or a full phone number."
-                : (group?.none ?? "No guests.")
+                  ? "No guests found."
+                  : "No guests found. Enter a full email or phone number."
+                : (group?.none ?? "No guests yet.")
             }
           />
           {rows && rows.length > 0 ? (
             <nav
-              aria-label="Pages of guests"
+              aria-label="Pages"
               className="border-line flex items-center justify-between gap-3 border-t px-4 py-1.5"
             >
               <span className="text-mut text-sm">
@@ -388,7 +387,7 @@ function GuestPanel({
   if (read.error)
     return (
       <Card className="order-first p-4 lg:order-none">
-        <Notice tone="bad" title="This guest could not be shown">
+        <Notice tone="bad" title="Guest could not be loaded">
           <p>{customerProblem(read.error)}</p>
         </Notice>
         <Link href={closeHref} scroll={false} className={linkClass}>
@@ -399,7 +398,7 @@ function GuestPanel({
   if (!customer)
     return (
       <Card className="order-first p-4 lg:order-none">
-        <p className="text-mut text-sm">Loading this guest…</p>
+        <p className="text-mut text-sm">Loading guest…</p>
       </Card>
     );
 
@@ -423,7 +422,7 @@ function GuestPanel({
             tabIndex={-1}
             className="text-lg leading-tight font-bold outline-none"
           >
-            {customer.name || "No name given"}
+            {customer.name || "No name"}
           </h2>
           <p className="text-mut text-sm">
             {sinceWords(customer.firstOrderAt, timeZone)}
@@ -456,13 +455,13 @@ function GuestPanel({
       </ul>
       {owner ? null : (
         <p className="text-mut text-[13px]">
-          Partly hidden for managers; the address is not shown.
+          Contact details are partly hidden.
         </p>
       )}
       <dl className="m-0 grid grid-cols-3 gap-2">
         {[
           ["orders", (customer.orders ?? 0).toLocaleString("en-US")],
-          ["average", money(detail?.averageOrder)],
+          ["avg. order", money(detail?.averageOrder)],
           [
             "points",
             customer.loyalty
@@ -481,7 +480,7 @@ function GuestPanel({
       </dl>
       <section aria-labelledby="guest-favorites">
         <h3 id="guest-favorites" className="text-[15px] font-bold">
-          Orders most
+          Favorites
         </h3>
         {detail?.favorites?.length ? (
           <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-0.5 p-0 text-sm font-semibold">
@@ -496,7 +495,7 @@ function GuestPanel({
             ))}
           </ul>
         ) : (
-          <p className="text-mut text-sm">Nothing more than once yet.</p>
+          <p className="text-mut text-sm">No favorites yet.</p>
         )}
       </section>
       <section aria-labelledby="guest-orders">
@@ -533,7 +532,7 @@ function GuestPanel({
             ))}
           </ul>
         ) : (
-          <p className="text-mut text-sm">No orders to show.</p>
+          <p className="text-mut text-sm">No recent orders.</p>
         )}
       </section>
       {customer.userId && owner && here ? (
@@ -572,8 +571,8 @@ function Account({ userId, name }: { userId: string; name: string }) {
       setAsking(false);
       setSaid(
         to === "DISABLED"
-          ? `${name}’s account is disabled. They cannot sign in.`
-          : `${name}’s account is enabled again. They can sign in.`,
+          ? `${name}’s account is disabled.`
+          : `${name}’s account is enabled.`,
       );
     } catch (error) {
       setProblem(error);
@@ -596,32 +595,24 @@ function Account({ userId, name }: { userId: string; name: string }) {
       ) : null}
       {disabled ? (
         <>
-          <p className="text-sm">
-            This account is disabled: {name} cannot sign in. Their orders and
-            points are kept.
-          </p>
+          <p className="text-sm">Disabled. {name} can’t sign in.</p>
           {problem ? (
-            <Notice tone="bad" title="The account was not enabled">
+            <Notice tone="bad" title="Account not enabled">
               <p>{customerProblem(problem)}</p>
             </Notice>
           ) : null}
           <div>
             <Button busy={busy} onClick={() => void change("ACTIVE")}>
-              {busy ? "Enabling…" : "Enable the account again"}
+              {busy ? "Enabling…" : "Enable account"}
             </Button>
           </div>
         </>
       ) : (
-        <>
-          <p className="text-mut text-sm">
-            {name} has an account and can sign in.
-          </p>
-          <div>
-            <Button variant="danger" onClick={() => setAsking(true)}>
-              Disable account
-            </Button>
-          </div>
-        </>
+        <div>
+          <Button variant="danger" onClick={() => setAsking(true)}>
+            Disable account
+          </Button>
+        </div>
       )}
       <ConfirmDialog
         open={asking}
@@ -630,7 +621,7 @@ function Account({ userId, name }: { userId: string; name: string }) {
         busyAction="Disabling…"
         busy={busy}
         error={problem}
-        errorTitle="The account was not disabled"
+        errorTitle="Account not disabled"
         onConfirm={() => void change("DISABLED")}
         onClose={() => {
           setAsking(false);
@@ -638,9 +629,8 @@ function Account({ userId, name }: { userId: string; name: string }) {
         }}
       >
         <p>
-          {name} will not be able to sign in. Their past orders and their points
-          are kept, and nothing is deleted. You can enable the account again
-          here at any time.
+          {name} won’t be able to sign in. Orders and points are kept. You can
+          enable the account later.
         </p>
       </ConfirmDialog>
     </section>

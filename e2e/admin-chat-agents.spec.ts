@@ -58,7 +58,7 @@ test("an owner turns chat agents on, lets one in and disconnects it", async ({
   await expect(theSwitch(page)).toHaveAttribute("aria-checked", "false");
   await checkPage(page, "admin-chat-agents-off");
   await theSwitch(page).click();
-  await expect(page.getByText("No chat agent is connected.")).toBeVisible();
+  await expect(page.getByText("No chat agents connected.")).toBeVisible();
 
   // The chat app sends them to the address all restaurants share.
   await page.goto(`http://pay.localhost:3100/connect${query}`);
@@ -67,11 +67,11 @@ test("an owner turns chat agents on, lets one in and disconnects it", async ({
   ).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "chat-agent-which-restaurant");
-  const address = page.getByLabel("Your restaurant’s website");
+  const address = page.getByLabel("Restaurant website");
   await address.fill("nowhere.localhost:3100");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(
-    page.getByText(/No restaurant is at this address/),
+    page.getByText(/No restaurant found at this address/),
   ).toBeVisible();
   await address.fill("demo.localhost:3100");
   await page.getByRole("button", { name: "Continue" }).click();
@@ -97,7 +97,7 @@ test("an owner turns chat agents on, lets one in and disconnects it", async ({
   const connected = page.getByRole("table", { name: "Connected chat agents" });
   await expect(connected).toContainText("ChatGPT");
   await expect(connected).toContainText("Demo Owner");
-  await expect(connected).toContainText("Not yet");
+  await expect(connected).toContainText("Never");
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-chat-agents-on");
   await page
@@ -109,7 +109,7 @@ test("an owner turns chat agents on, lets one in and disconnects it", async ({
   await expect(dialog).toBeVisible();
   await checkPage(page, "admin-chat-agents-disconnect", false);
   await dialog.getByRole("button", { name: "Disconnect" }).click();
-  await expect(page.getByText("No chat agent is connected.")).toBeVisible();
+  await expect(page.getByText("No chat agents connected.")).toBeVisible();
   await expect(theSwitch(page)).toBeFocused();
   expect(problems).toEqual([]);
 });
@@ -135,7 +135,7 @@ test("someone who is not signed in signs in first, and the request is still ther
 
   // The manager sees the switch's state, and nothing was connected.
   await page.goto(security);
-  await expect(page.getByText("No chat agent is connected.")).toBeVisible();
+  await expect(page.getByText("No chat agents connected.")).toBeVisible();
   await expect(chatAgents(page)).toContainText("On");
   await expect(theSwitch(page)).toHaveCount(0);
 });
@@ -158,12 +158,12 @@ test("turning it off disconnects everyone, and nobody can be let in", async ({
 
   await page.goto(connect);
   await expect(
-    page.getByRole("heading", { name: /^Chat agents are off at / }),
+    page.getByRole("heading", { name: "Chat agents are off" }),
   ).toBeVisible();
   await checkPage(page, "chat-agent-off");
-  await page.getByRole("link", { name: "Settings, Security" }).click();
+  await page.getByRole("link", { name: "Settings > Security" }).click();
   await theSwitch(page).click();
-  await expect(page.getByText("No chat agent is connected.")).toBeVisible();
+  await expect(page.getByText("No chat agents connected.")).toBeVisible();
 });
 
 test("staff, and a link that is not whole, get a plain answer", async ({
@@ -172,18 +172,18 @@ test("staff, and a link that is not whole, get a plain answer", async ({
   await page.goto(connect);
   await signIn(page, "staff");
   await expect(
-    page.getByRole("heading", { name: "Ask an owner or a manager" }),
+    page.getByRole("heading", { name: "Ask an owner or manager" }),
   ).toBeVisible();
   await checkPage(page, "chat-agent-staff");
   // Another account, on the same request.
   await page.getByRole("button", { name: "Use another account" }).click();
   await signIn(page);
   await expect(
-    page.getByRole("heading", { name: /^Chat agents are off at / }),
+    page.getByRole("heading", { name: "Chat agents are off" }),
   ).toBeVisible();
   await page.goto("/admin/connect");
   await expect(
-    page.getByRole("heading", { name: "This link does not work" }),
+    page.getByRole("heading", { name: "This link doesn’t work" }),
   ).toBeVisible();
   // Nor does staff's own page offer what is not theirs.
   await page.goto("/admin/account");

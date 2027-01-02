@@ -33,7 +33,7 @@ export type ItemErrors = { name?: string; price?: string; categoryId?: string };
 
 export function checkForm(form: ItemForm): ItemErrors {
   return {
-    name: form.name.trim() ? undefined : "Give the item a name.",
+    name: form.name.trim() ? undefined : "Enter a name.",
     price: typedPrice(form.price) ? undefined : "Enter a price, such as 12.50.",
     categoryId: form.categoryId ? undefined : "Choose a category.",
   };

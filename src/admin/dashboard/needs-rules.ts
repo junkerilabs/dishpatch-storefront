@@ -63,7 +63,7 @@ export function ordersNeed(
       line: one
         ? `#${first.orderNumber}, ${ago(new Date(startedAt(first)).toISOString(), now)}`
         : few(late.map((order) => `#${order.orderNumber}`)),
-      act: one ? "See order" : "See orders",
+      act: one ? "View order" : "View orders",
       href: one
         ? adminHref(`/orders/${first.id}`, kept)
         : `${adminHref("/orders", kept)}${kept ? "&" : "?"}show=new`,
@@ -133,9 +133,9 @@ export function dishesNeed(
       id: "dishes",
       kind: "dishes",
       urgent: false,
-      title: `${dishes.length} ${dishes.length === 1 ? "dish" : "dishes"} sold out`,
+      title: `${dishes.length} ${dishes.length === 1 ? "item" : "items"} sold out`,
       line: few(dishes.map(({ name }) => name)),
-      act: dishes.length === 1 ? "See dish" : "See dishes",
+      act: dishes.length === 1 ? "View item" : "View items",
       href: `${adminHref("/menu", at)}${at ? "&" : "?"}view=sold-out`,
     },
   ];
@@ -153,11 +153,11 @@ export function paymentsNeed(
       id: "payments",
       kind: "payment",
       urgent: false,
-      title: `${here.length} ${here.length === 1 ? "payment" : "payments"} to check`,
+      title: `${here.length} ${here.length === 1 ? "payment" : "payments"} to review`,
       line: few(
         here.map(({ amount, currency }) => formatMoney({ amount, currency })),
       ),
-      act: "Look",
+      act: "Review",
       href: adminHref("/payments/flagged", here[0]?.locationId),
     },
   ];

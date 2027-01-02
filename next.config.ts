@@ -187,8 +187,11 @@ const nextConfig: NextConfig = {
       },
       {
         // A font file's address holds its package version, so it never changes.
+        // The restaurant's emails use its theme's fonts too, and a mail program
+        // is another origin, which a font needs permission for.
         source: "/theme-fonts/files/:path*",
         headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
           {
             key: "Cache-Control",
             value: "public, max-age=31536000, immutable",

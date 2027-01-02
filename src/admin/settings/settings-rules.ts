@@ -38,16 +38,16 @@ export type SettingsTab = {
 
 /** The parts of Settings, in the order of their tabs. */
 export const settingsTabs: readonly SettingsTab[] = [
-  { id: "location", label: "Location and hours", needs: "MANAGER" },
+  { id: "location", label: "Locations", needs: "MANAGER" },
   { id: "delivery", label: "Delivery zones", needs: "MANAGER" },
   { id: "printers", label: "Printers", needs: "MANAGER" },
   { id: "stations", label: "Stations", needs: "MANAGER" },
   { id: "devices", label: "Devices", needs: "MANAGER" },
-  { id: "tables", label: "Tables", needs: "MANAGER" },
-  { id: "ways-to-pay", label: "Ways to pay", needs: "MANAGER" },
-  { id: "emails", label: "Order emails", needs: "MANAGER" },
-  { id: "fees", label: "Fees and tax", needs: "MANAGER" },
-  { id: "plan", label: "Plan", needs: "MANAGER" },
+  { id: "tables", label: "Floor plan", needs: "MANAGER" },
+  { id: "ways-to-pay", label: "Payment methods", needs: "MANAGER" },
+  { id: "emails", label: "Emails", needs: "MANAGER" },
+  { id: "fees", label: "Taxes and fees", needs: "MANAGER" },
+  { id: "plan", label: "Subscriptions", needs: "MANAGER" },
   { id: "team", label: "Team", needs: "MANAGER" },
   { id: "security", label: "Security", needs: "MANAGER" },
 ];
@@ -91,23 +91,23 @@ export function feePayerWords(payer: string | undefined) {
   switch (payer as FeePayer | undefined) {
     case "RESTAURANT":
       return {
-        title: "The restaurant pays the fees",
-        text: `Guests pay the menu prices, tax and any delivery fee. The ${platformName} fee and the card processing fee come out of what the restaurant receives.`,
+        title: "Restaurant pays the fees",
+        text: `The ${platformName} fee and the card processing fee are taken from your payout.`,
       };
     case "CUSTOMER_PLATFORM_FEE":
       return {
         title: "Guests pay a service fee",
-        text: `Each card order has a service fee line that covers the ${platformName} fee. The card processing fee comes out of what the restaurant receives.`,
+        text: `The service fee covers the ${platformName} fee. The card processing fee is taken from your payout.`,
       };
     case "CUSTOMER_SERVICE_FEE_AND_SURCHARGE":
       return {
         title: "Guests pay a service fee and a credit card surcharge",
-        text: "Each card order has a service fee line, and an order paid by credit card has a surcharge line. Debit and prepaid cards are never surcharged.",
+        text: "All card orders have a service fee. Credit card orders also have a surcharge. Debit and prepaid cards are never surcharged.",
       };
     default:
       return {
         title: "Other",
-        text: `This version of the admin does not know this setting. Ask ${platformName} what it means.`,
+        text: `Contact ${platformName} support for details.`,
       };
   }
 }
@@ -141,7 +141,7 @@ const planStates: Record<
   RENEWAL_DUE: { label: "Renewal due", tone: "warn" },
   PAST_DUE: { label: "Payment overdue", tone: "bad" },
   PAUSED: { label: "Paused", tone: "warn" },
-  CANCELED: { label: "Cancelled", tone: "bad" },
+  CANCELED: { label: "Canceled", tone: "bad" },
 };
 
 /** A plan's state as a tag, with the days left where the backend counts them. */
@@ -154,7 +154,7 @@ export function planWords(
     days === undefined || days === null
       ? undefined
       : days <= 0
-        ? "ends today"
+        ? "Ends today"
         : `${days} day${days === 1 ? "" : "s"} left`;
   return {
     label: known?.label ?? "Other",
@@ -165,9 +165,9 @@ export function planWords(
 
 /** What a restaurant pays for beside its plan (KAN-412). */
 export const extraNames: Record<string, string> = {
-  CUSTOMER_APP: "Your own app",
-  TILL: "Till",
-  KITCHEN_SCREEN: "Kitchen screen",
+  CUSTOMER_APP: "Guest app",
+  TILL: "POS",
+  KITCHEN_SCREEN: "KDS",
 };
 
 // The activity log. The backend names each action in capitals with
@@ -175,81 +175,81 @@ export const extraNames: Record<string, string> = {
 // reads as its own words, lower case.
 const actions: Record<string, string> = {
   SIGN_IN_SUCCEEDED: "Signed in",
-  SIGN_IN_FAILED: "Tried to sign in with a wrong password",
-  SIGN_IN_WHILE_LOCKED: "Tried to sign in while locked out",
-  SIGN_IN_WHILE_DISABLED: "Tried to sign in to a disabled account",
+  SIGN_IN_FAILED: "Failed sign-in: wrong password",
+  SIGN_IN_WHILE_LOCKED: "Failed sign-in: account locked",
+  SIGN_IN_WHILE_DISABLED: "Failed sign-in: account disabled",
   ACCOUNT_LOCKED: "Account locked after too many wrong passwords",
-  REFRESH_TOKEN_REUSED: "A session was ended because it looked copied",
-  ACCESS_DENIED: "Tried something their role does not allow",
+  REFRESH_TOKEN_REUSED: "Session ended for security",
+  ACCESS_DENIED: "Blocked: role doesn’t allow it",
   PASSWORD_CHANGED: "Changed their password",
   EMAIL_CHANGED: "Changed their email address",
   EMAIL_VERIFIED: "Confirmed their email address",
-  SECOND_FACTOR_TURNED_ON: "Turned on their sign-in code app",
-  SECOND_FACTOR_TURNED_OFF: "Turned off their sign-in code app",
-  SECOND_FACTOR_RESET: "Reset a person’s sign-in code app",
-  SECOND_FACTOR_RECOVERY_CODES_REPLACED: "Made new recovery codes",
+  SECOND_FACTOR_TURNED_ON: "Turned on two-step verification",
+  SECOND_FACTOR_TURNED_OFF: "Turned off two-step verification",
+  SECOND_FACTOR_RESET: "Reset two-step verification for a team member",
+  SECOND_FACTOR_RECOVERY_CODES_REPLACED: "Generated new recovery codes",
   SECOND_FACTOR_RECOVERY_CODE_USED: "Used a recovery code",
-  STAFF_SECOND_FACTOR_REQUIRED: "Made a sign-in code required for everyone",
-  STAFF_SECOND_FACTOR_MADE_OPTIONAL: "Made the sign-in code optional again",
-  USER_INVITED: "Invited a person",
+  STAFF_SECOND_FACTOR_REQUIRED: "Required two-step verification for everyone",
+  STAFF_SECOND_FACTOR_MADE_OPTIONAL: "Made two-step verification optional",
+  USER_INVITED: "Invited a team member",
   EMPLOYEE_ADDED: "Added an employee",
-  STAFF_PIN_CHOSEN: "Chose their PIN for the tills",
-  STAFF_PIN_SET: "Changed a person’s PIN for the tills",
-  USER_INVITATION_RESENT: "Sent an invitation again",
-  USER_INVITATION_REVOKED: "Withdrew an invitation",
-  USER_DISABLED: "Disabled a person’s account",
-  USER_ENABLED: "Enabled a person’s account",
-  ROLE_GRANTED: "Gave a person a role",
-  ROLE_REVOKED: "Took a role from a person",
-  LOCATION_ASSIGNED: "Gave a person a location",
-  LOCATION_UNASSIGNED: "Took a location from a person",
-  LOCATION_CREATED: "Opened a location",
-  LOCATION_UPDATED: "Changed a location’s details",
-  LOCATION_ARCHIVED: "Archived a location",
-  LOCATION_RESTORED: "Brought a location back",
-  LOCATION_HOURS_CHANGED: "Changed opening hours",
-  LOCATION_CLOSED_EARLY: "Paused online orders",
-  LOCATION_REOPENED: "Opened online orders again",
-  LOCATION_FEE_PAYER_CHANGED: "Changed who pays the fees",
+  STAFF_PIN_CHOSEN: "Set their POS PIN",
+  STAFF_PIN_SET: "Changed a team member’s POS PIN",
+  USER_INVITATION_RESENT: "Resent an invitation",
+  USER_INVITATION_REVOKED: "Canceled an invitation",
+  USER_DISABLED: "Disabled an account",
+  USER_ENABLED: "Enabled an account",
+  ROLE_GRANTED: "Added a role",
+  ROLE_REVOKED: "Removed a role",
+  LOCATION_ASSIGNED: "Added a team member to a location",
+  LOCATION_UNASSIGNED: "Removed a team member from a location",
+  LOCATION_CREATED: "Created a location",
+  LOCATION_UPDATED: "Updated location details",
+  LOCATION_ARCHIVED: "Deactivated a location",
+  LOCATION_RESTORED: "Reactivated a location",
+  LOCATION_HOURS_CHANGED: "Updated business hours",
+  LOCATION_CLOSED_EARLY: "Paused orders",
+  LOCATION_REOPENED: "Resumed orders",
+  LOCATION_FEE_PAYER_CHANGED: "Changed who pays card fees",
   LOCATION_SURCHARGE_GAP_ACKNOWLEDGED:
     "Accepted the credit card surcharge notice",
-  LOCATION_BILLING_CHANGED: "Changed a location’s plan",
-  EXTRA_CHANGED: "Changed what the restaurant pays for beside its plan",
-  ORDER_EMAIL_SETTINGS_CHANGED: "Changed which order emails are sent",
-  MAIL_SETTINGS_SAVED: "Set up the restaurant’s own email account",
-  MAIL_SETTINGS_REMOVED: "Removed the restaurant’s own email account",
+  LOCATION_BILLING_CHANGED: "Changed a subscription",
+  EXTRA_CHANGED: "Changed add-ons",
+  ORDER_EMAIL_SETTINGS_CHANGED: "Updated order emails",
+  MAIL_SETTINGS_SAVED: "Connected an email account",
+  MAIL_SETTINGS_REMOVED: "Removed the email account",
   ORDER_TIME_CHANGED: "Changed an order’s time",
-  ORDER_REPRINT_REQUESTED: "Printed an order again",
+  ORDER_REPRINT_REQUESTED: "Reprinted an order",
   MENU_PRICE_CHANGED: "Changed a menu price",
-  REFUND_REQUESTED: "Asked for a refund",
-  REFUND_SUCCEEDED: "A refund went through",
-  REFUND_FAILED: "A refund failed",
+  REFUND_REQUESTED: "Requested a refund",
+  REFUND_SUCCEEDED: "Refund completed",
+  REFUND_FAILED: "Refund failed",
   REFUND_OWNER_OVERRIDE: "Approved a refund above the manager’s limit",
-  PAYMENT_FLAGGED: "A payment was flagged",
+  PAYMENT_FLAGGED: "Payment flagged",
   PAYMENT_FLAG_RESOLVED: "Resolved a flagged payment",
-  PAYMENT_DISPUTED: "A guest disputed a payment",
-  PAYMENT_ONBOARDING_STARTED: "Started setting up card payments",
+  PAYMENT_DISPUTED: "Payment disputed by a guest",
+  PAYMENT_ONBOARDING_STARTED: "Started card payment setup",
   PAYMENT_ACCOUNT_CONNECTED: "Connected a Stripe account",
-  PAYMENT_ACCOUNT_DISCONNECTED: "A Stripe account was disconnected",
+  PAYMENT_ACCOUNT_DISCONNECTED: "Disconnected a Stripe account",
   PRINTER_ADDED: "Added a printer",
   PRINTER_REMOVED: "Removed a printer",
-  PRINTER_CLAIMED: "Set up a printer with the code it printed",
-  PRINTER_CLAIM_FAILED: "Typed a printer code that was not accepted",
-  PRINTER_CLAIM_CODE_REQUESTED: "Had a printer print a new code",
-  PRINTER_LOGIN_ISSUED: "Gave a printer a new login",
+  PRINTER_CLAIMED: "Set up a printer",
+  PRINTER_CLAIM_FAILED: "Entered a wrong printer code",
+  PRINTER_CLAIM_CODE_REQUESTED: "Requested a new printer code",
+  PRINTER_LOGIN_ISSUED: "Generated a printer login",
   PRINTER_TEST_REQUESTED: "Printed a test page",
-  PRINTER_SETTINGS_CHANGED: "Changed the print settings",
-  KITCHEN_SETUP_CHANGED: "Changed the kitchen’s stations or late times",
-  DEVICE_PAIRED: "Paired a till or a kitchen screen",
-  DEVICE_UNPAIRED: "Unpaired a till or a kitchen screen",
+  PRINTER_SETTINGS_CHANGED: "Updated print settings",
+  KITCHEN_SETUP_CHANGED: "Updated stations or ticket timers",
+  DEVICE_PAIRED: "Added a device",
+  DEVICE_UNPAIRED: "Forgot a device",
   PROGRAM_ACCESS_TURNED_ON: "Turned chat agents on",
   PROGRAM_ACCESS_TURNED_OFF: "Turned chat agents off",
   PROGRAM_CONNECTED: "Connected a chat agent",
   PROGRAM_DISCONNECTED: "Disconnected a chat agent",
   SITE_DESIGN_PUBLISHED: "Published the home page",
-  SITE_LOOK_CHANGED: "Changed the site’s look",
-  DESIGN_REQUEST_SENT: `Asked ${platformName} for a design change`,
-  TENANT_BRANDING_CHANGED: "Changed the brand",
+  SITE_LOOK_CHANGED: "Updated the site design",
+  DESIGN_REQUEST_SENT: "Requested a design change",
+  TENANT_BRANDING_CHANGED: "Updated branding",
   TENANT_LOGO_CHANGED: "Changed the logo",
   CUSTOMERS_EXPORTED: "Exported the guest list",
   COUPON_CREATED: "Added a promo code",
@@ -292,8 +292,8 @@ export function actorWords(
   names: ReadonlyMap<string, string>,
 ) {
   if (event.actorType === "OPERATOR") return platformName;
-  if (!event.actorId) return "Nobody signed in";
-  return names.get(event.actorId) ?? "Someone no longer on the team";
+  if (!event.actorId) return "Not signed in";
+  return names.get(event.actorId) ?? "Former team member";
 }
 
 /**
@@ -317,24 +317,24 @@ export function passwordProblem(
   if (error.code === "CURRENT_PASSWORD_INCORRECT")
     return {
       field: "current",
-      text: "That is not your current password.",
+      text: "Incorrect password.",
     };
   if (error.code === "PASSWORD_TOO_SHORT")
     return {
       field: "new",
-      text: "That password is too short. Use at least 8 characters.",
+      text: "Use at least 8 characters.",
     };
   if (error.code === "PASSWORD_TOO_LONG")
-    return { field: "new", text: "That password is too long." };
+    return { field: "new", text: "Use a shorter password." };
   if (error.code === "PASSWORD_COMPROMISED")
     return {
       field: "new",
-      text: "That password has appeared in a known leak, so it is not safe. Choose another.",
+      text: "This password was found in a data leak. Choose a different one.",
     };
   if (error.code === "VALIDATION_FAILED")
     return {
       field: "new",
-      text: error.errors[0]?.message ?? "That password was not accepted.",
+      text: error.errors[0]?.message ?? "Choose a different password.",
     };
   return undefined;
 }
@@ -344,12 +344,12 @@ export function codeAppProblem(error: unknown): string | undefined {
   if (!(error instanceof ApiProblem)) return undefined;
   switch (error.code) {
     case "CURRENT_PASSWORD_INCORRECT":
-      return "That is not your current password.";
+      return "Incorrect password.";
     case "INVALID_SECOND_FACTOR_CODE":
-      return "That code is not right, or it was used before. Wait for a new code and try again.";
+      return "Incorrect or used code. Wait for a new code and try again.";
     // The restaurant's owner turned this on while the page was open.
     case "SECOND_FACTOR_REQUIRED_BY_RESTAURANT":
-      return "Your restaurant now asks everyone for a code, so this stays on.";
+      return "Your restaurant requires two-step verification.";
     default:
       return undefined;
   }

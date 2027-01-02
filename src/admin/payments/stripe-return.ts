@@ -162,7 +162,7 @@ export function isPassThroughHost(host: string | null) {
   }
 }
 const nothingHere = () =>
-  systemPage(404, "Page not found", "There is nothing at this address.");
+  systemPage(404, "Page not found", "Check the web address.");
 
 export type Back = "return" | "refresh" | "connected";
 
@@ -178,7 +178,7 @@ export async function sendBack(request: Request, back: Back) {
     return systemPage(
       200,
       "Go back to your restaurant’s admin",
-      "We could not tell which restaurant you came from. Open your restaurant’s admin and choose Payments: it shows where the Stripe set-up stands.",
+      "Open your restaurant’s admin and choose Payments to see your Stripe setup.",
     );
   const to = new URL(`${noted.scheme}://${noted.host}/admin/payments/stripe`);
   to.searchParams.set("location", noted.locationId);
@@ -222,22 +222,22 @@ const escapeHtml = (text: string) =>
  */
 export async function leaveForStripe(request: Request) {
   const refuse = (text: string) =>
-    systemPage(400, "This did not start from your admin", text);
+    systemPage(400, "Start again from your admin", text);
   if (!isPassThroughHost(hostOf(request))) return nothingHere();
   const site = siteOf(request.headers.get("origin"));
   let form: FormData;
   try {
     form = await request.formData();
   } catch {
-    return refuse("Open Payments in your restaurant’s admin and start again.");
+    return refuse("Open Payments in your restaurant’s admin and try again.");
   }
   const to = stripeAddress(form.get("to"));
   const locationId = form.get("location");
   if (!site || !to || !isLocationId(locationId))
-    return refuse("Open Payments in your restaurant’s admin and start again.");
+    return refuse("Open Payments in your restaurant’s admin and try again.");
   if (!(await isRestaurantSite(site)))
     return refuse(
-      "The address you came from is not a restaurant’s site we know. Open Payments in your restaurant’s admin and start again.",
+      "This restaurant’s site isn’t recognized. Open Payments in your restaurant’s admin and try again.",
     );
   // A "connect an account you have" link carries a one-time word.
   const word = new URL(to).searchParams.get("state");
@@ -261,7 +261,7 @@ p{margin:0;color:#57534e}
 a{color:inherit;font-weight:700}
 </style>
 </head>
-<body><main><h1>Going to Stripe</h1><p>Stripe’s page opens in a moment. <a href="${safe}">Continue to Stripe</a> if it does not.</p></main></body>
+<body><main><h1>Going to Stripe</h1><p><a href="${safe}">Continue to Stripe</a> if it doesn’t open.</p></main></body>
 </html>`,
     {
       status: 200,

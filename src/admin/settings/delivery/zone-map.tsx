@@ -66,7 +66,7 @@ export function ZoneMap({
       <Status />
       <div
         role="application"
-        aria-label="Map of the delivery zones"
+        aria-label="Delivery zone map"
         className="border-line h-[340px] overflow-hidden rounded-md border"
       >
         <GoogleMap
@@ -137,10 +137,8 @@ function Status() {
   )
     return null;
   return (
-    <Notice tone="warn" title="The map could not be loaded">
-      <p>
-        Zones by distance can still be set with numbers. An area needs the map.
-      </p>
+    <Notice tone="warn" title="Map could not be loaded">
+      <p>You can still add zones by radius.</p>
     </Notice>
   );
 }

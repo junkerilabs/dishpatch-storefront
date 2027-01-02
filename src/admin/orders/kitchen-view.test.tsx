@@ -136,7 +136,7 @@ const show = () =>
     </Providers>,
   );
 const rows = async () =>
-  within(await screen.findByRole("list", { name: "Open orders" }))
+  within(await screen.findByRole("list", { name: "Active orders" }))
     .getAllByRole("listitem")
     .filter((item) => item.hasAttribute("data-order"));
 const rowOf = async (number: string) => {
@@ -163,13 +163,13 @@ describe("the kitchen's tablet", () => {
     ]);
     // Staff with one location see that location's orders.
     expect(asked[0].searchParams.get("locationId")).toBe("loc-maple");
-    expect(screen.getByText("3 open orders")).toBeVisible();
+    expect(screen.getByText("3 active orders")).toBeVisible();
     expect(screen.getByText("Maple Avenue")).toBeVisible();
   });
 
   it("has one row per order, never cards in columns", async () => {
     show();
-    const list = await screen.findByRole("list", { name: "Open orders" });
+    const list = await screen.findByRole("list", { name: "Active orders" });
     expect(list.tagName).toBe("UL");
     expect(screen.queryByRole("table")).toBeNull();
   });
@@ -191,7 +191,7 @@ describe("the kitchen's tablet", () => {
     expect(await rowOf("1040")).toHaveTextContent("Pay at pickup $14.04");
     const unpaid = await rowOf("1047");
     expect(within(unpaid).queryByRole("button")).toBeNull();
-    expect(unpaid).toHaveTextContent("Waiting for the card payment");
+    expect(unpaid).toHaveTextContent("Awaiting payment");
   });
 
   it("moves an order on with one press where a slip does no harm", async () => {
@@ -199,7 +199,7 @@ describe("the kitchen's tablet", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     await waitFor(() => expect(sent).toEqual(["new:PREPARING"]));
@@ -213,10 +213,10 @@ describe("the kitchen's tablet", () => {
       within(await rowOf("1040")).getByRole("button", { name: /Picked up/ }),
     );
     const dialog = await screen.findByRole("dialog");
-    expect(dialog).toHaveTextContent("Picked up: order #1040?");
-    expect(dialog).toHaveTextContent("An order cannot be moved back");
-    // "Not yet" changes nothing.
-    await user.click(within(dialog).getByRole("button", { name: "Not yet" }));
+    expect(dialog).toHaveTextContent("Mark order #1040 as picked up?");
+    expect(dialog).toHaveTextContent("This can’t be undone.");
+    // "Go back" changes nothing.
+    await user.click(within(dialog).getByRole("button", { name: "Go back" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sent).toEqual([]);
 
@@ -225,7 +225,7 @@ describe("the kitchen's tablet", () => {
     );
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Yes, picked up",
+        name: "Mark picked up",
       }),
     );
     await waitFor(() => expect(sent).toEqual(["ready:PICKED_UP"]));
@@ -243,7 +243,7 @@ describe("the kitchen's tablet", () => {
     show();
     await rows();
     expect(
-      screen.getByRole("link", { name: "Leave kitchen view" }),
+      screen.getByRole("link", { name: "Exit kitchen view" }),
     ).toHaveAttribute("href", "/admin/orders?location=loc-east");
     // Someone with several locations picks one here, with no sidebar.
     const picker = screen.getByRole("combobox", { name: "Location" });
@@ -274,7 +274,7 @@ describe("who ordered, on the kitchen's tablet", () => {
     );
   });
 
-  it("calls a till order without a name a guest's", async () => {
+  it("calls a POS order without a name a guest's", async () => {
     list = [{ ...list[0], guestName: undefined, channel: "TILL" }];
     show();
     const [row] = await rows();
@@ -304,9 +304,7 @@ describe("orders asked for a set time, on the kitchen's tablet", () => {
     expect(numbers.at(-1)).toBe("1050");
     // The heading stands just before the later order's row.
     const row = await rowOf("1050");
-    expect(row.previousElementSibling).toHaveTextContent(
-      "For later · not to start yet",
-    );
+    expect(row.previousElementSibling).toHaveTextContent("Scheduled for later");
     expect(await rowOf("1050")).toHaveTextContent(/For .+ at \d+:\d\d [AP]M/);
   });
 
@@ -321,7 +319,7 @@ describe("orders asked for a set time, on the kitchen's tablet", () => {
     ];
     show();
     expect(await rowOf("1051")).toHaveTextContent(/For (today|tomorrow) at/);
-    expect(screen.queryByText("For later · not to start yet")).toBeNull();
+    expect(screen.queryByText("Scheduled for later")).toBeNull();
   });
 
   it("writes the day of an order further ahead with its capital", async () => {
@@ -342,7 +340,7 @@ describe("orders asked for a set time, on the kitchen's tablet", () => {
   it("shows no such line for an order for as soon as possible", async () => {
     show();
     await rows();
-    expect(screen.queryByText("For later · not to start yet")).toBeNull();
+    expect(screen.queryByText("Scheduled for later")).toBeNull();
     expect(screen.queryByText(/^For (today|tomorrow)/)).toBeNull();
   });
 });

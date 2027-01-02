@@ -24,7 +24,7 @@ export function phaseOf(
     case "REQUIRES_ACTION":
       return "bank";
     default:
-      // Nothing entered yet, a cancelled try, or a status added later.
+      // Nothing entered yet, a canceled try, or a status added later.
       return "pay";
   }
 }
@@ -59,28 +59,28 @@ export function paymentRefusal(
       return {
         declined: true,
         message:
-          "Your card was not accepted, and nothing was charged. Check the details, or try another card.",
+          "You weren't charged. Check the card details, or try another card.",
       };
     case "PAYMENT_NOT_NEEDED":
       return {
         message:
-          "This order no longer takes a card payment. Please call the restaurant if you need help.",
+          "This order can't be paid by card anymore. Call the restaurant for help.",
       };
     case "PAYMENTS_NOT_CONFIGURED":
       return {
         message:
-          "This location cannot take card payments right now. Please call the restaurant.",
+          "This location can't take card payments right now. Please call the restaurant.",
       };
     case "ORDER_NOT_FOUND":
-      return { message: "We could not find this order any more." };
+      return { message: "Order not found. Call the restaurant for help." };
     case "RATE_LIMITED":
       return {
-        message: "Too many tries. Please wait a moment, then try again.",
+        message: "Too many attempts. Wait a moment, then try again.",
       };
     default:
       return {
         message:
-          "We could not confirm the payment just now. Please try again in a moment. You will not be charged twice.",
+          "Your payment couldn't be confirmed. Try again in a moment. You won't be charged twice.",
       };
   }
 }
@@ -113,7 +113,7 @@ export function paymentChoices(
       // With the card form under the choice, the board has the name alone.
       detail: cardFormHere
         ? ""
-        : "Apple Pay and Google Pay too, where your device has them. You enter the details on the next step.",
+        : "Pay on the next step. Apple Pay and Google Pay on supported devices.",
     });
   if (fulfillment === "PICKUP" && takes?.cashOnPickup)
     choices.push({

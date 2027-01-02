@@ -95,11 +95,10 @@ export function ContactForm({
         className="grid justify-items-start gap-3"
       >
         <h2 id={`${id}-sent`} className="sf-h m-0 text-[26px]">
-          {restaurant} has your message
+          Message sent
         </h2>
         <p role="status" className="m-0">
-          A copy is on its way to your email. Someone at the restaurant will
-          reply to the address you gave.
+          {restaurant} will reply by email. We sent you a copy.
         </p>
         <button
           type="button"

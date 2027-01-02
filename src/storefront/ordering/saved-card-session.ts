@@ -81,4 +81,4 @@ export function useSavedCards({
 }
 
 export const cardFormEnded =
-  "The card form was open for a long time, so we started it again. Please choose or enter your card once more.";
+  "The card form timed out. Choose or enter your card again.";

@@ -12,42 +12,38 @@ import { signInProblem, waitMessage } from "./sign-in-problems";
 /** The backend's reasons for refusing a new password, in plain words. */
 function passwordProblem(error: unknown): string | undefined {
   if (!(error instanceof ApiProblem)) return undefined;
-  if (error.code === "PASSWORD_TOO_SHORT")
-    return "That password is too short. Use at least 8 characters.";
-  if (error.code === "PASSWORD_TOO_LONG") return "That password is too long.";
+  if (error.code === "PASSWORD_TOO_SHORT") return "Use at least 8 characters.";
+  if (error.code === "PASSWORD_TOO_LONG") return "Use a shorter password.";
   if (error.code === "PASSWORD_COMPROMISED")
-    return "That password has appeared in a known leak, so it is not safe. Choose another.";
+    return "This password was in a known data leak. Choose another.";
   if (error.code === "VALIDATION_FAILED")
-    return error.errors[0]?.message ?? "That password was not accepted.";
+    return error.errors[0]?.message ?? "Choose another password.";
   return undefined;
 }
 
 const words = {
   reset: {
     eyebrow: "Restaurant admin",
-    title: () => "Choose a new password",
-    intro: undefined as string | undefined,
-    label: "Choose a new password",
-    save: "Save the new password",
+    title: () => "Create new password",
+    label: "Create new password",
+    save: "Save password",
     doneTitle: "Password changed",
-    done: "You are signed out everywhere. Sign in with your new password.",
+    done: "Sign in with your new password.",
     doneLink: "Sign in",
     oldTitle: "This link no longer works",
-    old: "A reset link works once and for a short time. Ask for a new one from the sign-in page.",
+    old: "Request a new one from the sign-in page.",
   },
   invite: {
     eyebrow: "Staff invitation",
     title: (restaurant?: string) =>
       restaurant ? `Join ${restaurant}` : "Join the team",
-    intro:
-      "Choose a password to finish your account. You will sign in with the email address this invitation was sent to.",
-    label: "Choose a password",
-    save: "Save password and continue",
-    doneTitle: "You are all set",
-    done: "Your password is saved. Sign in with the email address your invitation was sent to.",
-    doneLink: "Sign in to the admin",
+    label: "Create password",
+    save: "Save password",
+    doneTitle: "Password saved",
+    done: "Sign in with the email your invitation was sent to.",
+    doneLink: "Sign in",
     oldTitle: "This invitation no longer works",
-    old: "An invitation works once, and for a few days. Ask the person who invited you to send a new one. If you have already chosen a password, sign in.",
+    old: "If you already have a password, sign in. If not, ask for a new invitation.",
   },
 };
 
@@ -109,7 +105,7 @@ export function ResetPassword({
     const form = new FormData(event.currentTarget);
     const password = String(form.get("password"));
     if (password !== String(form.get("again"))) {
-      setFieldError("The two passwords are not the same.");
+      setFieldError("Passwords don’t match.");
       return;
     }
     setBusy(true);
@@ -131,7 +127,7 @@ export function ResetPassword({
               ? waitMessage(problem.until, problem.at)
               : problem.kind === "other"
                 ? problem.text
-                : "The password could not be saved. Try again.",
+                : "Couldn’t save the password. Try again.",
           );
         }
       }
@@ -144,7 +140,7 @@ export function ResetPassword({
     <>
       <Eyebrow>{say.eyebrow}</Eyebrow>
       <CardTitle>{say.title(restaurant)}</CardTitle>
-      {say.intro ? <p className="text-ink2">{say.intro}</p> : null}
+
       {other ? (
         <Notice>
           <p className="font-semibold">{other}</p>
@@ -174,7 +170,7 @@ export function ResetPassword({
             />
           )}
         </Field>
-        <Field label="New password again">
+        <Field label="Confirm password">
           {(props) => (
             <Input
               {...props}

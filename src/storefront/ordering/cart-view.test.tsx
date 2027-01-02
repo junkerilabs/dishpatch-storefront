@@ -169,7 +169,7 @@ describe("your order, with the location's details", () => {
     await user.type(screen.getByRole("textbox", { name: "Promo code" }), "OLD");
     await user.click(screen.getByRole("button", { name: "Apply" }));
     expect(
-      await screen.findByText("That code is not running right now."),
+      await screen.findByText("That code isn't active right now."),
     ).toBeVisible();
     await user.clear(screen.getByRole("textbox", { name: "Promo code" }));
     await user.type(
@@ -298,9 +298,7 @@ describe("your order, with the location's details", () => {
     saved([line("a", "momo")]);
     page({ location: { ...location, tips: { enabled: true } } });
     await screen.findByTestId("total");
-    expect(
-      screen.getByText("A tip, if you leave one, is added at checkout."),
-    ).toBeVisible();
+    expect(screen.getByText("You can add a tip at checkout.")).toBeVisible();
   });
 
   it("shows the points the server counts: earned when signed in, offered when not", async () => {
@@ -530,9 +528,7 @@ describe("your order", () => {
       screen.getByText("2 dishes in your order are no longer available."),
     ).toBeVisible();
     expect(screen.getByText(/Sold out\. Remove it/)).toBeVisible();
-    expect(
-      screen.getAllByText("A dish that is no longer on the menu")[0],
-    ).toBeVisible();
+    expect(screen.getAllByText("Unavailable dish")[0]).toBeVisible();
     await screen.findByText("$13.17");
     expect(asked[0].lines.map((one) => one.itemId)).toEqual(["momo"]);
     await user.click(screen.getByRole("button", { name: "Remove them" }));
@@ -566,7 +562,7 @@ describe("your order", () => {
     saved([line("a", "momo")]);
     show();
     expect(
-      await screen.findByText(/could not price your order just now/),
+      await screen.findByText(/Your total couldn't be loaded/),
     ).toBeVisible();
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
@@ -603,19 +599,20 @@ describe("what no longer fits", () => {
 
   it("gives closed, under the minimum and out of zone their own words", () => {
     expect(read("LOCATION_CLOSED").message).toMatch(
-      /not taking orders right now/,
+      /isn't taking orders right now/,
     );
     expect(read("BELOW_MINIMUM_ORDER", { minOrderAmount: "15.00" })).toEqual({
-      message:
-        "The smallest order we take is $15.00. Add a little more to go on.",
+      message: "The minimum order is $15.00. Add more items to continue.",
       toMenu: true,
     });
-    expect(read("OUTSIDE_DELIVERY_ZONES").message).toMatch(/outside the area/);
+    expect(read("OUTSIDE_DELIVERY_ZONES").message).toMatch(
+      /outside the delivery area/,
+    );
   });
 
   it("has a plain message for a code it does not know", () => {
     for (const code of ["A_CODE_ADDED_LATER", "ACCESS_DENIED"]) {
-      expect(read(code).message).toMatch(/^We could not /);
+      expect(read(code).message).toMatch(/ call the restaurant\.$/);
       expect(read(code).notTheOrder).toBe(true);
     }
   });
@@ -623,7 +620,7 @@ describe("what no longer fits", () => {
 
 describe("a location with no way to pay", () => {
   const message =
-    "This location is not taking online orders right now. You can still read the menu, or call (217) 555-0123 to order.";
+    "This location isn't taking online orders right now. Call (217) 555-0123 to order.";
   const closed = {
     id: "loc",
     name: "Downtown",
@@ -658,7 +655,7 @@ describe("a location with no way to pay", () => {
     quotes();
     showAt(closed);
     expect(await screen.findByRole("status")).toHaveTextContent(message);
-    expect(screen.getAllByText(/not taking online orders/)).toHaveLength(1);
+    expect(screen.getAllByText(/isn't taking online orders/)).toHaveLength(1);
     const checkout = screen.getByRole("link", { name: /Go to checkout/ });
     await waitFor(() =>
       expect(checkout).toHaveAttribute("aria-disabled", "true"),
@@ -687,7 +684,7 @@ describe("a location with no way to pay", () => {
       openNow: false,
     });
     expect(
-      await screen.findByText(/not taking online orders right now/),
+      await screen.findByText(/isn't taking online orders right now/),
     ).toHaveTextContent(message);
     await waitFor(() =>
       expect(
@@ -709,6 +706,6 @@ describe("a location with no way to pay", () => {
     quotes();
     showAt({ ...closed, paymentMethods: { cashOnPickup: true } });
     await screen.findByRole("link", { name: /Go to checkout/ });
-    expect(screen.queryByText(/not taking online orders/)).toBeNull();
+    expect(screen.queryByText(/isn't taking online orders/)).toBeNull();
   });
 });

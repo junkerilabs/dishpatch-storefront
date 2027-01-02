@@ -281,7 +281,7 @@ test("registering sends the check's token, and a refused one is done again", asy
   await user.click(check);
   await user.click(send);
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "The check did not pass. Please do it again.",
+    "The security check failed. Please try it again.",
   );
   expect(send).toBeDisabled();
   await user.click(check);

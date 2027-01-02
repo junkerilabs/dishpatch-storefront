@@ -61,7 +61,7 @@ test("too many tries asks the guest to wait", async ({ page }) => {
   await page.goto("/verify-email?token=busy");
   await expect(
     page.locator("main [role=alert], section [role=alert]").first(),
-  ).toContainText("Please wait 2 minutes");
+  ).toContainText("Wait 2 minutes");
 });
 
 test("the link for a changed sign-in email confirms the new address", async ({
@@ -72,7 +72,7 @@ test("the link for a changed sign-in email confirms the new address", async ({
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Your sign-in email is changed",
+      name: "Your email is changed",
     }),
   ).toBeVisible();
   await expect(page).toHaveURL(/\/confirm-email$/);
@@ -83,7 +83,7 @@ test("the link for a changed sign-in email confirms the new address", async ({
   await page.goto("/confirm-email?token=used");
   await expect(
     page.locator("main [role=alert], section [role=alert]").first(),
-  ).toContainText("Your sign-in email has not changed.");
+  ).toContainText("Your email hasn't changed.");
   await expect(
     page.getByRole("link", { name: "Go to your account" }),
   ).toBeVisible();
@@ -101,14 +101,12 @@ test("an invited member of staff chooses a password and reaches the admin sign-i
   expect(await referrer(page)).toBe("no-referrer");
   await checkPage(page, "staff-invitation");
   await page.getByLabel("New password", { exact: true }).fill("a new long one");
-  await page.getByLabel("New password again").fill("a new long one");
-  await page
-    .getByRole("button", { name: "Save password and continue" })
-    .click();
+  await page.getByLabel("Confirm password").fill("a new long one");
+  await page.getByRole("button", { name: "Save password" }).click();
   await expect(
-    page.getByRole("heading", { name: "You are all set" }),
+    page.getByRole("heading", { name: "Password saved" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Sign in to the admin" }).click();
+  await page.getByRole("link", { name: "Sign in" }).click();
   await expect(
     page.getByRole("heading", { name: "Sign in", exact: true }),
   ).toBeVisible();
@@ -118,10 +116,8 @@ test("an invited member of staff chooses a password and reaches the admin sign-i
 test("a used invitation says so", async ({ page }) => {
   await page.goto("/accept-invite?token=used");
   await page.getByLabel("New password", { exact: true }).fill("a new long one");
-  await page.getByLabel("New password again").fill("a new long one");
-  await page
-    .getByRole("button", { name: "Save password and continue" })
-    .click();
+  await page.getByLabel("Confirm password").fill("a new long one");
+  await page.getByRole("button", { name: "Save password" }).click();
   await expect(
     page.getByRole("heading", { name: "This invitation no longer works" }),
   ).toBeVisible();

@@ -25,7 +25,7 @@ test("an owner reads the groups, opens a guest, disables their account and expor
   test.setTimeout(90_000);
   const problems = watch(page);
   await signIn(page);
-  await expect(page.getByText("3 guests have ordered from you")).toBeVisible();
+  await expect(page.getByText("3 guests", { exact: true })).toBeVisible();
   await expect(guestLinks(page)).toHaveText([
     "Noor Aziz",
     "Priya Shah",
@@ -68,28 +68,26 @@ test("an owner reads the groups, opens a guest, disables their account and expor
   const dialog = page.getByRole("dialog", {
     name: "Disable Noor Aziz’s account?",
   });
-  await expect(dialog).toContainText(
-    "You can enable the account again here at any time.",
-  );
+  await expect(dialog).toContainText("You can enable the account later.");
   await dialog.getByRole("button", { name: "Disable account" }).click();
   await expect(
-    panel.getByText("Noor Aziz’s account is disabled. They cannot sign in."),
+    panel.getByText("Noor Aziz’s account is disabled."),
   ).toBeVisible();
   await page.reload();
   await expect(
-    panel.getByText(/This account is disabled: Noor Aziz cannot sign in/),
+    panel.getByText(/Disabled\. Noor Aziz can’t sign in/),
   ).toBeVisible();
-  await panel.getByRole("button", { name: "Enable the account again" }).click();
+  await panel.getByRole("button", { name: "Enable account" }).click();
   await expect(
     panel.getByRole("button", { name: "Disable account" }),
   ).toBeVisible();
 
   // Only an owner exports, and the page says that each export is recorded.
   await expect(
-    page.getByText(/Each export is recorded in the activity log/),
+    page.getByText(/are recorded in the activity log/),
   ).toBeVisible();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export" }).click();
+  await page.getByRole("button", { name: "Export CSV" }).click();
   expect((await download).suggestedFilename()).toBe("customers.csv");
   expect(problems).toEqual([]);
 });
@@ -100,9 +98,9 @@ test("a manager searches by a whole email, sees details partly hidden, and canno
   const problems = watch(page);
   await signIn(page, "manager");
   await expect(
-    page.getByText(/Emails and phone numbers are partly hidden/),
+    page.getByText(/Only an owner can see full contact details/),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Export" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Export CSV" })).toHaveCount(0);
   await expect(page.getByText("n***@example.test")).toBeVisible();
   await expect(page.getByText("noor@example.test")).toHaveCount(0);
 
@@ -110,9 +108,7 @@ test("a manager searches by a whole email, sees details partly hidden, and canno
   const search = page.getByRole("searchbox", { name: "Search guests" });
   await search.fill("noor@");
   await expect(
-    page.getByText(
-      "No guest matches. Search by a whole email or a full phone number.",
-    ),
+    page.getByText("No guests found. Enter a full email or phone number."),
   ).toBeVisible();
   await search.fill("noor@example.test");
   await expect(guestLinks(page)).toHaveText(["Noor Aziz"]);
@@ -133,6 +129,6 @@ test("staff do not get the customers screen", async ({ page }) => {
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
-    page.getByText("This screen is not for your role"),
+    page.getByText("You don’t have access to this page"),
   ).toBeVisible();
 });

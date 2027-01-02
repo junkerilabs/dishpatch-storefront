@@ -92,7 +92,7 @@ describe("the location picker", () => {
     await user.clear(find);
     await user.type(find, "nowhere");
     expect(
-      screen.getByText("No location matches that. Try a city or a ZIP code."),
+      screen.getByText("No locations found. Try a city or ZIP code."),
     ).toBeVisible();
   });
 

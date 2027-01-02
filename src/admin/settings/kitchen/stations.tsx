@@ -62,13 +62,7 @@ type Asking = { kind: "name" | "items" | "remove"; stationId?: string };
  * A location's kitchen stations, from the board "Admin: stations": what each
  * makes, the dishes no station makes, and when a ticket is late.
  */
-export function Stations({
-  locationId,
-  locationName,
-}: {
-  locationId: string;
-  locationName: string;
-}) {
+export function Stations({ locationId }: { locationId: string }) {
   const { setup, menu, loading, error, reload, change } =
     useKitchen(locationId);
   const [asking, setAsking] = useState<Asking>();
@@ -108,9 +102,6 @@ export function Stations({
           >
             Stations
           </h2>
-          <p className="text-mut mt-1">
-            {locationName} · which kitchen screen makes what
-          </p>
         </div>
         <Button
           variant="primary"
@@ -118,7 +109,7 @@ export function Stations({
           onClick={() => setAsking({ kind: "name" })}
         >
           <PlusIcon aria-hidden="true" className="size-[18px]" />
-          Add a station
+          Add station
         </Button>
       </div>
       {refused(
@@ -128,11 +119,10 @@ export function Stations({
       )}
 
       {stations.length === 0 ? (
-        <Notice tone="info" title={`${locationName} has no stations yet`} quiet>
+        <Notice tone="info" title="No stations yet" quiet>
           <p>
-            The kitchen works as one screen, and it shows every order whole. Add
-            a station for each place that makes part of the menu, such as Grill
-            or Drinks, and each can have a screen with only its own dishes.
+            Add stations such as Grill or Drinks to show each one only its own
+            items.
           </p>
         </Notice>
       ) : (
@@ -224,19 +214,15 @@ function StationList({
     <Card aria-labelledby="stations-title">
       <div className="px-5 pt-5 pb-2">
         <h3 id="stations-title" className="text-[17px] font-bold">
-          Stations, in the order the kitchen works
+          Prep stations
         </h3>
-        <p className="text-mut text-sm">
-          A screen shows the stations it is paired to. Expo always shows every
-          order whole.
-        </p>
+        <p className="text-mut text-sm">Expo always shows full orders.</p>
       </div>
       <p className="sr-only" role="status">
         {reorder.said}
       </p>
       <p id="station-move-help" className="sr-only">
-        Drag to move, or press the up and down arrow keys. The new order is
-        saved by itself.
+        Drag to move, or press the up and down arrow keys.
       </p>
       <ul
         ref={(node) => {
@@ -272,14 +258,14 @@ function StationList({
                   {station.name}
                 </b>
                 <span className="block text-sm">
-                  {makes || "Nothing yet. Choose what it makes."}
+                  {makes || "No items yet."}
                 </span>
                 {about ? (
                   <span className="text-mut block text-[13px]">{about}</span>
                 ) : null}
                 {station.earlyMinutes ? (
                   <span className="text-mut block text-[13px]">
-                    Starts its slow dishes {station.earlyMinutes} min earlier
+                    Slow items start {station.earlyMinutes} min early
                   </span>
                 ) : null}
               </span>
@@ -296,8 +282,7 @@ function StationList({
                   onClick={() => onAsk({ kind: "name", stationId: station.id })}
                 >
                   <span>
-                    Change
-                    <span className="sr-only"> {station.name}</span>
+                    Edit<span className="sr-only"> {station.name}</span>
                   </span>
                 </Button>
                 <DropdownMenu>
@@ -396,18 +381,18 @@ function LeftOver({
             id="left-title"
             className="text-[17px] font-bold"
           >
-            Items with no station
+            Items without a station
           </h3>
           <p className="text-mut text-sm">
             {count > 0
-              ? "These show on Expo only, so no cook sees them."
-              : "Every item on the menu has a station."}
+              ? "These show only on Expo."
+              : "All items have a station."}
           </p>
         </div>
         <Chip tone={count > 0 ? "warn" : "ok"}>{itemCount(count)}</Chip>
       </div>
       {rows.length > 0 ? (
-        <ul aria-label="Items with no station" className="m-0 list-none p-0">
+        <ul aria-label="Items without a station" className="m-0 list-none p-0">
           {rows.map((row, index) => {
             const { part, dish } = row;
             const name = dish?.name ?? part.name;
@@ -422,7 +407,7 @@ function LeftOver({
                     ·{" "}
                     {dish
                       ? part.name
-                      : `the whole category, ${itemCount(part.dishes.length)}`}
+                      : `Entire category, ${itemCount(part.dishes.length)}`}
                   </span>
                 </span>
                 <Select
@@ -441,7 +426,7 @@ function LeftOver({
                     // Every size here: the storefront's own is half as tall.
                     className={`${inputClass} flex w-[200px] data-[size=default]:h-11`}
                   >
-                    <SelectValue placeholder="Choose a station" />
+                    <SelectValue placeholder="Choose station" />
                   </SelectTrigger>
                   <SelectContent alignItemWithTrigger={false}>
                     {setup.stations.map((station) => (
@@ -481,16 +466,14 @@ function MarksReady({
     >
       <div>
         <h3 id="ready-title" className="text-[17px] font-bold">
-          Mark orders ready for pickup from the kitchen
+          Mark orders ready from the kitchen
         </h3>
         <p className="text-mut text-sm">
-          {on
-            ? "Finishing an order on the Expo screen marks it ready, and the guest sees it."
-            : "The kitchen only clears the order from its screens. Staff mark it ready at the till or on the Orders page."}
+          Completing an order on Expo tells the guest it’s ready.
         </p>
       </div>
       <Switch
-        label="Mark orders ready for pickup from the kitchen"
+        label="Mark orders ready from the kitchen"
         checked={on}
         disabled={busy}
         onClick={() => void onChange(!on)}
@@ -553,12 +536,12 @@ function LateTimes({
     <Card aria-labelledby="late-title" className="p-4 sm:p-5">
       <form onSubmit={submit} noValidate className="grid gap-3">
         <h3 id="late-title" className="text-[17px] font-bold">
-          When a ticket counts as late
+          Ticket timers
         </h3>
         {refused(problem)}
         <div className="flex flex-wrap items-start gap-4">
-          {box("lateYellowMinutes", "Turns yellow after")}
-          {box("lateRedMinutes", "Turns red after")}
+          {box("lateYellowMinutes", "Yellow timer")}
+          {box("lateRedMinutes", "Red timer")}
           <Button
             type="submit"
             variant="dark"
@@ -566,12 +549,12 @@ function LateTimes({
             className="max-sm:w-full sm:mt-[26px]"
           >
             {busy ? "Saving…" : "Save"}
-            <span className="sr-only"> the late times</span>
+            <span className="sr-only"> ticket timers</span>
           </Button>
         </div>
         {saved && !isDirty ? (
           <Notice tone="ok" className="py-2">
-            <p>Saved. The kitchen’s screens follow it from now on.</p>
+            <p>Saved.</p>
           </Notice>
         ) : null}
       </form>
@@ -616,11 +599,7 @@ function RemoveDialog({
         );
       }}
     >
-      <p>
-        The dishes picked for it one by one go back to their category’s station.
-        Anything left without a station shows on Expo only.
-      </p>
-      <p>Orders already in the kitchen stay as they are.</p>
+      <p>Items without another station will show only on Expo.</p>
     </ConfirmDialog>
   );
 }

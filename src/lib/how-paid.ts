@@ -5,7 +5,7 @@
  *   `paymentMethod` counts as one, as it always did.
  * - `cash`: in person, at the counter or the door.
  * - `till`: in cash that a paired till took (KAN-375). It is in that till's
- *   drawer, so it goes back at the till and nowhere else.
+ *   drawer, so it goes back at the POS and nowhere else.
  * - `parts`: in several payments that tills took, such as half in cash and
  *   half by card. Each goes back at a till, the way it came.
  * - `elsewhere`: at the delivery service, website or till that the order was
@@ -61,7 +61,7 @@ const places: Readonly<Record<string, string>> = {
   DOORDASH: "on DoorDash",
   GRUBHUB: "on Grubhub",
   OTHER_WEBSITE: "on the other website",
-  OTHER_TILL: "at the other till",
+  OTHER_TILL: "at the other POS",
 };
 /** Whether orders from a channel are paid there, and never here. */
 export const isPaidThere = (channel: string | undefined) =>

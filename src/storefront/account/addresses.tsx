@@ -129,7 +129,7 @@ function AddressForm({
       <h3 id={`${id}-h`} className="sf-h m-0 text-[18px]">
         {address ? "Edit address" : "Add an address"}
       </h3>
-      {field("label", "Name for this address (optional)", { maxLength: 50 })}
+      {field("label", "Address name (optional)", { maxLength: 50 })}
       {field("line1", "Street address", {
         required: true,
         maxLength: 200,
@@ -145,12 +145,12 @@ function AddressForm({
           maxLength: 100,
           autoComplete: "address-level2",
         })}
-        {field("region", "State or region", {
+        {field("region", "State", {
           required: true,
           maxLength: 100,
           autoComplete: "address-level1",
         })}
-        {field("postalCode", "Postal code", {
+        {field("postalCode", "ZIP code", {
           required: true,
           maxLength: 20,
           autoComplete: "postal-code",
@@ -248,19 +248,15 @@ export function Addresses({ countryCode }: { countryCode: string }) {
         Saved addresses
       </h2>
       {unread === "failed" && (
-        <Said text="We could not read your addresses. Reload the page to try again." />
+        <Said text="Your addresses couldn't be loaded. Reload the page to try again." />
       )}
       {unread === "unconfirmed" && (
         <p className="m-0 text-quiet">
-          Confirm your email address to save addresses here: use the link in the
-          email we sent you.
+          To save addresses, confirm your email with the link we sent you.
         </p>
       )}
       {addresses?.length === 0 && !editing && (
-        <p className="m-0 text-quiet">
-          No saved addresses yet. Add one to check out faster on delivery
-          orders.
-        </p>
+        <p className="m-0 text-quiet">No saved addresses yet.</p>
       )}
       {addresses && addresses.length > 0 && (
         <ul className="m-0 grid list-none p-0">

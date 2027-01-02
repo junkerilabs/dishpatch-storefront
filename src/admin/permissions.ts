@@ -108,7 +108,7 @@ export const sections: readonly Section[] = [
   },
   {
     id: "promos",
-    label: "Rewards and promos",
+    label: "Loyalty and promos",
     path: "/promos",
     group: "Guests",
     needs: "MANAGER",
@@ -187,7 +187,7 @@ export const sections: readonly Section[] = [
     // A person's own password, code app and devices. Managers and owners
     // have them under Settings, Security, which staff do not see.
     id: "account",
-    label: "Your sign-in",
+    label: "Security",
     path: "/account",
     group: "Setup",
     needs: "STAFF",

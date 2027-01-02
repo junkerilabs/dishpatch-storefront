@@ -58,8 +58,8 @@ export function PayoutPage() {
       <PageMain>
         {crumb}
         <PageHeader title="Payout" />
-        <Notice tone="info" quiet title="Only an owner sees payouts">
-          <p>Refunds and flagged payments are on the Payments screen.</p>
+        <Notice tone="info" quiet title="Only owners can see payouts">
+          <p>Refunds and flagged payments are in Payments.</p>
         </Notice>
       </PageMain>
     );
@@ -70,13 +70,13 @@ export function PayoutPage() {
         <PageHeader title="Payout" />
         {detail.isError ? (
           <ProblemNotice
-            title="The payout could not be loaded"
+            title="Payout could not be loaded"
             error={detail.error}
             onRetry={() => detail.refetch()}
           />
         ) : (
           <p className="text-mut" aria-busy>
-            Loading the payout…
+            Loading payout…
           </p>
         )}
       </PageMain>
@@ -107,27 +107,21 @@ export function PayoutPage() {
       </PageHeader>
 
       {payout?.status === "FAILED" ? (
-        <Notice title="The bank refused this payout">
-          <p>
-            {payout.failureReason ??
-              "Stripe did not say why. Check the bank account in your Stripe Dashboard."}
-          </p>
+        <Notice title="Payout rejected by bank">
+          <p>{payout.failureReason ?? "No reason given."}</p>
           <p className="mt-2">
-            <StripeLink>Fix the bank account in Stripe</StripeLink>
+            <StripeLink>Check bank account in Stripe</StripeLink>
           </p>
         </Notice>
       ) : null}
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card aria-labelledby="payout-sum" className="min-w-0">
-          <CardHead id="payout-sum" title="What adds up to it" />
+          <CardHead id="payout-sum" title="Summary" />
           <DetailList
             rows={[
               ["Location", location?.name ?? ""],
-              [
-                "Bank",
-                bankWords(payout?.bank) ?? "Stripe did not say which bank",
-              ],
+              ["Bank", bankWords(payout?.bank) ?? "Not available"],
               [
                 payout?.status === "PAID" ? "Arrived" : "Expected",
                 dayWords(payout?.arrivalDate) || "No date yet",
@@ -144,29 +138,23 @@ export function PayoutPage() {
                   label,
                   money(amount),
                 ]),
-              ["Paid to you", <b key="paid">{money(payout?.amount)}</b>],
+              ["Net payout", <b key="paid">{money(payout?.amount)}</b>],
             ]}
           />
         </Card>
 
         <Card aria-labelledby="payout-entries" className="min-w-0">
-          <CardHead
-            id="payout-entries"
-            title="Inside this payout"
-            sub="Each card payment, refund and fee"
-          />
+          <CardHead id="payout-entries" title="Transactions" />
           {(data.entries ?? []).length === 0 ? (
-            <p className="text-ink2 px-4 pb-4 text-sm">
-              Stripe lists nothing inside this payout.
-            </p>
+            <p className="text-ink2 px-4 pb-4 text-sm">No transactions</p>
           ) : (
-            <div className="overflow-x-auto pb-2" {...scrolls("Entries")}>
+            <div className="overflow-x-auto pb-2" {...scrolls("Transactions")}>
               <table className="dp-table w-full text-sm">
                 <thead>
                   <tr>
-                    <th scope="col">What</th>
+                    <th scope="col">Type</th>
                     <th scope="col">Order</th>
-                    <th scope="col">When</th>
+                    <th scope="col">Date</th>
                     <th scope="col" className={num}>
                       Amount
                     </th>

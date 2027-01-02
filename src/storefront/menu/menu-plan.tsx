@@ -87,7 +87,7 @@ function PlanTime({
                 choose({ fulfillment, couponCode: plan.couponCode })
               }
             >
-              Order for as soon as possible instead
+              Order ASAP instead
             </button>
           )}
         </div>

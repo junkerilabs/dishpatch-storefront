@@ -122,13 +122,13 @@ it("shows the backend's numbers as they are, beside the period before", async ()
   expect(within(band).getByText("3%").className).toContain("text-badtx");
   const guests = screen.getByRole("region", { name: "Guests" });
   expect(
-    within(guests).getByRole("row", { name: "Came back 9 orders 8 orders" }),
+    within(guests).getByRole("row", { name: "Returning 9 orders 8 orders" }),
   ).toBeVisible();
   expect(
     within(guests).getByRole("row", { name: "New 5 guests" }),
   ).toBeVisible();
-  expect(screen.getByText("Compared with last Friday")).toBeVisible();
-  expect(screen.getByText("2 open orders")).toBeVisible();
+  expect(screen.getByText("Compared to last Friday")).toBeVisible();
+  expect(screen.getByText("2 active orders")).toBeVisible();
 
   // The chart can be read as a table, with the hours between the sales only.
   const hours = screen.getByRole("table", { name: "Sales by hour" });
@@ -231,8 +231,8 @@ it("leaves out a box the backend did not fill", async () => {
   expect(await screen.findAllByText("$20.00")).toHaveLength(2);
   for (const title of [
     "Sales by hour",
-    "Best sellers",
-    "Pickup and delivery",
+    "Item sales",
+    "Order types",
     "Guests",
     "Ready in",
   ])
@@ -242,8 +242,8 @@ it("leaves out a box the backend did not fill", async () => {
 it("a restaurant with no orders sees what to set up next", async () => {
   report = { currencies: [] };
   show();
-  expect(await screen.findByText("No orders in this period yet")).toBeVisible();
-  expect(screen.getByRole("link", { name: "Check your menu" })).toHaveAttribute(
+  expect(await screen.findByText("No orders in this period")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Check menu" })).toHaveAttribute(
     "href",
     "/admin/menu",
   );
@@ -251,7 +251,7 @@ it("a restaurant with no orders sees what to set up next", async () => {
     screen.getByRole("link", { name: "Set up card payments" }),
   ).toBeVisible();
   expect(
-    screen.getByRole("link", { name: "Set your sales tax rate" }),
+    screen.getByRole("link", { name: "Set sales tax rate" }),
   ).toHaveAttribute("href", "/admin/settings?tab=fees");
   expect(screen.queryByText("Sales")).toBeNull();
 });
@@ -293,12 +293,14 @@ it("lists what waits for a person, each with one way to settle it", async () => 
     ),
   );
   show();
-  const list = within(await screen.findByRole("region", { name: "Needs you" }));
+  const list = within(
+    await screen.findByRole("region", { name: "Action needed" }),
+  );
   const row = async (title: string) =>
     within((await list.findByText(title)).closest("li") as HTMLElement);
   const late = await row("1 order not started");
   expect(late.getByText("#A-102, 12 min ago")).toBeVisible();
-  expect(late.getByRole("link", { name: "See order" })).toHaveAttribute(
+  expect(late.getByRole("link", { name: "View order" })).toHaveAttribute(
     "href",
     "/admin/orders/late",
   );
@@ -307,12 +309,12 @@ it("lists what waits for a person, each with one way to settle it", async () => 
     "href",
     "/admin/settings?location=loc-1&tab=printers",
   );
-  expect((await row("1 dish sold out")).getByText("Thukpa")).toBeVisible();
-  expect((await row("1 payment to check")).getByText("$186.40")).toBeVisible();
+  expect((await row("1 item sold out")).getByText("Thukpa")).toBeVisible();
+  expect((await row("1 payment to review")).getByText("$186.40")).toBeVisible();
 });
 
 it("shows no list when nothing waits", async () => {
   show();
   await screen.findByText("$412.50");
-  expect(screen.queryByRole("region", { name: "Needs you" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Action needed" })).toBeNull();
 });

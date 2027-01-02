@@ -49,8 +49,8 @@ const fields = [
   ["line1", "Street address", "address-line1", true],
   ["line2", "Apartment, suite or floor (optional)", "address-line2", false],
   ["city", "City", "address-level2", true],
-  ["region", "State or region", "address-level1", true],
-  ["postalCode", "ZIP or postal code", "postal-code", true],
+  ["region", "State", "address-level1", true],
+  ["postalCode", "ZIP code", "postal-code", true],
 ] as const;
 type Typed = Record<(typeof fields)[number][0], string>;
 const empty: Typed = {
@@ -332,7 +332,7 @@ export function DeliveryAddress({
                 onPlace(undefined);
               }}
             />
-            <b>A new address</b>
+            <b>New address</b>
           </label>
         </div>
       )}
@@ -425,16 +425,14 @@ export function DeliveryAddress({
               disabled={checked.status === "asking"}
               onClick={checkTyped}
             >
-              {checked.status === "asking" ? "Checking…" : "Check this address"}
+              {checked.status === "asking" ? "Checking…" : "Check address"}
             </button>
           </div>
         </fieldset>
       )}
       <div role="status" className="grid gap-2 empty:hidden">
         {incomplete && choice === "new" && !place && (
-          <p className={coError}>
-            Enter the street, city, state and ZIP or postal code.
-          </p>
+          <p className={coError}>Enter the street, city, state and ZIP code.</p>
         )}
         {checked.status === "asking" && choice !== "new" && (
           <p className="m-0 text-[14px] text-quiet">Checking that address…</p>
@@ -445,12 +443,12 @@ export function DeliveryAddress({
             {formatMoney(place.fee ?? {}) &&
               ` Delivery fee ${formatMoney(place.fee ?? {})}.`}
             {formatMoney(place.minimum ?? {}) &&
-              ` Smallest order ${formatMoney(place.minimum ?? {})}.`}
+              ` Minimum order ${formatMoney(place.minimum ?? {})}.`}
           </p>
         )}
         {checked.status === "outside" && (
           <p className={`m-0 ${coStrip}`}>
-            <b>That address is outside the area we deliver to.</b> Try another
+            <b>That address is outside the delivery area.</b> Try another
             address
             {onPickup ? (
               <>
@@ -465,7 +463,7 @@ export function DeliveryAddress({
         )}
         {checked.status === "failed" && (
           <p className={coError}>
-            We could not check that address just now. Please try again.
+            That address couldn't be checked. Please try again.
           </p>
         )}
       </div>

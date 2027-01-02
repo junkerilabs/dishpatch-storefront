@@ -43,25 +43,24 @@ export async function pictureRefusal(
   read: (file: Blob) => Promise<Size> = measure,
 ): Promise<string | undefined> {
   if (!(pictureTypes as readonly string[]).includes(file.type))
-    return "Use a JPG, PNG or WebP picture.";
+    return "Use a JPG, PNG, or WebP image.";
   if (file.size === 0) return "This file is empty.";
-  if (file.size > maxPictureBytes)
-    return "This picture is over 10 MB. Use a smaller one.";
+  if (file.size > maxPictureBytes) return "Use an image up to 10 MB.";
   let size: Size;
   try {
     size = await read(file);
   } catch {
-    return "This file could not be read as a picture.";
+    return "This file isn’t a valid image.";
   }
   if (size.width > maxPictureSide || size.height > maxPictureSide)
-    return "This picture is over 10,000 pixels on a side. Use a smaller one.";
+    return "Use an image up to 10,000 pixels on each side.";
   return undefined;
 }
 
 /** The picture storage did not take the file. */
 export class StorageRefused extends Error {
   constructor(readonly status?: number) {
-    super("The picture storage did not take the file.");
+    super("The upload was refused.");
   }
 }
 
@@ -144,20 +143,20 @@ export const noPictureStorage = (error: unknown) =>
 /** What to tell the person when a picture was not taken. */
 export function pictureProblem(error: unknown): string {
   if (error instanceof StorageRefused)
-    return "The picture could not be sent to the picture storage. Check your connection and try again.";
+    return "Couldn’t upload the image. Check your connection and try again.";
   if (noPictureStorage(error))
-    return "Photos are not available on this site yet. Everything else can be saved.";
+    return "Image uploads aren’t set up on this site yet.";
   if (error instanceof ApiProblem) {
     if (error.code === "INVALID_IMAGE")
-      return "The picture was not accepted. Use a JPG, PNG or WebP up to 10 MB and 10,000 pixels on a side.";
+      return "Use a JPG, PNG, or WebP image up to 10 MB and 10,000 pixels on each side.";
     if (error.code === "IMAGE_NOT_FOUND")
-      return "The picture did not arrive. Try again.";
+      return "The upload didn’t finish. Try again.";
     if (error.status === 502)
-      return "The picture storage could not be reached. Try again in a moment.";
+      return "Couldn’t upload the image. Try again in a few minutes.";
     if (error.status === 412)
-      return "Someone else changed this while the picture was on its way. Load the newer version and try again.";
+      return "Someone else changed this during the upload. Load the newer version and try again.";
     if (error.status === 422 || error.code === "VALIDATION_FAILED")
-      return "The picture was not accepted. Use a JPG, PNG or WebP up to 10 MB.";
+      return "Use a JPG, PNG, or WebP image up to 10 MB.";
   }
   return problemText(error);
 }

@@ -66,13 +66,11 @@ export function Comments({
     <Card aria-labelledby="comments-title" className="grid gap-3 p-4 sm:p-5">
       <div>
         <h3 id="comments-title" className="text-[17px] font-bold">
-          Colors of comments
+          Comment colors
         </h3>
         <p className="text-mut text-sm">
-          A comment is what a guest or your staff adds to a dish, such as Spicy
-          or No onion. A word’s color wins over the dish’s own, and the dish’s
-          over the one for all comments. A comment that speaks of an allergy
-          always stays in its own yellow box.
+          Highlight comments such as “Spicy” on kitchen tickets. Allergies are
+          always yellow.
         </p>
       </div>
       {refused(problem)}
@@ -87,7 +85,7 @@ export function Comments({
               })
             }
           >
-            <option value="">Dark gray, as usual</option>
+            <option value="">Dark gray (default)</option>
             {colorOptions.map(({ value, label }) => (
               <option key={value} value={value}>
                 {label}
@@ -110,10 +108,7 @@ export function Comments({
             </button>
           </p>
         ) : (
-          <ul
-            aria-label="Words with a color"
-            className="m-0 grid list-none p-0"
-          >
+          <ul aria-label="Words with colors" className="m-0 grid list-none p-0">
             {words.map((one) => (
               <li
                 key={one.word}
@@ -161,16 +156,16 @@ export function Comments({
         )}
         <form onSubmit={add} className="flex flex-wrap items-start gap-3 pt-1">
           <Input
-            aria-label="Another word"
+            aria-label="New word"
             className="w-[150px]"
-            placeholder="Such as crispy"
+            placeholder="Crispy"
             autoComplete="off"
             maxLength={wordMax}
             value={typed}
             onChange={({ target }) => setTyped(target.value)}
           />
           <Select
-            aria-label="Its color"
+            aria-label="Color"
             className="w-[150px]"
             value={color}
             onChange={({ target }) => setColor(colorOf(target.value))}
@@ -199,11 +194,11 @@ export function Comments({
           }
         >
           {busy ? "Saving…" : "Save"}
-          <span className="sr-only"> the colors of comments</span>
+          <span className="sr-only"> comment colors</span>
         </Button>
         {saved && !edited ? (
           <Notice tone="ok" className="py-2">
-            <p>Saved. The kitchen’s screens follow it from now on.</p>
+            <p>Saved.</p>
           </Notice>
         ) : null}
       </div>

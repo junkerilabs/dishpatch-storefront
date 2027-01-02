@@ -49,9 +49,9 @@ test("the kitchen sees every open order in one list, new ones first", async ({
   // An unpaid online order can only wait, and says why.
   const unpaid = row(page, "A-105");
   await expect(unpaid.getByRole("button")).toHaveCount(0);
-  await expect(unpaid).toContainText("Waiting for the card payment");
+  await expect(unpaid).toContainText("Awaiting payment");
 
-  await expect(page.getByRole("button", { name: "Open 5" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Active 5" })).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -69,7 +69,7 @@ test("one button moves an order along, step by step", async ({ page }) => {
   await expect(row(page, "A-104")).toHaveCount(0);
 
   const zoe = row(page, "A-101");
-  await zoe.getByRole("button", { name: /Mark ready/ }).click();
+  await zoe.getByRole("button", { name: /Mark as ready/ }).click();
   await expect(zoe).toContainText("Ready");
   await zoe.getByRole("button", { name: /Picked up/ }).click();
   // A finished order leaves the open list.
@@ -82,9 +82,9 @@ test("the filters narrow the list and stay in the address", async ({
 }) => {
   await signIn(page, "owner");
   await page
-    .getByRole("group", { name: "Which orders to list" })
+    .getByRole("group", { name: "Filter orders" })
     .locator("label")
-    .filter({ hasText: "Preparing" })
+    .filter({ hasText: "In progress" })
     .click();
   await expect(page).toHaveURL(/show=preparing/);
   await expect(rows(page)).toHaveCount(1);
@@ -92,15 +92,15 @@ test("the filters narrow the list and stay in the address", async ({
   await page.reload();
   await expect(rows(page)).toHaveCount(1);
   await page
-    .getByRole("group", { name: "Which orders to list" })
+    .getByRole("group", { name: "Filter orders" })
     .locator("label")
     .filter({ hasText: "Out for delivery" })
     .click();
   await expect(row(page, "A-106")).toBeVisible();
   await page
-    .getByRole("group", { name: "Which orders to list" })
+    .getByRole("group", { name: "Filter orders" })
     .locator("label")
-    .filter({ hasText: "All open" })
+    .filter({ hasText: "All active" })
     .click();
   await expect(rows(page)).toHaveCount(5);
 });
@@ -117,9 +117,9 @@ test("past orders are found by name, and the way back returns to them", async ({
   // Open orders are not among them.
   await expect(row(page, "A-107")).toContainText("Picked up");
   await expect(row(page, "A-101")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Open 2" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Active 2" })).toBeVisible();
   await checkPage(page, "admin-past-orders");
-  await page.getByLabel("Days").selectOption("30");
+  await page.getByLabel("Date").selectOption("30");
   await expect(rows(page)).toHaveCount(25);
   await page.getByRole("button", { name: "Show more" }).click();
   await expect(rows(page)).toHaveCount(31);
@@ -153,7 +153,7 @@ test("a new order arrives by itself", async ({ page, request }) => {
   await request.post("http://localhost:4010/test/new-order");
   await expect(rows(page)).toHaveCount(6, { timeout: 12_000 });
   await expect(rows(page).filter({ hasText: "Priya" })).toContainText("New");
-  await expect(page.getByRole("button", { name: "Open 6" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Active 6" })).toBeVisible();
 });
 
 test("the list does not move under a finger", async ({ page, request }) => {
@@ -173,9 +173,7 @@ test("the list does not move under a finger", async ({ page, request }) => {
   await keepTouching(1);
   await request.post("http://localhost:4010/test/new-order");
   await keepTouching(14);
-  await expect(
-    page.getByText("1 new order will show in a moment."),
-  ).toBeVisible();
+  await expect(page.getByText("1 new order loading…")).toBeVisible();
   await expect(rows(page)).toHaveCount(5);
   expect(await rows(page).first().textContent()).toBe(before);
   // Hands off: the new order takes its place.
@@ -193,21 +191,21 @@ test("two people press at once: the second sees the new status, not an error", a
   await signIn(second, "manager");
 
   await row(page, "A-102")
-    .getByRole("button", { name: /Start preparing/ })
+    .getByRole("button", { name: /Mark as in progress/ })
     .click();
-  await expect(row(page, "A-102")).toContainText("Preparing");
-  // The second person presses "Start preparing" too, unless their screen has
+  await expect(row(page, "A-102")).toContainText("In progress");
+  // The second person presses "Mark as in progress" too, unless their screen has
   // shown the change by now.
   const stale = row(second, "A-102").getByRole("button", {
-    name: /Start preparing/,
+    name: /Mark as in progress/,
   });
   await stale.click({ timeout: 1_000 }).catch(() => undefined);
-  await expect(row(second, "A-102")).toContainText("Preparing");
+  await expect(row(second, "A-102")).toContainText("In progress");
   await expect(second.getByRole("alert").filter({ hasText: /./ })).toHaveCount(
     0,
   );
   await expect(
-    row(second, "A-102").getByRole("button", { name: /Mark ready/ }),
+    row(second, "A-102").getByRole("button", { name: /Mark as ready/ }),
   ).toBeVisible();
   await other.close();
 });
@@ -245,18 +243,16 @@ test("a manager pauses online orders, the storefront says so, and one press open
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(bar(page)).toContainText(
-    "Orders are accepted as they come in · kitchen printer online, a ticket prints for each one",
+    "Auto-accepting orders · kitchen printer online, prints every order",
   );
 
-  await bar(page).getByRole("button", { name: "Pause online orders" }).click();
+  await bar(page).getByRole("button", { name: "Pause orders" }).click();
   await expect(bar(page).getByRole("button", { name: "1 hour" })).toBeVisible();
   await expect(
     bar(page).getByRole("button", { name: "Rest of today" }),
   ).toBeVisible();
   await bar(page).getByRole("button", { name: "30 minutes" }).click();
-  await expect(bar(page)).toContainText(
-    /Online orders are paused until \d+:\d\d\s[AP]M/,
-  );
+  await expect(bar(page)).toContainText(/Orders paused until \d+:\d\d\s[AP]M/);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -277,9 +273,9 @@ test("a manager pauses online orders, the storefront says so, and one press open
   ).toBeVisible();
   await guest.goto(`${lotus}/menu`);
 
-  await bar(page).getByRole("button", { name: "Open again" }).click();
+  await bar(page).getByRole("button", { name: "Resume orders" }).click();
   await expect(
-    bar(page).getByRole("button", { name: "Pause online orders" }),
+    bar(page).getByRole("button", { name: "Pause orders" }),
   ).toBeVisible();
   await guest.reload();
   await expect(guest.getByText(/Open now/).first()).toBeVisible();
@@ -302,7 +298,7 @@ test("kitchen staff get the sound, the count in the tab and the printer's troubl
   await expect(page).toHaveTitle(/^\(1\) /);
 
   const sound = bar(page).getByRole("switch", {
-    name: "Sound for new orders",
+    name: "New order sound",
   });
   await expect(sound).toHaveAttribute("aria-checked", "false");
   await sound.click();
@@ -324,15 +320,13 @@ test("kitchen staff get the sound, the count in the tab and the printer's troubl
   );
   await tab.goto("/admin/orders");
   await expect(
-    bar(tab).getByRole("switch", { name: "Sound for new orders" }),
+    bar(tab).getByRole("switch", { name: "New order sound" }),
   ).toHaveAttribute("aria-checked", "true");
-  await expect(bar(tab)).toContainText(
-    "Sound is blocked until you press somewhere on this page.",
-  );
+  await expect(bar(tab)).toContainText("Tap anywhere to turn on sound.");
   await tab.getByRole("heading", { name: "Orders" }).click();
   // Firefox starts no sound on a machine without a sound card, such as CI's.
   if (browserName !== "firefox")
-    await expect(bar(tab)).not.toContainText("Sound is blocked until");
+    await expect(bar(tab)).not.toContainText("Tap anywhere to turn on sound.");
   await tab.close();
   await checkPage(page, "admin-orders-staff");
 });

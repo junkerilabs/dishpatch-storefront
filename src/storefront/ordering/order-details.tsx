@@ -129,12 +129,12 @@ export function OrderDetails({
             <span>
               <b>Delivering to {street}.</b>
               {fee && ` Delivery fee ${fee}.`}
-              {minimum && ` Smallest order ${minimum}.`}
+              {minimum && ` Minimum order ${minimum}.`}
             </span>
           ) : (
             <span>
-              <b>Delivery:</b> check that we deliver to your address, and what
-              it costs.
+              <b>Delivery:</b> enter your address to check availability and the
+              fee.
             </span>
           )}
           <button
@@ -143,7 +143,7 @@ export function OrderDetails({
             className={`${coLink} min-h-11 text-[15px]`}
             onClick={() => setOpen(true)}
           >
-            {place ? "Change address" : "Add your address"}
+            {place ? "Change address" : "Add address"}
           </button>
         </p>
       )}
@@ -311,9 +311,8 @@ export function OrderDetails({
           <div className="grid gap-2 border-line border-t px-[22px] py-3.5 *:min-w-0">
             <p role="alert" className={`${coError} empty:hidden`}>
               {missing === "address" &&
-                "Check your delivery address first, or switch to pickup."}
-              {missing === "time" &&
-                "Pick a time first, or order for as soon as possible."}
+                "Enter and check your delivery address, or switch to pickup."}
+              {missing === "time" && "Pick a time, or order ASAP."}
             </p>
             <button
               type="button"

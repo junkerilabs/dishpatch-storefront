@@ -34,13 +34,7 @@ const everyMs = 15_000;
  * what to do when it cannot, adding one step by step, a test page, and the
  * print settings.
  */
-export function Printers({
-  locationId,
-  locationName,
-}: {
-  locationId: string;
-  locationName: string;
-}) {
+export function Printers({ locationId }: { locationId: string }) {
   const queries = useQueryClient();
   const list = useListPrinters(
     locationId,
@@ -66,33 +60,27 @@ export function Printers({
   return (
     <div className="grid max-w-3xl gap-4">
       <Card>
-        <CardHead
-          title="Kitchen printers"
-          sub={`The printers at ${locationName}, and whether each can print right now.`}
-        >
+        <CardHead title="Printers">
           {adding ? null : (
             <Button small onClick={() => setAdding({})}>
-              Add a printer
+              Add printer
             </Button>
           )}
         </CardHead>
         {list.isPending ? (
           <p role="status" className="text-mut px-4 pb-4">
-            Loading the printers…
+            Loading printers…
           </p>
         ) : list.isError ? (
           <div className="px-4 pb-4">
             <ProblemNotice
-              title="The printers could not be loaded"
+              title="Printers could not be loaded"
               error={list.error}
               onRetry={() => void list.refetch()}
             />
           </div>
         ) : printers.length === 0 ? (
-          <p className="text-mut px-4 pb-4">
-            No printer has been added at {locationName} yet. Orders still show
-            on the Orders screen; nothing prints.
-          </p>
+          <p className="text-mut px-4 pb-4">No printers yet.</p>
         ) : (
           <ul aria-label="Printers" className="m-0 list-none p-0">
             {printers.map((printer) => (
@@ -255,13 +243,12 @@ function PrinterRow({
         )}
       </div>
       {loginFailure ? (
-        <PrinterRefusal title="No new login was made" error={loginFailure} />
+        <PrinterRefusal title="New login not generated" error={loginFailure} />
       ) : null}
       {login ? (
-        <Notice tone="info" title={`The new login for ${name}`}>
+        <Notice tone="info" title={`New login for ${name}`}>
           <p>
-            This is shown once. Type it into the printer with its setup tool
-            now. The login the printer had no longer works.
+            Enter this in the printer’s setup tool now. It won’t be shown again.
           </p>
           <dl className="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1">
             <dt>Server</dt>
@@ -273,37 +260,34 @@ function PrinterRow({
               <Mono>{login.port}</Mono>
               {login.tls ? " (TLS on)" : " (TLS off)"}
             </dd>
-            <dt>User name</dt>
+            <dt>Username</dt>
             <dd>
               <Mono>{login.username}</Mono>
             </dd>
             <dt>Password</dt>
             <dd className="flex flex-wrap items-center gap-x-3">
               <Mono className="[overflow-wrap:anywhere]">{login.password}</Mono>
-              <CopyButton
-                text={login.password ?? ""}
-                label="Copy the password"
-              />
+              <CopyButton text={login.password ?? ""} label="Copy password" />
             </dd>
           </dl>
           <Button small className="mt-2" onClick={() => setLogin(undefined)}>
-            I have typed it in
+            Done
           </Button>
         </Notice>
       ) : null}
       <ConfirmDialog
         open={asking}
-        title={`Give ${name} a new login?`}
-        action="Make a new login"
-        busyAction="Making…"
+        title={`Generate a new login for ${name}?`}
+        action="Generate login"
+        busyAction="Generating…"
         variant="dark"
         busy={busy}
         onConfirm={() => void newLogin()}
         onClose={() => setAsking(false)}
       >
         <p>
-          The printer is disconnected at once and prints nothing until the new
-          password has been typed into it with its setup tool.
+          The printer will stop printing until you enter the new password in its
+          setup tool.
         </p>
       </ConfirmDialog>
       <ConfirmDialog
@@ -321,8 +305,8 @@ function PrinterRow({
         }}
       >
         <p>
-          It stops printing for this location at once. To use it again, add it
-          again from the start.
+          It will stop printing. To use it again, you’ll need to set it up
+          again.
         </p>
       </ConfirmDialog>
     </li>

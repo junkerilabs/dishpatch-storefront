@@ -211,9 +211,9 @@ export function CheckoutLoyalty({
             )}
           </div>
           <p id={`${id}-points-how`} className="m-0 text-[14px] text-quiet">
-            In steps of {pointsWords(block)}
+            Multiples of {pointsWords(block)}
             {blockWorth ? `, each worth ${blockWorth}` : ""}
-            {least > block ? `, from ${pointsWords(least)}` : ""}.
+            {least > block ? `. Minimum ${pointsWords(least)}` : ""}.
           </p>
         </div>
       )}

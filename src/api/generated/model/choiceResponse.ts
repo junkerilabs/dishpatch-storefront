@@ -13,4 +13,6 @@ export interface ChoiceResponse {
   name?: string;
   position?: number;
   priceDelta?: string;
+  /** How many chilis the kitchen's tickets show for the choice, 0 to 3 */
+  spiceLevel?: number;
 }

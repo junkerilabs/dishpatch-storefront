@@ -77,10 +77,10 @@ function InviteDialog({
 
   async function invite() {
     const found = {
-      name: name.trim() ? undefined : "Enter the person’s name.",
+      name: name.trim() ? undefined : "Enter a name.",
       email: emailShape.test(email.trim())
         ? undefined
-        : "Enter the person’s email address.",
+        : "Enter an email address.",
     };
     setErrors(found);
     if (found.name || found.email) return;
@@ -103,7 +103,7 @@ function InviteDialog({
   return (
     <ConfirmDialog
       open
-      title="Invite a person"
+      title="Invite team member"
       action="Send invitation"
       busyAction="Sending…"
       variant="dark"
@@ -128,7 +128,7 @@ function InviteDialog({
               />
             )}
           </Field>
-          <Field label="Email address" error={errors.email}>
+          <Field label="Email" error={errors.email}>
             {(field) => (
               <Input
                 {...field}
@@ -158,10 +158,9 @@ function InviteDialog({
       }
     >
       <p>
-        They get an email with a link to choose a password. The link works once,
-        for a few days.
+        They’ll get an email to set a password.
         {roles.length === 1
-          ? " A manager invites staff. Only an owner invites a manager or an owner."
+          ? " Only an owner can invite managers and owners."
           : ""}
       </p>
     </ConfirmDialog>
@@ -189,17 +188,14 @@ export function Team({
   return (
     <div className="grid max-w-4xl gap-4">
       <Card>
-        <CardHead
-          title="Team"
-          sub="Everyone who works here, and how far their role lets them go."
-        >
+        <CardHead title="Team">
           {rolesOffered(me).length > 0 ? (
             <div className="flex flex-wrap gap-2">
               <Button small onClick={() => setInviting(true)}>
-                Invite a person
+                Invite
               </Button>
               <Button variant="dark" small onClick={() => setAdding(true)}>
-                Add an employee
+                Add team member
               </Button>
             </div>
           ) : null}
@@ -211,11 +207,11 @@ export function Team({
           loading={loading}
           error={error}
           onRetry={retry}
-          empty="Nobody is on the team yet."
+          empty="No team members yet."
           columns={[
             {
               id: "name",
-              header: "Person",
+              header: "Name",
               cell: (row) => (
                 <>
                   <Link
@@ -228,7 +224,7 @@ export function Team({
                     <span className="text-mut"> (you)</span>
                   ) : null}
                   <span className="text-mut block text-[13px] [overflow-wrap:anywhere]">
-                    {row.email ?? "No email, tills only"}
+                    {row.email ?? "POS only"}
                   </span>
                 </>
               ),
@@ -251,7 +247,7 @@ export function Team({
                     <Chip tone={words.tone}>{words.label}</Chip>
                     {words.label === "Invited" && row.invitedAt ? (
                       <span className="text-mut block text-[13px]">
-                        Waiting since{" "}
+                        Sent{" "}
                         {formatDate(row.invitedAt, zone, {
                           dateStyle: "medium",
                         })}

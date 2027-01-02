@@ -27,7 +27,7 @@ export const dayChoices = [
   { value: "", label: "Last 7 days" },
   { value: "30", label: "Last 30 days" },
   { value: "90", label: "Last 90 days" },
-  { value: "all", label: "Any day" },
+  { value: "all", label: "All dates" },
 ] as const;
 
 export const kindChoices = [
@@ -70,7 +70,7 @@ export function endedAs(order: OrderSummaryResponse): {
   tone: ChipTone;
   words: string;
 } {
-  if (order.status === "CANCELLED") return { tone: "bad", words: "Cancelled" };
+  if (order.status === "CANCELLED") return { tone: "bad", words: "Canceled" };
   if (order.payment === "PARTIALLY_REFUNDED" || order.payment === "REFUNDED")
     return { tone: "warn", words: paymentWords(order) };
   return { tone: "ok", words: statusWords(order.status) };

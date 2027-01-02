@@ -97,7 +97,7 @@ describe("a backend that fails", () => {
     expect(response.headers.get("Retry-After")).toBe("60");
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     const html = await response.text();
-    expect(html).toContain("Online ordering is not answering right now");
+    expect(html).toContain("Online ordering is unavailable right now");
     // This server has not drawn the site: no theme, no name, no number.
     expect(html).not.toContain("Namche Kitchen");
   });

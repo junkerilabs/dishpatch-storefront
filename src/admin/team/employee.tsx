@@ -27,7 +27,7 @@ import {
   teamProblem,
 } from "./team-rules";
 
-// People who only use the tills: added with a name and a PIN, without an
+// People who only use the POSs: added with a name and a PIN, without an
 // email. Whoever sets a PIN tells it to the person, so it is typed in plain
 // sight here, and the backend never shows it again.
 
@@ -62,7 +62,7 @@ export function AddEmployeeDialog({
 
   async function add() {
     const found = {
-      name: name.trim() ? undefined : "Enter the person’s name.",
+      name: name.trim() ? undefined : "Enter a name.",
       pin: pinShape.test(pin) ? undefined : PIN_TEXT,
     };
     setErrors(found);
@@ -88,8 +88,8 @@ export function AddEmployeeDialog({
   return (
     <ConfirmDialog
       open
-      title="Add an employee"
-      action="Add employee"
+      title="Add team member"
+      action="Add team member"
       busyAction="Adding…"
       variant="dark"
       busy={busy}
@@ -114,11 +114,7 @@ export function AddEmployeeDialog({
               />
             )}
           </Field>
-          <Field
-            label="PIN"
-            hint="4 to 6 digits. Tell it to them."
-            error={errors.pin}
-          >
+          <Field label="PIN" hint="4 to 6 digits." error={errors.pin}>
             {(field) => (
               <Input
                 {...field}
@@ -129,7 +125,7 @@ export function AddEmployeeDialog({
             )}
           </Field>
           {locations.length > 1 ? (
-            <Field label="Works at">
+            <Field label="Location">
               {(field) => (
                 <Select
                   {...field}
@@ -148,10 +144,7 @@ export function AddEmployeeDialog({
         </>
       }
     >
-      <p>
-        They enter the PIN on the till to clock in and take orders. They need no
-        email, and can’t sign in to this admin.
-      </p>
+      <p>For staff who only use the POS. They can’t sign in to the admin.</p>
     </ConfirmDialog>
   );
 }
@@ -200,14 +193,11 @@ export function PinCard({
 
   return (
     <Card>
-      <CardHead
-        title="Till PIN"
-        sub={`What ${name} enters on the till. Change it if they forgot it or someone else knows it.`}
-      />
+      <CardHead title="POS PIN" />
       <div className="grid gap-3 px-4 pb-4">
         {done ? (
           <Notice tone="ok">
-            <p>PIN changed. Tell {name} the new one.</p>
+            <p>PIN changed. Give {name} the new PIN.</p>
           </Notice>
         ) : null}
         {allowed.ok ? (
@@ -237,7 +227,7 @@ export function PinCard({
         fields={
           <>
             {problem ? (
-              <Notice title="The PIN was not changed">
+              <Notice title="PIN not changed">
                 <p>{problem}</p>
               </Notice>
             ) : null}
@@ -254,7 +244,7 @@ export function PinCard({
           </>
         }
       >
-        <p>The old PIN stops working at once.</p>
+        <p>The old PIN will stop working.</p>
       </ConfirmDialog>
     </Card>
   );
@@ -278,7 +268,7 @@ export function EmailCard({
   async function give() {
     const found = emailShape.test(email.trim())
       ? undefined
-      : "Enter the person’s email address.";
+      : "Enter an email address.";
     setWrong(found);
     setProblem(undefined);
     if (found || !person.id) return;
@@ -296,12 +286,9 @@ export function EmailCard({
 
   return (
     <Card>
-      <CardHead
-        title="Email"
-        sub={`${name} has no email, so they only use the tills.`}
-      />
+      <CardHead title="Email" />
       <div className="px-4 pb-4">
-        <Button onClick={() => setAsking(true)}>Add an email</Button>
+        <Button onClick={() => setAsking(true)}>Add email</Button>
       </div>
       <ConfirmDialog
         open={asking}
@@ -323,7 +310,7 @@ export function EmailCard({
                 <p>{problem}</p>
               </Notice>
             ) : null}
-            <Field label="Email address" error={wrong}>
+            <Field label="Email" error={wrong}>
               {(field) => (
                 <Input
                   {...field}
@@ -339,8 +326,8 @@ export function EmailCard({
         }
       >
         <p>
-          They get an email with a link to choose a password, and can then sign
-          in to this admin. Their PIN stays the same.
+          They’ll get an invitation to sign in to the admin. Their PIN stays the
+          same.
         </p>
       </ConfirmDialog>
     </Card>

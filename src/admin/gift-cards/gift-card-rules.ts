@@ -24,18 +24,18 @@ export function standing({ blocked, replacedBy, balance }: GiftCardResponse): {
   if (replacedBy) return { words: "Replaced", tone: "plain" };
   if (blocked) return { words: "Blocked", tone: "bad" };
   return Number(balance) > 0
-    ? { words: "Open", tone: "ok" }
-    : { words: "Used up", tone: "plain" };
+    ? { words: "Active", tone: "ok" }
+    : { words: "Empty", tone: "plain" };
 }
 
 const moves: Readonly<Record<string, string>> = {
   SOLD: "Sold",
   ADDED: "Money added",
-  SPENT: "Paid an order",
-  PUT_BACK: "Refund put back on it",
-  PAID_OUT: "Given back to the guest",
-  MOVED_IN: "Moved here from a lost card",
-  MOVED_OUT: "Moved to the card that replaced it",
+  SPENT: "Used on order",
+  PUT_BACK: "Returned to gift card",
+  PAID_OUT: "Refunded to guest",
+  MOVED_IN: "Moved from lost card",
+  MOVED_OUT: "Moved to new card",
 };
 
 const ways: Readonly<Record<string, string>> = {
@@ -46,7 +46,7 @@ const ways: Readonly<Record<string, string>> = {
 
 /** What happened to a card, such as "Sold, in cash". */
 export const moveWords = ({ kind, way }: GiftCardMove) =>
-  [moves[kind ?? ""] ?? "Changed", ways[way ?? ""] ?? ""]
+  [moves[kind ?? ""] ?? "Updated", ways[way ?? ""] ?? ""]
     .filter(Boolean)
     .join(", ");
 
@@ -78,7 +78,7 @@ export function reportStats({
       note: sumWords(sold, "card", "cards"),
     },
     {
-      label: "Added later",
+      label: "Added to cards",
       value: money(added),
       note: sumWords(added, "time", "times"),
     },
@@ -88,14 +88,14 @@ export function reportStats({
       note: sumWords(spent, "payment", "payments"),
     },
     {
-      label: "Given back",
+      label: "Refunded to guests",
       value: money(paidOut),
-      note: `As money, and ${money(putBack)} put back on cards by refunds`,
+      note: `Plus ${money(putBack)} returned to gift cards`,
     },
     {
-      label: "Still open now",
+      label: "Unused balance",
       value: money(open),
-      note: `On ${sumWords(open, "card", "cards")}, at all locations`,
+      note: `${sumWords(open, "card", "cards")}, all locations`,
     },
   ];
 }
@@ -104,11 +104,10 @@ export function reportStats({
 export function giftCardProblem(error: unknown): string {
   if (error instanceof ApiProblem) {
     if (error.code === "GIFT_CARD_BLOCKED")
-      return "Another card took this one's place already.";
-    if (error.code === "GIFT_CARD_EMPTY")
-      return "Nothing is left on this card, so there is nothing to move or to give back.";
+      return "This card was already replaced.";
+    if (error.code === "GIFT_CARD_EMPTY") return "This card has no balance.";
     if (error.code === "REFUND_NEEDS_OWNER")
-      return "Only an owner can give back this much.";
+      return "Only an owner can refund this amount.";
   }
   return problemText(error);
 }

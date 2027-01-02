@@ -45,7 +45,7 @@ test("a guest sends a message to one of the locations", async ({
   // Too many from one address: explained, and every word stays.
   await form.getByRole("button", { name: "Send message" }).click();
   await expect(form.getByRole("alert")).toHaveText(
-    "Too many messages were sent from here. You can send it again in 5 minutes.",
+    "Too many messages sent. Try again in 5 minutes.",
   );
   await expect(form.getByLabel("Your message")).toHaveValue(
     "The momo were great.",
@@ -56,7 +56,7 @@ test("a guest sends a message to one of the locations", async ({
   await form.getByLabel(/^Phone number/).fill("(217) 555-0142");
   await form.getByRole("button", { name: "Send message" }).click();
   await expect(
-    page.getByRole("heading", { name: "Namche Kitchen has your message" }),
+    page.getByRole("heading", { name: "Message sent" }),
   ).toBeVisible();
   const { messages } = await (
     await page.request.get(`${mock}/test/orders-placed`)

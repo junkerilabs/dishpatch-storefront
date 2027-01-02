@@ -40,7 +40,7 @@ export function ChooseRestaurant() {
     const host = hostIn(
       String(new FormData(event.currentTarget).get("address")),
     );
-    if (!host) return setWrong("Enter the whole address, such as example.com.");
+    if (!host) return setWrong("Enter a website address, such as example.com.");
     setWrong(undefined);
     setBusy(true);
     // "demo.localhost:3000" is the restaurant "demo", for local work.
@@ -53,9 +53,9 @@ export function ChooseRestaurant() {
     } catch (error) {
       const code = error instanceof ApiProblem ? error.code : undefined;
       if (code === "TENANT_NOT_FOUND")
-        setWrong("No restaurant is at this address. Check it for a mistake.");
+        setWrong("No restaurant found at this address.");
       else if (code === "TENANT_SUSPENDED")
-        setWrong("This restaurant’s site is paused right now.");
+        setWrong("This restaurant’s site is paused.");
       else setFailure(error);
       setBusy(false);
     }
@@ -66,7 +66,7 @@ export function ChooseRestaurant() {
       <CardTitle>Which restaurant?</CardTitle>
       {failure ? (
         <ProblemNotice
-          title="The restaurant could not be looked up"
+          title="Restaurant could not be looked up"
           error={failure}
         />
       ) : null}
@@ -77,7 +77,7 @@ export function ChooseRestaurant() {
         aria-label="Which restaurant?"
         className="grid gap-4"
       >
-        <Field label="Your restaurant’s website" error={wrong}>
+        <Field label="Restaurant website" error={wrong}>
           {(field) => (
             <Input
               {...field}

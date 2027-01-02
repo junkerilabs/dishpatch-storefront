@@ -36,10 +36,7 @@ export function ActivityLog() {
 
   return (
     <PageMain>
-      <PageHeader
-        title="Activity log"
-        sub="Who signed in, and who changed what. Newest first, in this device’s time."
-      />
+      <PageHeader title="Activity log" />
       <Card>
         <DataTable<AuditEventResponse>
           label="Activity"
@@ -48,11 +45,11 @@ export function ActivityLog() {
           loading={events.isPending}
           error={events.error ?? undefined}
           onRetry={() => void events.refetch()}
-          empty="Nothing has been recorded yet."
+          empty="No activity yet."
           columns={[
             {
               id: "action",
-              header: "What happened",
+              header: "Activity",
               title: true,
               cell: (row) => actionWords(row.action),
             },
@@ -72,7 +69,7 @@ export function ActivityLog() {
             },
             {
               id: "outcome",
-              header: "Outcome",
+              header: "Result",
               cell: (row) => {
                 const words = outcomeWords(row.outcome);
                 return <Chip tone={words.tone}>{words.label}</Chip>;

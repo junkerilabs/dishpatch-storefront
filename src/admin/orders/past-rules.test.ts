@@ -68,7 +68,7 @@ it("says how an order ended, money given back first", () => {
   ).toEqual({ tone: "warn", words: "Partly refunded" });
   expect(endedAs({ status: "CANCELLED", payment: "REFUNDED" })).toEqual({
     tone: "bad",
-    words: "Cancelled",
+    words: "Canceled",
   });
 });
 

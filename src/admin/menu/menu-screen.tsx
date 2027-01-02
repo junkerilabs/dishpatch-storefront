@@ -199,7 +199,7 @@ function ItemsCard({
           <label className="-mr-3 flex size-11 flex-none cursor-pointer items-center justify-center">
             <input
               type="checkbox"
-              aria-label={`Choose all: ${title}`}
+              aria-label={`Select all: ${title}`}
               className="accent-ink size-5"
               checked={all.ticked}
               ref={(box) => {
@@ -506,7 +506,7 @@ export function MenuScreen() {
   /** A list in place of a category. */
   const listing =
     chosen === EVERY
-      ? { title: "All dishes", rows: everyItem }
+      ? { title: "All items", rows: everyItem }
       : chosen === SOLD_OUT
         ? { title: "Sold out", rows: soldOut }
         : undefined;
@@ -559,7 +559,7 @@ export function MenuScreen() {
         <label className="flex size-11 flex-none cursor-pointer items-center justify-center">
           <input
             type="checkbox"
-            aria-label={`Choose ${item.name}`}
+            aria-label={`Select ${item.name}`}
             className="accent-ink size-5"
             checked={picked.includes(item.id ?? "")}
             disabled={busy || !pickable(item)}
@@ -669,10 +669,7 @@ export function MenuScreen() {
         >
           <ExternalLinkIcon aria-hidden="true" className="size-[18px]" />
           Preview
-          <span className="sr-only">
-            {" "}
-            the storefront's menu (opens in a new tab)
-          </span>
+          <span className="sr-only"> (opens in a new tab)</span>
         </a>
         {mayChange ? (
           current ? (
@@ -681,12 +678,12 @@ export function MenuScreen() {
               className={buttonClass("primary")}
             >
               <PlusIcon aria-hidden="true" className="size-[18px]" />
-              Add item
+              Create item
             </Link>
           ) : (
             <Button variant="primary" disabled>
               <PlusIcon aria-hidden="true" className="size-[18px]" />
-              Add item
+              Create item
             </Button>
           )
         ) : null}
@@ -694,7 +691,7 @@ export function MenuScreen() {
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Segmented
-          label="Which menu"
+          label="Menu"
           value={part}
           onChange={(next) => {
             setPart(next);
@@ -704,7 +701,7 @@ export function MenuScreen() {
             setProblem(undefined);
           }}
           options={[
-            { value: "shared", label: "Every location" },
+            { value: "shared", label: "All locations" },
             {
               value: "own",
               label: `${location?.name ?? "This location"} only`,
@@ -713,20 +710,20 @@ export function MenuScreen() {
           ]}
         />
         <Segmented
-          label="Menu parts"
+          label="View"
           value={view}
           onChange={setView}
           options={[
             { value: "items", label: "Items" },
-            { value: "groups", label: "Option groups" },
+            { value: "groups", label: "Modifiers" },
             { value: "archived", label: "Archived" },
           ]}
         />
         <span className="flex-1 max-md:hidden" />
         {view === "items" ? (
           <SearchBox
-            label="Search the menu"
-            placeholder="Search the menu"
+            label="Search menu"
+            placeholder="Search menu"
             value={search}
             onSearch={setSearch}
           />
@@ -736,8 +733,8 @@ export function MenuScreen() {
       {mayChange ? null : (
         <Notice quiet tone="warn">
           <p>
-            Only an owner changes the menu every location shows. You can change
-            your own location's menu.
+            Only an owner can edit the menu for all locations. You can edit your
+            location’s menu.
           </p>
         </Notice>
       )}
@@ -750,7 +747,7 @@ export function MenuScreen() {
       {list.error || itemsError ? (
         <ProblemNotice
           error={list.error ?? itemsError}
-          title="The menu could not be loaded"
+          title="Menu could not be loaded"
           onRetry={() => void refresh()}
         />
       ) : null}
@@ -758,8 +755,7 @@ export function MenuScreen() {
         {categoryOrder.said} {itemOrder.said}
       </p>
       <p id="menu-move-help" className="sr-only">
-        Drag to move, or press the up and down arrow keys. The new order is
-        saved by itself.
+        Drag to move, or use the up and down arrow keys.
       </p>
 
       {view === "items" ? (
@@ -786,12 +782,12 @@ export function MenuScreen() {
               >
                 {shown.length === 0 ? (
                   <p className="text-mut px-2.5 py-2 text-sm">
-                    No categories on this menu yet.
+                    No categories yet.
                   </p>
                 ) : moving ? null : (
                   <>
                     <Entry
-                      name="All dishes"
+                      name="All items"
                       count={everyItem.length}
                       here={chosen === EVERY}
                       onClick={() => setChosen(EVERY)}
@@ -847,7 +843,7 @@ export function MenuScreen() {
                     onClick={() => setAsking({ kind: "category" })}
                   >
                     <PlusIcon aria-hidden="true" className="size-[18px]" />
-                    Add category
+                    Create category
                   </Button>
                 ) : null}
               </div>
@@ -898,7 +894,7 @@ export function MenuScreen() {
                           className="max-md:hidden"
                           onClick={() => startMoving()}
                         >
-                          Change order
+                          Reorder
                         </LinkButton>
                         <LinkButton
                           onClick={() =>
@@ -911,7 +907,7 @@ export function MenuScreen() {
                           label={`More for ${current.name}`}
                           actions={[
                             {
-                              label: "Change order",
+                              label: "Reorder",
                               phone: true,
                               onClick: () => startMoving(),
                             },
@@ -933,9 +929,7 @@ export function MenuScreen() {
               >
                 {currentItems.length === 0 ? (
                   <p className="text-mut border-line border-t px-4 py-4 text-sm">
-                    {itemsLoading
-                      ? "Loading…"
-                      : "No items in this category yet. Guests do not see an empty category."}
+                    {itemsLoading ? "Loading…" : "No items yet."}
                   </p>
                 ) : (
                   <ul
@@ -955,11 +949,11 @@ export function MenuScreen() {
             {/* One press for every ticked dish. */}
             {pickedItems.length > 0 && !moving ? (
               <section
-                aria-label="Chosen dishes"
+                aria-label="Selected items"
                 className="bg-ink text-paper sticky bottom-4 z-10 flex items-center gap-2 rounded-lg p-2.5 pl-4 max-md:bottom-[74px]"
               >
                 <b role="status" className="flex-1 whitespace-nowrap">
-                  {pickedItems.length} chosen
+                  {pickedItems.length} selected
                 </b>
                 <Button
                   variant="primary"
@@ -978,7 +972,7 @@ export function MenuScreen() {
                   In stock
                 </Button>
                 <IconButton
-                  label="Choose none"
+                  label="Clear selection"
                   className="text-paper border-0 bg-transparent hover:bg-white/[0.14] max-md:hidden"
                   onClick={() => setPicked([])}
                 >
@@ -1001,13 +995,9 @@ export function MenuScreen() {
       ) : (
         <div className="grid gap-[clamp(10px,1.4vw,16px)]">
           <Card aria-label="Archived categories">
-            <div className="px-4 pt-3.5 pb-2.5">
-              <h2 className="text-[17px] font-bold">Archived categories</h2>
-              <p className="text-mut text-sm">
-                Guests do not see these or their items. Bringing one back puts
-                it last on the menu.
-              </p>
-            </div>
+            <h2 className="px-4 pt-3.5 pb-2.5 text-[17px] font-bold">
+              Archived categories
+            </h2>
             {goneCategories.length === 0 ? (
               <p className="text-mut border-line border-t px-4 py-4 text-sm">
                 No archived categories.
@@ -1038,7 +1028,7 @@ export function MenuScreen() {
                           ).catch(() => {})
                         }
                       >
-                        Bring back
+                        Restore
                         <span className="sr-only"> {category.name}</span>
                       </Button>
                     ) : null}
@@ -1048,12 +1038,9 @@ export function MenuScreen() {
             )}
           </Card>
           <Card aria-label="Archived items">
-            <div className="px-4 pt-3.5 pb-2.5">
-              <h2 className="text-[17px] font-bold">Archived items</h2>
-              <p className="text-mut text-sm">
-                Bringing one back puts it last in its category.
-              </p>
-            </div>
+            <h2 className="px-4 pt-3.5 pb-2.5 text-[17px] font-bold">
+              Archived items
+            </h2>
             {goneItems.length === 0 ? (
               <p className="text-mut border-line border-t px-4 py-4 text-sm">
                 {itemsLoading ? "Loading…" : "No archived items."}
@@ -1069,7 +1056,7 @@ export function MenuScreen() {
                       <b>{item.name}</b>{" "}
                       <span className="text-mut text-[13px]">
                         {money(item.price)} · in {category.name}
-                        {category.archived ? ", which is archived" : ""}
+                        {category.archived ? " (archived)" : ""}
                         {only(item) ? ` · ${only(item)}` : ""}
                       </span>
                     </span>
@@ -1079,7 +1066,7 @@ export function MenuScreen() {
                         disabled={busy || category.archived}
                         title={
                           category.archived
-                            ? "Bring its category back first"
+                            ? "Restore its category first"
                             : undefined
                         }
                         onClick={() =>
@@ -1091,7 +1078,7 @@ export function MenuScreen() {
                           ).catch(() => {})
                         }
                       >
-                        Bring back<span className="sr-only"> {item.name}</span>
+                        Restore<span className="sr-only"> {item.name}</span>
                       </Button>
                     ) : null}
                   </li>
@@ -1157,10 +1144,9 @@ export function MenuScreen() {
             )
           }
         >
-          Guests stop seeing <b>{asking.category.name}</b> and its{" "}
-          {itemCount(active(itemsOf(asking.category)).length)} straight away,
-          for <b>{whom}</b>. Past orders keep them. You can bring it back from
-          Archived.
+          Removes <b>{asking.category.name}</b> and its{" "}
+          {itemCount(active(itemsOf(asking.category)).length)} from the menu at{" "}
+          <b>{whom}</b>. You can restore it later.
         </ArchiveDialog>
       ) : null}
       {asking?.kind === "archive-item" ? (
@@ -1177,9 +1163,8 @@ export function MenuScreen() {
             )
           }
         >
-          Guests stop seeing <b>{asking.item.name}</b> straight away, for{" "}
-          <b>{only(asking.item) ?? whom}</b>. Past orders keep it. You can bring
-          it back from Archived.
+          Removes <b>{asking.item.name}</b> from the menu at{" "}
+          <b>{only(asking.item) ?? whom}</b>. You can restore it later.
         </ArchiveDialog>
       ) : null}
     </PageMain>

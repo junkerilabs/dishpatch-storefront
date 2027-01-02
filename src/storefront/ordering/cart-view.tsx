@@ -82,7 +82,7 @@ function Line({
   /** The page whose dish sheet "Edit" opens. */
   on: string;
 }) {
-  const name = dish?.name ?? "A dish that is no longer on the menu";
+  const name = dish?.name ?? "Unavailable dish";
   const total = priced?.lineTotal ? formatMoney(priced.lineTotal) : undefined;
   return (
     <li className="flex gap-3.5 border-line border-b py-4">
@@ -109,8 +109,8 @@ function Line({
         {why && (
           <p className="mt-1 mb-0 font-semibold text-[14px] text-destructive">
             {why === "gone"
-              ? "No longer on the menu. Remove it to go on."
-              : "Sold out. Remove it to go on."}
+              ? "No longer on the menu. Remove it to continue."
+              : "Sold out. Remove it to continue."}
           </p>
         )}
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -371,9 +371,7 @@ export function CartView({
       <div
         className={`grid justify-items-start gap-3 border-line border-t pt-4 ${compact ? "" : "mt-5"}`}
       >
-        <p className="m-0 text-quiet">
-          Your order is empty. Add a dish from the menu to start.
-        </p>
+        <p className="m-0 text-quiet">Your order is empty.</p>
         {!compact && (
           <Link className="sf-btn sf-btn-o" href={pages.menu}>
             See the menu
@@ -386,7 +384,7 @@ export function CartView({
   const on = compact ? pages.menu : (pages.cart ?? pages.menu);
   const oldNote = old && (
     <p className="m-0 rounded-[calc(var(--sf-r)*0.5)] bg-band px-3.5 py-2.5 text-[15px]">
-      You started this order a while ago. The menu and prices below are today's.
+      You started this order a while ago. Prices shown are today's.
     </p>
   );
   const goneNote = gone.length > 0 && (
@@ -477,8 +475,8 @@ export function CartView({
   );
   const failedNote = check.status === "failed" && (
     <p role="alert" className="m-0 font-semibold text-[15px]">
-      We could not price your order just now. Your order is saved. Please try
-      again in a moment.
+      Your total couldn't be loaded. Your order is saved. Please try again in a
+      moment.
     </p>
   );
   const full = price.priceable && price.quote.status !== "failed";
@@ -572,7 +570,7 @@ export function CartView({
           {prices}
           {full && location?.tips?.enabled && (
             <p className="m-0 text-[14px] text-quiet">
-              A tip, if you leave one, is added at checkout.
+              You can add a tip at checkout.
             </p>
           )}
           {points !== undefined &&

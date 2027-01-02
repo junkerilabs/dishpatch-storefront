@@ -62,8 +62,8 @@ export function GiftCardBought({
   const restaurant = phone || "the restaurant";
   const { title, text } = {
     checking: {
-      title: "One moment, we're checking your payment",
-      text: "You don't need to pay again. This page updates by itself.",
+      title: "Checking your payment…",
+      text: "You don't need to pay again. This page updates automatically.",
     },
     waited: {
       title: "Payment not confirmed yet",
@@ -75,11 +75,11 @@ export function GiftCardBought({
     },
     paid: {
       title: "Thank you",
-      text: `The ${formatMoney(now ?? {})} gift card is on its way to ${now?.sentTo}. Your receipt comes by email too.`,
+      text: `The ${formatMoney(now ?? {})} gift card is on its way to ${now?.sentTo}. Your receipt is on its way too.`,
     },
     unpaid: {
-      title: "This card is not paid",
-      text: "Nothing was charged, and no card was made. You can try again.",
+      title: "Payment not completed",
+      text: "Nothing was charged. You can try again.",
     },
   }[stands];
   const press =
@@ -88,7 +88,7 @@ export function GiftCardBought({
       : stands !== "checking" && again
         ? {
             label: {
-              paid: "Buy another one",
+              paid: "Buy another gift card",
               unpaid: "Try again",
               unknown: "Buy a gift card",
             }[stands],
@@ -106,8 +106,8 @@ export function GiftCardBought({
       </p>
       {stands === "paid" && (
         <p className="m-0 text-[14px] text-quiet">
-          Nothing there in a few minutes? Look in the spam folder, or call{" "}
-          {restaurant}: they can send it again.
+          Nothing after a few minutes? Check the spam folder, or call{" "}
+          {restaurant} to have it sent again.
         </p>
       )}
       {press && (

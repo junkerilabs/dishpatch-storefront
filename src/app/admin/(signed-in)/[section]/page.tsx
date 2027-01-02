@@ -28,7 +28,7 @@ async function Screen({ params }: { params: Promise<{ section: string }> }) {
     <PageMain>
       <PageHeader title={section.label} />
       <Notice tone="info" quiet>
-        <p>This screen is not built yet.</p>
+        <p>Not available yet.</p>
       </Notice>
     </PageMain>
   );

@@ -349,7 +349,7 @@ export function CardPayment({
 
   return (
     <div ref={frame} className="grid w-full max-w-[520px] gap-4">
-      {phase === undefined && <p className="m-0">Getting the payment ready…</p>}
+      {phase === undefined && <p className="m-0">Loading payment…</p>}
       {phase === "paid" && (
         <p role="status" className={`${note} font-bold`}>
           Payment received{payment?.amount ? `: ${amount}` : ""}. Thank you.
@@ -357,8 +357,8 @@ export function CardPayment({
       )}
       {phase === "processing" && (
         <p role="status" className={note}>
-          <b>Your payment is being processed.</b> You do not need to pay again.
-          This page updates by itself when your bank answers.
+          <b>Your payment is being processed.</b> You don't need to pay again.
+          This page updates automatically.
         </p>
       )}
       {message && phase !== "paid" && phase !== "processing" && (
@@ -370,29 +370,25 @@ export function CardPayment({
             <p className="m-0 font-bold text-[19px]">Your card was declined</p>
           )}
           <p className="m-0 font-semibold">{message}</p>
-          {declined && (
-            <p className="m-0">Your order is saved, with every detail.</p>
-          )}
+          {declined && <p className="m-0">Your order is saved.</p>}
         </div>
       )}
       {phase === "bank" && (
         <div className="grid justify-items-start gap-3">
-          <p className="m-0">
-            Your bank asks for one more check before it approves this payment.
-          </p>
+          <p className="m-0">Your bank needs to verify this payment.</p>
           <button
             type="button"
             disabled={busy || !stripe}
             onClick={() => void finishWithBank(clientSecret)}
             className="sf-btn cursor-pointer border-0 bg-brand text-on-brand disabled:opacity-60"
           >
-            {busy ? "Waiting for your bank…" : "Finish with your bank"}
+            {busy ? "Waiting for your bank…" : "Verify with your bank"}
           </button>
         </div>
       )}
       {taking && phase === "pay" && (
         <p role="status" className="m-0">
-          Taking your payment…
+          Processing your payment…
         </p>
       )}
       {held && phase === "pay" && !message && (
@@ -414,7 +410,7 @@ export function CardPayment({
       {asking &&
         (stripe && toPay?.amount && toPay.currency && cards.form ? (
           <Elements
-            // A new try after a cancelled one has a new secret, and so has a
+            // A new try after a canceled one has a new secret, and so has a
             // form that was open for too long.
             key={`${card ? "" : clientSecret} ${cards.form.number}`}
             stripe={stripe}
@@ -513,7 +509,7 @@ function PayForm({
       );
       if (error || !confirmationToken) {
         setMessage(
-          error?.message ?? "We could not read the card. Please try again.",
+          error?.message ?? "Your card couldn't be read. Please try again.",
         );
         return false;
       }

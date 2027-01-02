@@ -83,7 +83,7 @@ export function ForgotPassword({
         </h1>
         <p role="status" className="m-0">
           If an account exists for <b>{sentTo}</b>, a reset link is on its way.
-          It works once, and for a short time.
+          It works once and expires soon.
         </p>
         <Alert problem={problem} />
         {check}
@@ -179,7 +179,7 @@ export function ChooseNewPassword() {
           Password changed
         </h1>
         <p role="status" className="m-0">
-          You are signed out everywhere. Sign in with your new password.
+          You've been signed out on all devices. Sign in with your new password.
         </p>
         <Link href={signInHref} className={`${primary} no-underline`}>
           Sign in
@@ -196,7 +196,7 @@ export function ChooseNewPassword() {
           This link no longer works
         </h1>
         <p role="alert" className="m-0">
-          A reset link works once, and for a short time. Ask for a new one.
+          Reset links work once and expire. Send a new one.
         </p>
         <Link
           href={pages.forgotPassword ?? signInHref}
@@ -214,7 +214,7 @@ export function ChooseNewPassword() {
     const password = String(form.get("password"));
     if (password !== String(form.get("again"))) {
       setProblem({
-        text: "The two passwords are not the same.",
+        text: "The passwords don't match.",
         field: "password",
       });
       return;

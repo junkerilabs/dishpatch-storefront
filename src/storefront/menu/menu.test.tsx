@@ -177,7 +177,7 @@ describe("the menu page", () => {
     const main = screen.getByRole("main");
     expect(main).toHaveTextContent("Riverside · 12 Sample Street, Springfield");
     expect(main).toHaveTextContent("Open now");
-    expect(main).not.toHaveTextContent("We are closed right now");
+    expect(main).not.toHaveTextContent("We're closed right now");
     expect(
       within(
         screen.getByRole("complementary", { name: "Your order" }),
@@ -199,7 +199,7 @@ describe("the menu page", () => {
     const main = screen.getByRole("main");
     expect(main).toHaveTextContent("Closed · opens Thursday 11 am");
     expect(main).toHaveTextContent(
-      "We are closed right now. You can still read the menu.",
+      "We're closed right now. You can still browse the menu.",
     );
     expect(
       screen.getByRole("link", { name: "Add Vegetable curry" }),
@@ -224,9 +224,11 @@ describe("the menu page", () => {
       <MenuPage site={{ ...site, ordersOff: true }} categories={categories} />,
     );
     const main = screen.getByRole("main");
-    expect(main).toHaveTextContent("not taking online orders right now");
+    expect(main).toHaveTextContent(
+      "This location isn't taking online orders right now",
+    );
     // One message, not two.
-    expect(main).not.toHaveTextContent("We are closed right now");
+    expect(main).not.toHaveTextContent("We're closed right now");
     // Nothing to choose for an order that cannot be placed.
     expect(
       screen.queryByRole("group", { name: "Pickup or delivery" }),
@@ -259,7 +261,7 @@ describe("the menu page", () => {
 
   it("says so when there is no menu yet", async () => {
     render(<MenuPage site={await siteFixture("HIMAL")} categories={[]} />);
-    expect(screen.getByText(/menu is not online yet/)).toBeInTheDocument();
+    expect(screen.getByText(/menu isn't available yet/)).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 });

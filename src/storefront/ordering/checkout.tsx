@@ -758,9 +758,7 @@ export function Checkout({
     return (
       <div className={`${frame} grid justify-items-start gap-4`}>
         <h1 className={title}>Checkout</h1>
-        <p className="m-0 text-quiet">
-          Your order is empty, so there is nothing to check out yet.
-        </p>
+        <p className="m-0 text-quiet">Your order is empty.</p>
         <Link className="sf-btn sf-btn-o" href={pages.menu}>
           See the menu
         </Link>
@@ -1018,8 +1016,7 @@ export function Checkout({
                   <>
                     {staff && (
                       <p className={`m-0 ${coStrip}`}>
-                        You are signed in with a staff account, so this order is
-                        placed as a guest's.
+                        You're signed in as staff, so this is a guest order.
                       </p>
                     )}
                     {!staff && pages.signIn && pages.checkout && (
@@ -1170,7 +1167,7 @@ export function Checkout({
                   </div>
                 ) : (
                   <p role="alert" className="m-0 font-semibold">
-                    This location is not taking online orders right now.
+                    This location isn't taking online orders right now.
                   </p>
                 )}
               </Step>
@@ -1270,7 +1267,7 @@ export function Checkout({
                     <b>{applied}</b>{" "}
                     {charged(shown?.discount)
                       ? "applied"
-                      : "is accepted, and takes nothing off this order"}
+                      : "is valid, but doesn't lower this total"}
                   </p>
                   <button
                     type="button"
@@ -1418,7 +1415,7 @@ export function Checkout({
               />
               {delivery && !address && (
                 <p role="status" className="m-0 text-[14px] text-quiet">
-                  Check your delivery address to see the full price.
+                  Enter your delivery address to see the total.
                 </p>
               )}
               {cartRefusal && (
@@ -1436,8 +1433,7 @@ export function Checkout({
               )}
               {quote.status === "failed" && (
                 <p role="alert" className="m-0 font-semibold">
-                  We could not price your order just now. Please try again in a
-                  moment.
+                  Your total couldn't be loaded. Please try again in a moment.
                 </p>
               )}
               {turnstileSiteKey && (

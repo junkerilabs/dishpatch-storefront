@@ -33,5 +33,7 @@ export interface KitchenLine {
   /** Whether the dish takes longer than most, so a cook starts it first */
   slow?: boolean;
   specialInstructions?: string;
+  /** How spicy it was ordered, 0 to 3 chilis: what the menu has for the choice made, or for a note that says a spice level, such as Medium */
+  spiceLevel?: number;
   stationId?: string;
 }

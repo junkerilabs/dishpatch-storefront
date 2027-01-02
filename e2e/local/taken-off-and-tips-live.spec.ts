@@ -28,17 +28,17 @@ test("the owner says whether taking a sent dish off needs a manager", async ({
     return (await read.json()).needed;
   };
   await signIn(page, `/admin/settings?location=${id}&tab=devices`);
-  const card = page.getByRole("region", { name: "Dishes taken off" });
+  const card = page.getByRole("region", { name: "Removed items" });
   const pin = card.getByRole("switch");
   await expect(pin).toBeChecked();
   await checkPage(page, "taken-off-dishes");
   await pin.click();
-  await expect(card).toContainText("Staff take sent dishes off by themselves");
+  await expect(card).toContainText("A manager PIN is no longer required.");
   expect(await needed()).toBe(false);
   await page.reload();
   await expect(pin).not.toBeChecked();
   await pin.click();
-  await expect(card).toContainText("Staff need a manager’s PIN for it now.");
+  await expect(card).toContainText("A manager PIN is now required.");
   expect(await needed()).toBe(true);
   expect(problems).toEqual([]);
 });
@@ -50,19 +50,19 @@ test("a shift keeps its cash tips, and a correction keeps what was there before"
   day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7) - 7);
   const week = day.toISOString().slice(0, 10);
   await signIn(page, `/admin/time-sheets?week=${week}`);
-  const rules = page.getByRole("region", { name: "How hours are counted" });
+  const rules = page.getByRole("region", { name: "Time sheet settings" });
   await expect(rules).toContainText("Cash tips");
 
-  await page.getByRole("button", { name: "Add a shift" }).click();
-  const add = page.getByRole("dialog", { name: "Add a shift" });
-  await add.getByLabel("Who worked").selectOption({ label: "Demo Staff" });
+  await page.getByRole("button", { name: "Add shift" }).click();
+  const add = page.getByRole("dialog", { name: "Add shift" });
+  await add.getByLabel("Employee").selectOption({ label: "Demo Staff" });
   await add.getByLabel("Day").fill(week);
   await add.getByLabel("Clocked in").fill("10:00");
   await add.getByLabel("Clocked out").fill("15:00");
   await add.getByLabel("Cash tips").fill("24.50");
-  await add.getByLabel("Why?").fill("The till was off");
-  await add.getByRole("button", { name: "Add the shift" }).click();
-  await expect(page.getByText("The shift was added.")).toBeVisible();
+  await add.getByLabel("Reason").fill("The till was off");
+  await add.getByRole("button", { name: "Add shift" }).click();
+  await expect(page.getByText("Shift added.")).toBeVisible();
   const shifts = page.getByRole("table", { name: "Shifts" });
   await expect(shifts).toContainText("$24.50");
 
@@ -75,19 +75,19 @@ test("a shift keeps its cash tips, and a correction keeps what was there before"
   const shift = page.getByRole("dialog", { name: "Demo Staff" });
   await expect(shift.getByLabel("Cash tips")).toHaveValue("24.50");
   await shift.getByLabel("Cash tips").fill("30");
-  await shift.getByLabel("Why?").fill("They counted again");
-  await shift.getByRole("button", { name: "Save the times" }).click();
-  await expect(page.getByText("The times were corrected.")).toBeVisible();
+  await shift.getByLabel("Reason").fill("They counted again");
+  await shift.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
   await expect(shifts).toContainText("$30.00");
   await checkPage(page, "time-sheet-with-cash-tips");
 
   await open.click();
   await expect(
-    shift.getByRole("region", { name: "Corrections" }),
+    shift.getByRole("region", { name: "Edit history" }),
   ).toContainText("24.50");
   await checkPage(page, "shift-with-cash-tips");
-  await shift.getByRole("button", { name: "Remove the shift" }).click();
-  await shift.getByLabel("Why is it removed?").fill("Only a test");
-  await shift.getByRole("button", { name: "Remove it" }).click();
-  await expect(page.getByText("The shift was removed.")).toBeVisible();
+  await shift.getByRole("button", { name: "Remove shift" }).click();
+  await shift.getByLabel("Reason").fill("Only a test");
+  await shift.getByRole("button", { name: "Remove shift" }).click();
+  await expect(page.getByText("Shift removed.")).toBeVisible();
 });

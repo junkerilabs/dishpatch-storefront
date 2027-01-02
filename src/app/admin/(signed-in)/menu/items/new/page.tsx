@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { FreshOnReturn } from "@/admin/fresh-on-return";
 import { ItemEditor } from "@/admin/menu/item-editor";
 
-export const metadata: Metadata = { title: "New item" };
+export const metadata: Metadata = { title: "Create item" };
 
 export default function NewItemPage() {
   return (

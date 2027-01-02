@@ -68,13 +68,15 @@ async function fillSignIn(page: Page, email: string) {
 async function openOwnSignIn(page: Page) {
   if (onPhone(page))
     await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("link", { name: "Your sign-in" }).click();
+  await page.getByRole("link", { name: "Security" }).click();
 }
 
-const card = (page: Page) =>
+const card = (page: Page, title = "Two-step verification") =>
   page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Sign-in code app" }) });
+    .filter({ has: page.getByRole("heading", { name: title }) });
+/** The same part on someone else's page in the team. */
+const theirCard = (page: Page) => card(page, "Two-step verification");
 
 test("staff set a code app up, sign in with it, use a recovery code and turn it off", async ({
   page,
@@ -91,16 +93,16 @@ test("staff set a code app up, sign in with it, use a recovery code and turn it 
 
   // Set up, by keyboard from here to the codes.
   await card(page).getByRole("button", { name: "Set up" }).press("Enter");
-  const own = card(page).getByLabel("Your password", { exact: true });
+  const own = card(page).getByLabel("Password", { exact: true });
   await expect(own).toBeFocused();
   await page.keyboard.type("not-my-password");
   await page.keyboard.press("Enter");
-  await expect(
-    page.getByText("That is not your current password."),
-  ).toBeVisible();
+  await expect(page.getByText("Incorrect password.")).toBeVisible();
   await own.fill(password);
   await page.keyboard.press("Enter");
-  const picture = page.getByRole("img", { name: "QR code for your code app" });
+  const picture = page.getByRole("img", {
+    name: "QR code for your authentication app",
+  });
   await expect(picture).toBeVisible();
   // It is really drawn, and it is the backend's own picture.
   expect(
@@ -112,16 +114,16 @@ test("staff set a code app up, sign in with it, use a recovery code and turn it 
     .getByText(/^([A-Z2-7]{4} ){7}[A-Z2-7]{4}$/)
     .innerText();
   const app = codeApp(key);
-  const field = page.getByLabel("Code from your app");
+  const field = page.getByLabel("6-digit code");
   await expect(field).toBeFocused();
   await page.keyboard.type("000000");
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/^That code is not right/)).toBeVisible();
+  await expect(page.getByText(/^Incorrect or used code\./)).toBeVisible();
   await field.focus();
   await page.keyboard.type(await app.next());
   await page.keyboard.press("Enter");
 
-  const list = page.getByRole("region", { name: "Your recovery codes" });
+  const list = page.getByRole("region", { name: "Recovery codes" });
   await expect(list).toBeFocused();
   const codes = await list.getByRole("listitem").allInnerTexts();
   expect(codes).toHaveLength(10);
@@ -142,13 +144,11 @@ test("staff set a code app up, sign in with it, use a recovery code and turn it 
   );
   for (const secret of [key.replaceAll(" ", ""), ...codes])
     expect(kept).not.toContain(secret);
-  await list.getByRole("button", { name: "I have saved them" }).click();
-  await expect(
-    card(page).getByText("You have 10 recovery codes left."),
-  ).toBeVisible();
+  await list.getByRole("button", { name: "Done" }).click();
+  await expect(card(page).getByText("10 recovery codes left")).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(
-    card(page).getByRole("button", { name: "New recovery codes" }),
+    card(page).getByRole("button", { name: "Generate recovery codes" }),
   ).toBeFocused();
   await checkPage(page, "code-app-on");
   // The new session holds after a reload.
@@ -160,9 +160,7 @@ test("staff set a code app up, sign in with it, use a recovery code and turn it 
   await fillSignIn(page, accounts.staff);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByLabel("Code").fill(await app.next());
-  await expect(
-    page.getByRole("heading", { name: "Your sign-in" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Security" })).toBeVisible();
 
   // Out, and in again with a recovery code, which then no longer counts.
   await signOut(page);
@@ -171,39 +169,33 @@ test("staff set a code app up, sign in with it, use a recovery code and turn it 
   await page.getByRole("button", { name: "Use a recovery code" }).click();
   await page.getByLabel("Recovery code").fill(codes[0]);
   await page.keyboard.press("Enter");
-  await expect(
-    card(page).getByText("You have 9 recovery codes left."),
-  ).toBeVisible();
+  await expect(card(page).getByText("9 recovery codes left")).toBeVisible();
 
   // New recovery codes: the old ones stop working.
-  await card(page).getByRole("button", { name: "New recovery codes" }).click();
-  await page.getByLabel("Code from your app").fill(await app.next());
-  await page.getByRole("button", { name: "Make new codes" }).click();
+  await card(page)
+    .getByRole("button", { name: "Generate recovery codes" })
+    .click();
+  await page.getByLabel("6-digit code").fill(await app.next());
+  await page.getByRole("button", { name: "Generate codes" }).click();
   await expect(list.getByRole("listitem")).toHaveCount(10);
   const fresh = await list.getByRole("listitem").allInnerTexts();
   expect(fresh).not.toContain(codes[1]);
-  await list.getByRole("button", { name: "I have saved them" }).click();
+  await list.getByRole("button", { name: "Done" }).click();
 
   await card(page).getByRole("button", { name: "Turn off" }).click();
   const dialog = page.getByRole("dialog");
-  const last = dialog.getByLabel("Code from your app, or a recovery code");
+  const last = dialog.getByLabel("6-digit code or recovery code");
   await last.fill(codes[1]);
   await dialog.getByRole("button", { name: "Turn off" }).click();
-  await expect(dialog.getByText(/^That code is not right/)).toBeVisible();
+  await expect(dialog.getByText(/^Incorrect or used code\./)).toBeVisible();
   await checkPage(page, "code-app-turn-off", false);
   await last.fill(fresh[0].toLowerCase());
   await dialog.getByRole("button", { name: "Turn off" }).click();
-  await expect(
-    page.getByText(
-      "Your code app is off. Sign-in asks only for your password.",
-    ),
-  ).toBeVisible();
+  await expect(page.getByText("Two-step verification is off.")).toBeVisible();
   await signOut(page);
   await fillSignIn(page, accounts.staff);
   await pressSignIn(page).catch(() => {});
-  await expect(
-    page.getByRole("heading", { name: "Your sign-in" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Security" })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
@@ -225,16 +217,24 @@ test("a manager resets the app of someone who lost their phone", async ({
   await fillSignIn(page, accounts.manager);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("link", { name: /Staff/ }).first().click();
-  await card(page).getByRole("button", { name: "Reset code app" }).click();
+  await theirCard(page)
+    .getByRole("button", { name: "Reset two-step verification" })
+    .click();
   await checkPage(page, "code-app-reset", false);
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Reset code app" }).click();
-  await expect(page.getByText(/code app is reset/)).toBeVisible();
+  await dialog
+    .getByRole("button", { name: "Reset two-step verification" })
+    .click();
+  await expect(page.getByText(/Two-step verification reset\./)).toBeVisible();
   await checkPage(page, "code-app-reset-done");
   // A second time there is nothing to take off, and it says so.
-  await card(page).getByRole("button", { name: "Reset code app" }).click();
-  await dialog.getByRole("button", { name: "Reset code app" }).click();
-  await expect(dialog.getByText(/has no code app/)).toBeVisible();
+  await theirCard(page)
+    .getByRole("button", { name: "Reset two-step verification" })
+    .click();
+  await dialog
+    .getByRole("button", { name: "Reset two-step verification" })
+    .click();
+  await expect(dialog.getByText(/doesn’t use two-step/)).toBeVisible();
 
   // They are signed out, and sign in with the password alone.
   await phone.reload();
@@ -248,7 +248,7 @@ test("a manager resets the app of someone who lost their phone", async ({
 /** Sets the signed-in person's code app up, and returns it. */
 async function turnOn(page: Page) {
   const start = page.getByRole("button", { name: "Set up" });
-  const own = page.getByLabel("Your password", { exact: true });
+  const own = page.getByLabel("Password", { exact: true });
   await expect(start.or(own)).toBeVisible();
   if (await start.isVisible()) await start.click();
   await own.fill(password);
@@ -256,9 +256,9 @@ async function turnOn(page: Page) {
   const app = codeApp(
     await page.getByText(/^([A-Z2-7]{4} ){7}[A-Z2-7]{4}$/).innerText(),
   );
-  await page.getByLabel("Code from your app").fill(await app.next());
+  await page.getByLabel("6-digit code").fill(await app.next());
   await page.getByRole("button", { name: "Turn on" }).click();
-  const list = page.getByRole("region", { name: "Your recovery codes" });
+  const list = page.getByRole("region", { name: "Recovery codes" });
   await expect(list.getByRole("listitem")).toHaveCount(10);
   return app;
 }
@@ -282,7 +282,7 @@ test("where the restaurant asks everyone for a code, staff set theirs up before 
   await fillSignIn(office, accounts.owner);
   await office.getByRole("button", { name: "Sign in" }).click();
   const app = await turnOn(office);
-  await office.getByRole("button", { name: "I have saved them" }).click();
+  await office.getByRole("button", { name: "Done" }).click();
   await expect(card(office).getByText("10 recovery codes left")).toBeVisible();
   const require = async (secondFactorRequired: boolean) => {
     const csrf = (await owners.cookies()).find(({ name }) =>
@@ -304,20 +304,22 @@ test("where the restaurant asks everyone for a code, staff set theirs up before 
     await fillSignIn(page, accounts.staff);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(
-      page.getByRole("heading", { name: "Set up your code app" }),
+      page.getByRole("heading", { name: "Set up two-step verification" }),
     ).toBeVisible();
     await checkPage(page, "code-app-needed");
     await turnOn(page);
     await expect(
-      page.getByRole("heading", { name: "Your recovery codes" }),
+      page.getByRole("heading", { name: "Recovery codes" }),
     ).toBeVisible();
     await checkPage(page, "code-app-needed-codes");
-    await page.getByRole("button", { name: "I have saved them" }).click();
+    await page.getByRole("button", { name: "Done" }).click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Orders" }),
     ).toBeVisible();
     await openOwnSignIn(page);
-    await expect(card(page).getByText(/so this stays on/)).toBeVisible();
+    await expect(
+      card(page).getByText(/^Required by your restaurant\./),
+    ).toBeVisible();
     await expect(
       card(page).getByRole("button", { name: "Turn off" }),
     ).toHaveCount(0);
@@ -331,7 +333,9 @@ test("where the restaurant asks everyone for a code, staff set theirs up before 
     const dialog = office.getByRole("dialog");
     await dialog.getByRole("textbox").fill(await app.next());
     await dialog.getByRole("button", { name: "Turn off" }).click();
-    await expect(office.getByText("Your code app is off.")).toBeVisible();
+    await expect(
+      office.getByText("Two-step verification is off."),
+    ).toBeVisible();
     await owners.close();
     // Turning theirs on ended the owner's other sessions.
     forgetOwnerToken();

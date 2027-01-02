@@ -114,17 +114,17 @@ export function Dashboard() {
       ) : null}
       {orders ? (
         <Card
-          aria-label="Open orders"
+          aria-label="Active orders"
           className="flex items-center gap-3 px-4 py-2"
         >
           <ReceiptTextIcon aria-hidden="true" className="size-5" />
           <b className="flex-1">
             {orders.length === 0
-              ? "No open orders"
-              : `${orders.length} open ${orders.length === 1 ? "order" : "orders"}`}
+              ? "No active orders"
+              : `${orders.length} active ${orders.length === 1 ? "order" : "orders"}`}
           </b>
           <Link className={linkClass} href={adminHref("/orders", kept)}>
-            See orders
+            View orders
           </Link>
         </Card>
       ) : null}
@@ -133,18 +133,14 @@ export function Dashboard() {
         <ProblemNotice error={report.error} onRetry={() => report.refetch()} />
       ) : !data ? (
         <p className="text-mut" aria-busy>
-          Loading the numbers…
+          Loading sales…
         </p>
       ) : currencies.length === 0 ? (
-        <Notice tone="info" quiet title="No orders in this period yet">
-          <p>
-            When orders come in, sales, best sellers and busy hours show here.
-            To get ready for the first one:
-          </p>
+        <Notice tone="info" quiet title="No orders in this period">
           <ul className="mt-2 grid gap-1">
             <li>
               <Link className={linkClass} href={adminHref("/menu", kept)}>
-                Check your menu
+                Check menu
               </Link>
             </li>
             <li>
@@ -158,13 +154,13 @@ export function Dashboard() {
                   className={linkClass}
                   href={`${adminHref("/settings", kept)}${kept ? "&" : "?"}tab=fees`}
                 >
-                  Set your sales tax rate
+                  Set sales tax rate
                 </Link>
               </li>
             ) : null}
             <li>
               <Link className={linkClass} href={adminHref("/website", kept)}>
-                Finish your website
+                Finish website
               </Link>
             </li>
           </ul>
@@ -251,7 +247,7 @@ function CurrencyReport({
   ];
   const guests = [
     {
-      who: "Came back",
+      who: "Returning",
       now: totals?.returningGuestOrders,
       before: previous?.returningGuestOrders,
       noun: "order",
@@ -304,7 +300,7 @@ function CurrencyReport({
               </div>
               <details className="mt-2 text-sm">
                 <summary className="cursor-pointer font-semibold">
-                  Read as a table
+                  View as table
                 </summary>
                 <table className={tableClass}>
                   <caption className="sr-only">Sales by hour</caption>
@@ -336,7 +332,7 @@ function CurrencyReport({
 
         {(report.topByQuantity?.length ?? 0) > 0 && (
           <Card aria-labelledby={`dash-best-${currency}`} className="min-w-0">
-            <CardHead id={`dash-best-${currency}`} title="Best sellers" />
+            <CardHead id={`dash-best-${currency}`} title="Item sales" />
             <table className={tableClass}>
               <thead>
                 <tr>
@@ -364,11 +360,11 @@ function CurrencyReport({
 
         {(report.byFulfillment?.length ?? 0) > 0 && (
           <Card aria-labelledby={`dash-how-${currency}`} className="min-w-0">
-            <CardHead id={`dash-how-${currency}`} title="Pickup and delivery" />
+            <CardHead id={`dash-how-${currency}`} title="Order types" />
             <table className={tableClass}>
               <thead>
                 <tr>
-                  <th scope="col">How</th>
+                  <th scope="col">Type</th>
                   <th scope="col" className="num">
                     Orders
                   </th>
@@ -396,12 +392,12 @@ function CurrencyReport({
             <table className={tableClass}>
               <thead>
                 <tr>
-                  <th scope="col">Who</th>
+                  <th scope="col">Guest</th>
                   <th scope="col" className="num">
-                    Now
+                    This period
                   </th>
                   <th scope="col" className="num">
-                    Before
+                    Previous
                   </th>
                 </tr>
               </thead>

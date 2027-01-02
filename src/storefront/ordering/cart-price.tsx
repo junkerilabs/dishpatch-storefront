@@ -101,7 +101,7 @@ export function CartPrice({
             <b>{applied}</b>{" "}
             {charged(shown?.discount)
               ? "applied"
-              : "is accepted, and takes nothing off this order"}
+              : "is valid, but doesn't lower this total"}
           </p>
           <button
             type="button"

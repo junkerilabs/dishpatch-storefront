@@ -12,6 +12,20 @@ test("renders the restaurant named by the Host header", async ({ request }) => {
   expect(html).toContain("Chicken momo");
 });
 
+test("lets a mail program load the theme's fonts, and nothing else", async ({
+  request,
+}) => {
+  const css = await request.get("/theme-fonts/himal.css");
+  const font = /url\((\/theme-fonts\/files\/[^)]+)\)/.exec(
+    await css.text(),
+  )?.[1];
+  const file = await request.get(font ?? "");
+  expect(file.status()).toBe(200);
+  expect(file.headers()["access-control-allow-origin"]).toBe("*");
+  const page = await request.get("/menu");
+  expect(page.headers()["access-control-allow-origin"]).toBeUndefined();
+});
+
 test("forwards API calls with the tenant, ETag and If-Match", async ({
   request,
 }) => {
@@ -182,7 +196,7 @@ test("neither part loads the other's code", async ({ request }) => {
   // Words that only one part's code holds: a guest's forms and dish sheet,
   // and the admin's "someone else changed this" notice and its shell.
   const guestWords = ["Enter your name", "Add to order"];
-  const ownerWords = ["Someone else changed", "View my site"];
+  const ownerWords = ["Someone else changed", "View site"];
   const guestPages = ["/", "/menu", "/cart", "/checkout", "/track", "/sign-in"];
   const adminPages = [
     "/admin",

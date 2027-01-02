@@ -222,7 +222,7 @@ test("a payment still processing says so and never asks for a second one", async
   const onPaid = show();
   await userEvent.click(await screen.findByRole("button", { name: /^Pay/ }));
   expect(await screen.findByRole("status")).toHaveTextContent(
-    "Your payment is being processed. You do not need to pay again.",
+    "Your payment is being processed. You don't need to pay again.",
   );
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByText("Card fields")).toBeNull();
@@ -272,10 +272,8 @@ test("a refused card keeps the form and says nothing was charged", async () => {
   await userEvent.click(await screen.findByRole("button", { name: /^Pay/ }));
   const alert = await screen.findByRole("alert");
   expect(alert).toHaveTextContent("Your card was declined");
-  expect(alert).toHaveTextContent(
-    "Your card was not accepted, and nothing was charged.",
-  );
-  expect(alert).toHaveTextContent("Your order is saved, with every detail.");
+  expect(alert).toHaveTextContent("You weren't charged.");
+  expect(alert).toHaveTextContent("Your order is saved.");
   // The same card, another card or a wallet: the fields are still here.
   expect(screen.getByText("Card fields")).toBeVisible();
   expect(screen.getByRole("link", { name: "(555) 010-0142" })).toHaveAttribute(
@@ -312,7 +310,7 @@ test("a location that cannot take cards says so, with a way to try again", async
   backend({ starts: [() => problem(422, "PAYMENTS_NOT_CONFIGURED")] });
   show();
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "cannot take card payments right now",
+    "can't take card payments right now",
   );
   expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
   expect(loadStripe).not.toHaveBeenCalled();
@@ -363,7 +361,9 @@ test("a token made before the order pays for it at once, with no payment call fi
     confirms: [() => HttpResponse.json({ ...started, status: "SUCCEEDED" })],
   });
   const onPaid = showFirst(cardFirst());
-  expect(screen.getByRole("status")).toHaveTextContent("Taking your payment…");
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Processing your payment…",
+  );
   expect(screen.queryByText("Card fields")).toBeNull();
   await waitFor(() => expect(onPaid).toHaveBeenCalledTimes(1));
   expect(seen.tokens).toEqual(["ctoken_first"]);

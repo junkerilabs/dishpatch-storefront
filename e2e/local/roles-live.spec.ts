@@ -10,7 +10,7 @@ const manager = [
   ...staff,
   ["Menu", "/admin/menu"],
   ["Customers", "/admin/customers"],
-  ["Rewards and promos", "/admin/promos"],
+  ["Loyalty and promos", "/admin/promos"],
   ["Reviews", "/admin/reviews"],
   ["Reports", "/admin/reports"],
   ["Payments", "/admin/payments"],
@@ -31,7 +31,7 @@ const settingsTabs = [
   "security",
 ];
 const kitchen = "/admin/orders/kitchen";
-const notYours = "This screen is not for your role";
+const notYours = "You don’t have access to this page";
 
 /** Every answer of the backend that refused what a screen asked for. */
 function refusals(page: Page) {
@@ -123,7 +123,7 @@ for (const [role, email, mine] of [
     // The kitchen's tablet is for everyone who works there.
     await page.goto(kitchen);
     await expect(
-      page.getByRole("switch", { name: "Sound for new orders" }),
+      page.getByRole("switch", { name: "New order sound" }),
     ).toBeVisible();
     await settled();
     expect(refused, `the kitchen view for ${role}`).toEqual([]);
@@ -135,7 +135,7 @@ test("a guest's account opens no screen of the admin", async ({ page }) => {
   for (const path of [...owner.map(([, path]) => path), kitchen]) {
     await page.goto(path);
     await expect(
-      page.getByRole("heading", { name: "This page is for restaurant staff" }),
+      page.getByRole("heading", { name: "Staff only" }),
     ).toBeVisible();
   }
 });
