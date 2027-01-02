@@ -1,0 +1,120 @@
+==> /tmp/mvn.txt <==
+
+==> /tmp/build-before.txt <==
+s/[id]
+│ └ ◐ /admin/payments/payouts/[id]
+├ ◐ /admin/payments/stripe
+├ ◐ /admin/promos
+├   /admin/promos/campaigns/[id]
+│ └ ◐ /admin/promos/campaigns/[id]
+├ ◐ /admin/promos/campaigns/new
+├   /admin/promos/codes/[id]
+│ └ ◐ /admin/promos/codes/[id]
+├ ◐ /admin/promos/codes/new
+├ ◐ /admin/promos/members
+├   /admin/promos/members/[userId]
+│ └ ◐ /admin/promos/members/[userId]
+├ ◐ /admin/promos/program
+├   /admin/promos/rewards/[id]
+│ └ ◐ /admin/promos/rewards/[id]
+├ ◐ /admin/promos/rewards/new
+├ ◐ /admin/reports
+├ ◐ /admin/reset-password
+├ ◐ /admin/reviews
+├ ◐ /admin/settings
+├ ◐ /admin/settings/locations/new
+├   /admin/settings/team/[id]
+│ └ ◐ /admin/settings/team/[id]
+├ ◐ /admin/time-sheets
+├ ◐ /admin/website
+├   /admin/website/announcements/[id]
+│ └ ◐ /admin/website/announcements/[id]
+├ ◐ /admin/website/announcements/new
+├ ○ /api/health
+├ ƒ /api/v1/[...path]
+├   /app-check/[form]
+│ └ ◐ /app-check/[form]
+├ ◐ /cart
+├ ◐ /checkout
+├ ◐ /confirm-email
+├ ○ /connect
+├ ◐ /contact
+├ ◐ /forgot-password
+├ ◐ /gift-cards
+├ ◐ /locations
+├ ◐ /menu
+├ ◐ /order-proof
+├ ◐ /orders/lookup
+├   /preview/[token]
+│ └ ◐ /preview/[token]
+├ ◐ /preview/announcement
+├ ◐ /preview/dish
+├ ◐ /register
+├ ◐ /reservations
+├ ◐ /reserve
+├ ◐ /reset-password
+├ ƒ /robots.txt
+├ ƒ /settings/payments
+├ ƒ /settings/payments/connected
+├ ƒ /settings/payments/leave
+├ ƒ /settings/payments/refresh
+├ ◐ /sign-in
+├ ƒ /sitemap.xml
+├   /theme-tokens/[theme]
+│ ├ ◐ /theme-tokens/[theme]
+│ ├ ○ /theme-tokens/himal
+│ ├ ○ /theme-tokens/corner
+│ └ ○ [+18 more paths]
+├   /theme-tokens/[theme]/footers
+│ ├ ◐ /theme-tokens/[theme]/footers
+│ ├ ○ /theme-tokens/himal/footers
+│ ├ ○ /theme-tokens/corner/footers
+│ └ ○ [+18 more paths]
+├   /theme-tokens/[theme]/headers
+│ ├ ◐ /theme-tokens/[theme]/headers
+│ ├ ○ /theme-tokens/himal/headers
+│ ├ ○ /theme-tokens/corner/headers
+│ └ ○ [+18 more paths]
+├   /theme-tokens/[theme]/info-sections
+│ ├ ◐ /theme-tokens/[theme]/info-sections
+│ ├ ○ /theme-tokens/himal/info-sections
+│ ├ ○ /theme-tokens/corner/info-sections
+│ └ ○ [+18 more paths]
+├   /theme-tokens/[theme]/menu-sections
+│ ├ ◐ /theme-tokens/[theme]/menu-sections
+│ ├ ○ /theme-tokens/himal/menu-sections
+│ ├ ○ /theme-tokens/corner/menu-sections
+│ └ ○ [+18 more paths]
+├   /theme-tokens/[theme]/tops
+│ ├ ◐ /theme-tokens/[theme]/tops
+│ ├ ○ /theme-tokens/himal/tops
+│ ├ ○ /theme-tokens/corner/tops
+│ └ ○ [+18 more paths]
+└ ◐ /verify-email
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+
+
+==> /tmp/build-after.txt <==
+�■■■■■■■■■■■■                |  80% of 2.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.2 MiB
+FFmpeg (playwright ffmpeg v1013) downloaded to /home/runner/.cache/ms-playwright/ffmpeg-1013
+Downloading Chrome Headless Shell 161.0.8219.4 (playwright chromium-headless-shell v1260) from https://cdn.playwright.dev/builds/cft/161.0.8219.4/linux64/chrome-headless-shell-linux64.zip
+|                                                                                |   0% of 131.6 MiB
+|■■■■■■■■                                                                        |  10% of 131.6 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 131.6 MiB
+Chrome Headless Shell 161.0.8219.4 (playwright chromium-headless-shell v1260) downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1260

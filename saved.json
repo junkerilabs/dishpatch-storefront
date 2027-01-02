@@ -1,0 +1,147 @@
+{
+ "tablesOn": true,
+ "rooms": [
+  {
+   "name": "Dining room",
+   "width": 140,
+   "height": 110,
+   "tables": [
+    {
+     "id": "01a2d468-c0ce-7f70-aca7-0a86a7ea3f37",
+     "name": "1",
+     "seats": 2,
+     "shape": "SQUARE",
+     "x": 8,
+     "y": 13,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "01a2d468-c0d0-7e41-b4e5-c10467d4d6fa",
+     "name": "2",
+     "seats": 2,
+     "shape": "SQUARE",
+     "x": 24,
+     "y": 13,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "01a2d468-c0d2-7611-80b2-06162e262261",
+     "name": "3",
+     "seats": 4,
+     "shape": "SQUARE",
+     "x": 42,
+     "y": 16,
+     "width": 110,
+     "height": 140
+    },
+    {
+     "id": "01a2d468-c0d3-7db8-95a7-90d8d9b8c7c5",
+     "name": "4",
+     "seats": 4,
+     "shape": "SQUARE",
+     "x": 61,
+     "y": 13,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "01a2d468-c0d5-7978-9161-60af3063cd39",
+     "name": "5",
+     "seats": 4,
+     "shape": "ROUND",
+     "x": 10,
+     "y": 44,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "01a2d468-c0d7-7413-aaf4-dbc092ebe773",
+     "name": "6",
+     "seats": 8,
+     "shape": "ROUND",
+     "x": 31,
+     "y": 45,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "01a2d468-c0d8-7ff2-8e22-c3cc35145709",
+     "name": "7",
+     "seats": 6,
+     "shape": "RECTANGLE",
+     "x": 57,
+     "y": 45,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "01a2d468-c0da-78d3-923d-234cfc255335",
+     "name": "8",
+     "seats": 10,
+     "shape": "RECTANGLE",
+     "x": 19,
+     "y": 78,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "01a2d468-c0dc-7306-b931-869bf3131597",
+     "name": "9",
+     "seats": 4,
+     "shape": "SQUARE",
+     "x": 54,
+     "y": 78,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "01a2d469-386f-7fa4-9424-7754d12125c7",
+     "name": "10",
+     "seats": 4,
+     "shape": "ROUND",
+     "x": 78,
+     "y": 17,
+     "width": 140,
+     "height": 140
+    }
+   ]
+  },
+  {
+   "name": "Patio",
+   "width": 100,
+   "height": 100,
+   "tables": [
+    {
+     "id": "01a2d468-c0dd-7716-ad7c-c522179998cb",
+     "name": "P1",
+     "seats": 4,
+     "shape": "ROUND",
+     "x": 20,
+     "y": 30,
+     "width": 100,
+     "height": 100
+    },
+    {
+     "id": "01a2d468-c0df-736a-be92-361a1d6af251",
+     "name": "P2",
+     "seats": 4,
+     "shape": "ROUND",
+     "x": 60,
+     "y": 30,
+     "width": 100,
+     "height": 100
+    }
+   ]
+  }
+ ],
+ "courses": [],
+ "service": {
+  "askGuests": true,
+  "seats": true,
+  "courses": true,
+  "longAfterMinutes": 60,
+  "tooLongAfterMinutes": 90
+ }
+}

@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 e2e/pictures/room-sizes.spec.ts:117:1 › after: sizes by mouse, finger and keyboard, kept and shown (8.7s)
+
+  1 passed (9.3s)
