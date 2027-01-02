@@ -128,7 +128,7 @@ test("the owner makes them", async ({ page }) => {
   await expect(
     card(page).getByText("No automatic discounts yet."),
   ).toBeVisible();
-  await card(page).getByRole("link", { name: "New discount" }).click();
+  await card(page).getByRole("link", { name: "Create discount" }).click();
   await page.getByRole("radio", { name: "Buy one, get one" }).check();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Enter a name.")).toBeVisible();
@@ -147,9 +147,9 @@ test("the owner makes them", async ({ page }) => {
     card(page).getByRole("row").filter({ hasText: dish.name }),
   ).toBeVisible();
 
-  await card(page).getByRole("link", { name: "New discount" }).click();
+  await card(page).getByRole("link", { name: "Create discount" }).click();
   await page.getByLabel("Name").fill("Happy hour");
-  await page.getByLabel("Percent off", { exact: true }).last().fill("10");
+  await page.getByLabel("Discount percentage").fill("10");
   await page.getByLabel("Minimum spend (optional)").fill("60");
   for (const day of ["Sat", "Sun"])
     await page.getByRole("checkbox", { name: day, exact: true }).uncheck();
@@ -160,7 +160,7 @@ test("the owner makes them", async ({ page }) => {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(card(page).getByText("Happy hour")).toBeVisible();
 
-  await card(page).getByRole("link", { name: "New discount" }).click();
+  await card(page).getByRole("link", { name: "Create discount" }).click();
   await page.getByLabel("Name").fill(`Free ${other.name} over $50`);
   await page.getByRole("radio", { name: "Free item" }).check();
   await page
