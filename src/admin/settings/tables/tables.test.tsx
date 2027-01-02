@@ -166,7 +166,7 @@ it("makes tables and the room larger and smaller", async () => {
   // Until table 2 stands at its edge.
   for (let times = 0; times < 4; times++) await press("Make the room narrower");
   expect(screen.getByRole("alert")).toHaveTextContent(
-    "Table 2 stands there. Move it in",
+    "Table 2 is in the way. Move it first.",
   );
   await press("Save the layout");
   await waitFor(() => expect(saves).toHaveLength(1));
