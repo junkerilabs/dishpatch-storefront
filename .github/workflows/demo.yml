@@ -102,9 +102,9 @@ jobs:
         if: ${{ always() }}
         run: grep -E " (ERROR|WARN) " backend.log | cut -c1-300 | sort -k5 -u | tail -n 40 || true
       - name: Write a few pictures to the log
-        if: ${{ matrix.name == 'sweep' }}
+        if: ${{ always() && matrix.name == 'tonight' }}
         run: |
-          for one in menu-before menu-after menu-phone; do
+          for one in tn-sizes tn-sizes-phone tn-payment-methods tn-chilis tn-pair tn-emails; do
             echo "@@picture $one.jpg"
             base64 -w 4000 "pictures/$one.jpg"
           done
