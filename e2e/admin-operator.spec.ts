@@ -215,7 +215,7 @@ test("a refund and a cancel ask for a fresh code and a reason", async ({
   await ask.getByLabel("Authenticator code").fill("123456");
   await ask.getByRole("button", { name: "Continue" }).click();
   await expect(ask).toBeHidden();
-  await expect(admin.getByRole("region", { name: "History" })).toContainText(
+  await expect(admin.getByRole("region", { name: "Activity" })).toContainText(
     "Confirmed → Canceled",
   );
   // The reason reached the backend whole, percent-encoded on the way.

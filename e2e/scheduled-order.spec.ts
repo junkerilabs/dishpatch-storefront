@@ -52,7 +52,7 @@ test("staff see that an order is for tomorrow: on the list, in the kitchen and o
 
   // The kitchen's view goes by when to start.
   await page.goto("/admin/orders/kitchen");
-  const kitchen = page.getByRole("list", { name: "Open orders" });
+  const kitchen = page.getByRole("list", { name: "Active orders" });
   const last = kitchen.locator("[data-order]").last();
   await expect(last).toContainText("Priya");
   await expect(last).toContainText(forTomorrow);
@@ -119,8 +119,10 @@ test("staff move an order for later to another time, until the kitchen starts it
   await checkPage(page, "admin-order-time-changed");
 
   // Once the kitchen starts it, its time stands.
-  await page.getByRole("button", { name: "Start preparing" }).click();
-  await expect(page.getByRole("button", { name: "Mark ready" })).toBeVisible();
+  await page.getByRole("button", { name: "Mark as in progress" }).click();
+  await expect(
+    page.getByRole("button", { name: "Mark as ready" }),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "Change time" })).toHaveCount(
     0,
   );

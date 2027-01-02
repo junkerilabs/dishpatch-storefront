@@ -112,7 +112,7 @@ test("one page answers every question about an order", async ({ page }) => {
     .click();
   await expect(page.getByText("In progress").first()).toBeVisible();
   await expect(card(page, "Activity")).toContainText(
-    "Confirmed → Preparing · by you",
+    "Confirmed → In progress · by you",
   );
   await expect(
     card(page, "Next step").getByRole("button", { name: "Mark as ready" }),

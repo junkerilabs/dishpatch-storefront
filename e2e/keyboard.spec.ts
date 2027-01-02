@@ -91,7 +91,7 @@ test("staff move an order along with the keyboard alone", async ({ page }) => {
     .locator("[data-order]")
     .filter({ visible: true })
     .filter({ hasText: "#A-101" });
-  await tabTo(page, zoe.getByRole("button", { name: /Mark ready/ }));
+  await tabTo(page, zoe.getByRole("button", { name: /Mark as ready/ }));
   await page.keyboard.press("Enter");
   await expect(zoe).toContainText("Ready");
 });

@@ -307,7 +307,7 @@ test("where the restaurant asks everyone for a code, staff set theirs up before 
     await checkPage(page, "code-app-needed");
     await turnOn(page);
     await expect(
-      page.getByRole("heading", { name: "Your recovery codes" }),
+      page.getByRole("heading", { name: "Recovery codes" }),
     ).toBeVisible();
     await checkPage(page, "code-app-needed-codes");
     await page.getByRole("button", { name: "Done" }).click();
