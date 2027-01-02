@@ -4,5 +4,5 @@ import base from "./playwright.local.config";
 export default {
   ...base,
   testDir: "./e2e/pictures",
-  projects: [{ name: "pictures", use: {} }],
+  projects: [{ name: "pictures", use: { screenshot: "only-on-failure" } }],
 };

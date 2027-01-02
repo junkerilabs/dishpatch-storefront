@@ -12,13 +12,11 @@ import {
   csrfToken,
   openAllDay,
   password,
-  pressSignIn,
   setCashOnPickup,
 } from "../local/backend";
 
 // The whole way of an offer on the real server, website and admin, with
 // pictures. Mail goes to the stand-in mailbox only. Never merged.
-test.describe.configure({ mode: "serial" });
 test.setTimeout(240_000);
 const sizes = {
   computer: { width: 1280, height: 900 },
@@ -28,8 +26,19 @@ const sql = (statement: string) =>
   execFileSync(
     "docker",
     [
-      "compose", "exec", "-T", "postgres", "psql", "-U", "dishpatch", "-d",
-      "dishpatch", "-v", "ON_ERROR_STOP=1", "-tAc", statement,
+      "compose",
+      "exec",
+      "-T",
+      "postgres",
+      "psql",
+      "-U",
+      "dishpatch",
+      "-d",
+      "dishpatch",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-tAc",
+      statement,
     ],
     { cwd: "backend" },
   )
@@ -48,7 +57,11 @@ async function shot(page: Page, name: string, of?: Locator) {
       document.documentElement.clientWidth,
   );
   if (wide > 0) problems.push(`${name}: the page is ${wide}px too wide`);
-  const to = { path: `pictures/${name}.jpg`, type: "jpeg", quality: 74 } as const;
+  const to = {
+    path: `pictures/${name}.jpg`,
+    type: "jpeg",
+    quality: 74,
+  } as const;
   if (of) await of.screenshot(to);
   else await page.screenshot({ ...to, fullPage: true });
 }
@@ -65,7 +78,9 @@ const mails = async (to: string): Promise<Mail[]> =>
     await (
       await fetch("http://localhost:8025/api/v1/messages?limit=200")
     ).json()
-  ).messages.filter((one: Mail) => one.To.some(({ Address }) => Address === to));
+  ).messages.filter((one: Mail) =>
+    one.To.some(({ Address }) => Address === to),
+  );
 const mail = async (to: string, subject: RegExp) => {
   let found: Mail | undefined;
   await expect
@@ -158,7 +173,9 @@ const signIn = async (page: Page, who: string, next: string) => {
   await page.goto(next);
   await page.getByLabel("Email").first().fill(who);
   await page.getByLabel("Password", { exact: true }).first().fill(password);
-  await pressSignIn(page);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`${next}$`), { timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 };
 
 test.beforeAll(async ({ request }) => {
@@ -187,7 +204,9 @@ test("the owner sets the emails up", async ({ page }) => {
   await expect(page.getByRole("region", { name: "We miss you" })).toBeVisible();
   await both(page, "1-admin-all-off");
 
-  await page.getByRole("link", { name: "Edit and preview We miss you" }).click();
+  await page
+    .getByRole("link", { name: "Edit and preview We miss you" })
+    .click();
   await page.getByRole("switch").click();
   await page.getByLabel("Percent to take off").fill("15");
   await page.getByLabel("Smallest order").fill("5");
@@ -349,9 +368,9 @@ test("guests order, the emails go out, and a code works for its guest alone", as
     page.getByRole("heading", { name: "You won’t get our offers any more" }),
   ).toBeVisible();
   await both(page, "15-offers-stopped");
-  expect(
-    sql(`select agreed from offer_consents where email='${gone}'`),
-  ).toBe("f");
+  expect(sql(`select agreed from offer_consents where email='${gone}'`)).toBe(
+    "f",
+  );
   // Gmail's own button: no cookies, a form, the address in the header.
   await page.getByRole("button", { name: "Send me offers again" }).click();
   await expect(
@@ -370,11 +389,13 @@ test("guests order, the emails go out, and a code works for its guest alone", as
       redirect: "manual",
     },
   );
-  console.log(`== one click ${pressed.status} ${headers["List-Unsubscribe-Post"]}`);
+  console.log(
+    `== one click ${pressed.status} ${headers["List-Unsubscribe-Post"]}`,
+  );
   expect(pressed.status).toBe(200);
-  expect(
-    sql(`select agreed from offer_consents where email='${gone}'`),
-  ).toBe("f");
+  expect(sql(`select agreed from offer_consents where email='${gone}'`)).toBe(
+    "f",
+  );
 });
 
 test("a customer switches offers on, adds a birthday and gets the treat", async ({
@@ -410,7 +431,9 @@ test("a customer switches offers on, adds a birthday and gets the treat", async 
   await offers.click();
   await expect(page.getByText("Offers by email are on.")).toBeVisible();
   const day = new Date(Date.now() + 5 * 86_400_000);
-  await birthday.getByLabel("Month").selectOption(String(day.getUTCMonth() + 1));
+  await birthday
+    .getByLabel("Month")
+    .selectOption(String(day.getUTCMonth() + 1));
   await birthday.getByLabel("Day").selectOption(String(day.getUTCDate()));
   await birthday.getByRole("button", { name: "Save birthday" }).click();
   await expect(page.getByText("Birthday saved.")).toBeVisible();
