@@ -33,8 +33,8 @@ export function ConfirmDialog({
 }: {
   open: boolean;
   title: string;
-  /** What happens, in plain words. */
-  children: ReactNode;
+  /** What happens, in plain words, where the title doesn't say it. */
+  children?: ReactNode;
   /** Anything to fill in before confirming, below the words. */
   fields?: ReactNode;
   /** "Archive location" */
@@ -67,12 +67,14 @@ export function ConfirmDialog({
           <DialogTitle className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em]">
             {title}
           </DialogTitle>
-          <DialogDescription
-            render={<div />}
-            className="text-ink2 grid gap-2 text-sm"
-          >
-            {children}
-          </DialogDescription>
+          {children ? (
+            <DialogDescription
+              render={<div />}
+              className="text-ink2 grid gap-2 text-sm"
+            >
+              {children}
+            </DialogDescription>
+          ) : null}
         </DialogHeader>
         <form
           noValidate

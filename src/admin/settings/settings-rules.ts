@@ -44,7 +44,7 @@ export const settingsTabs: readonly SettingsTab[] = [
   { id: "stations", label: "Stations", needs: "MANAGER" },
   { id: "devices", label: "Devices", needs: "MANAGER" },
   { id: "tables", label: "Tables", needs: "MANAGER" },
-  { id: "ways-to-pay", label: "Ways to pay", needs: "MANAGER" },
+  { id: "ways-to-pay", label: "Till payment methods", needs: "MANAGER" },
   { id: "emails", label: "Order emails", needs: "MANAGER" },
   { id: "fees", label: "Fees and tax", needs: "MANAGER" },
   { id: "plan", label: "Plan", needs: "MANAGER" },
