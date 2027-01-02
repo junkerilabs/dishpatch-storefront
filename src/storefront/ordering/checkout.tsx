@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { Elements } from "@stripe/react-stripe-js";
 import type {
   Appearance,
@@ -30,6 +30,7 @@ import { usePlaceOrder } from "@/api/generated/endpoints/checkout-controller/che
 import type { Location, PlaceOrderRequest } from "@/api/generated/model";
 import type { ApiProblem } from "@/api/http";
 import { useSession } from "@/api/session";
+import { BotCheck } from "@/components/bot-check";
 import { formatMoney } from "@/lib/money";
 import { pointsWords } from "@/storefront/account/rewards-rules";
 import { saveProfile } from "@/storefront/account/save-profile";
@@ -1441,7 +1442,7 @@ export function Checkout({
                 </p>
               )}
               {turnstileSiteKey && (
-                <Turnstile
+                <BotCheck
                   ref={botCheck}
                   siteKey={turnstileSiteKey}
                   options={{ action: "guest-order" }}

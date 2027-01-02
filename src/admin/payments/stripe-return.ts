@@ -15,8 +15,15 @@ import { tenantHeaders } from "@/lib/tenant";
 /** The one address Stripe returns to, when it is not the restaurant's own. */
 export const returnOrigin = () => process.env.PAYMENTS_RETURN_ORIGIN || "";
 
-export const COOKIE = "pay_return";
+const COOKIE = "pay_return";
 const PATH = "/settings/payments";
+/**
+ * On a protected address the name starts with "__Host-". A browser takes such
+ * a cookie only from the very address it is for, never from a neighbour under
+ * the same domain, and asks in return that it is for the whole address.
+ */
+export const cookieName = (secure: boolean) =>
+  secure ? `__Host-${COOKIE}` : COOKIE;
 /** Stripe's set-up can take a while: papers have to be found. */
 const KEEP_SECONDS = 4 * 60 * 60;
 
@@ -119,8 +126,8 @@ export async function isRestaurantSite(site: Omit<Noted, "locationId">) {
 
 export function notedCookie(noted: Noted | undefined, secure: boolean) {
   return [
-    `${COOKIE}=${noted ? encodeNoted(noted) : ""}`,
-    `Path=${PATH}`,
+    `${cookieName(secure)}=${noted ? encodeNoted(noted) : ""}`,
+    `Path=${secure ? "/" : PATH}`,
     `Max-Age=${noted ? KEEP_SECONDS : 0}`,
     "HttpOnly",
     // Lax: Stripe's link back is a plain visit from another site.
@@ -131,9 +138,9 @@ export function notedCookie(noted: Noted | undefined, secure: boolean) {
 
 /** The cookie's value on a request. */
 export function notedOn(request: Request) {
-  const found = new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]*)`).exec(
-    request.headers.get("cookie") ?? "",
-  );
+  const found = new RegExp(
+    `(?:^|;\\s*)${cookieName(isSecure(request))}=([^;]*)`,
+  ).exec(request.headers.get("cookie") ?? "");
   return decodeNoted(found?.[1]);
 }
 

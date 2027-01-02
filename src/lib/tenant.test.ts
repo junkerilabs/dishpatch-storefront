@@ -1,5 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { clientAddress, tenantFromHost, tenantHeaders } from "./tenant";
+import {
+  backendHeaders,
+  clientAddress,
+  tenantFromHost,
+  tenantHeaders,
+} from "./tenant";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -53,4 +58,16 @@ it("believes only the address a front door of ours added", () => {
   expect(clientAddress(null)).toBeUndefined();
   vi.stubEnv("TRUSTED_PROXY_HOPS", "many");
   expect(clientAddress(header)).toBeUndefined();
+});
+
+it("believes what the visitor's scheme was only from a front door of ours", () => {
+  const sent = new Headers({
+    host: "order.example.com",
+    "x-forwarded-proto": "https",
+  });
+  const scheme = () => backendHeaders(sent, "http:")["X-Forwarded-Proto"];
+  vi.stubEnv("TRUSTED_PROXY_HOPS", "0");
+  expect(scheme()).toBe("http");
+  vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
+  expect(scheme()).toBe("https");
 });

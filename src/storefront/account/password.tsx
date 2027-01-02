@@ -1,6 +1,6 @@
 "use client";
 
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import Link from "next/link";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import {
@@ -8,6 +8,7 @@ import {
   resetPassword,
 } from "@/api/generated/endpoints/sign-in-controller/sign-in-controller";
 import { ApiProblem } from "@/api/http";
+import { BotCheck } from "@/components/bot-check";
 import { input } from "@/storefront/fields";
 import { pages } from "@/storefront/site/pages";
 import { type AuthProblem, authProblem } from "./auth-problems";
@@ -65,7 +66,7 @@ export function ForgotPassword({
     }
   }
   const check = turnstileSiteKey && (
-    <Turnstile
+    <BotCheck
       ref={botCheck}
       siteKey={turnstileSiteKey}
       options={{ action: "password-forgot" }}

@@ -64,9 +64,12 @@ export function backendHeaders(
   request: { get(name: string): string | null },
   protocol: string,
 ) {
+  // Like the address below, the scheme is believed only from a front door of
+  // ours. Without one the header is the caller's own.
+  const behind = Number(process.env.TRUSTED_PROXY_HOPS ?? 0) >= 1;
   const headers = tenantHeaders(
     request.get("host"),
-    request.get("x-forwarded-proto") ?? protocol,
+    (behind && request.get("x-forwarded-proto")) || protocol,
   );
   const address = clientAddress(request.get("x-forwarded-for"));
   if (address) headers["X-Forwarded-For"] = address;

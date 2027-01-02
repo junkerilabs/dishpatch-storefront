@@ -1,9 +1,10 @@
 "use client";
 
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { type FormEvent, useRef, useState } from "react";
 import { checkGiftCardBalance } from "@/api/generated/endpoints/gift-card-shop-controller/gift-card-shop-controller";
 import type { GiftCardBalanceResponse } from "@/api/generated/model";
+import { BotCheck } from "@/components/bot-check";
 import { formatMoney } from "@/lib/money";
 import { input } from "@/storefront/fields";
 import { codeAsTyped, giftCardProblem } from "./gift-card-rules";
@@ -67,7 +68,7 @@ export function GiftCardBalance({
         />
       </label>
       {turnstileSiteKey && (
-        <Turnstile
+        <BotCheck
           ref={botCheck}
           siteKey={turnstileSiteKey}
           options={{ action: "gift-card-balance" }}

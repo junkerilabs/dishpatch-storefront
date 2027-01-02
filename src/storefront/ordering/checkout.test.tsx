@@ -1272,15 +1272,17 @@ describe("checkout", () => {
         roles: ["CUSTOMER"],
       },
     };
+    let reads = 0;
     server.use(
-      http.get("*/api/v1/loyalty/me", () =>
-        HttpResponse.json({
+      http.get("*/api/v1/loyalty/me", () => {
+        reads += 1;
+        return HttpResponse.json({
           programEnabled: true,
           status: "JOINED",
           balance: 175,
           balanceValue: "5.00",
-        }),
-      ),
+        });
+      }),
       http.get("*/api/v1/loyalty/me/rewards", () =>
         HttpResponse.json({
           rewards: [
@@ -1325,6 +1327,8 @@ describe("checkout", () => {
     ).toBeVisible();
     expect(quotes.at(-1)).toMatchObject({ rewardId: "r1" });
     expect(pay()).toBeDisabled();
+    // The points may be spent elsewhere by now: they are read again.
+    await waitFor(() => expect(reads).toBe(2));
     // Points go in whole steps, and never together with a reward.
     await user.type(screen.getByLabelText("Or use points"), "120");
     expect(screen.getByRole("button", { name: "Use points" })).toBeDisabled();

@@ -1,10 +1,11 @@
 "use client";
 
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { lookUpGuestOrder } from "@/api/generated/endpoints/guest-order-controller/guest-order-controller";
 import type { OrderResponse } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
+import { BotCheck } from "@/components/bot-check";
 import { input } from "@/storefront/fields";
 import { lookupProblem, orderNumberFrom } from "./track-rules";
 
@@ -135,7 +136,7 @@ export function FindOrder({
           )}
         </label>
         {turnstileSiteKey && (
-          <Turnstile
+          <BotCheck
             ref={botCheck}
             siteKey={turnstileSiteKey}
             options={{ action: "guest-order-lookup" }}

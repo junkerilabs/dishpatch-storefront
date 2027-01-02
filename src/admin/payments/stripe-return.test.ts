@@ -157,7 +157,7 @@ describe("leaving for Stripe", () => {
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/SameSite=Lax/);
     expect(cookie).toMatch(/Secure/);
-    expect(cookie).toMatch(/Path=\/settings\/payments/);
+    expect(cookie).toMatch(/^__Host-pay_return=[^;]+; Path=\/;/);
     expect(decodeNoted(cookieOf(response).split("=")[1])).toEqual({
       host: "momo.example",
       scheme: "https",
@@ -220,7 +220,7 @@ describe("leaving for Stripe", () => {
 
 describe("coming back from Stripe", () => {
   const noted = (host = "momo.example", state?: string) =>
-    `pay_return=${encodeNoted({ host, scheme: "https", locationId: location, ...(state ? { state } : {}) })}`;
+    `__Host-pay_return=${encodeNoted({ host, scheme: "https", locationId: location, ...(state ? { state } : {}) })}`;
 
   it.each([
     ["/settings/payments", "return"],
@@ -234,6 +234,15 @@ describe("coming back from Stripe", () => {
     // The note is used once.
     expect(response.headers.get("set-cookie")).toMatch(/Max-Age=0/);
     expect(asked).toEqual(["momo.example"]);
+  });
+
+  it("takes no note that a neighbouring address could have left", async () => {
+    const response = await comeBack(
+      "/settings/payments",
+      noted().replace("__Host-", ""),
+    );
+    expect(response.status).toBe(200);
+    expect(asked).toEqual([]);
   });
 
   it("passes Stripe's answer on, and nothing else from the address", async () => {

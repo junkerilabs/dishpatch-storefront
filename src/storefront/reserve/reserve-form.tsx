@@ -1,6 +1,6 @@
 "use client";
 
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import type { TurnstileInstance } from "@marsidev/react-turnstile";
 import Link from "next/link";
 import { type FormEvent, useId, useRef, useState } from "react";
 import {
@@ -11,6 +11,7 @@ import type {
   BookedReservationResponse,
   BookReservationRequest,
 } from "@/api/generated/model";
+import { BotCheck } from "@/components/bot-check";
 import { PickDayTime } from "@/components/pick-day-time";
 import { useOpenDays } from "@/lib/open-days";
 import { useCustomer } from "@/storefront/customer";
@@ -341,7 +342,7 @@ export function ReserveForm(props: ReserveFormProps) {
               {fieldError("note")}
             </label>
             {turnstileSiteKey && (
-              <Turnstile
+              <BotCheck
                 ref={botCheck}
                 siteKey={turnstileSiteKey}
                 options={{ action: "reservation" }}

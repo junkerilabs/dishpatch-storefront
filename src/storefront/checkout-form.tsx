@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Turnstile } from "@marsidev/react-turnstile";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
@@ -11,6 +10,7 @@ import type { OrderLineRequest, OrderResponse } from "@/api/generated/model";
 import { PlaceOrderBody } from "@/api/generated/zod/checkout-controller/checkout-controller.zod";
 import type { ApiProblem } from "@/api/http";
 import { useIdempotencyKey } from "@/api/idempotency";
+import { BotCheck } from "@/components/bot-check";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -170,7 +170,7 @@ export function CheckoutForm({
           <Textarea id="note" {...form.register("specialInstructions")} />
         </Field>
         {turnstileSiteKey && (
-          <Turnstile
+          <BotCheck
             siteKey={turnstileSiteKey}
             options={{ action: "guest-order" }}
             onSuccess={setBotToken}
