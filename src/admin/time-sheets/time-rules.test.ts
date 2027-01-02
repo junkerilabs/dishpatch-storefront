@@ -4,6 +4,7 @@ import { ApiProblem } from "@/api/http";
 import {
   addDays,
   checkShift,
+  daysText,
   dayText,
   emptyShift,
   endsNextDay,
@@ -13,7 +14,6 @@ import {
   timeOn,
   timeRefusal,
   totalsOf,
-  weeksText,
 } from "./time-rules";
 
 const NEW_YORK = "America/New_York";
@@ -34,8 +34,13 @@ describe("words", () => {
     expect(addDays("2026-12-28", 6)).toBe("2027-01-03");
     expect(dayText("2026-12-28")).toBe("Mon, Dec 28");
     expect(dayText(undefined)).toBe("");
-    expect(weeksText(["2026-12-21", "2026-12-28"])).toBe("Dec 21 to Jan 3");
-    expect(weeksText([])).toBe("");
+    const today = "2026-12-30";
+    expect(daysText("2026-12-21", "2027-01-03", today)).toBe("Dec 21 to Jan 3");
+    expect(daysText("2026-12-21", "2026-12-21", today)).toBe("Dec 21");
+    expect(daysText("2025-01-01", "2025-12-31", today)).toBe(
+      "Jan 1, 2025 to Dec 31, 2025",
+    );
+    expect(daysText(undefined, undefined, today)).toBe("");
   });
 
   it("names the day of a time that is on another one", () => {

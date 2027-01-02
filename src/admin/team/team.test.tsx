@@ -105,6 +105,18 @@ beforeEach(() => {
       if (refusal) return refuse(422, refusal);
       return new HttpResponse(null, { status: 204 });
     }),
+    http.put(
+      "*/api/v1/admin/users/:id/employee-number",
+      async ({ request, params }) => {
+        const { employeeNumber } = (await request.json()) as {
+          employeeNumber?: string;
+        };
+        calls.push(`number ${params.id} ${employeeNumber ?? ""}`.trim());
+        if (refusal) return refuse(409, refusal);
+        const found = people.find((one) => one.id === params.id) as Person;
+        return HttpResponse.json(Object.assign(found, { employeeNumber }));
+      },
+    ),
     http.put("*/api/v1/admin/users/:id/email", async ({ request, params }) => {
       const { email } = (await request.json()) as { email: string };
       calls.push(`email ${params.id} ${email}`);
@@ -633,6 +645,34 @@ describe("an employee without an email", () => {
     await user.click(save);
     expect(await screen.findByText(/PIN changed. Tell Ana/)).toBeVisible();
     expect(calls).toEqual(["pin ana 1234", "pin ana 925813"]);
+  });
+
+  it("gets the number that payroll knows them by", async () => {
+    ana();
+    const user = userEvent.setup();
+    showPerson("ana");
+    const number = await screen.findByLabelText("Number");
+    const save = screen.getByRole("button", { name: "Save number" });
+    expect(save).toBeDisabled();
+    refusal = "EMPLOYEE_NUMBER_TAKEN";
+    await user.type(number, " 1042 ");
+    await user.click(save);
+    expect(await screen.findByText(/Somebody else has this/)).toBeVisible();
+    refusal = undefined;
+    await user.click(save);
+    expect(await screen.findByText("Number saved.")).toBeVisible();
+    await user.clear(number);
+    await user.click(save);
+    expect(await screen.findByText("Number removed.")).toBeVisible();
+    expect(calls).toEqual(["number ana 1042", "number ana 1042", "number ana"]);
+  });
+
+  it("shows a manager an owner's number only to read", async () => {
+    asManager();
+    Object.assign(people[2], { employeeNumber: "7" });
+    showPerson("olga");
+    expect(await screen.findByText(/7 Only an owner changes it/)).toBeVisible();
+    expect(screen.queryByLabelText("Number")).toBeNull();
   });
 
   it("gets an email later, and with it an invitation", async () => {

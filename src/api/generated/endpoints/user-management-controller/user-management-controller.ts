@@ -27,6 +27,7 @@ import type {
 import type {
   AddEmployeeRequest,
   AdminUserResponse,
+  ChangeEmployeeNumberRequest,
   ChangeUserRoleRequest,
   ChangeUserStatusRequest,
   GiveUserEmailRequest,
@@ -765,6 +766,109 @@ export const useGiveUserEmail = <TError = Problem,
         TContext
       > => {
       return useMutation(getGiveUserEmailMutationOptions(options), queryClient);
+    }
+    export type changeEmployeeNumberResponse200 = {
+  data: AdminUserResponse
+  status: 200
+}
+
+export type changeEmployeeNumberResponse409 = {
+  data: Problem
+  status: 409
+}
+
+export type changeEmployeeNumberResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type changeEmployeeNumberResponseDefault = {
+  data: Problem
+  status: Exclude<HTTPStatusCodes, 200 | 409 | 500>
+}
+
+export type changeEmployeeNumberResponseSuccess = (changeEmployeeNumberResponse200) & {
+  headers: Headers;
+};
+export type changeEmployeeNumberResponseError = (changeEmployeeNumberResponse409 | changeEmployeeNumberResponse500 | changeEmployeeNumberResponseDefault) & {
+  headers: Headers;
+};
+
+export const getChangeEmployeeNumberUrl = (userId: string,) => {
+
+
+
+
+  return `/api/v1/admin/users/${userId}/employee-number`
+}
+
+/**
+ * An owner changes everybody's; a manager, that of staff who work only at the manager's locations. It can be a column of the time sheet's file.
+ * @summary Change the number that payroll knows a person by
+ */
+export const changeEmployeeNumber = async (userId: string,
+    changeEmployeeNumberRequest: ChangeEmployeeNumberRequest, options?: Parameters<typeof apiFetch>[1]): Promise<changeEmployeeNumberResponseSuccess> => {
+
+  return apiFetch<changeEmployeeNumberResponseSuccess>(getChangeEmployeeNumberUrl(userId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(changeEmployeeNumberRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeEmployeeNumberMutationKey = () => ['changeEmployeeNumber'] as const;
+
+export const getChangeEmployeeNumberMutationOptions = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeEmployeeNumber>>, TError,ChangeEmployeeNumberMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeEmployeeNumber>>, TError,ChangeEmployeeNumberMutationVariables, TContext> => {
+
+const mutationKey = getChangeEmployeeNumberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeEmployeeNumber>>, ChangeEmployeeNumberMutationVariables> = (props) => {
+          const {userId,data} = props ?? {};
+
+          return  changeEmployeeNumber(userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeEmployeeNumberMutationResult = NonNullable<Awaited<ReturnType<typeof changeEmployeeNumber>>>
+    export type ChangeEmployeeNumberMutationBody = ChangeEmployeeNumberRequest
+    export type ChangeEmployeeNumberMutationError = Problem
+    export type ChangeEmployeeNumberMutationVariables = {userId: string;data: ChangeEmployeeNumberRequest}
+
+    /**
+ * An owner changes everybody's; a manager, that of staff who work only at the manager's locations. It can be a column of the time sheet's file.
+ * @summary Change the number that payroll knows a person by
+ */
+export const useChangeEmployeeNumber = <TError = Problem,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeEmployeeNumber>>, TError,ChangeEmployeeNumberMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeEmployeeNumber>>,
+        TError,
+        ChangeEmployeeNumberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeEmployeeNumberMutationOptions(options), queryClient);
     }
     export type changeUserPinResponse204 = {
   data: void

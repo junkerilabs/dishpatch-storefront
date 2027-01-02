@@ -12,6 +12,7 @@ export interface AdminUserResponse {
   createdAt?: string;
   email?: string;
   emailVerified?: boolean;
+  employeeNumber?: string;
   id?: string;
   invitedAt?: string;
   name?: string;

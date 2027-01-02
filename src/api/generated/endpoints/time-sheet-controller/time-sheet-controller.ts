@@ -591,7 +591,7 @@ export const getGetTimeSheetUrl = (locationId: string,
 }
 
 /**
- * The weeks are whole ones, by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight.
+ * Any days from the first to the last one, or whole weeks by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight. Overtime goes by whole weeks, also when the days cut one: it lands on the days with which the week went over the limit, so two periods add up to both together.
  * @summary Read a location's time sheet, by person and week
  */
 export const getTimeSheet = async (locationId: string,
@@ -643,7 +643,7 @@ export type GetTimeSheetQueryError = Problem
 
 
 /**
- * The weeks are whole ones, by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight.
+ * Any days from the first to the last one, or whole weeks by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight. Overtime goes by whole weeks, also when the days cut one: it lands on the days with which the week went over the limit, so two periods add up to both together.
  * @summary Read a location's time sheet, by person and week
  */
 export function useGetTimeSheet<TData = Awaited<ReturnType<typeof getTimeSheet>>, TError = Problem>(
@@ -658,7 +658,7 @@ export function useGetTimeSheet<TData = Awaited<ReturnType<typeof getTimeSheet>>
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTimeSheet>>, TError> }
 /**
- * The weeks are whole ones, by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight.
+ * Any days from the first to the last one, or whole weeks by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight. Overtime goes by whole weeks, also when the days cut one: it lands on the days with which the week went over the limit, so two periods add up to both together.
  * @summary Read a location's time sheet, by person and week
  */
 export function useGetTimeSheet<TData = Awaited<ReturnType<typeof getTimeSheet>>, TError = Problem>(
@@ -673,7 +673,7 @@ export function useGetTimeSheet<TData = Awaited<ReturnType<typeof getTimeSheet>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTimeSheet>>, TError> }
 /**
- * The weeks are whole ones, by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight.
+ * Any days from the first to the last one, or whole weeks by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight. Overtime goes by whole weeks, also when the days cut one: it lands on the days with which the week went over the limit, so two periods add up to both together.
  * @summary Read a location's time sheet, by person and week
  */
 export function useGetTimeSheet<TData = Awaited<ReturnType<typeof getTimeSheet>>, TError = Problem>(
@@ -682,7 +682,7 @@ export function useGetTimeSheet<TData = Awaited<ReturnType<typeof getTimeSheet>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTimeSheet>>, TError> }
 /**
- * The weeks are whole ones, by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight.
+ * Any days from the first to the last one, or whole weeks by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight. Overtime goes by whole weeks, also when the days cut one: it lands on the days with which the week went over the limit, so two periods add up to both together.
  * @summary Read a location's time sheet, by person and week
  */
 export function useGetTimeSheet<TData = Awaited<ReturnType<typeof getTimeSheet>>, TError = Problem>(
@@ -703,7 +703,12 @@ export function useGetTimeSheet<TData = Awaited<ReturnType<typeof getTimeSheet>>
 
 
 
-export type exportTimeSheetResponse200 = {
+export type exportTimeSheetResponse200ApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet = {
+  data: Blob
+  status: 200
+}
+
+export type exportTimeSheetResponse200TextCsv = {
   data: string
   status: 200
 }
@@ -718,7 +723,7 @@ export type exportTimeSheetResponseDefault = {
   status: Exclude<HTTPStatusCodes, 200 | 500>
 }
 
-export type exportTimeSheetResponseSuccess = (exportTimeSheetResponse200) & {
+export type exportTimeSheetResponseSuccess = (exportTimeSheetResponse200ApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet | exportTimeSheetResponse200TextCsv) & {
   headers: Headers;
 };
 export type exportTimeSheetResponseError = (exportTimeSheetResponse500 | exportTimeSheetResponseDefault) & {
@@ -730,6 +735,14 @@ export const getExportTimeSheetUrl = (locationId: string,
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["columns","userId"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
 
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : String(value))
@@ -742,8 +755,8 @@ export const getExportTimeSheetUrl = (locationId: string,
 }
 
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half.
- * @summary Export a location's time sheet as CSV, such as for payroll
+ * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export const exportTimeSheet = async (locationId: string,
     params?: ExportTimeSheetParams, options?: Parameters<typeof apiFetch>[1]): Promise<exportTimeSheetResponseSuccess> => {
@@ -794,8 +807,8 @@ export type ExportTimeSheetQueryError = Problem
 
 
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half.
- * @summary Export a location's time sheet as CSV, such as for payroll
+ * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeSheet>>, TError = Problem>(
  locationId: string,
@@ -809,8 +822,8 @@ export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeS
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportTimeSheet>>, TError> }
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half.
- * @summary Export a location's time sheet as CSV, such as for payroll
+ * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeSheet>>, TError = Problem>(
  locationId: string,
@@ -824,8 +837,8 @@ export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeS
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportTimeSheet>>, TError> }
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half.
- * @summary Export a location's time sheet as CSV, such as for payroll
+ * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeSheet>>, TError = Problem>(
  locationId: string,
@@ -833,8 +846,8 @@ export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeS
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportTimeSheet>>, TError> }
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half.
- * @summary Export a location's time sheet as CSV, such as for payroll
+ * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export function useExportTimeSheet<TData = Awaited<ReturnType<typeof exportTimeSheet>>, TError = Problem>(
  locationId: string,

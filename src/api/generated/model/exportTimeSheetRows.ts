@@ -10,6 +10,7 @@ export type ExportTimeSheetRows = typeof ExportTimeSheetRows[keyof typeof Export
 
 
 export const ExportTimeSheetRows = {
+  PEOPLE: 'PEOPLE',
   WEEKS: 'WEEKS',
   SHIFTS: 'SHIFTS',
 } as const;

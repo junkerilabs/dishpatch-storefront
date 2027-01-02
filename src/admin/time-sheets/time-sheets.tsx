@@ -1,16 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  DownloadIcon,
-  PlusIcon,
-} from "lucide-react";
+import { DownloadIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { useGetAdminLocation } from "@/api/generated/endpoints/location-management-controller/location-management-controller";
 import {
-  exportTimeSheet,
   getGetTimeClockQueryKey,
   getGetTimeSheetQueryKey,
   useGetTimeClock,
@@ -18,14 +12,16 @@ import {
   useGetTimeSheet,
 } from "@/api/generated/endpoints/time-sheet-controller/time-sheet-controller";
 import type {
+  ExportTimeSheetParams,
   ExportTimeSheetRows,
   PersonHours,
   TimeClockResponse,
+  TimeClockSettings,
   TimeEntryResponse,
   TimeSheetResponse,
 } from "@/api/generated/model";
 import { useSession } from "@/api/session";
-import { Button, IconButton, LinkButton } from "@/components/admin/button";
+import { Button, LinkButton } from "@/components/admin/button";
 import { Card, CardHead } from "@/components/admin/card";
 import { Chip } from "@/components/admin/chip";
 import { type Column, DataTable } from "@/components/admin/data-table";
@@ -33,7 +29,6 @@ import { FilterSelect } from "@/components/admin/filters";
 import { Notice } from "@/components/admin/notice";
 import { PageHeader, PageMain } from "@/components/admin/page-header";
 import { ProblemNotice } from "@/components/admin/problem-notice";
-import { Segmented } from "@/components/admin/segmented";
 import { formatMoney } from "@/lib/money";
 import { useScreenLocation } from "../locations";
 import { atLeast } from "../permissions";
@@ -41,30 +36,42 @@ import { problemText } from "../problems";
 import { clockIn } from "../promos/promo-rules";
 import { useListParams } from "../use-list-params";
 import { ClockSettings } from "./clock-settings";
+import { FileDialog } from "./file-dialog";
+import { PeriodPicker } from "./period-picker";
+import { cutWeeksText, type Dates } from "./period-rules";
+import { saveTimeSheet } from "./save-file";
 import { type Asked, ShiftDialog } from "./shift-dialog";
 import {
-  addDays,
+  daysText,
   dayText,
   hoursText,
   problemTags,
+  shortDay,
   timeOn,
   timeText,
   totalsOf,
-  weeksText,
 } from "./time-rules";
 
 /** Who is on the clock changes while a manager looks at it. */
 const NOW_AGAIN_MS = 30_000;
 
+/** More weeks than this are too many columns beside each other. */
+const MOST_WEEK_COLUMNS = 3;
+
+/** A month of a team. More are a press away, or in the file. */
+const SHIFTS_AT_ONCE = 200;
+
 /**
- * Who worked when: who is on the clock now, each person's hours by week, and
- * every shift behind them. All sums are the backend's.
+ * Who worked when: who is on the clock now, each person's hours on the days
+ * shown, and every shift behind them. All sums are the backend's.
  */
 export function TimeSheets() {
   const { params, go } = useListParams({
-    filters: ["week", "weeks", "person"],
+    // "week" and "weeks" are of older links, which still work.
+    filters: ["from", "to", "week", "weeks", "person"],
   });
-  const { locationId, location, timeZone, ready } = useScreenLocation();
+  const { locationId, location, locations, timeZone, ready } =
+    useScreenLocation();
   const session = useSession();
   const profile = session.status === "signedIn" ? session.profile : undefined;
   const owner = atLeast(profile, "OWNER");
@@ -72,11 +79,11 @@ export function TimeSheets() {
   const [asked, setAsked] = useState<Asked>();
   const [note, setNote] = useState<string>();
 
-  const two = params.filters.weeks === "2";
-  const filter = {
-    ...(params.filters.week ? { from: params.filters.week } : {}),
-    weeks: two ? 2 : 1,
-  };
+  const { from, to, week, weeks: howMany } = params.filters;
+  const filter: Pick<ExportTimeSheetParams, "from" | "to" | "weeks"> =
+    from && to
+      ? { from, to }
+      : { ...(week ? { from: week } : {}), weeks: howMany === "2" ? 2 : 1 };
   const enabled = ready && Boolean(locationId);
   const sheet = useGetTimeSheet(locationId ?? "", filter, {
     query: { enabled, placeholderData: (before) => before },
@@ -98,9 +105,13 @@ export function TimeSheets() {
   const data = sheet.data?.data;
   const zone = data?.timeZone ?? timeZone ?? "UTC";
   const today = clockIn(new Date(), zone).date;
-  const weeks = data?.weeks ?? [];
-  const first = weeks[0];
-  const end = weeks.length > 0 ? addDays(weeks.at(-1) ?? "", 6) : "";
+  const dates: Dates | undefined =
+    data?.from && data.to ? { from: data.from, to: data.to } : undefined;
+  const period = daysText(dates?.from, dates?.to, today);
+  const cut =
+    dates && data?.overtimeAfterHours !== undefined
+      ? cutWeeksText(dates, data.weeks ?? [])
+      : undefined;
 
   const done = (said: string) => {
     setAsked(undefined);
@@ -113,11 +124,10 @@ export function TimeSheets() {
       queryKey: getGetTimeClockQueryKey(locationId),
     });
   };
-  const moveTo = (week: string) => {
+  const show = (next: Dates) => {
     setNote(undefined);
-    go({ filters: { week } });
+    go({ filters: { ...next, week: "", weeks: "" } });
   };
-  const step = two ? 14 : 7;
 
   if (ready && !locationId)
     return (
@@ -133,38 +143,14 @@ export function TimeSheets() {
     <PageMain>
       <PageHeader
         title="Time sheets"
-        sub={[weeksText(weeks), location?.name].filter(Boolean).join(" · ")}
+        sub={[period, location?.name].filter(Boolean).join(" · ")}
       >
-        <Segmented
-          label="How many weeks"
-          value={two ? "2" : "1"}
-          options={[
-            { value: "1", label: "1 week" },
-            { value: "2", label: "2 weeks" },
-          ]}
-          onChange={(value) =>
-            go({ filters: { weeks: value === "2" ? "2" : "" } })
-          }
+        <PeriodPicker
+          dates={dates}
+          today={today}
+          weekStartsOn={rules?.weekStartsOn}
+          onChange={show}
         />
-        <div className="flex items-center gap-1">
-          <IconButton
-            label={two ? "Two weeks before" : "The week before"}
-            disabled={!first}
-            onClick={() => moveTo(addDays(first ?? today, -step))}
-          >
-            <ChevronLeftIcon aria-hidden="true" />
-          </IconButton>
-          <Button disabled={!params.filters.week} onClick={() => moveTo("")}>
-            This week
-          </Button>
-          <IconButton
-            label={two ? "Two weeks after" : "The week after"}
-            disabled={!end || end >= today}
-            onClick={() => moveTo(addDays(first ?? today, step))}
-          >
-            <ChevronRightIcon aria-hidden="true" />
-          </IconButton>
-        </div>
         <Button variant="dark" onClick={() => setAsked({ add: true })}>
           <PlusIcon aria-hidden="true" className="size-4" />
           Add a shift
@@ -198,9 +184,16 @@ export function TimeSheets() {
             tipsIn={tipsIn}
             loading={sheet.isPending || sheet.isPlaceholderData}
             onPerson={(person) => go({ filters: { person } })}
-            download={
+            cut={cut}
+            file={
               locationId
-                ? (rows) => exportTimeSheet(locationId, { ...filter, rows })
+                ? {
+                    locationId,
+                    params: filter,
+                    period,
+                    rules,
+                    places: locations.length,
+                  }
                 : undefined
             }
           />
@@ -371,14 +364,24 @@ const Problems = ({ entry }: { entry: TimeEntryResponse }) =>
     </Chip>
   ));
 
-/** Each person's hours in the weeks shown, and the files for payroll. */
+/** Everything a file is made from, besides what somebody chooses for it. */
+type FileOf = {
+  locationId: string;
+  params: ExportTimeSheetParams;
+  period: string;
+  rules: TimeClockSettings | undefined;
+  places: number;
+};
+
+/** Each person's hours on the days shown, and the files for payroll. */
 function Hours({
   data,
   withBreaks,
   tipsIn,
   loading,
   onPerson,
-  download,
+  cut,
+  file,
 }: {
   data: TimeSheetResponse | undefined;
   withBreaks: boolean;
@@ -386,14 +389,13 @@ function Hours({
   tipsIn: string | undefined;
   loading: boolean;
   onPerson: (userId: string) => void;
-  download:
-    | ((
-        rows: ExportTimeSheetRows,
-      ) => Promise<Awaited<ReturnType<typeof exportTimeSheet>>>)
-    | undefined;
+  /** What to know of overtime where the days cut a week. */
+  cut: string | undefined;
+  file: FileOf | undefined;
 }) {
   const [busy, setBusy] = useState<ExportTimeSheetRows>();
   const [problem, setProblem] = useState<string>();
+  const [choosing, setChoosing] = useState(false);
   const weeks = data?.weeks ?? [];
   const people = data?.people?.filter(({ weeks: own = [] }) =>
     own.some(({ entries = [] }) =>
@@ -403,24 +405,11 @@ function Hours({
   const overtime = data?.overtimeAfterHours !== undefined;
 
   async function save(rows: ExportTimeSheetRows) {
-    if (!download) return;
+    if (!file) return;
     setBusy(rows);
     setProblem(undefined);
     try {
-      const { data: file } = await download(rows);
-      const address = URL.createObjectURL(
-        // The mark at the start lets a spreadsheet read names as UTF-8.
-        new Blob([`\uFEFF${(file as unknown as string) ?? ""}`], {
-          type: "text/csv;charset=utf-8",
-        }),
-      );
-      const link = document.createElement("a");
-      link.href = address;
-      link.download = `${rows === "WEEKS" ? "hours" : "shifts"}-${weeks[0]}-to-${addDays(weeks.at(-1) ?? "", 6)}.csv`;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(address);
+      await saveTimeSheet(file.locationId, { ...file.params, rows });
     } catch (error) {
       setProblem(problemText(error));
     } finally {
@@ -439,12 +428,12 @@ function Hours({
         </LinkButton>
       ),
     },
-    // With two weeks each has its own column, as overtime is counted by week.
-    ...(weeks.length > 1
+    // A few weeks have a column each, as overtime is counted by week.
+    ...(weeks.length > 1 && weeks.length <= MOST_WEEK_COLUMNS
       ? weeks.map(
           (week, index): Column<PersonHours> => ({
             id: week,
-            header: `From ${dayText(week).split(", ")[1]}`,
+            header: `From ${shortDay(data?.from && data.from > week ? data.from : week)}`,
             numeric: true,
             cell: ({ weeks: own = [] }) => hoursText(own[index]?.workedMinutes),
           }),
@@ -532,7 +521,22 @@ function Hours({
             {rows === "WEEKS" ? "Hours for payroll (CSV)" : "Every shift (CSV)"}
           </Button>
         ))}
+        <Button
+          small
+          disabled={!file || !people || people.length === 0}
+          onClick={() => setChoosing(true)}
+        >
+          Choose what goes in…
+        </Button>
       </div>
+      {cut ? <p className="text-ink2 px-4 pb-3 text-sm">{cut}</p> : null}
+      {choosing && file ? (
+        <FileDialog
+          {...file}
+          people={people ?? []}
+          onClose={() => setChoosing(false)}
+        />
+      ) : null}
       {problem ? (
         <div className="px-4 pb-3">
           <Notice title="The file could not be made">
@@ -552,7 +556,7 @@ function Hours({
   );
 }
 
-/** Every shift of the weeks shown, of one person or of everybody. */
+/** Every shift of the days shown, of one person or of everybody. */
 function Shifts({
   data,
   withBreaks,
@@ -572,6 +576,7 @@ function Shifts({
   onPerson: (userId: string) => void;
   onOpen: (entryId: string) => void;
 }) {
+  const [most, setMost] = useState(SHIFTS_AT_ONCE);
   const people = data?.people ?? [];
   const corrected = new Set(data?.correctedEntryIds);
   const offline = new Set(data?.offlineEntryIds);
@@ -688,7 +693,7 @@ function Shifts({
       <DataTable
         label="Shifts"
         rowKey={({ id }) => id ?? ""}
-        rows={rows}
+        rows={rows?.slice(0, most)}
         loading={loading}
         columns={columns}
         rowClassName={({ state }) =>
@@ -696,6 +701,14 @@ function Shifts({
         }
         empty="No shifts in this time."
       />
+      {rows && rows.length > most ? (
+        <div className="flex flex-wrap items-center gap-3 p-4 text-sm">
+          <p>{`The first ${most} of ${rows.length} shifts.`}</p>
+          <Button small onClick={() => setMost(most + SHIFTS_AT_ONCE)}>
+            Show more
+          </Button>
+        </div>
+      ) : null}
     </Card>
   );
 }

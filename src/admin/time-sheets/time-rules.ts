@@ -40,14 +40,24 @@ export const dayText = (day: string | undefined) =>
     day: "numeric",
   });
 
-/** "Dec 28 to Jan 3", from the first days of the weeks shown. */
-export function weeksText(weeks: readonly string[]) {
-  const [first] = weeks;
-  const last = weeks.at(-1);
-  if (!first || !last) return "";
-  const short = (day: string) =>
-    formatDate(`${day}T00:00:00Z`, "UTC", { month: "short", day: "numeric" });
-  return `${short(first)} to ${short(addDays(last, 6))}`;
+/** "Dec 28" */
+export const shortDay = (day: string) =>
+  formatDate(`${day}T00:00:00Z`, "UTC", { month: "short", day: "numeric" });
+
+/** "Dec 28 to Jan 3", with the years of a long or an old time sheet. */
+export function daysText(
+  from: string | undefined,
+  to: string | undefined,
+  today: string,
+) {
+  if (!from || !to) return "";
+  const thisYear = today.slice(0, 4);
+  const near =
+    Math.abs(Date.parse(to) - Date.parse(today)) < 180 * DAY_MS ||
+    (from.startsWith(thisYear) && to.startsWith(thisYear));
+  const text = (day: string) =>
+    near ? shortDay(day) : `${shortDay(day)}, ${day.slice(0, 4)}`;
+  return from === to ? text(from) : `${text(from)} to ${text(to)}`;
 }
 
 export const timeText = (instant: string | undefined, timeZone: string) =>

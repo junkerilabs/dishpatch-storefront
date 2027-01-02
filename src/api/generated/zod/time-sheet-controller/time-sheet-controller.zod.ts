@@ -89,7 +89,7 @@ export const AddTimeEntryBody = zod.object({
 export const AddTimeEntryResponse = zod.void()
 
 /**
- * The weeks are whole ones, by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight.
+ * Any days from the first to the last one, or whole weeks by the location's first day of the week. A shift counts on the day it began, also when it goes on past midnight. Overtime goes by whole weeks, also when the days cut one: it lands on the days with which the week went over the limit, so two periods add up to both together.
  * @summary Read a location's time sheet, by person and week
  */
 export const GetTimeSheetParams = zod.object({
@@ -103,15 +103,16 @@ export const getTimeSheetQueryWeeksMax = 5;
 
 
 export const GetTimeSheetQueryParams = zod.object({
-  "from": zod.iso.date().optional().describe('Any day of the first week; today when absent'),
-  "weeks": zod.int().min(getTimeSheetQueryWeeksMin).max(getTimeSheetQueryWeeksMax).default(getTimeSheetQueryWeeksDefault).describe('How many weeks')
+  "from": zod.iso.date().optional().describe('The first day. Without a last day, any day of the first week, or today when left out'),
+  "to": zod.iso.date().optional().describe('The last day, 12 months after the first at most. Left out, the time sheet has whole weeks'),
+  "weeks": zod.int().min(getTimeSheetQueryWeeksMin).max(getTimeSheetQueryWeeksMax).default(getTimeSheetQueryWeeksDefault).describe('How many weeks, when there is no last day')
 })
 
 export const GetTimeSheetResponse = zod.unknown()
 
 /**
- * Hours only, no pay. Hours are decimal: 7.50 is seven and a half.
- * @summary Export a location's time sheet as CSV, such as for payroll
+ * Hours only, no pay. Hours are decimal: 7.50 is seven and a half. A shift that misses a time adds no hours, and the file says so.
+ * @summary Export a location's time sheet as CSV or Excel, such as for payroll
  */
 export const ExportTimeSheetParams = zod.object({
   "locationId": zod.uuid()
@@ -122,11 +123,21 @@ export const exportTimeSheetQueryWeeksMin = 1;
 export const exportTimeSheetQueryWeeksMax = 5;
 
 export const exportTimeSheetQueryRowsDefault = `WEEKS`;
+export const exportTimeSheetQueryUserIdMin = 0;
+export const exportTimeSheetQueryUserIdMax = 200;
+
+export const exportTimeSheetQueryEveryLocationDefault = false;
+export const exportTimeSheetQueryFormatDefault = `CSV`;
 
 export const ExportTimeSheetQueryParams = zod.object({
-  "from": zod.iso.date().optional().describe('Any day of the first week; today when absent'),
-  "weeks": zod.int().min(exportTimeSheetQueryWeeksMin).max(exportTimeSheetQueryWeeksMax).default(exportTimeSheetQueryWeeksDefault).describe('How many weeks'),
-  "rows": zod.enum(['WEEKS', 'SHIFTS']).default(exportTimeSheetQueryRowsDefault).describe('What each row is')
+  "from": zod.iso.date().optional().describe('The first day. Without a last day, any day of the first week, or today when left out'),
+  "to": zod.iso.date().optional().describe('The last day, 12 months after the first at most. Left out, the time sheet has whole weeks'),
+  "weeks": zod.int().min(exportTimeSheetQueryWeeksMin).max(exportTimeSheetQueryWeeksMax).default(exportTimeSheetQueryWeeksDefault).describe('How many weeks, when there is no last day'),
+  "rows": zod.enum(['PEOPLE', 'WEEKS', 'SHIFTS']).default(exportTimeSheetQueryRowsDefault).describe('What each row is'),
+  "columns": zod.array(zod.enum(['EMPLOYEE', 'EMPLOYEE_NUMBER', 'LOCATION', 'CLOCKED_IN', 'CLOCKED_OUT', 'REGULAR_HOURS', 'OVERTIME_HOURS', 'TOTAL_HOURS', 'CORRECTED', 'NEEDS_A_LOOK', 'PAID_BREAKS', 'UNPAID_BREAKS', 'CASH_TIPS'])).optional().describe('What the file says, always in the same order. Left out, it has the usual columns. Times of day are only for a row of one shift'),
+  "userId": zod.array(zod.uuid()).min(exportTimeSheetQueryUserIdMin).max(exportTimeSheetQueryUserIdMax).optional().describe('Only these people; everybody when left out'),
+  "everyLocation": zod.boolean().default(exportTimeSheetQueryEveryLocationDefault).describe('Whether the file also has the other locations: an owner\'s are all, a manager\'s those they manage'),
+  "format": zod.enum(['CSV', 'XLSX']).default(exportTimeSheetQueryFormatDefault).describe('What the file is')
 })
 
 export const ExportTimeSheetResponse = zod.unknown()

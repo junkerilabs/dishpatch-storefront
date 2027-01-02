@@ -107,15 +107,36 @@ test("the owner chooses overtime, and a payroll file covers two weeks", async ({
   await expect(card).toContainText("After 45 hours in a week");
   await expect(hours(page, /Maya/)).toContainText("2 h 00 min");
 
-  await page.getByRole("button", { name: "2 weeks" }).click();
+  await page.getByLabel("Dates").selectOption("Custom dates");
+  await page.getByLabel("First day").fill("2026-12-21");
+  await page.getByLabel("Last day").fill("2027-01-03");
+  await checkPage(page, "admin-time-sheets-dates");
+  await page.getByRole("button", { name: "Show", exact: true }).click();
   await expect(
     page.getByRole("columnheader", { name: "From Dec 28" }),
   ).toBeVisible();
+  await expect(page).toHaveURL(/from=2026-12-21&to=2027-01-03/);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Hours for payroll (CSV)" }).click();
   expect((await download).suggestedFilename()).toBe(
     "hours-2026-12-21-to-2027-01-03.csv",
   );
+
+  await page.getByRole("button", { name: "Choose what goes in…" }).click();
+  const window = page.getByRole("dialog", { name: "Download hours" });
+  await window.getByText("Each person", { exact: true }).click();
+  await window.getByText("Choose people").click();
+  await window.getByLabel("Maya Rai").check();
+  await window.getByLabel("Employee number").check();
+  await window.getByText("Excel").click();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-time-sheets-download");
+  const workbook = page.waitForEvent("download");
+  await window.getByRole("button", { name: "Download" }).click();
+  expect((await workbook).suggestedFilename()).toBe(
+    "hours-2026-12-21-to-2027-01-03.xlsx",
+  );
+  await expect(window).toBeHidden();
 });
 
 test("staff can't open the time sheets", async ({ page }) => {
