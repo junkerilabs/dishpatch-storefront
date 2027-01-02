@@ -24,7 +24,7 @@ test("an owner sees how today is going, each currency apart", async ({
     page.getByRole("region", { name: "Sales in CAD" }).getByText("CA$95.00"),
   ).toBeVisible();
   await expect(page.getByText("Compared to last Friday")).toBeVisible();
-  await expect(page.getByText("5 open orders")).toBeVisible();
+  await expect(page.getByText("5 active orders")).toBeVisible();
   await expect(
     usd.getByRole("rowheader", { name: "Chicken momo" }),
   ).toBeVisible();

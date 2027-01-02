@@ -136,7 +136,7 @@ const show = () =>
     </Providers>,
   );
 const rows = async () =>
-  within(await screen.findByRole("list", { name: "Open orders" }))
+  within(await screen.findByRole("list", { name: "Active orders" }))
     .getAllByRole("listitem")
     .filter((item) => item.hasAttribute("data-order"));
 const rowOf = async (number: string) => {
@@ -163,13 +163,13 @@ describe("the kitchen's tablet", () => {
     ]);
     // Staff with one location see that location's orders.
     expect(asked[0].searchParams.get("locationId")).toBe("loc-maple");
-    expect(screen.getByText("3 open orders")).toBeVisible();
+    expect(screen.getByText("3 active orders")).toBeVisible();
     expect(screen.getByText("Maple Avenue")).toBeVisible();
   });
 
   it("has one row per order, never cards in columns", async () => {
     show();
-    const list = await screen.findByRole("list", { name: "Open orders" });
+    const list = await screen.findByRole("list", { name: "Active orders" });
     expect(list.tagName).toBe("UL");
     expect(screen.queryByRole("table")).toBeNull();
   });
@@ -191,7 +191,7 @@ describe("the kitchen's tablet", () => {
     expect(await rowOf("1040")).toHaveTextContent("Pay at pickup $14.04");
     const unpaid = await rowOf("1047");
     expect(within(unpaid).queryByRole("button")).toBeNull();
-    expect(unpaid).toHaveTextContent("Waiting for card payment");
+    expect(unpaid).toHaveTextContent("Awaiting payment");
   });
 
   it("moves an order on with one press where a slip does no harm", async () => {
@@ -199,7 +199,7 @@ describe("the kitchen's tablet", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     await waitFor(() => expect(sent).toEqual(["new:PREPARING"]));

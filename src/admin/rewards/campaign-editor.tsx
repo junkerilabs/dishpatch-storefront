@@ -115,7 +115,7 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
     }
   }
 
-  const title = id ? (campaign?.name ?? "Campaign") : "Add campaign";
+  const title = id ? (campaign?.name ?? "Campaign") : "Create campaign";
   if (signedIn && !owner)
     return (
       <PageMain>
@@ -166,7 +166,7 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
           href="/admin/promos"
           className="font-semibold underline underline-offset-[3px]"
         >
-          Rewards and promos
+          Loyalty and promos
         </Link>
         <span className="text-mut"> / {title}</span>
       </nav>
@@ -192,7 +192,7 @@ export function CampaignEditor({ campaignId }: { campaignId?: string }) {
       ) : null}
       {campaign?.archivedAt ? (
         <Notice tone="warn" quiet title="This campaign is archived">
-          <p>Restore it from the archived campaigns in Rewards and promos.</p>
+          <p>Restore it from the archived campaigns in Loyalty and promos.</p>
         </Notice>
       ) : null}
 

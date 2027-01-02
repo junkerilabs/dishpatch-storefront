@@ -10,7 +10,7 @@ const manager = [
   ...staff,
   ["Menu", "/admin/menu"],
   ["Customers", "/admin/customers"],
-  ["Rewards and promos", "/admin/promos"],
+  ["Loyalty and promos", "/admin/promos"],
   ["Reviews", "/admin/reviews"],
   ["Reports", "/admin/reports"],
   ["Payments", "/admin/payments"],

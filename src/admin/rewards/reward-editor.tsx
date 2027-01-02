@@ -118,7 +118,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
     }
   }
 
-  const title = id ? (reward?.name ?? "Reward") : "Add reward";
+  const title = id ? (reward?.name ?? "Reward") : "Create reward";
   if (signedIn && !owner)
     return (
       <PageMain>
@@ -193,7 +193,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
           href="/admin/promos"
           className="font-semibold underline underline-offset-[3px]"
         >
-          Rewards and promos
+          Loyalty and promos
         </Link>
         <span className="text-mut"> / {title}</span>
       </nav>
@@ -219,7 +219,7 @@ export function RewardEditor({ rewardId }: { rewardId?: string }) {
       ) : null}
       {reward?.archivedAt ? (
         <Notice tone="warn" quiet title="This reward is archived">
-          <p>Restore it from the archived rewards in Rewards and promos.</p>
+          <p>Restore it from the archived rewards in Loyalty and promos.</p>
         </Notice>
       ) : null}
 

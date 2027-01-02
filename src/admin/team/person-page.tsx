@@ -234,29 +234,29 @@ function LocationsCard({ person }: { person: AdminUserResponse }) {
 }
 
 const disableWords = (name: string) => ({
-  on: "Enable account",
-  off: "Disable account",
-  askOn: `Enable ${name}’s account?`,
-  askOff: `Disable ${name}’s account?`,
-  turningOn: "Enabling…",
-  turningOff: "Disabling…",
+  on: "Reactivate account",
+  off: "Deactivate account",
+  askOn: `Reactivate ${name}’s account?`,
+  askOff: `Deactivate ${name}’s account?`,
+  turningOn: "Reactivating…",
+  turningOff: "Deactivating…",
   meansOn:
     "They can sign in again with the same password, role, and locations.",
   meansOff:
-    "They’ll be signed out on every device and can’t sign in until you enable the account again.",
+    "They’ll be signed out on every device and can’t sign in until you reactivate the account.",
 });
 
 /** The same for someone who only has a PIN: there is no account to speak of. */
 const removeWords = (name: string) => ({
-  on: "Restore employee",
-  off: "Remove employee",
-  askOn: `Restore ${name}?`,
-  askOff: `Remove ${name}?`,
-  turningOn: "Restoring…",
-  turningOff: "Removing…",
+  on: "Reactivate team member",
+  off: "Deactivate team member",
+  askOn: `Reactivate ${name}?`,
+  askOff: `Deactivate ${name}?`,
+  turningOn: "Reactivating…",
+  turningOff: "Deactivating…",
   meansOn: "Their PIN will work again at the same locations.",
   meansOff:
-    "Their PIN will stop working. Their hours stay on time sheets, and you can restore them later.",
+    "Their PIN will stop working. Their hours stay on time sheets, and you can reactivate them later.",
 });
 
 /** Disables or enables a person's account, or removes an employee. */
@@ -506,7 +506,7 @@ export function PersonPage() {
         }
       />
       {params.get("added") && tillOnly(person) && working ? (
-        <Notice tone="ok" title="Employee added">
+        <Notice tone="ok" title="Team member added">
           <p>Give {person.name} their PIN to use on the POS.</p>
         </Notice>
       ) : null}

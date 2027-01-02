@@ -552,7 +552,7 @@ export function exportWords(stats: CodeStats | undefined) {
 }
 
 export const useStatusWords = {
-  RESERVED: "Pending payment",
+  RESERVED: "Awaiting payment",
   USED: "Used",
   RELEASED: "Canceled or unpaid",
 } as const;

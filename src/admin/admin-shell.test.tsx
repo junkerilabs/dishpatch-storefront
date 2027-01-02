@@ -92,7 +92,7 @@ describe("what each role sees", () => {
       "Orders",
       "Menu",
       "Customers",
-      "Rewards and promos",
+      "Loyalty and promos",
       "Gift cards",
       "Reviews",
       "Reports",
@@ -110,7 +110,7 @@ describe("what each role sees", () => {
       "Orders",
       "Menu",
       "Customers",
-      "Rewards and promos",
+      "Loyalty and promos",
       "Gift cards",
       "Reviews",
       "Reports",
@@ -321,7 +321,7 @@ describe("the rules", () => {
     expect(openLine(east)).toBe("Closed · opens Sat 11:00 AM");
     // Open with no closing time: the location does not close.
     expect(openLine({ ...east, paused: true })).toBe(
-      "Online ordering paused · back Sat 11:00 AM",
+      "Orders paused · back Sat 11:00 AM",
     );
     expect(openLine({ openNow: true })).toBe("Open 24 hours");
     expect(openLine({ ...maple, openNow: true, nextClosing: undefined })).toBe(

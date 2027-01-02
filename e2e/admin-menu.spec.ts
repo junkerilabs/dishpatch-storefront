@@ -51,8 +51,10 @@ const addItem = async (
   price: string,
   reach: string,
 ) => {
-  await page.getByRole("link", { name: "Add item" }).click();
-  await expect(page.getByRole("heading", { name: "New item" })).toBeVisible();
+  await page.getByRole("link", { name: "Create item" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Create item" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("main").getByText(reach, { exact: true }),
   ).toBeVisible();
@@ -186,15 +188,15 @@ test("a manager reads the shared menu and changes only their location's own", as
   await signIn(page, "manager");
   await expect(page.getByText(/Only an owner can edit the menu/)).toBeVisible();
   await expect(page.getByRole("button", { name: /^More for / })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Add item" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Create item" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Downtown only" }).click();
   await expect(page.getByText("No categories yet.")).toBeVisible();
-  await page.getByRole("button", { name: "Add category" }).click();
+  await page.getByRole("button", { name: "Create category" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Downtown only");
   await dialog.getByLabel("Name").fill("Patio plates");
-  await dialog.getByRole("button", { name: "Add category" }).click();
+  await dialog.getByRole("button", { name: "Create category" }).click();
   await expect(
     page.getByRole("heading", { name: "Patio plates" }),
   ).toBeVisible();
@@ -264,8 +266,10 @@ test("an owner adds a dish with a photo, labels and options, and a guest orders 
   const problems = watch(page);
   await servePhotos(page);
   await signIn(page);
-  await page.getByRole("link", { name: "Add item" }).click();
-  await expect(page.getByRole("heading", { name: "New item" })).toBeVisible();
+  await page.getByRole("link", { name: "Create item" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Create item" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("main").getByText("All locations", { exact: true }),
   ).toBeVisible();
@@ -386,14 +390,14 @@ test("the editor says so when the site has no picture storage, and still saves",
   await checkPage(page, "admin-item");
 });
 
-test("an owner makes an option group, offers it on a dish, and a guest picks from it", async ({
+test("an owner makes an modifier set, offers it on a dish, and a guest picks from it", async ({
   page,
   browser,
 }) => {
   test.setTimeout(90_000);
   const problems = watch(page);
   await signIn(page);
-  await page.getByRole("button", { name: "Option groups" }).click();
+  await page.getByRole("button", { name: "Modifiers" }).click();
   await expect(page.getByRole("region", { name: "Curry" })).toContainText(
     "Choose 1",
   );
@@ -401,23 +405,23 @@ test("an owner makes an option group, offers it on a dish, and a guest picks fro
     "Up to 2",
   );
 
-  await page.getByRole("button", { name: "Add option group" }).click();
+  await page.getByRole("button", { name: "Create modifier set" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("For all locations.");
   await dialog.getByLabel("Name").fill("Choose your broth");
   // Rules that cannot be met are refused, in words.
-  await dialog.getByLabel("Minimum choices").fill("3");
-  await dialog.getByLabel("Maximum choices").fill("3");
-  await dialog.getByLabel("Choice 1", { exact: true }).fill("Jhol");
-  await dialog.getByLabel("Choice 2", { exact: true }).fill("Clear");
-  await dialog.getByLabel("Extra price for choice 2").fill("1.5");
-  await dialog.getByRole("button", { name: "Add group" }).click();
+  await dialog.getByLabel("Minimum modifiers").fill("3");
+  await dialog.getByLabel("Maximum modifiers").fill("3");
+  await dialog.getByLabel("Modifier 1", { exact: true }).fill("Jhol");
+  await dialog.getByLabel("Modifier 2", { exact: true }).fill("Clear");
+  await dialog.getByLabel("Extra price for modifier 2").fill("1.5");
+  await dialog.getByRole("button", { name: "Create modifier set" }).click();
   await expect(dialog).toContainText(
-    "The minimum is 3, but the group has 2 choices.",
+    "The minimum is 3, but the set has 2 modifiers.",
   );
-  await dialog.getByLabel("Minimum choices").fill("1");
-  await dialog.getByLabel("Maximum choices").fill("1");
-  await dialog.getByRole("button", { name: "Add group" }).click();
+  await dialog.getByLabel("Minimum modifiers").fill("1");
+  await dialog.getByLabel("Maximum modifiers").fill("1");
+  await dialog.getByRole("button", { name: "Create modifier set" }).click();
   await expect(dialog).toBeHidden();
   const broth = page.getByRole("region", { name: "Choose your broth" });
   await expect(broth).toContainText("Required");
@@ -445,9 +449,9 @@ test("an owner makes an option group, offers it on a dish, and a guest picks fro
   await expect(sheet.getByText("+$1.50")).toBeVisible();
 
   // Sold out at this location only: the guest can no longer pick it.
-  await page.getByRole("link", { name: "Manage option groups" }).click();
+  await page.getByRole("link", { name: "Manage modifiers" }).click();
   await broth
-    .getByRole("button", { name: "Mark sold out at Downtown for Clear" })
+    .getByRole("button", { name: "Mark as sold out at Downtown for Clear" })
     .click();
   await expect(broth).toContainText("Sold out at Downtown");
   // The dish's sheet has its own address, so it is open again after a reload.
@@ -459,11 +463,11 @@ test("an owner makes an option group, offers it on a dish, and a guest picks fro
   await broth
     .getByRole("button", { name: "Archive Choose your broth" })
     .click();
-  await dialog.getByRole("button", { name: "Archive group" }).click();
+  await dialog.getByRole("button", { name: "Archive modifier set" }).click();
   await expect(broth).toHaveCount(0);
   await page.getByRole("button", { name: "Archived" }).click();
   await expect(
-    page.getByRole("region", { name: "Archived option groups" }),
+    page.getByRole("region", { name: "Archived modifier sets" }),
   ).toContainText("Choose your broth");
   await guest.goto("/menu");
   await expect(
@@ -596,7 +600,7 @@ test("staff do not get the menu screen", async ({ page }) => {
     page.getByText("You don’t have access to this page"),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Menu" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add category" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("button", { name: "Create category" }),
+  ).toHaveCount(0);
 });

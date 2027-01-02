@@ -209,14 +209,14 @@ export function PromosScreen() {
 
   return (
     <PageMain>
-      <PageHeader title="Rewards and promos">
+      <PageHeader title="Loyalty and promos">
         {owner ? (
           <Link
             href="/admin/promos/codes/new"
             className={buttonClass("primary")}
           >
             <PlusIcon aria-hidden="true" className="size-[18px]" />
-            Add promo code
+            Create promo code
           </Link>
         ) : null}
       </PageHeader>

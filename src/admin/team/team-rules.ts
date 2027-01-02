@@ -98,7 +98,7 @@ export function mayChangeStatus(
   const theirs = staffRole(person);
   if (!mine || !theirs || rank[mine] < rank.MANAGER)
     return no("Your role does not allow this.");
-  if (person.id === me?.id) return no("You can’t disable your own account.");
+  if (person.id === me?.id) return no("You can’t deactivate your own account.");
   if (rank[theirs] > rank[mine])
     return no("Only an owner can change an owner’s access.");
   if (
@@ -106,7 +106,7 @@ export function mayChangeStatus(
     theirs === "MANAGER" &&
     person.status === "DISABLED"
   )
-    return no("Only an owner can enable a manager.");
+    return no("Only an owner can reactivate a manager.");
   if (person.status === "ACTIVE" && isLastOwner(person, team))
     return no(LAST_OWNER_TEXT);
   return yes;
@@ -172,7 +172,7 @@ export function standing(
   waiting: boolean,
 ): Standing {
   if (person.status === "DISABLED")
-    return { label: tillOnly(person) ? "Removed" : "Disabled", tone: "warn" };
+    return { label: tillOnly(person) ? "Inactive" : "Inactive", tone: "warn" };
   if (waiting) return { label: "Invited", tone: "info" };
   if (person.status === "ACTIVE") return { label: "Active", tone: "ok" };
   return { label: "Other", tone: "plain" };

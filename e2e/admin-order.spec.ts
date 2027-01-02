@@ -55,7 +55,7 @@ test("a signed-in customer's order shows staff the name, phone and email", async
   // The kitchen's tablet names them too.
   await page.goto("/admin/orders/kitchen");
   await expect(
-    page.getByRole("list", { name: "Open orders" }).getByText("Zoe Lama"),
+    page.getByRole("list", { name: "Active orders" }).getByText("Zoe Lama"),
   ).toBeVisible();
   expect(problems).toEqual([]);
 });
@@ -76,7 +76,7 @@ test("an order from the restaurant's app says so, on the list and its page", asy
   await expect(
     page.getByText(/^Delivery · From the app · placed/),
   ).toBeVisible();
-  await expect(card(page, "History")).toContainText("Placed in the app");
+  await expect(card(page, "Activity")).toContainText("Placed in the app");
   await checkPage(page, "admin-order-from-the-app");
 
   await page.goto("/admin/orders/kitchen");
@@ -98,7 +98,7 @@ test("one page answers every question about an order", async ({ page }) => {
   await expect(card(page, "Guest")).toContainText("guest@example.test");
   await expect(card(page, "Guest")).not.toContainText("Has an account");
   await expect(card(page, "Payment")).toContainText("Paid");
-  await expect(card(page, "History")).toContainText("Placed by guest");
+  await expect(card(page, "Activity")).toContainText("Placed by guest");
   await expect(card(page, "Printing")).toContainText("Nothing printed yet.");
   // The backend returns none of these, so the page shows none.
   await expect(
@@ -108,14 +108,14 @@ test("one page answers every question about an order", async ({ page }) => {
 
   // The next step, and the history says who did it.
   await card(page, "Next step")
-    .getByRole("button", { name: "Start preparing" })
+    .getByRole("button", { name: "Mark as in progress" })
     .click();
-  await expect(page.getByText("Preparing").first()).toBeVisible();
-  await expect(card(page, "History")).toContainText(
+  await expect(page.getByText("In progress").first()).toBeVisible();
+  await expect(card(page, "Activity")).toContainText(
     "Confirmed → Preparing · by you",
   );
   await expect(
-    card(page, "Next step").getByRole("button", { name: "Mark ready" }),
+    card(page, "Next step").getByRole("button", { name: "Mark as ready" }),
   ).toBeVisible();
   expect(problems).toEqual([]);
 });
@@ -133,10 +133,10 @@ test("canceling says what happens to the money, and needs a reason", async ({
   await dialog.getByLabel("Reason").fill("Out of momo");
   await confirm.click();
   await expect(dialog).toBeHidden();
-  await expect(card(page, "History")).toContainText(
+  await expect(card(page, "Activity")).toContainText(
     "Confirmed → Canceled · by you",
   );
-  await expect(card(page, "History")).toContainText("Reason: Out of momo");
+  await expect(card(page, "Activity")).toContainText("Reason: Out of momo");
   // A canceled order cannot be canceled again, and the page says why.
   await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(
     0,

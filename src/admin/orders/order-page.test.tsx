@@ -164,7 +164,7 @@ describe("an order's times", () => {
     expect(
       await screen.findByText(/placed Jul 1, 2026, 9:45 PM/),
     ).toBeVisible();
-    const history = screen.getByRole("region", { name: "History" });
+    const history = screen.getByRole("region", { name: "Activity" });
     expect(within(history).getByText("Jul 1, 2026, 9:45 PM")).toBeVisible();
     expect(within(history).getByText("Jul 1, 2026, 9:50 PM")).toBeVisible();
     expect(await screen.findByText(/Jul 1, 2026, 11:15 PM/)).toBeVisible();
@@ -390,7 +390,7 @@ describe("an order paid in cash at the POS", () => {
       ).toBeVisible();
       const next = screen.getByRole("region", { name: "Next step" });
       expect(
-        within(next).getByRole("button", { name: "Start preparing" }),
+        within(next).getByRole("button", { name: "Mark as in progress" }),
       ).toBeEnabled();
       expect(
         within(next).getByText(/must first refund the cash at the POS/),
@@ -481,7 +481,7 @@ it("says what a coupon and points took off an order from a POS", async () => {
     },
   };
   show();
-  expect(await screen.findByText("Coupon SAVE10")).toBeVisible();
+  expect(await screen.findByText("Promo code SAVE10")).toBeVisible();
   expect(screen.getByText("$3.00 of the discount")).toBeVisible();
   expect(screen.getByText("100 points")).toBeVisible();
   expect(screen.getByText("$5.00 of the discount")).toBeVisible();

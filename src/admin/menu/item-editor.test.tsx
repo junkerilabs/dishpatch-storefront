@@ -275,7 +275,7 @@ const save = () =>
 
 it("adds a dish, then sends its photo: the dish is saved first", async () => {
   await show();
-  expect(screen.getByRole("heading", { name: "New item" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Create item" })).toBeVisible();
   await userEvent.type(screen.getByLabelText("Name"), "Aloo chop");
   await userEvent.type(screen.getByLabelText("Price"), "6.5");
   expect(screen.getByLabelText("Category")).toHaveValue("c1");
@@ -450,7 +450,7 @@ it("does not send a form with a missing name or a price that is not an amount", 
   expect(calls).toEqual([]);
 });
 
-it("sets the option groups an item offers", async () => {
+it("sets the modifier sets an item offers", async () => {
   await show("i1");
   const first = await screen.findByRole("checkbox", {
     name: "How would you like them?",

@@ -41,7 +41,7 @@ export const settleMs = 600;
 export type Filter = "all" | Stage;
 export const filters: readonly Filter[] = ["all", ...stages];
 export const filterNames: Record<Filter, string> = {
-  all: "All open",
+  all: "All active",
   ...stageNames,
 };
 

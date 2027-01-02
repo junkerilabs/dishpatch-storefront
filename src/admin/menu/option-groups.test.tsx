@@ -124,7 +124,7 @@ beforeEach(() => {
     http.post(
       "*/api/v1/menu/modifier-groups/:id/choices",
       async ({ request, params }) => {
-        const body = await note(`add choice ${params.id}`, request);
+        const body = await note(`add modifier ${params.id}`, request);
         const group = find(params.id);
         const done = answer(group, request);
         if (done.status === 200)
@@ -139,7 +139,7 @@ beforeEach(() => {
     http.patch(
       "*/api/v1/menu/modifier-groups/:id/choices/:choice",
       async ({ request, params }) => {
-        const body = await note(`patch choice ${params.choice}`, request);
+        const body = await note(`patch modifier ${params.choice}`, request);
         const group = find(params.id);
         const done = answer(group, request);
         if (done.status === 200)
@@ -153,7 +153,7 @@ beforeEach(() => {
     http.post(
       "*/api/v1/menu/modifier-groups/:id/choices/:choice/archive",
       async ({ request, params }) => {
-        await note(`remove choice ${params.choice}`, request);
+        await note(`remove modifier ${params.choice}`, request);
         const group = find(params.id);
         const done = answer(group, request);
         if (done.status === 200)
@@ -224,14 +224,14 @@ const show = async (
         ? part === "shared"
           ? "Spice"
           : "Patio sides"
-        : "Archived option groups",
+        : "Archived modifier sets",
   });
 };
 const spice = () => screen.getByRole("region", { name: "Spice" });
 const press = (name: string | RegExp, within_: HTMLElement = document.body) =>
   userEvent.click(within(within_).getByRole("button", { name }));
 
-it("reads each group's rules in plain words, with its live choices and extra prices", async () => {
+it("reads each group's rules in plain words, with its live modifiers and extra prices", async () => {
   await show();
   expect(spice()).toHaveTextContent("Required");
   expect(spice()).toHaveTextContent("Choose 1");
@@ -241,28 +241,28 @@ it("reads each group's rules in plain words, with its live choices and extra pri
   const extras = screen.getByRole("region", { name: "Add-ons" });
   expect(extras).toHaveTextContent("Optional");
   expect(extras).toHaveTextContent("Choose any");
-  expect(extras).toHaveTextContent("No choices yet.");
+  expect(extras).toHaveTextContent("No modifiers yet.");
   expect(screen.queryByRole("region", { name: "Old sauces" })).toBeNull();
 });
 
-it("makes a group with its first choices, for the part on screen", async () => {
+it("makes a group with its first modifiers, for the part on screen", async () => {
   await show();
-  await press("Add option group");
+  await press("Create modifier set");
   const dialog = await screen.findByRole("dialog");
   expect(dialog).toHaveTextContent("For all locations.");
   await userEvent.type(
     within(dialog).getByLabelText("Name"),
     "Choose your broth",
   );
-  await userEvent.clear(within(dialog).getByLabelText("Minimum choices"));
-  await userEvent.type(within(dialog).getByLabelText("Minimum choices"), "1");
-  await userEvent.type(within(dialog).getByLabelText("Choice 1"), "Jhol");
-  await userEvent.type(within(dialog).getByLabelText("Choice 2"), "Clear");
+  await userEvent.clear(within(dialog).getByLabelText("Minimum modifiers"));
+  await userEvent.type(within(dialog).getByLabelText("Minimum modifiers"), "1");
+  await userEvent.type(within(dialog).getByLabelText("Modifier 1"), "Jhol");
+  await userEvent.type(within(dialog).getByLabelText("Modifier 2"), "Clear");
   await userEvent.type(
-    within(dialog).getByLabelText("Extra price for choice 2"),
+    within(dialog).getByLabelText("Extra price for modifier 2"),
     "1.5",
   );
-  await press("Add group", dialog);
+  await press("Create modifier set", dialog);
   expect(
     await screen.findByRole("region", { name: "Choose your broth" }),
   ).toBeVisible();
@@ -283,29 +283,29 @@ it("makes a group with its first choices, for the part on screen", async () => {
 
 it("refuses rules that cannot be met, before anything is sent", async () => {
   await show();
-  await press(/^Edit group\s*Spice$/);
+  await press(/^Edit modifier set\s*Spice$/);
   const dialog = await screen.findByRole("dialog");
   // It says the change reaches every item that offers the group.
   expect(dialog).toHaveTextContent(
-    "Applies to every item with this group, at all locations.",
+    "Applies to every item with this modifier set, at all locations.",
   );
-  await userEvent.clear(within(dialog).getByLabelText("Minimum choices"));
-  await userEvent.type(within(dialog).getByLabelText("Minimum choices"), "3");
-  await userEvent.clear(within(dialog).getByLabelText("Maximum choices"));
-  await userEvent.type(within(dialog).getByLabelText("Maximum choices"), "3");
-  await press("Save group", dialog);
+  await userEvent.clear(within(dialog).getByLabelText("Minimum modifiers"));
+  await userEvent.type(within(dialog).getByLabelText("Minimum modifiers"), "3");
+  await userEvent.clear(within(dialog).getByLabelText("Maximum modifiers"));
+  await userEvent.type(within(dialog).getByLabelText("Maximum modifiers"), "3");
+  await press("Save modifier set", dialog);
   expect(
     within(dialog).getByText(
-      "The minimum is 3, but the group has 2 choices. Add choices or lower the minimum.",
+      "The minimum is 3, but the set has 2 modifiers. Add modifiers or lower the minimum.",
     ),
   ).toBeVisible();
   expect(calls).toEqual([]);
   // Rules that can be met are saved with the group's version.
-  await userEvent.clear(within(dialog).getByLabelText("Minimum choices"));
-  await userEvent.type(within(dialog).getByLabelText("Minimum choices"), "0");
-  await userEvent.clear(within(dialog).getByLabelText("Maximum choices"));
-  await userEvent.type(within(dialog).getByLabelText("Maximum choices"), "2");
-  await press("Save group", dialog);
+  await userEvent.clear(within(dialog).getByLabelText("Minimum modifiers"));
+  await userEvent.type(within(dialog).getByLabelText("Minimum modifiers"), "0");
+  await userEvent.clear(within(dialog).getByLabelText("Maximum modifiers"));
+  await userEvent.type(within(dialog).getByLabelText("Maximum modifiers"), "2");
+  await press("Save modifier set", dialog);
   await waitFor(() => expect(spice()).toHaveTextContent("Up to 2"));
   expect(calls[0]).toEqual({
     what: "patch g1",
@@ -314,22 +314,22 @@ it("refuses rules that cannot be met, before anything is sent", async () => {
   });
 });
 
-it("adds, changes and removes a choice, and says what the backend refuses", async () => {
+it("adds, changes and removes a modifier, and says what the backend refuses", async () => {
   await show();
-  await press(/^Add choice\s*to Spice$/);
+  await press(/^Add modifier\s*to Spice$/);
   let dialog = await screen.findByRole("dialog");
   await userEvent.type(within(dialog).getByLabelText("Name"), "Fire");
   await userEvent.type(within(dialog).getByLabelText("Extra price"), "lots");
-  await press("Add choice", dialog);
+  await press("Add modifier", dialog);
   expect(
     within(dialog).getByText(/Enter an amount, such as 1.50/),
   ).toBeVisible();
   await userEvent.clear(within(dialog).getByLabelText("Extra price"));
   await userEvent.type(within(dialog).getByLabelText("Extra price"), "1");
-  await press("Add choice", dialog);
+  await press("Add modifier", dialog);
   await waitFor(() => expect(spice()).toHaveTextContent("Fire +$1.00"));
   expect(calls[0]).toEqual({
-    what: "add choice g1",
+    what: "add modifier g1",
     body: { name: "Fire", priceDelta: "1.00" },
     ifMatch: '"5"',
   });
@@ -337,10 +337,10 @@ it("adds, changes and removes a choice, and says what the backend refuses", asyn
   await press(/^Edit\s*Hot$/);
   dialog = await screen.findByRole("dialog");
   await userEvent.clear(within(dialog).getByLabelText("Extra price"));
-  await press("Save choice", dialog);
+  await press("Save modifier", dialog);
   await waitFor(() => expect(spice()).toHaveTextContent("Hot No extra"));
   expect(calls[1]).toEqual({
-    what: "patch choice b",
+    what: "patch modifier b",
     body: { name: "Hot", priceDelta: "0.00" },
     ifMatch: '"6"',
   });
@@ -351,18 +351,18 @@ it("adds, changes and removes a choice, and says what the backend refuses", asyn
   expect(dialog).toHaveTextContent(
     "Removes Mild from Spice. This can’t be undone.",
   );
-  await press("Remove choice", dialog);
+  await press("Remove modifier", dialog);
   expect(
-    await within(dialog).findByText(/This leaves too few choices/),
+    await within(dialog).findByText(/This leaves too few modifiers/),
   ).toBeVisible();
   refuse = undefined;
-  await press("Remove choice", dialog);
+  await press("Remove modifier", dialog);
   await waitFor(() => expect(spice()).not.toHaveTextContent("Mild"));
 });
 
-it("marks a choice sold out everywhere, or at this location only", async () => {
+it("marks a modifier sold out everywhere, or at this location only", async () => {
   await show();
-  await press(/^Mark sold out at Downtown\s*for Hot$/);
+  await press(/^Mark as sold out at Downtown\s*for Hot$/);
   await waitFor(() =>
     expect(spice()).toHaveTextContent("Sold out at Downtown"),
   );
@@ -372,7 +372,7 @@ it("marks a choice sold out everywhere, or at this location only", async () => {
   });
   await userEvent.click(
     await screen.findByRole("button", {
-      name: /^Mark in stock at Downtown\s*for Hot$/,
+      name: /^Mark as in stock at Downtown\s*for Hot$/,
     }),
   );
   await waitFor(() => expect(calls.at(-1)?.what).toBe("back on sale b at loc"));
@@ -386,7 +386,7 @@ it("marks a choice sold out everywhere, or at this location only", async () => {
     ).not.toBeChecked(),
   );
   expect(calls.at(-1)).toMatchObject({
-    what: "patch choice a",
+    what: "patch modifier a",
     body: { available: false },
     ifMatch: '"5"',
   });
@@ -403,7 +403,7 @@ it("archives a group after asking and brings one back", async () => {
   expect(dialog).toHaveTextContent(
     "Removes Spice from every item that has it, at all locations.",
   );
-  await press("Archive group", dialog);
+  await press("Archive modifier set", dialog);
   await waitFor(() =>
     expect(screen.queryByRole("region", { name: "Spice" })).toBeNull(),
   );
@@ -429,38 +429,40 @@ it("shows a location's own groups without the per-location button", async () => 
     screen.queryByRole("button", { name: /sold out at Downtown/i }),
   ).toBeNull();
   expect(screen.getByRole("switch", { name: "Slaw in stock" })).toBeChecked();
-  await press("Add option group");
+  await press("Create modifier set");
   expect(await screen.findByRole("dialog")).toHaveTextContent(
     "For Downtown only.",
   );
 });
 
-it("lets a manager mark a shared choice sold out at their location, and nothing else", async () => {
+it("lets a manager mark a shared modifier sold out at their location, and nothing else", async () => {
   await show("shared", false);
-  expect(screen.queryByRole("button", { name: "Add option group" })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Create modifier set" }),
+  ).toBeNull();
   expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
   expect(screen.queryByRole("switch")).toBeNull();
   expect(
     screen.getByRole("button", {
-      name: /^Mark sold out at Downtown\s*for Mild$/,
+      name: /^Mark as sold out at Downtown\s*for Mild$/,
     }),
   ).toBeVisible();
 });
 
-it("lets staff pick the same choice more than once", async () => {
+it("lets staff pick the same modifier more than once", async () => {
   await show();
-  await press(/^Edit group\s*Spice$/);
+  await press(/^Edit modifier set\s*Spice$/);
   const dialog = await screen.findByRole("dialog");
-  await userEvent.clear(within(dialog).getByLabelText("Maximum choices"));
-  await userEvent.type(within(dialog).getByLabelText("Maximum choices"), "4");
-  await press("Save group", dialog);
+  await userEvent.clear(within(dialog).getByLabelText("Maximum modifiers"));
+  await userEvent.type(within(dialog).getByLabelText("Maximum modifiers"), "4");
+  await press("Save modifier set", dialog);
   expect(calls).toEqual([]);
   await userEvent.click(
     within(dialog).getByRole("switch", {
-      name: "Allow repeats",
+      name: "Allow multiple quantities",
     }),
   );
-  await press("Save group", dialog);
+  await press("Save modifier set", dialog);
   await waitFor(() =>
     expect(calls[0]).toMatchObject({
       what: "patch g1",

@@ -215,7 +215,7 @@ it("lists the campaigns with what each gives and has given", async () => {
   expect(
     screen.getByRole("link", { name: /Edit\s*Double points Tuesday/ }),
   ).toHaveAttribute("href", "/admin/promos/campaigns/c1");
-  expect(screen.getByRole("link", { name: "Add campaign" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Create campaign" })).toHaveAttribute(
     "href",
     "/admin/promos/campaigns/new",
   );
@@ -229,7 +229,7 @@ it("lets a manager read the campaigns and change nothing", async () => {
     screen.queryByRole("button", { name: /Archive Double/ }),
   ).not.toBeInTheDocument();
   expect(
-    screen.queryByRole("link", { name: "Add campaign" }),
+    screen.queryByRole("link", { name: "Create campaign" }),
   ).not.toBeInTheDocument();
 });
 

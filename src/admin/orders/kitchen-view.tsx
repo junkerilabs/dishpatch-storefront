@@ -177,7 +177,7 @@ export function KitchenView() {
               "Loading…"
             ) : (
               <>
-                {count} open {count === 1 ? "order" : "orders"}
+                {count} active {count === 1 ? "order" : "orders"}
                 {list.lost ? null : <span>{" · "}</span>}
                 <LiveState live={list.live} lost={list.lost} />
               </>
@@ -275,7 +275,7 @@ export function KitchenView() {
 
         {list.loading ? (
           <p role="status" className="text-mut py-10 text-center text-[21px]">
-            Loading open orders…
+            Loading active orders…
           </p>
         ) : list.loadError ? (
           <ProblemNotice
@@ -285,11 +285,13 @@ export function KitchenView() {
           />
         ) : rows.length === 0 ? (
           <p role="status" className="text-mut py-10 text-center text-[21px]">
-            {show === "all" ? "No open orders." : "No orders with this status."}
+            {show === "all"
+              ? "No active orders."
+              : "No orders with this status."}
           </p>
         ) : (
           <ul
-            aria-label="Open orders"
+            aria-label="Active orders"
             className="bg-card border-line m-0 list-none rounded-lg border p-0"
             onPointerDown={list.touch}
             onPointerMove={list.touch}
@@ -379,7 +381,7 @@ export function KitchenView() {
                         </Button>
                       ) : isUnpaid(order) ? (
                         <p className="text-ink2 text-[17px]">
-                          Waiting for card payment
+                          Awaiting payment
                         </p>
                       ) : null}
                     </div>

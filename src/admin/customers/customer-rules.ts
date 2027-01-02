@@ -139,9 +139,9 @@ export const orderStatusWords: Record<
   NonNullable<CustomerOrderResponse["status"]>,
   string
 > = {
-  PENDING: "Pending payment",
+  PENDING: "Awaiting payment",
   CONFIRMED: "Confirmed",
-  PREPARING: "Preparing",
+  PREPARING: "In progress",
   READY_FOR_PICKUP: "Ready for pickup",
   READY: "Ready",
   OUT_FOR_DELIVERY: "Out for delivery",

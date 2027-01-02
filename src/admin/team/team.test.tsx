@@ -195,9 +195,9 @@ describe("the Team tab", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Invite person" }),
+      await screen.findByRole("button", { name: "Invite team member" }),
     );
-    const dialog = screen.getByRole("dialog", { name: "Invite person" });
+    const dialog = screen.getByRole("dialog", { name: "Invite team member" });
     // Nothing is sent until the name and the address are there.
     await user.click(
       within(dialog).getByRole("button", { name: "Send invitation" }),
@@ -226,7 +226,7 @@ describe("the Team tab", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Invite person" }),
+      await screen.findByRole("button", { name: "Invite team member" }),
     );
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).queryByRole("radio")).toBeNull();
@@ -248,7 +248,7 @@ describe("the Team tab", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Invite person" }),
+      await screen.findByRole("button", { name: "Invite team member" }),
     );
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("Name"), "Sam");
@@ -313,7 +313,7 @@ describe("a person's page", () => {
       await screen.findByText("You can’t change your own role."),
     ).toBeVisible();
     expect(
-      screen.getByText("You can’t disable your own account."),
+      screen.getByText("You can’t deactivate your own account."),
     ).toBeVisible();
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("button", { name: /account/ })).toBeNull();
@@ -342,7 +342,7 @@ describe("a person's page", () => {
     expect(screen.queryByRole("radio", { name: "Manager" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Locations" })).toBeNull();
     expect(
-      screen.getByRole("button", { name: "Disable account" }),
+      screen.getByRole("button", { name: "Deactivate account" }),
     ).toBeVisible();
     view.unmount();
 
@@ -462,27 +462,27 @@ describe("a person's page", () => {
     const user = userEvent.setup();
     showPerson("sam");
     await user.click(
-      await screen.findByRole("button", { name: "Disable account" }),
+      await screen.findByRole("button", { name: "Deactivate account" }),
     );
     const dialog = screen.getByRole("dialog", {
-      name: "Disable Sam Staff’s account?",
+      name: "Deactivate Sam Staff’s account?",
     });
     expect(
-      within(dialog).getByText(/can’t sign in until you enable/),
+      within(dialog).getByText(/can’t sign in until you reactivate/),
     ).toBeVisible();
     await user.click(
-      within(dialog).getByRole("button", { name: "Disable account" }),
+      within(dialog).getByRole("button", { name: "Deactivate account" }),
     );
     await user.click(
-      await screen.findByRole("button", { name: "Enable account" }),
+      await screen.findByRole("button", { name: "Reactivate account" }),
     );
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: "Enable account",
+        name: "Reactivate account",
       }),
     );
     expect(
-      await screen.findByRole("button", { name: "Disable account" }),
+      await screen.findByRole("button", { name: "Deactivate account" }),
     ).toBeVisible();
     expect(calls).toEqual(["status sam DISABLED", "status sam ACTIVE"]);
   });
@@ -521,10 +521,14 @@ describe("an employee without an email", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Add employee" }),
+      await screen.findByRole("button", { name: "Add POS-only team member" }),
     );
-    const dialog = screen.getByRole("dialog", { name: "Add employee" });
-    const add = within(dialog).getByRole("button", { name: "Add employee" });
+    const dialog = screen.getByRole("dialog", {
+      name: "Add POS-only team member",
+    });
+    const add = within(dialog).getByRole("button", {
+      name: "Add POS-only team member",
+    });
     // The page's own location is offered first.
     await waitFor(() =>
       expect(within(dialog).getByLabelText("Location")).toHaveValue(
@@ -558,12 +562,14 @@ describe("an employee without an email", () => {
     const user = userEvent.setup();
     showTeam();
     await user.click(
-      await screen.findByRole("button", { name: "Add employee" }),
+      await screen.findByRole("button", { name: "Add POS-only team member" }),
     );
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("Name"), "Ana Lopez");
     await user.type(within(dialog).getByLabelText("PIN"), "1234");
-    const add = within(dialog).getByRole("button", { name: "Add employee" });
+    const add = within(dialog).getByRole("button", {
+      name: "Add POS-only team member",
+    });
     await waitFor(() => expect(add).toBeEnabled());
     await user.click(add);
     expect(
@@ -586,31 +592,35 @@ describe("an employee without an email", () => {
     address.search = "added=1";
     const user = userEvent.setup();
     showPerson("ana");
-    expect(await screen.findByText("Employee added")).toBeVisible();
+    expect(await screen.findByText("Team member added")).toBeVisible();
     await user.click(
-      await screen.findByRole("button", { name: "Remove employee" }),
+      await screen.findByRole("button", { name: "Deactivate team member" }),
     );
     expect(screen.queryByRole("radio")).toBeNull();
     expect(
       screen.queryByRole("heading", { name: "Two-step verification" }),
     ).toBeNull();
-    const dialog = screen.getByRole("dialog", { name: "Remove Ana Lopez?" });
+    const dialog = screen.getByRole("dialog", {
+      name: "Deactivate Ana Lopez?",
+    });
     expect(within(dialog).getByText(/hours stay on time sheets/)).toBeVisible();
     await user.click(
-      within(dialog).getByRole("button", { name: "Remove employee" }),
+      within(dialog).getByRole("button", { name: "Deactivate team member" }),
     );
     expect(
-      await screen.findByRole("button", { name: "Restore employee" }),
+      await screen.findByRole("button", { name: "Reactivate team member" }),
     ).toBeVisible();
-    expect(screen.getByText("Removed")).toBeVisible();
+    expect(screen.getByText("Inactive")).toBeVisible();
     // Neither says anything about somebody whose PIN no longer works.
-    expect(screen.queryByText("Employee added")).toBeNull();
+    expect(screen.queryByText("Team member added")).toBeNull();
     expect(screen.queryByRole("button", { name: "Change PIN" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Restore employee" }));
+    await user.click(
+      screen.getByRole("button", { name: "Reactivate team member" }),
+    );
     await user.click(
       within(
-        screen.getByRole("dialog", { name: "Restore Ana Lopez?" }),
-      ).getByRole("button", { name: "Restore employee" }),
+        screen.getByRole("dialog", { name: "Reactivate Ana Lopez?" }),
+      ).getByRole("button", { name: "Reactivate team member" }),
     );
     expect(await screen.findByText("Active")).toBeVisible();
     expect(calls).toEqual(["status ana DISABLED", "status ana ACTIVE"]);

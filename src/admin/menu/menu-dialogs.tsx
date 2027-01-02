@@ -66,8 +66,8 @@ export function CategoryDialog({
   return (
     <ConfirmDialog
       open
-      title={category ? `Edit ${category.name}` : "Add category"}
-      action={category ? "Save category" : "Add category"}
+      title={category ? `Edit ${category.name}` : "Create category"}
+      action={category ? "Save category" : "Create category"}
       busyAction="Saving…"
       variant="dark"
       busy={busy}

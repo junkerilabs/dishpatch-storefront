@@ -521,7 +521,7 @@ export function AnnouncementEditor({
             {form.type === "OFFER" ? (
               <Field
                 label="Promo code"
-                hint="Create the code in Rewards and promos first."
+                hint="Create the code in Loyalty and promos first."
                 error={errors.promoCode}
                 className="max-w-xs"
               >

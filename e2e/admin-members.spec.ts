@@ -14,7 +14,7 @@ const signIn = async (page: Page, who: string) => {
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
-    page.getByRole("heading", { name: "Rewards and promos" }),
+    page.getByRole("heading", { name: "Loyalty and promos" }),
   ).toBeVisible();
 };
 const fits = (page: Page) =>
@@ -122,7 +122,7 @@ test("campaigns say what they give, when, and how many members they reached", as
   await expect(row).toContainText("2× points on Tuesdays");
   await expect(row).toContainText("Reached 214 members · 9,840 points given");
 
-  await campaigns.getByRole("link", { name: "Add campaign" }).click();
+  await campaigns.getByRole("link", { name: "Create campaign" }).click();
   await expect(page.getByLabel("Name")).toBeEnabled();
   await page.getByLabel("Name").fill("Weekend double");
   await page.getByLabel("Points multiplier").fill("2");

@@ -146,9 +146,7 @@ function Next({
     );
   if (isUnpaid(order))
     return (
-      <p className="text-mut max-w-[22ch] text-[13px]">
-        Waiting for card payment
-      </p>
+      <p className="text-mut max-w-[22ch] text-[13px]">Awaiting payment</p>
     );
   return null;
 }
@@ -211,7 +209,7 @@ export function LiveOrders() {
         loaded={list.loaded}
       />
       <Card
-        aria-label="Open orders"
+        aria-label="Active orders"
         onPointerDown={touch}
         onPointerMove={touch}
         onKeyDown={touch}
@@ -252,7 +250,7 @@ export function LiveOrders() {
 
         {loading ? (
           <p role="status" className="text-mut px-4 py-8 text-center">
-            Loading open orders…
+            Loading active orders…
           </p>
         ) : list.loadError ? (
           <div className="px-4 pb-4">
@@ -264,11 +262,16 @@ export function LiveOrders() {
           </div>
         ) : rows.length === 0 ? (
           <p role="status" className="text-mut px-4 py-8 text-center">
-            {show === "all" ? "No open orders." : "No orders with this status."}
+            {show === "all"
+              ? "No active orders."
+              : "No orders with this status."}
           </p>
         ) : (
           <>
-            <table className="dp-table max-md:hidden" aria-label="Open orders">
+            <table
+              className="dp-table max-md:hidden"
+              aria-label="Active orders"
+            >
               <thead>
                 <tr>
                   <th scope="col">Order</th>
@@ -354,7 +357,7 @@ export function LiveOrders() {
             </table>
 
             <ul
-              aria-label="Open orders"
+              aria-label="Active orders"
               className="m-0 list-none p-0 text-sm md:hidden"
             >
               {grouped.rows.map((order, index) => (

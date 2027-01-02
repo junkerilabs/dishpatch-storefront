@@ -128,7 +128,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
     }
   }
 
-  const title = id ? (code?.code ?? "Promo code") : "Add promo code";
+  const title = id ? (code?.code ?? "Promo code") : "Create promo code";
   if (signedIn && !owner)
     return (
       <PageMain>
@@ -180,7 +180,7 @@ export function PromoEditor({ codeId }: { codeId?: string }) {
           href="/admin/promos"
           className="font-semibold underline underline-offset-[3px]"
         >
-          Rewards and promos
+          Loyalty and promos
         </Link>
         <span className="text-mut"> / {title}</span>
       </nav>
@@ -712,7 +712,7 @@ function CodeUses({
                 value: stats.used.toLocaleString("en-US"),
               },
               {
-                label: "Pending payment",
+                label: "Awaiting payment",
                 value: stats.held.toLocaleString("en-US"),
               },
               {

@@ -49,7 +49,7 @@ test("the kitchen sees every open order in one list, new ones first", async ({
   // An unpaid online order can only wait, and says why.
   const unpaid = row(page, "A-105");
   await expect(unpaid.getByRole("button")).toHaveCount(0);
-  await expect(unpaid).toContainText("Waiting for card payment");
+  await expect(unpaid).toContainText("Awaiting payment");
 
   await expect(page.getByRole("button", { name: "Open 5" })).toBeVisible();
   expect(
@@ -69,7 +69,7 @@ test("one button moves an order along, step by step", async ({ page }) => {
   await expect(row(page, "A-104")).toHaveCount(0);
 
   const zoe = row(page, "A-101");
-  await zoe.getByRole("button", { name: /Mark ready/ }).click();
+  await zoe.getByRole("button", { name: /Mark as ready/ }).click();
   await expect(zoe).toContainText("Ready");
   await zoe.getByRole("button", { name: /Picked up/ }).click();
   // A finished order leaves the open list.
@@ -84,7 +84,7 @@ test("the filters narrow the list and stay in the address", async ({
   await page
     .getByRole("group", { name: "Filter orders" })
     .locator("label")
-    .filter({ hasText: "Preparing" })
+    .filter({ hasText: "In progress" })
     .click();
   await expect(page).toHaveURL(/show=preparing/);
   await expect(rows(page)).toHaveCount(1);
@@ -100,7 +100,7 @@ test("the filters narrow the list and stay in the address", async ({
   await page
     .getByRole("group", { name: "Filter orders" })
     .locator("label")
-    .filter({ hasText: "All open" })
+    .filter({ hasText: "All active" })
     .click();
   await expect(rows(page)).toHaveCount(5);
 });
@@ -191,21 +191,21 @@ test("two people press at once: the second sees the new status, not an error", a
   await signIn(second, "manager");
 
   await row(page, "A-102")
-    .getByRole("button", { name: /Start preparing/ })
+    .getByRole("button", { name: /Mark as in progress/ })
     .click();
-  await expect(row(page, "A-102")).toContainText("Preparing");
-  // The second person presses "Start preparing" too, unless their screen has
+  await expect(row(page, "A-102")).toContainText("In progress");
+  // The second person presses "Mark as in progress" too, unless their screen has
   // shown the change by now.
   const stale = row(second, "A-102").getByRole("button", {
-    name: /Start preparing/,
+    name: /Mark as in progress/,
   });
   await stale.click({ timeout: 1_000 }).catch(() => undefined);
-  await expect(row(second, "A-102")).toContainText("Preparing");
+  await expect(row(second, "A-102")).toContainText("In progress");
   await expect(second.getByRole("alert").filter({ hasText: /./ })).toHaveCount(
     0,
   );
   await expect(
-    row(second, "A-102").getByRole("button", { name: /Mark ready/ }),
+    row(second, "A-102").getByRole("button", { name: /Mark as ready/ }),
   ).toBeVisible();
   await other.close();
 });

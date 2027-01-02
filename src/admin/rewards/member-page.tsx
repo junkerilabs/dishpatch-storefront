@@ -68,7 +68,7 @@ export function MemberPage({ userId }: { userId: string }) {
         href="/admin/promos"
         className="font-semibold underline underline-offset-[3px]"
       >
-        Rewards and promos
+        Loyalty and promos
       </Link>
       <span className="text-mut"> / </span>
       <Link

@@ -689,9 +689,9 @@ function CurrencyReport({
           <div className="grid min-w-0 gap-4">
             {hasSellers && (
               <Card aria-labelledby={id("best")} className="min-w-0">
-                <CardHead id={id("best")} title="Best sellers">
+                <CardHead id={id("best")} title="Item sales">
                   <Segmented
-                    label="Best sellers by"
+                    label="Sort item sales by"
                     value={best}
                     options={[
                       { value: "number", label: "By quantity" },
@@ -702,7 +702,7 @@ function CurrencyReport({
                 </CardHead>
                 <div
                   className="overflow-x-auto pb-2"
-                  {...scrolls("Best sellers")}
+                  {...scrolls("Item sales")}
                 >
                   <table className={tableClass}>
                     <thead>
@@ -815,10 +815,13 @@ function CurrencyReport({
             )}
             {given.length > 0 && (
               <Card aria-labelledby={id("staff-off")} className="min-w-0">
-                <CardHead id={id("staff-off")} title="Discounts by staff" />
+                <CardHead
+                  id={id("staff-off")}
+                  title="Discounts by team member"
+                />
                 <div
                   className="overflow-x-auto pb-2"
-                  {...scrolls("Discounts by staff")}
+                  {...scrolls("Discounts by team member")}
                 >
                   <table className={tableClass}>
                     <thead>

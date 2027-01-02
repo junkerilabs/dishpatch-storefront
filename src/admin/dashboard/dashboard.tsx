@@ -105,14 +105,14 @@ export function Dashboard() {
       ) : null}
       {orders ? (
         <Card
-          aria-label="Open orders"
+          aria-label="Active orders"
           className="flex items-center gap-3 px-4 py-2"
         >
           <ReceiptTextIcon aria-hidden="true" className="size-5" />
           <b className="flex-1">
             {orders.length === 0
-              ? "No open orders"
-              : `${orders.length} open ${orders.length === 1 ? "order" : "orders"}`}
+              ? "No active orders"
+              : `${orders.length} active ${orders.length === 1 ? "order" : "orders"}`}
           </b>
           <Link className={linkClass} href={adminHref("/orders", kept)}>
             View orders
@@ -323,7 +323,7 @@ function CurrencyReport({
 
         {(report.topByQuantity?.length ?? 0) > 0 && (
           <Card aria-labelledby={`dash-best-${currency}`} className="min-w-0">
-            <CardHead id={`dash-best-${currency}`} title="Best sellers" />
+            <CardHead id={`dash-best-${currency}`} title="Item sales" />
             <table className={tableClass}>
               <thead>
                 <tr>

@@ -406,7 +406,7 @@ describe("the numbers", () => {
     expect(band).not.toHaveTextContent(/up|down|%/);
     for (const title of [
       "Busy hours",
-      "Best sellers",
+      "Item sales",
       "Order types",
       "Payment methods",
     ])
@@ -494,11 +494,11 @@ describe("the numbers", () => {
     ).toHaveTextContent("6 pm60$1,500.00");
   });
 
-  it("lists best sellers by number and by sales", async () => {
+  it("lists item sales by number and by sales", async () => {
     const user = userEvent.setup();
     show();
     await totals();
-    const card = screen.getByRole("region", { name: "Best sellers" });
+    const card = screen.getByRole("region", { name: "Item sales" });
     const rows = () =>
       within(card)
         .getAllByRole("rowheader")
@@ -545,7 +545,9 @@ describe("the numbers", () => {
     );
     show();
     await totals();
-    const card = screen.getByRole("region", { name: "Discounts by staff" });
+    const card = screen.getByRole("region", {
+      name: "Discounts by team member",
+    });
     expect(
       within(card).getByRole("row", { name: /^Asha Rai/ }),
     ).toHaveTextContent("Asha Rai3$4.00$12.502 ($9.00)$25.50");

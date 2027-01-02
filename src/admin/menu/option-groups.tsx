@@ -123,25 +123,25 @@ export function OptionGroups({
 
   const everywhere =
     part === "shared"
-      ? "Applies to every item with this group, at all locations."
-      : `Applies to every item with this group at ${locationName ?? "this location"}.`;
+      ? "Applies to every item with this modifier set, at all locations."
+      : `Applies to every item with this modifier set at ${locationName ?? "this location"}.`;
 
   if (list.error)
     return (
       <ProblemNotice
         error={list.error}
-        title="Option groups could not be loaded"
+        title="Modifiers could not be loaded"
         onRetry={() => void refresh()}
       />
     );
 
   if (view === "archived")
     return (
-      <Card aria-label="Archived option groups">
+      <Card aria-label="Archived modifier sets">
         <div className="px-4 pt-3.5 pb-2.5">
-          <h2 className="text-[17px] font-bold">Archived option groups</h2>
+          <h2 className="text-[17px] font-bold">Archived modifier sets</h2>
           <p className="text-mut text-sm">
-            After restoring a group, add it to its items again.
+            After restoring a modifier set, add it to its items again.
           </p>
         </div>
         {problem ? (
@@ -151,7 +151,7 @@ export function OptionGroups({
         ) : null}
         {archived(groups).length === 0 ? (
           <p className="text-mut border-line border-t px-4 py-4 text-sm">
-            {list.isPending ? "Loading…" : "No archived option groups."}
+            {list.isPending ? "Loading…" : "No archived modifier sets."}
           </p>
         ) : (
           <ul className="m-0 list-none p-0">
@@ -195,7 +195,7 @@ export function OptionGroups({
         <div className="flex justify-end">
           <Button onClick={() => setAsking({ kind: "group" })}>
             <PlusIcon aria-hidden="true" className="size-[18px]" />
-            Add option group
+            Create modifier set
           </Button>
         </div>
       ) : null}
@@ -208,7 +208,7 @@ export function OptionGroups({
         <p className="text-mut text-sm">Loading…</p>
       ) : live.length === 0 ? (
         <Card className="p-4">
-          <p className="text-mut text-sm">No option groups yet.</p>
+          <p className="text-mut text-sm">No modifier sets yet.</p>
         </Card>
       ) : (
         live.map((group) => {
@@ -226,7 +226,8 @@ export function OptionGroups({
                     <LinkButton
                       onClick={() => setAsking({ kind: "group", group })}
                     >
-                      Edit group<span className="sr-only"> {group.name}</span>
+                      Edit modifier set
+                      <span className="sr-only"> {group.name}</span>
                     </LinkButton>
                     <LinkButton
                       onClick={() =>
@@ -240,7 +241,7 @@ export function OptionGroups({
               </div>
               {choices.length === 0 ? (
                 <p className="text-mut border-line border-t px-4 py-3 text-sm">
-                  No choices yet.
+                  No modifiers yet.
                 </p>
               ) : (
                 <ul className="m-0 list-none p-0">
@@ -290,8 +291,8 @@ export function OptionGroups({
                             }
                           >
                             {off
-                              ? `Mark in stock at ${locationName}`
-                              : `Mark sold out at ${locationName}`}
+                              ? `Mark as in stock at ${locationName}`
+                              : `Mark as sold out at ${locationName}`}
                             <span className="sr-only"> for {choice.name}</span>
                           </LinkButton>
                         ) : null}
@@ -347,7 +348,8 @@ export function OptionGroups({
                     onClick={() => setAsking({ kind: "choice", group })}
                   >
                     <PlusIcon aria-hidden="true" className="size-[18px]" />
-                    Add choice<span className="sr-only"> to {group.name}</span>
+                    Add modifier
+                    <span className="sr-only"> to {group.name}</span>
                   </Button>
                 </div>
               ) : null}
@@ -433,7 +435,9 @@ export function OptionGroups({
               : `Remove ${asking.choice.name}?`
           }
           action={
-            asking.kind === "archive-group" ? "Archive group" : "Remove choice"
+            asking.kind === "archive-group"
+              ? "Archive modifier set"
+              : "Remove modifier"
           }
           onClose={() => setAsking(undefined)}
           onConfirm={() =>
@@ -569,8 +573,8 @@ function GroupDialog({
   return (
     <ConfirmDialog
       open
-      title={group ? `Edit ${group.name}` : "Add option group"}
-      action={group ? "Save group" : "Add group"}
+      title={group ? `Edit ${group.name}` : "Create modifier set"}
+      action={group ? "Save modifier set" : "Create modifier set"}
       busyAction="Saving…"
       variant="dark"
       busy={busy}
@@ -595,7 +599,7 @@ function GroupDialog({
             )}
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Minimum choices" hint="0 makes it optional.">
+            <Field label="Minimum modifiers" hint="0 makes it optional.">
               {(props) => (
                 <Input
                   {...props}
@@ -605,7 +609,7 @@ function GroupDialog({
                 />
               )}
             </Field>
-            <Field label="Maximum choices" hint="Leave blank for no limit.">
+            <Field label="Maximum modifiers" hint="Leave blank for no limit.">
               {(props) => (
                 <Input
                   {...props}
@@ -618,15 +622,15 @@ function GroupDialog({
           </div>
           <div className="flex items-center justify-between gap-3">
             <p className="m-0 text-sm">
-              <b>Allow repeats</b>
+              <b>Allow multiple quantities</b>
               <br />
               <span className="text-mut">
-                Staff can add a choice more than once on the POS. Each is
-                charged.
+                On the POS, staff can add the same modifier more than once. Each
+                is charged.
               </span>
             </p>
             <Switch
-              label="Allow repeats"
+              label="Allow multiple quantities"
               checked={repeatable}
               onClick={() => setRepeatable(!repeatable)}
             />
@@ -634,13 +638,13 @@ function GroupDialog({
           {group ? null : (
             <fieldset className="m-0 grid gap-2 border-0 p-0">
               <legend className="mb-1.5 p-0 text-[13px] font-bold">
-                Choices
+                Modifiers
               </legend>
               {rows.map((row, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the rows are only added at the end
                 <div key={index} className="grid grid-cols-[1fr_7rem] gap-2">
                   <Input
-                    aria-label={`Choice ${index + 1}`}
+                    aria-label={`Modifier ${index + 1}`}
                     placeholder="Name"
                     value={row.name}
                     maxLength={100}
@@ -650,7 +654,7 @@ function GroupDialog({
                     }
                   />
                   <Input
-                    aria-label={`Extra price for choice ${index + 1}`}
+                    aria-label={`Extra price for modifier ${index + 1}`}
                     placeholder="Extra price"
                     inputMode="decimal"
                     value={row.price}
@@ -665,7 +669,7 @@ function GroupDialog({
                 className="justify-self-start"
                 onClick={() => setRows([...rows, { name: "", price: "" }])}
               >
-                Add another choice
+                Add another modifier
               </LinkButton>
             </fieldset>
           )}
@@ -698,8 +702,8 @@ function ChoiceDialog({
   return (
     <ConfirmDialog
       open
-      title={choice ? `Edit ${choice.name}` : `Add choice to ${groupName}`}
-      action={choice ? "Save choice" : "Add choice"}
+      title={choice ? `Edit ${choice.name}` : `Add modifier to ${groupName}`}
+      action={choice ? "Save modifier" : "Add modifier"}
       busyAction="Saving…"
       variant="dark"
       busy={busy}

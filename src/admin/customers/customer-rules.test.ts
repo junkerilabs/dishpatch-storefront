@@ -96,7 +96,7 @@ describe("words", () => {
         now,
         chicago,
       ),
-    ).toBe("Dec 16 · Pickup · Preparing");
+    ).toBe("Dec 16 · Pickup · In progress");
   });
 
   it("takes only an id as the guest in the address", () => {

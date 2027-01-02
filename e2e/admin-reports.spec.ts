@@ -51,7 +51,7 @@ test("an owner reads how the last 30 days went at one location", async ({
   const hours = page.getByRole("region", { name: "Busy hours" });
   await expect(hours.getByTitle("Sun 6 pm: about 10 orders")).toBeVisible();
 
-  const best = page.getByRole("region", { name: "Best sellers" });
+  const best = page.getByRole("region", { name: "Item sales" });
   await expect(best.getByRole("rowheader").first()).toHaveText("Chicken momo");
   await best.getByRole("button", { name: "By sales" }).click();
   await expect(best.getByRole("rowheader").first()).toHaveText(

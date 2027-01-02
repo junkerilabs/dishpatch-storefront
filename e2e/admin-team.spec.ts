@@ -36,8 +36,8 @@ test("an owner invites a person, who accepts and signs in", async ({
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-team");
 
-  await page.getByRole("button", { name: "Invite person" }).click();
-  const dialog = page.getByRole("dialog", { name: "Invite person" });
+  await page.getByRole("button", { name: "Invite team member" }).click();
+  const dialog = page.getByRole("dialog", { name: "Invite team member" });
   await dialog.getByLabel("Name").fill("Pat Cook");
   // The address of someone already here is refused in plain words.
   await dialog.getByLabel("Email").fill("staff@demo.example");
@@ -125,15 +125,15 @@ test("an owner changes a role and disables an account", async ({
   await ask.getByRole("button", { name: "Change role" }).click();
   await expect(page.getByText("Role changed to Manager.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Disable account" }).click();
+  await page.getByRole("button", { name: "Deactivate account" }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Disable account" })
+    .getByRole("button", { name: "Deactivate account" })
     .click();
   await expect(
-    page.getByRole("button", { name: "Enable account" }),
+    page.getByRole("button", { name: "Reactivate account" }),
   ).toBeVisible();
-  await expect(page.getByText("Disabled").first()).toBeVisible();
+  await expect(page.getByText("Inactive").first()).toBeVisible();
   expect(problems).toEqual([]);
 
   // A disabled account cannot sign in.
@@ -152,7 +152,7 @@ test("the only owner keeps their role and their account", async ({ page }) => {
   await page.getByRole("link", { name: "Demo Owner", exact: true }).click();
   await expect(page.getByText("You can’t change your own role.")).toBeVisible();
   await expect(
-    page.getByText("You can’t disable your own account."),
+    page.getByText("You can’t deactivate your own account."),
   ).toBeVisible();
   await expect(page.getByRole("radio")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /account/ })).toHaveCount(0);
@@ -165,8 +165,8 @@ test("a manager invites staff only, and cannot change an owner", async ({
   const problems = watch(page);
   await page.goto(team);
   await signIn(page, "manager@demo.example");
-  await page.getByRole("button", { name: "Invite person" }).click();
-  const dialog = page.getByRole("dialog", { name: "Invite person" });
+  await page.getByRole("button", { name: "Invite team member" }).click();
+  const dialog = page.getByRole("dialog", { name: "Invite team member" });
   await expect(dialog.getByRole("radio")).toHaveCount(0);
   await expect(
     dialog.getByText(/Only an owner can invite managers and owners/),
@@ -188,18 +188,22 @@ test("a manager adds an employee with a PIN, changes it and removes them", async
   const problems = watch(page);
   await page.goto(team);
   await signIn(page, "manager@demo.example");
-  await page.getByRole("button", { name: "Add employee" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add employee" });
+  await page.getByRole("button", { name: "Add POS-only team member" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add POS-only team member" });
   await dialog.getByLabel("Name").fill("Ana Lopez");
   await dialog.getByLabel("PIN").fill("1234");
-  await dialog.getByRole("button", { name: "Add employee" }).click();
+  await dialog
+    .getByRole("button", { name: "Add POS-only team member" })
+    .click();
   await expect(dialog.getByText(/Choose a different one/)).toBeVisible();
   await checkPage(page, "admin-team-add-employee");
   await dialog.getByLabel("PIN").fill("4071");
-  await dialog.getByRole("button", { name: "Add employee" }).click();
+  await dialog
+    .getByRole("button", { name: "Add POS-only team member" })
+    .click();
 
   await expect(page.getByRole("heading", { name: "Ana Lopez" })).toBeVisible();
-  await expect(page.getByText("Employee added")).toBeVisible();
+  await expect(page.getByText("Team member added")).toBeVisible();
   expect(await fits(page)).toBe(true);
   await checkPage(page, "admin-team-employee");
 
@@ -209,17 +213,17 @@ test("a manager adds an employee with a PIN, changes it and removes them", async
   await pin.getByRole("button", { name: "Save PIN" }).click();
   await expect(page.getByText(/PIN changed/)).toBeVisible();
 
-  await page.getByRole("button", { name: "Remove employee" }).click();
+  await page.getByRole("button", { name: "Deactivate team member" }).click();
   await page
-    .getByRole("dialog", { name: "Remove Ana Lopez?" })
-    .getByRole("button", { name: "Remove employee" })
+    .getByRole("dialog", { name: "Deactivate Ana Lopez?" })
+    .getByRole("button", { name: "Deactivate team member" })
     .click();
   await expect(
-    page.getByRole("button", { name: "Restore employee" }),
+    page.getByRole("button", { name: "Reactivate team member" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Team" }).click();
   await expect(page.getByRole("row", { name: /Ana Lopez/ })).toContainText(
-    "Removed",
+    "Inactive",
   );
   expect(problems).toEqual([]);
 });

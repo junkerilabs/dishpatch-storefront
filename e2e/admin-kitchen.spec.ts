@@ -36,7 +36,7 @@ test("the kitchen's tablet shows the same list, large, with no sidebar", async (
       (text) => /#(A-\d+)/.exec(text)?.[1],
     ),
   ).toEqual(["A-102", "A-105", "A-157", "A-101", "A-106", "A-104"]);
-  await expect(page.getByText("6 open orders")).toBeVisible();
+  await expect(page.getByText("6 active orders")).toBeVisible();
 
   // No sidebar and no tab bar: the orders and nothing around them.
   await expect(page.getByRole("navigation")).toHaveCount(0);
@@ -87,7 +87,7 @@ test("one press moves an order on, and the last step asks first", async ({
   // Staff work at Downtown: only its orders are theirs.
   await expect(rows(page)).toHaveCount(2);
   const zoe = row(page, "A-101");
-  await zoe.getByRole("button", { name: /Mark ready/ }).click();
+  await zoe.getByRole("button", { name: /Mark as ready/ }).click();
   await expect(zoe).toContainText("Ready");
 
   await zoe.getByRole("button", { name: /Picked up/ }).click();

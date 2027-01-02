@@ -12,7 +12,7 @@ const signIn = async (page: Page, role = "owner") => {
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
-    page.getByRole("heading", { name: "Rewards and promos" }),
+    page.getByRole("heading", { name: "Loyalty and promos" }),
   ).toBeVisible();
 };
 const fits = (page: Page) =>
@@ -50,9 +50,9 @@ test("an owner makes a promo code, a guest uses it at checkout, and the owner sw
   expect(await fits(page)).toBe(true);
 
   // The form: only the fields of its kind, and the offer in one sentence.
-  await page.getByRole("link", { name: "Add promo code" }).click();
+  await page.getByRole("link", { name: "Create promo code" }).click();
   await expect(
-    page.getByRole("heading", { name: "Add promo code" }),
+    page.getByRole("heading", { name: "Create promo code" }),
   ).toBeVisible();
   await expect(page.getByLabel("Discount percentage")).toBeVisible();
   await page.getByRole("radio", { name: "Amount off" }).check();
@@ -108,7 +108,7 @@ test("an owner makes a promo code, a guest uses it at checkout, and the owner sw
   // The list: what guests get, how often it was used, and the switch.
   await page
     .getByRole("navigation", { name: "Breadcrumb" })
-    .getByRole("link", { name: "Rewards and promos" })
+    .getByRole("link", { name: "Loyalty and promos" })
     .click();
   const row = page.getByRole("row").filter({ hasText: "WINTER20" });
   await expect(row).toContainText("20% off the order");
@@ -152,7 +152,7 @@ test("an owner makes a promo code, a guest uses it at checkout, and the owner sw
 
 test("a second code cannot take a name that is in use", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("link", { name: "Add promo code" }).click();
+  await page.getByRole("link", { name: "Create promo code" }).click();
   await page.getByLabel("Code", { exact: true }).fill("momo10");
   await page.getByRole("radio", { name: "Spend and save" }).check();
   await page.getByLabel("Discount amount").fill("5");
@@ -173,12 +173,12 @@ test("a second code cannot take a name that is in use", async ({ page }) => {
     shown(
       page
         .getByRole("navigation", { name: "Breadcrumb" })
-        .getByRole("link", { name: "Rewards and promos" }),
+        .getByRole("link", { name: "Loyalty and promos" }),
     ).click();
   await toList();
-  await page.getByRole("link", { name: "Add promo code" }).click();
+  await page.getByRole("link", { name: "Create promo code" }).click();
   await expect(
-    page.getByRole("heading", { name: "Add promo code" }),
+    page.getByRole("heading", { name: "Create promo code" }),
   ).toBeVisible();
   await expect(shown(page.getByLabel("Code", { exact: true }))).toHaveValue("");
   await shown(page.getByLabel("Code", { exact: true })).fill("ten");
@@ -199,7 +199,7 @@ test("a manager is told that promo codes are an owner's", async ({ page }) => {
   await expect(
     page.getByText("Only an owner can manage promo codes"),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add promo code" })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("link", { name: "Create promo code" }),
+  ).toHaveCount(0);
 });

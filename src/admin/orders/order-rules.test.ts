@@ -46,18 +46,18 @@ describe("where an order is", () => {
 describe("the next step", () => {
   it("has no Accept or Decline: a new order starts preparing", () => {
     expect(nextStep(order({ status: "CONFIRMED" }))).toEqual({
-      label: "Start preparing",
+      label: "Mark as in progress",
       to: "PREPARING",
     });
     expect(nextStep(order({ status: "PENDING" }))).toEqual({
-      label: "Start preparing",
+      label: "Mark as in progress",
       to: "PREPARING",
     });
   });
 
   it("follows pickup to the counter", () => {
     expect(nextStep(order({ status: "PREPARING" }))).toEqual({
-      label: "Mark ready",
+      label: "Mark as ready",
       to: "READY_FOR_PICKUP",
     });
     expect(nextStep(order({ status: "READY_FOR_PICKUP" }))).toEqual({
@@ -69,7 +69,7 @@ describe("the next step", () => {
   it("follows delivery to the door", () => {
     const delivery = { fulfillment: "DELIVERY" } as const;
     expect(nextStep(order({ ...delivery, status: "PREPARING" }))).toEqual({
-      label: "Mark ready",
+      label: "Mark as ready",
       to: "READY",
     });
     expect(nextStep(order({ ...delivery, status: "READY" }))).toEqual({
@@ -84,7 +84,7 @@ describe("the next step", () => {
   it("follows an order to eat in to the table", () => {
     const forHere = { fulfillment: "FOR_HERE", channel: "TILL" } as const;
     expect(nextStep(order({ ...forHere, status: "PREPARING" }))).toEqual({
-      label: "Mark ready",
+      label: "Mark as ready",
       to: "READY",
     });
     const served = { label: "Served", to: "SERVED" } as const;
@@ -440,7 +440,7 @@ describe("one order's page", () => {
     ).toEqual([
       "New",
       "New",
-      "Preparing",
+      "In progress",
       "Ready",
       "Ready",
       "Out for delivery",
@@ -504,7 +504,7 @@ describe("one order's page", () => {
     expect(["PENDING", "CONFIRMED", "PREPARING"].map(historyWords)).toEqual([
       "Received",
       "Confirmed",
-      "Preparing",
+      "In progress",
     ]);
   });
 

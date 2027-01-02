@@ -678,12 +678,12 @@ export function MenuScreen() {
               className={buttonClass("primary")}
             >
               <PlusIcon aria-hidden="true" className="size-[18px]" />
-              Add item
+              Create item
             </Link>
           ) : (
             <Button variant="primary" disabled>
               <PlusIcon aria-hidden="true" className="size-[18px]" />
-              Add item
+              Create item
             </Button>
           )
         ) : null}
@@ -715,7 +715,7 @@ export function MenuScreen() {
           onChange={setView}
           options={[
             { value: "items", label: "Items" },
-            { value: "groups", label: "Option groups" },
+            { value: "groups", label: "Modifiers" },
             { value: "archived", label: "Archived" },
           ]}
         />
@@ -843,7 +843,7 @@ export function MenuScreen() {
                     onClick={() => setAsking({ kind: "category" })}
                   >
                     <PlusIcon aria-hidden="true" className="size-[18px]" />
-                    Add category
+                    Create category
                   </Button>
                 ) : null}
               </div>

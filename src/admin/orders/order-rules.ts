@@ -27,7 +27,7 @@ export type Stage = "new" | "preparing" | "ready" | "out";
 export const stages: readonly Stage[] = ["new", "preparing", "ready", "out"];
 export const stageNames: Record<Stage, string> = {
   new: "New",
-  preparing: "Preparing",
+  preparing: "In progress",
   ready: "Ready",
   out: "Out for delivery",
 };
@@ -76,10 +76,10 @@ export function nextStep(order: OrderSummaryResponse): Step | undefined {
   const forHere = order.fulfillment === "FOR_HERE";
   switch (stageOf(order)) {
     case "new":
-      return { label: "Start preparing", to: "PREPARING" };
+      return { label: "Mark as in progress", to: "PREPARING" };
     case "preparing":
       return {
-        label: "Mark ready",
+        label: "Mark as ready",
         to: delivery || forHere ? "READY" : "READY_FOR_PICKUP",
       };
     case "ready":

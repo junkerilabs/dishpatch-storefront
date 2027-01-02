@@ -108,8 +108,8 @@ it("lists finished orders of the chosen location, and more on a press", async ()
 
 it("says how many orders are open beside it", async () => {
   show();
-  expect(await screen.findByRole("button", { name: "Open 3" })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Open 3" }));
+  expect(await screen.findByRole("button", { name: "Active 3" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Active 3" }));
   expect(push).toHaveBeenCalledWith("/admin/orders?location=loc-east");
 });
 

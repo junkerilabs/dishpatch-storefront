@@ -106,7 +106,7 @@ function InviteDialog({
   return (
     <ConfirmDialog
       open
-      title="Invite person"
+      title="Invite team member"
       action="Send invitation"
       busyAction="Sending…"
       variant="dark"
@@ -195,10 +195,10 @@ export function Team({
           {rolesOffered(me).length > 0 ? (
             <div className="flex flex-wrap gap-2">
               <Button small onClick={() => setInviting(true)}>
-                Invite person
+                Invite team member
               </Button>
               <Button variant="dark" small onClick={() => setAdding(true)}>
-                Add employee
+                Add POS-only team member
               </Button>
             </div>
           ) : null}

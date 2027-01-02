@@ -253,10 +253,9 @@ it("lists the codes with what guests get and the server's numbers", async () => 
   expect(await within(momo).findByText("None yet")).toBeVisible();
   // The switched-off code is not among them.
   expect(within(table).queryByRole("link", { name: "DASHAIN15" })).toBeNull();
-  expect(screen.getByRole("link", { name: "Add promo code" })).toHaveAttribute(
-    "href",
-    "/admin/promos/codes/new",
-  );
+  expect(
+    screen.getByRole("link", { name: "Create promo code" }),
+  ).toHaveAttribute("href", "/admin/promos/codes/new");
 });
 
 it("switches a code off by archiving it, with its version", async () => {
@@ -318,14 +317,14 @@ it("tells a manager that codes are an owner's", async () => {
   expect(
     await screen.findByText("Only an owner can manage promo codes"),
   ).toBeVisible();
-  expect(screen.queryByRole("link", { name: "Add promo code" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Create promo code" })).toBeNull();
   expect(screen.queryByRole("table")).toBeNull();
 });
 
 it("makes a percent code: only its fields, one sentence, then saved", async () => {
   const user = userEvent.setup();
   show(<PromoEditor />);
-  await screen.findByRole("heading", { name: "Add promo code" });
+  await screen.findByRole("heading", { name: "Create promo code" });
   expect(screen.getByLabelText("Discount percentage")).toBeVisible();
   expect(screen.getByLabelText("Maximum discount")).toBeVisible();
   expect(screen.queryByLabelText("Discount amount")).toBeNull();
@@ -380,7 +379,7 @@ it("makes a percent code: only its fields, one sentence, then saved", async () =
 it("makes an amount-off code", async () => {
   const user = userEvent.setup();
   show(<PromoEditor />);
-  await screen.findByRole("heading", { name: "Add promo code" });
+  await screen.findByRole("heading", { name: "Create promo code" });
   await user.click(screen.getByRole("radio", { name: "Amount off" }));
   expect(screen.getByLabelText("Discount amount")).toBeVisible();
   expect(screen.queryByLabelText("Discount percentage")).toBeNull();
@@ -400,7 +399,7 @@ it("makes an amount-off code", async () => {
 it("makes a spend-and-save code on one category", async () => {
   const user = userEvent.setup();
   show(<PromoEditor />);
-  await screen.findByRole("heading", { name: "Add promo code" });
+  await screen.findByRole("heading", { name: "Create promo code" });
   await user.click(screen.getByRole("radio", { name: "Spend and save" }));
   await user.type(screen.getByLabelText("Code"), "big");
   await user.type(screen.getByLabelText("Discount amount"), "40");
@@ -434,7 +433,7 @@ it("makes a spend-and-save code on one category", async () => {
 it("makes a free-item code from the menu", async () => {
   const user = userEvent.setup();
   show(<PromoEditor />);
-  await screen.findByRole("heading", { name: "Add promo code" });
+  await screen.findByRole("heading", { name: "Create promo code" });
   await user.click(screen.getByRole("radio", { name: "Free item" }));
   await user.type(screen.getByLabelText("Code"), "roti");
   await user.click(screen.getByRole("button", { name: "Save code" }));
@@ -456,7 +455,7 @@ it("says when another code has the name", async () => {
   const user = userEvent.setup();
   refuse = { status: 409, code: "COUPON_CODE_TAKEN" };
   show(<PromoEditor />);
-  await screen.findByRole("heading", { name: "Add promo code" });
+  await screen.findByRole("heading", { name: "Create promo code" });
   await user.type(screen.getByLabelText("Code"), "welcome10");
   await user.type(screen.getByLabelText("Discount percentage"), "10");
   await user.click(screen.getByRole("button", { name: "Save code" }));
@@ -509,7 +508,7 @@ it("shows a code's uses from the server, older ones on request", async () => {
   expect(await within(table).findByText("$3.50")).toBeVisible();
   expect(within(table).getByText("Signed in")).toBeVisible();
   expect(within(table).getByText("Guest checkout")).toBeVisible();
-  expect(within(table).getByText("Pending payment")).toBeVisible();
+  expect(within(table).getByText("Awaiting payment")).toBeVisible();
   expect(
     within(table).getAllByRole("link", { name: "View order" })[0],
   ).toHaveAttribute("href", "/admin/orders/o1");

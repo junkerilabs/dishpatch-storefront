@@ -409,16 +409,18 @@ it("puts the list back and says why when the order is refused", async () => {
 
 it("adds a category to the shared menu and offers to add an item to it", async () => {
   await show();
-  await userEvent.click(screen.getByRole("button", { name: "Add category" }));
+  await userEvent.click(
+    screen.getByRole("button", { name: "Create category" }),
+  );
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText("all locations")).toBeVisible();
   await userEvent.click(
-    within(dialog).getByRole("button", { name: "Add category" }),
+    within(dialog).getByRole("button", { name: "Create category" }),
   );
   expect(within(dialog).getByText("Enter a name.")).toBeVisible();
   await userEvent.type(within(dialog).getByLabelText("Name"), "Drinks");
   await userEvent.click(
-    within(dialog).getByRole("button", { name: "Add category" }),
+    within(dialog).getByRole("button", { name: "Create category" }),
   );
   await screen.findByRole("heading", { name: "Drinks" });
   expect(calls[0]).toMatchObject({
@@ -428,7 +430,7 @@ it("adds a category to the shared menu and offers to add an item to it", async (
   expect(calls[0]?.body).not.toHaveProperty("locationId");
 
   // The item editor opens for the category on screen, in this part.
-  expect(screen.getByRole("link", { name: "Add item" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Create item" })).toHaveAttribute(
     "href",
     "/admin/menu/items/new?location=loc&category=new&part=shared",
   );
@@ -444,9 +446,10 @@ it("renames a category with its version, and loads the newer one after a refusal
   await userEvent.type(within(dialog).getByLabelText("Name"), "Dumplings");
   await userEvent.click(within(dialog).getByRole("radio", { name: "Flame" }));
   await userEvent.click(within(dialog).getByRole("radio", { name: "Orange" }));
-  await userEvent.click(
-    within(dialog).getByRole("radio", { name: "Takes longer" }),
-  );
+  await userEvent.click(within(dialog).getByRole("radio", { name: "Longer" }));
+  expect(
+    within(dialog).getByRole("img", { name: "Takes longer" }),
+  ).toBeVisible();
   await userEvent.click(
     within(dialog).getByRole("button", { name: "Save category" }),
   );
@@ -528,7 +531,7 @@ it("shows a location's own menu and adds items to that part", async () => {
   await show();
   await userEvent.click(screen.getByRole("button", { name: "Downtown only" }));
   await screen.findByRole("heading", { name: "Patio plates" });
-  expect(screen.getByRole("link", { name: "Add item" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Create item" })).toHaveAttribute(
     "href",
     "/admin/menu/items/new?location=loc&category=d1&part=own",
   );
@@ -562,8 +565,8 @@ it("lets a manager read the shared menu but not change it", async () => {
   await show();
   expect(screen.getByText(/Only an owner can edit the menu/)).toBeVisible();
   expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Add item" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Add category" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Create item" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Create category" })).toBeNull();
   expect(screen.queryByRole("button", { name: /^More for / })).toBeNull();
   expect(screen.queryByRole("button", { name: "Reorder" })).toBeNull();
   // The item still opens, to be read.
@@ -573,7 +576,7 @@ it("lets a manager read the shared menu but not change it", async () => {
   );
   await userEvent.click(screen.getByRole("button", { name: "Downtown only" }));
   expect(
-    await screen.findByRole("button", { name: "Add category" }),
+    await screen.findByRole("button", { name: "Create category" }),
   ).toBeVisible();
 });
 

@@ -108,7 +108,7 @@ describe("disabling and enabling", () => {
   it("never lets a person disable themselves", () => {
     expect(mayChangeStatus(as("olga", "OWNER"), owner, team)).toEqual({
       ok: false,
-      why: "You can’t disable your own account.",
+      why: "You can’t deactivate your own account.",
     });
   });
 
@@ -122,7 +122,7 @@ describe("disabling and enabling", () => {
     const off = person("max", "MANAGER", { status: "DISABLED" });
     expect(mayChangeStatus(as("mia", "MANAGER"), off, team)).toEqual({
       ok: false,
-      why: "Only an owner can enable a manager.",
+      why: "Only an owner can reactivate a manager.",
     });
     expect(mayChangeStatus(as("olga", "OWNER"), off, team).ok).toBe(true);
   });
@@ -146,7 +146,7 @@ describe("words", () => {
     expect(
       standing({ ...staff, status: "DISABLED" } as AdminUserResponse, true)
         .label,
-    ).toBe("Disabled");
+    ).toBe("Inactive");
   });
 
   it("puts each refusal in plain words, and leaves the rest alone", () => {

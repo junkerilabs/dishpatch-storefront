@@ -123,7 +123,7 @@ const show = () =>
       <LiveOrders />
     </Providers>,
   );
-const table = () => screen.findByRole("table", { name: "Open orders" });
+const table = () => screen.findByRole("table", { name: "Active orders" });
 const rowOf = async (number: string) =>
   within(await table()).getByRole("row", { name: new RegExp(`#${number}`) });
 
@@ -164,7 +164,7 @@ describe("the live orders list", () => {
     expect(row).toHaveTextContent("Paid");
     expect(within(row).getByText("New")).toBeVisible();
     expect(
-      within(row).getByRole("button", { name: /Start preparing/ }),
+      within(row).getByRole("button", { name: /Mark as in progress/ }),
     ).toBeVisible();
     // There is no Accept or Decline anywhere.
     expect(screen.queryByRole("button", { name: /Accept|Decline/ })).toBeNull();
@@ -181,7 +181,7 @@ describe("the live orders list", () => {
     const row = await rowOf("1047");
     expect(within(row).queryByRole("button")).toBeNull();
     expect(row).toHaveTextContent("Not paid yet");
-    expect(row).toHaveTextContent("Waiting for card payment");
+    expect(row).toHaveTextContent("Awaiting payment");
   });
 
   it("filters by stage, with counts, and keeps the filter in the address", async () => {
@@ -189,12 +189,12 @@ describe("the live orders list", () => {
     const { rerender } = show();
     await table();
     const filter = (name: RegExp) => screen.getByRole("radio", { name });
-    expect(filter(/All open 4/)).toBeChecked();
+    expect(filter(/All active 4/)).toBeChecked();
     expect(filter(/New 2/)).toBeVisible();
-    expect(filter(/Preparing 1/)).toBeVisible();
+    expect(filter(/In progress 1/)).toBeVisible();
     expect(filter(/Ready 1/)).toBeVisible();
     expect(filter(/Out for delivery 0/)).toBeVisible();
-    await user.click(filter(/Preparing 1/));
+    await user.click(filter(/In progress 1/));
     expect(push).toHaveBeenCalledWith("/admin/orders?show=preparing");
     rerender(
       <Providers>
@@ -284,7 +284,7 @@ describe("the live orders list", () => {
   it("says so when nothing is open", async () => {
     list = [];
     show();
-    expect(await screen.findByText("No open orders.")).toBeVisible();
+    expect(await screen.findByText("No active orders.")).toBeVisible();
   });
 });
 
@@ -308,12 +308,14 @@ describe("moving an order along", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     await waitFor(async () =>
       expect(
-        within(await rowOf("1046")).getByRole("button", { name: /Mark ready/ }),
+        within(await rowOf("1046")).getByRole("button", {
+          name: /Mark as ready/,
+        }),
       ).toBeVisible(),
     );
     expect(sent).toEqual([{ status: "PREPARING", version: '"4"' }]);
@@ -337,18 +339,20 @@ describe("moving an order along", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     expect(
       await screen.findByText(
-        "Someone else already updated order 1046. It’s now preparing.",
+        "Someone else already updated order 1046. It’s now in progress.",
       ),
     ).toBeVisible();
     expect(changes).toBe(0);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(
-      within(await rowOf("1046")).getByRole("button", { name: /Mark ready/ }),
+      within(await rowOf("1046")).getByRole("button", {
+        name: /Mark as ready/,
+      }),
     ).toBeVisible();
   });
 
@@ -371,12 +375,12 @@ describe("moving an order along", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     expect(
       await screen.findByText(
-        /Someone else already updated order \d+\. It’s now preparing\./,
+        /Someone else already updated order \d+\. It’s now in progress\./,
       ),
     ).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -402,7 +406,7 @@ describe("moving an order along", () => {
     list[1] = { ...list[1], status: "PREPARING" };
     follow.mock.calls[0][1].onNews();
     const ready = await within(await rowOf("1046")).findByRole("button", {
-      name: /Mark ready/,
+      name: /Mark as ready/,
     });
     fireEvent.click(ready);
     expect(
@@ -432,9 +436,9 @@ describe("moving an order along", () => {
     );
     show();
     const row = within(await rowOf("1046"));
-    fireEvent.click(row.getByRole("button", { name: /Start preparing/ }));
+    fireEvent.click(row.getByRole("button", { name: /Mark as in progress/ }));
     const ready = await within(await rowOf("1046")).findByRole("button", {
-      name: /Mark ready/,
+      name: /Mark as ready/,
     });
     await waitFor(() => expect(ready).toBeEnabled());
     fireEvent.click(ready);
@@ -471,7 +475,7 @@ describe("moving an order along", () => {
     );
     const user = userEvent.setup();
     show();
-    for (const name of [/Start preparing/, /Mark ready/, /Picked up/])
+    for (const name of [/Mark as in progress/, /Mark as ready/, /Picked up/])
       await user.click(
         await within(await rowOf("1046")).findByRole("button", { name }),
       );
@@ -496,7 +500,7 @@ describe("moving an order along", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     const alert = await screen.findByRole("alert");
@@ -520,7 +524,7 @@ describe("moving an order along", () => {
     show();
     await user.click(
       within(await rowOf("1046")).getByRole("button", {
-        name: /Start preparing/,
+        name: /Mark as in progress/,
       }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(

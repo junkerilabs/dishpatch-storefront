@@ -399,7 +399,7 @@ test("a category takes longer, one dish of it doesn't, and the kitchen's ticket 
   await page.getByRole("button", { name: "Demo Kitchen only" }).click();
   const pace = async (button: string, choice: string, save: string) => {
     await page.getByRole("button", { name: button }).first().click();
-    const time = page.getByRole("group", { name: "Cook time" });
+    const time = page.getByRole("group", { name: "Prep time" });
     await time.getByText(choice, { exact: true }).click();
     await checkPage(
       page,
@@ -412,9 +412,9 @@ test("a category takes longer, one dish of it doesn't, and the kitchen's ticket 
     .getByRole("button", { name: /^Mains/ })
     .first()
     .click();
-  await pace("Edit category", "Takes longer", "Save category");
+  await pace("Edit category", "Longer", "Save category");
   await page.goto(`/admin/menu/items/${usual.id}?location=${locationId}`);
-  const time = page.getByRole("group", { name: "Cook time" });
+  const time = page.getByRole("group", { name: "Prep time" });
   await time.getByText("Standard", { exact: true }).click();
   await checkPage(page, "kitchen-pace-dish");
   await page.getByRole("button", { name: "Save item" }).click();

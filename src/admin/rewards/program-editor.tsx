@@ -113,11 +113,11 @@ export function ProgramEditor() {
   if (signedIn && !owner)
     return (
       <PageMain>
-        <PageHeader title="Rewards program" />
-        <Notice tone="info" title="Only an owner can edit the rewards program">
+        <PageHeader title="Loyalty program" />
+        <Notice tone="info" title="Only an owner can edit the loyalty program">
           <p>
             <Link href="/admin/promos" className="font-semibold underline">
-              Back to Rewards and promos
+              Back to Loyalty and promos
             </Link>
           </p>
         </Notice>
@@ -126,8 +126,8 @@ export function ProgramEditor() {
   if (read.error && !settings)
     return (
       <PageMain>
-        <PageHeader title="Rewards program" />
-        <Notice tone="bad" title="Rewards program could not be loaded">
+        <PageHeader title="Loyalty program" />
+        <Notice tone="bad" title="Loyalty program could not be loaded">
           <p>{rewardProblem(read.error)}</p>
           <Button small className="mt-2" onClick={() => read.refetch()}>
             Try again
@@ -157,7 +157,7 @@ export function ProgramEditor() {
 
   return (
     <PageMain>
-      <PageHeader title="Rewards program">
+      <PageHeader title="Loyalty program">
         <Button
           disabled={!dirty || busy}
           onClick={() => {
@@ -182,9 +182,9 @@ export function ProgramEditor() {
           href="/admin/promos"
           className="font-semibold underline underline-offset-[3px]"
         >
-          Rewards and promos
+          Loyalty and promos
         </Link>
-        <span className="text-mut"> / Rewards program</span>
+        <span className="text-mut"> / Loyalty program</span>
       </nav>
       {done && !dirty ? (
         <Notice tone="ok">
@@ -216,7 +216,7 @@ export function ProgramEditor() {
             <CardHead id="program-on" title="Status" />
             <div className="grid gap-3 px-4 pb-4">
               <Check
-                label="Rewards program on"
+                label="Loyalty program on"
                 checked={form.enabled}
                 onChange={(event) => set("enabled", event.target.checked)}
               />

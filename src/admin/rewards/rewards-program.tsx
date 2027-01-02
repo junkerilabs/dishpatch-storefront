@@ -164,7 +164,7 @@ export function RewardsProgram({
         <Card className="p-4">
           <ProblemNotice
             error={read.error}
-            title="Rewards program could not be loaded"
+            title="Loyalty program could not be loaded"
             onRetry={() => read.refetch()}
           />
         </Card>
@@ -178,7 +178,7 @@ export function RewardsProgram({
     <>
       {stats ? (
         <StatBand
-          label="Rewards program this month"
+          label="Loyalty program this month"
           stats={[
             {
               label: "Members with points",
@@ -211,7 +211,7 @@ export function RewardsProgram({
       <Card aria-labelledby="rewards-program">
         <CardHead
           id="rewards-program"
-          title="Rewards program"
+          title="Loyalty program"
           sub={
             settings.locationIds?.length
               ? settings.locationIds
@@ -288,7 +288,7 @@ export function RewardsProgram({
                     className={buttonClass("outline", true)}
                   >
                     <PlusIcon aria-hidden="true" className="size-4" />
-                    Add reward
+                    Create reward
                   </Link>
                 ) : null}
               </span>
@@ -390,7 +390,7 @@ export function RewardsProgram({
             </div>
             {settings.tiersEnabled ? null : (
               <p className="text-mut text-sm">
-                Tiers are off in the rewards program.
+                Tiers are off in the loyalty program.
               </p>
             )}
             {tiers.length === 0 ? (

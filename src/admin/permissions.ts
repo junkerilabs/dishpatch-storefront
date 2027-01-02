@@ -108,7 +108,7 @@ export const sections: readonly Section[] = [
   },
   {
     id: "promos",
-    label: "Rewards and promos",
+    label: "Loyalty and promos",
     path: "/promos",
     group: "Guests",
     needs: "MANAGER",

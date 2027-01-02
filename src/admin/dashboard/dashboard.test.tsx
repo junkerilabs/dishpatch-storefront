@@ -128,7 +128,7 @@ it("shows the backend's numbers as they are, beside the period before", async ()
     within(guests).getByRole("row", { name: "New 5 guests" }),
   ).toBeVisible();
   expect(screen.getByText("Compared to last Friday")).toBeVisible();
-  expect(screen.getByText("2 open orders")).toBeVisible();
+  expect(screen.getByText("2 active orders")).toBeVisible();
 
   // The chart can be read as a table, with the hours between the sales only.
   const hours = screen.getByRole("table", { name: "Sales by hour" });
@@ -231,7 +231,7 @@ it("leaves out a box the backend did not fill", async () => {
   expect(await screen.findAllByText("$20.00")).toHaveLength(2);
   for (const title of [
     "Sales by hour",
-    "Best sellers",
+    "Item sales",
     "Order types",
     "Guests",
     "Ready in",

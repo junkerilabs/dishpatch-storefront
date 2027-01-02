@@ -103,7 +103,7 @@ export function Members() {
     Boolean(filter.search.trim()) || Boolean(filter.tier) || filter.withPoints;
   return (
     <PageMain>
-      <PageHeader title="Rewards members">
+      <PageHeader title="Loyalty members">
         {owner ? (
           <Button busy={exporting} onClick={() => void download()}>
             <DownloadIcon aria-hidden="true" className="size-[18px]" />
@@ -116,7 +116,7 @@ export function Members() {
           href="/admin/promos"
           className="font-semibold underline underline-offset-[3px]"
         >
-          Rewards and promos
+          Loyalty and promos
         </Link>
         <span className="text-mut"> / Members</span>
       </nav>

@@ -14,7 +14,7 @@ const signIn = async (page: Page, site: string, who: string) => {
   await page.getByLabel("Password").fill("right");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(
-    page.getByRole("heading", { name: "Rewards and promos" }),
+    page.getByRole("heading", { name: "Loyalty and promos" }),
   ).toBeVisible();
 };
 const fits = (page: Page) =>
@@ -24,10 +24,10 @@ const fits = (page: Page) =>
 // A page that was left can stay in the document, hidden.
 const shown = (locator: Locator) => locator.filter({ visible: true });
 const program = (page: Page) =>
-  shown(page.getByRole("region", { name: "Rewards program" }));
+  shown(page.getByRole("region", { name: "Loyalty program" }));
 const toList = async (page: Page) => {
   await shown(page.getByRole("navigation", { name: "Breadcrumb" }))
-    .getByRole("link", { name: "Rewards and promos" })
+    .getByRole("link", { name: "Loyalty and promos" })
     .click();
   await expect(program(page)).toBeVisible();
 };
@@ -39,7 +39,7 @@ test("an owner adds a reward a member then sees, archives it, changes the rules 
   test.setTimeout(120_000);
   const problems = watch(page);
   await signIn(page, lotus, "owner@lotus.example");
-  await expect(page.getByLabel("Rewards program this month")).toContainText(
+  await expect(page.getByLabel("Loyalty program this month")).toContainText(
     "1,052",
   );
   const card = program(page);
@@ -55,8 +55,10 @@ test("an owner adds a reward a member then sees, archives it, changes the rules 
   await checkPage(page, "admin-rewards");
 
   // A reward shows only the fields of its kind, and reads as one sentence.
-  await card.getByRole("link", { name: "Add reward" }).click();
-  await expect(page.getByRole("heading", { name: "Add reward" })).toBeVisible();
+  await card.getByRole("link", { name: "Create reward" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Create reward" }),
+  ).toBeVisible();
   await expect(shown(page.getByLabel("Menu item"))).toBeVisible();
   await shown(page.getByRole("radio", { name: "Amount off" })).check();
   await expect(shown(page.getByLabel("Menu item"))).toHaveCount(0);
@@ -174,7 +176,7 @@ test("an owner turns on a program that was never set up", async ({ page }) => {
   const card = program(page);
   await expect(card).toContainText("The program is off");
   await card.getByRole("link", { name: "Edit program" }).click();
-  const on = shown(page.getByRole("checkbox", { name: "Rewards program on" }));
+  const on = shown(page.getByRole("checkbox", { name: "Loyalty program on" }));
   await expect(on).not.toBeChecked();
   await on.check();
   await shown(page.getByRole("button", { name: "Save program" })).click();
@@ -190,11 +192,13 @@ test("a manager reads the program and changes nothing", async ({ page }) => {
   const card = program(page);
   await expect(card).toContainText("Free masala chiya");
   await expect(card.getByRole("link", { name: "Edit program" })).toHaveCount(0);
-  await expect(card.getByRole("link", { name: "Add reward" })).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "Create reward" })).toHaveCount(
+    0,
+  );
   await expect(card.getByRole("button", { name: /Archive/ })).toHaveCount(0);
   await page.goto(`${lotus}/admin/promos/program`);
   await expect(
-    page.getByText("Only an owner can edit the rewards program"),
+    page.getByText("Only an owner can edit the loyalty program"),
   ).toBeVisible();
   expect(await fits(page)).toBe(true);
 });

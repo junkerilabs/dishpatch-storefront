@@ -27,14 +27,14 @@ describe("a group's rules in plain words", () => {
 });
 
 describe("rules that cannot be met are refused", () => {
-  it("choose 3 of 2 choices", () => {
+  it("choose 3 of 2 modifiers", () => {
     expect(rulesProblem(3, 3, 2)).toBe(
-      "The minimum is 3, but the group has 2 choices. Add choices or lower the minimum.",
+      "The minimum is 3, but the set has 2 modifiers. Add modifiers or lower the minimum.",
     );
   });
-  it("up to 4 of 1 choice", () => {
+  it("up to 4 of 1 modifier", () => {
     expect(rulesProblem(0, 4, 1)).toBe(
-      "The maximum is 4, but the group has 1 choice. Add choices, lower the maximum or allow repeats.",
+      "The maximum is 4, but the set has 1 modifier. Add modifiers, lower the maximum or allow multiple quantities.",
     );
   });
   it("the most below the fewest", () => {
@@ -77,14 +77,14 @@ describe("what is typed", () => {
   });
 });
 
-it("says why a group or choice was refused", () => {
+it("says why a group or modifier was refused", () => {
   const problem = (status: number, code: string) =>
     new ApiProblem({ code, title: code }, new Response(null, { status }));
   expect(groupProblem(problem(422, "MODIFIER_LIMITS_INVALID"))).toContain(
-    "too few choices",
+    "too few modifiers",
   );
   expect(groupProblem(problem(422, "MODIFIER_GROUP_NOT_SHARED"))).toContain(
-    "a group for all locations",
+    "a modifier set for all locations",
   );
   expect(groupProblem(problem(412, "PRECONDITION_FAILED"))).toContain(
     "Someone else",

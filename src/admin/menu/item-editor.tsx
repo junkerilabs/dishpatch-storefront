@@ -359,7 +359,7 @@ export function ItemEditor({
   };
 
   const back = adminHref("/menu", locationId);
-  const title = id ? item?.name || "Item" : "New item";
+  const title = id ? item?.name || "Item" : "Create item";
 
   if (loadError)
     return (
@@ -671,25 +671,25 @@ export function ItemEditor({
               </div>
             </Card>
 
-            <Card aria-label="Option groups" className="p-4">
-              <h2 className="text-[17px] font-bold">Option groups</h2>
+            <Card aria-label="Modifiers" className="p-4">
+              <h2 className="text-[17px] font-bold">Modifiers</h2>
               <p className="text-mut mb-2 text-sm">
                 <Link
                   href={`${back}${locationId ? "&" : "?"}view=groups`}
                   className="font-semibold underline underline-offset-[3px]"
                 >
-                  Manage option groups
+                  Manage modifiers
                 </Link>
               </p>
               {offered === undefined && !publicMenu.isPending ? (
                 <Notice quiet tone="info">
                   <p>
-                    Option groups can be edited only while this item is on{" "}
+                    Modifier sets can be edited only while this item is on{" "}
                     {location?.name ?? "this location"}’s menu.
                   </p>
                 </Notice>
               ) : groups.length === 0 ? (
-                <p className="text-mut text-sm">No option groups yet.</p>
+                <p className="text-mut text-sm">No modifier sets yet.</p>
               ) : (
                 <ul className="m-0 grid list-none gap-0 p-0">
                   {groups.map((group) => (
@@ -712,7 +712,7 @@ export function ItemEditor({
                         {groupRule(group)} ·{" "}
                         {active(group.choices ?? [])
                           .map((choice) => choice.name)
-                          .join(", ") || "no choices yet"}
+                          .join(", ") || "no modifiers yet"}
                         {group.locationId ? "" : " · all locations"}
                       </span>
                     </li>

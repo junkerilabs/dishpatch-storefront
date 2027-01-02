@@ -129,7 +129,7 @@ export function Campaigns({
               className={buttonClass("outline", true)}
             >
               <PlusIcon aria-hidden="true" className="size-4" />
-              Add campaign
+              Create campaign
             </Link>
           ) : null}
         </span>

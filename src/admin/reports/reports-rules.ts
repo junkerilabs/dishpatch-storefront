@@ -517,7 +517,7 @@ export function reportCsv(
       ]),
       [],
       [
-        `Best sellers by quantity (${currency})`,
+        `Item sales by quantity (${currency})`,
         "Sold",
         foodColumn,
         "Share of food and drink",
@@ -530,7 +530,7 @@ export function reportCsv(
       ]),
       [],
       [
-        `Best sellers by sales (${currency})`,
+        `Item sales by sales (${currency})`,
         "Sold",
         foodColumn,
         "Share of food and drink",
@@ -588,7 +588,7 @@ export function reportCsv(
         ? [
             [],
             [
-              `Discounts by staff (${currency})`,
+              `Discounts by team member (${currency})`,
               "Orders",
               "Order discounts",
               "Dish discounts",

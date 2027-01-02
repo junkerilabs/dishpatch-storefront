@@ -88,8 +88,8 @@ export function AddEmployeeDialog({
   return (
     <ConfirmDialog
       open
-      title="Add employee"
-      action="Add employee"
+      title="Add POS-only team member"
+      action="Add POS-only team member"
       busyAction="Adding…"
       variant="dark"
       busy={busy}

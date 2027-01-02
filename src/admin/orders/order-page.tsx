@@ -339,7 +339,7 @@ export function OrderPage() {
                   {next.label}
                 </Button>
               ) : isUnpaid(summary) && !finished ? (
-                <p className="text-mut text-sm">Waiting for card payment</p>
+                <p className="text-mut text-sm">Awaiting payment</p>
               ) : null}
               {finished ? (
                 <p className="text-mut text-sm">{cannotCancelWords(order)}</p>
@@ -434,7 +434,7 @@ export function OrderPage() {
                 <div key={kind} className="contents">
                   <dt className="text-mut">
                     {kind === "COUPON"
-                      ? `Coupon ${name}`
+                      ? `Promo code ${name}`
                       : [name, `${points} points`].filter(Boolean).join(", ")}
                   </dt>
                   <dd>{money(amount)} of the discount</dd>
@@ -468,7 +468,7 @@ export function OrderPage() {
           )}
 
           <Card aria-labelledby="order-history">
-            <CardHead id="order-history" title="History" />
+            <CardHead id="order-history" title="Activity" />
             <ol className="grid gap-2.5 px-4 pb-4 text-sm">
               <li className="grid grid-cols-[1fr_auto] gap-x-3">
                 <span>{placedWords(order)}</span>

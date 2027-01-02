@@ -259,14 +259,14 @@ const did = (what: string) => calls.find((call) => call.what === what);
 
 it("sums up the program, its rewards and its tiers", async () => {
   summary();
-  const band = await screen.findByLabelText("Rewards program this month");
+  const band = await screen.findByLabelText("Loyalty program this month");
   expect(band).toHaveTextContent("Members with points1,052");
   expect(band).toHaveTextContent("worth $4,820.00");
   expect(
     calls.some((call) => /^stats \?from=\d{4}-\d\d-01&to=/.test(call.what)),
   ).toBe(true);
 
-  const card = screen.getByRole("region", { name: "Rewards program" });
+  const card = screen.getByRole("region", { name: "Loyalty program" });
   expect(card).toHaveTextContent("All locations");
   expect(card).toHaveTextContent("Earning1 pointper $1 spent");
   expect(card).toHaveTextContent("Spending100 pointsfor $5.00 off");
@@ -301,7 +301,7 @@ it("lets a manager read the program and change nothing", async () => {
   summary(false);
   await screen.findAllByText("Free sel roti");
   expect(screen.queryByRole("link", { name: "Edit program" })).toBeNull();
-  expect(screen.queryByRole("link", { name: "Add reward" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Create reward" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Add tier" })).toBeNull();
   expect(screen.queryByRole("button", { name: /Archive/ })).toBeNull();
 });
@@ -450,7 +450,7 @@ it("says members keep their points when the program is turned off", async () => 
   const user = userEvent.setup();
   editProgram();
   const on = await screen.findByRole("checkbox", {
-    name: "Rewards program on",
+    name: "Loyalty program on",
   });
   await waitFor(() => expect(on).toBeChecked());
   await user.click(on);
@@ -477,7 +477,7 @@ it("keeps the program's rules from a manager", async () => {
   roles = ["MANAGER"];
   editProgram();
   expect(
-    await screen.findByText("Only an owner can edit the rewards program"),
+    await screen.findByText("Only an owner can edit the loyalty program"),
   ).toBeVisible();
   expect(screen.queryByRole("button", { name: "Save program" })).toBeNull();
 });
