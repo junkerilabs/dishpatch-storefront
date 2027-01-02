@@ -86,7 +86,7 @@ export function WaysToPay({
       <div className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
         <div className="min-w-0">
           <h2 className="font-heading text-xl leading-[1.08] font-extrabold tracking-[-0.025em]">
-            Till payment methods
+            Payment methods
           </h2>
           <p className="text-mut mt-1">{locationName}</p>
         </div>
