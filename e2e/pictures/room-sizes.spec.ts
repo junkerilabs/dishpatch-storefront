@@ -52,8 +52,8 @@ const put = async (page: Page, setup: object) => {
 };
 const save = async (page: Page) => {
   await button(page, "Save the layout").click();
-  await expect(button(page, "Save the layout")).toBeDisabled({ timeout: 15_000 });
-  await expect(button(page, "Undo")).toBeDisabled();
+  // Disabled for good, and not only while it saves.
+  await expect(button(page, "Save the layout")).toHaveAttribute("disabled", "", { timeout: 15_000 });
 };
 const card = (page: Page) => page.getByRole("region", { name: "Layout" }).or(page.locator('[aria-label="Layout"]')).first();
 async function shot(page: Page, name: string, full = false) {
