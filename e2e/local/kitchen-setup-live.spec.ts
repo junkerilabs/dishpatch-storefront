@@ -316,6 +316,7 @@ test("a manager sees the devices and forgets one", async ({
   await pair("Front counter", "TILL");
   // As a manager does it: a code from this page, typed on the screen itself.
   await page.getByRole("button", { name: "Create device code" }).click();
+  await page.getByRole("radio", { name: "KDS" }).check();
   await page.getByLabel("Device name").fill("Pass");
   await checkPage(page, "kitchen-pair");
   await page.getByRole("button", { name: "Create", exact: true }).click();
@@ -331,9 +332,9 @@ test("a manager sees the devices and forgets one", async ({
   await page.reload();
   const line = (name: string) =>
     page.getByRole("row").filter({ hasText: name });
-  await expect(line("Front counter")).toContainText("Point of sale");
+  await expect(line("Front counter")).toContainText("POS");
   await expect(line("Front counter")).toContainText("Never");
-  await expect(line("Pass")).toContainText("Kitchen display");
+  await expect(line("Pass")).toContainText("KDS");
   await expect(line("Pass")).toContainText("Now");
   await checkPage(page, "kitchen-devices");
   await compare(page, "AdminDevices", "devices");

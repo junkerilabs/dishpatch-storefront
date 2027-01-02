@@ -333,10 +333,10 @@ export const deviceKinds: Record<
   NonNullable<DeviceResponse["kind"]>,
   string
 > = {
-  TILL: "Point of sale",
-  KITCHEN: "Kitchen display",
+  TILL: "POS",
+  KITCHEN: "KDS",
   TILL_LINK: "Other POS link",
-  ORDER_READER: "Email orders",
+  ORDER_READER: "Importer",
 };
 
 /**

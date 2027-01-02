@@ -1,8 +1,10 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 import { etagOf, ifMatch } from "@/api/etag";
+import { useListDevices } from "@/api/generated/endpoints/device-controller/device-controller";
 import {
   changeEmailOrderSources,
   getGetEmailOrderSourcesQueryKey,
@@ -12,10 +14,13 @@ import type {
   EmailOrderSourcesRequest,
   EmailSource,
 } from "@/api/generated/model";
+import { linkClass } from "@/components/admin/button";
 import { Card, CardHead } from "@/components/admin/card";
+import { Notice } from "@/components/admin/notice";
 import { ProblemNotice } from "@/components/admin/problem-notice";
 import { Segmented } from "@/components/admin/segmented";
 import { formatDate } from "@/lib/format";
+import { emailsBringOrders } from "./kitchen/pair-device";
 
 type Mode = EmailOrderSourcesRequest["website"];
 type Place = keyof EmailOrderSourcesRequest;
@@ -44,6 +49,12 @@ export function EmailSources({
   timeZone: string | undefined;
 }) {
   const saved = useGetEmailOrderSources(locationId);
+  const reading = emailsBringOrders(saved.data?.data);
+  const devices = useListDevices(
+    locationId,
+    { size: 50 },
+    { query: { enabled: reading } },
+  );
   const queries = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
@@ -97,11 +108,30 @@ export function EmailSources({
     <Card className="max-w-3xl">
       <CardHead
         title="Email orders"
-        sub="Turn order emails into orders on your POS and kitchen displays."
+        sub="Turn order emails into orders on your POS and KDS."
       />
       {failure ? (
         <div className="px-4 pb-3">
           <ProblemNotice title="Not saved" error={failure} />
+        </div>
+      ) : null}
+      {reading &&
+      devices.data &&
+      !devices.data.data.content?.some(
+        ({ kind }) => kind === "ORDER_READER",
+      ) ? (
+        <div className="px-4 pb-3">
+          <Notice tone="warn" quiet>
+            <p>
+              Importer not connected.{" "}
+              <Link
+                href={`/admin/settings?location=${locationId}&tab=devices`}
+                className={linkClass}
+              >
+                Create device code
+              </Link>
+            </p>
+          </Notice>
         </div>
       ) : null}
       <ul aria-label="Email orders" className="m-0 list-none p-0">

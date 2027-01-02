@@ -166,8 +166,8 @@ export function planWords(
 /** What a restaurant pays for beside its plan (KAN-412). */
 export const extraNames: Record<string, string> = {
   CUSTOMER_APP: "Guest app",
-  TILL: "Point of sale",
-  KITCHEN_SCREEN: "Kitchen display",
+  TILL: "POS",
+  KITCHEN_SCREEN: "KDS",
 };
 
 // The activity log. The backend names each action in capitals with

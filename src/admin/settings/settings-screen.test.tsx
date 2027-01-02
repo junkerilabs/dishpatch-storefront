@@ -638,7 +638,7 @@ describe("the plan", () => {
       "$199.00",
     ])
       expect(app).toHaveTextContent(text);
-    const till = within(table).getByRole("row", { name: /Point of sale/ });
+    const till = within(table).getByRole("row", { name: /^POS/ });
     expect(till).toHaveTextContent("Maple Avenue");
     expect(till).toHaveTextContent("Payment overdue");
     expect(screen.getByText("The payment for the till is late.")).toBeVisible();

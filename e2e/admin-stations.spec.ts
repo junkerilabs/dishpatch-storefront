@@ -95,11 +95,11 @@ test("a manager colors the comments on kitchen tickets", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test("a manager forgets a kitchen display", async ({ page }) => {
+test("a manager forgets a KDS", async ({ page }) => {
   const problems = watch(page);
   await signIn(page, "manager", "devices");
   const steamer = page.getByRole("row").filter({ hasText: "Steamer" });
-  await expect(steamer).toContainText("Kitchen display");
+  await expect(steamer).toContainText("KDS");
   await expect(steamer).toContainText("Yesterday");
   await expect(page.getByText("2 of 3 devices")).toBeVisible();
   expect(await fits(page)).toBe(true);
@@ -132,12 +132,11 @@ test("a manager lets the tills show who is calling", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test("a manager makes a code to pair a kitchen screen with", async ({
-  page,
-}) => {
+test("a manager makes a code to pair a KDS with", async ({ page }) => {
   const problems = watch(page);
   await signIn(page, "manager", "devices");
   await page.getByRole("button", { name: "Create device code" }).click();
+  await page.getByRole("radio", { name: "KDS" }).check();
   await page.getByLabel("Device name").fill("Wok line");
   await checkPage(page, "admin-devices-pair");
   await page.getByRole("button", { name: "Create", exact: true }).click();
@@ -148,6 +147,62 @@ test("a manager makes a code to pair a kitchen screen with", async ({
   await checkPage(page, "admin-devices-code");
   await shown.getByRole("button", { name: "Done" }).click();
   await expect(shown).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("a manager connects the other till on the page support gives", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "manager", "devices");
+  await expect(page.getByText("2 of 3 devices")).toBeVisible();
+  // No menu leads there.
+  await expect(page.getByText("Integrations")).toHaveCount(0);
+  await page.goto(`/admin/settings/integrations?location=${downtown}`);
+  await expect(page.getByText("Other POS link")).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-integrations");
+  await page.getByRole("button", { name: "Create device code" }).click();
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await page.getByLabel("Device name").fill("Counter PC");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  const shown = page.getByRole("dialog", {
+    name: "Enter this code on Counter PC",
+  });
+  await expect(shown).toContainText("K7QPM-4MXDT");
+  await shown.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("link", { name: "View devices" }).click();
+  await expect(page.getByText("2 of 3 devices")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("a manager switches email orders on, then connects them", async ({
+  page,
+}) => {
+  const problems = watch(page);
+  await signIn(page, "manager", "devices");
+  const create = page.getByRole("button", { name: "Create device code" });
+  await create.click();
+  await expect(page.getByRole("radio")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+
+  await page.goto(`/admin/settings?location=${downtown}&tab=emails`);
+  await page
+    .getByRole("group", { name: "DoorDash" })
+    .getByRole("button", { name: "On", exact: true })
+    .click();
+  await expect(page.getByText("Importer not connected.")).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await checkPage(page, "admin-email-orders-not-connected");
+  await page.getByRole("link", { name: "Create device code" }).click();
+  await create.click();
+  await page.getByRole("radio", { name: "Importer" }).check();
+  await page.getByLabel("Device name").fill("Emails");
+  await checkPage(page, "admin-devices-email-orders");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Enter this code on Emails" }),
+  ).toContainText("K7QPM-4MXDT");
   expect(problems).toEqual([]);
 });
 

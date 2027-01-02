@@ -4,6 +4,7 @@ import { type ComponentProps, useState } from "react";
 import { makeDevicePairingCode } from "@/api/generated/endpoints/device-controller/device-controller";
 import type {
   DeviceResponse,
+  EmailOrderSourcesResponse,
   PairingCodeResponse,
 } from "@/api/generated/model";
 import { Button } from "@/components/admin/button";
@@ -18,31 +19,47 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { formatDate } from "@/lib/format";
-import { platformName } from "@/lib/platform";
 import { deviceKinds } from "./kitchen-rules";
 
-type Kind = NonNullable<DeviceResponse["kind"]>;
-const kinds: Kind[] = ["KITCHEN", "TILL", "TILL_LINK", "ORDER_READER"];
+export type Kind = NonNullable<DeviceResponse["kind"]>;
+
+/**
+ * What a location may add: a till or a kitchen screen, and the reader of order
+ * emails (KAN-444) where emails bring orders in. The link to another till
+ * (KAN-433) has a page of its own, Integrations.
+ */
+export const kindsToAdd = (sources?: EmailOrderSourcesResponse): Kind[] => [
+  "TILL",
+  "KITCHEN",
+  ...(emailsBringOrders(sources) ? (["ORDER_READER"] as const) : []),
+];
+
+/** Whether any place's order emails are read at the location. */
+export const emailsBringOrders = (sources?: EmailOrderSourcesResponse) =>
+  Object.values(sources ?? {}).some(
+    (source) => source?.mode !== undefined && source.mode !== "OFF",
+  );
 const nameMax = 60;
 
 /**
- * Makes a code that pairs a till, a kitchen screen, the link to another till
- * (KAN-433) or the reader of order emails (KAN-444), and shows it once
+ * Makes a code that pairs a device of one of these kinds, and shows it once
  * (KAN-386). The code lives in this component's state and nowhere else.
  */
 export function PairDevice({
   locationId,
   timeZone,
+  kinds,
   finalFocus,
   onClose,
 }: {
   locationId: string;
   timeZone: string | undefined;
+  kinds: Kind[];
   finalFocus: ComponentProps<typeof DialogContent>["finalFocus"];
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
-  const [kind, setKind] = useState<Kind>("KITCHEN");
+  const [kind, setKind] = useState<Kind>(kinds[0] ?? "TILL");
   const [nameError, setNameError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
@@ -124,6 +141,17 @@ export function PairDevice({
       onConfirm={() => void make()}
       fields={
         <>
+          {kinds.length > 1 ? (
+            <Pick
+              label="Device type"
+              value={kind}
+              onChange={setKind}
+              options={kinds.map((value) => ({
+                value,
+                label: deviceKinds[value],
+              }))}
+            />
+          ) : null}
           <Field label="Device name" error={nameError}>
             {(props) => (
               <Input
@@ -135,30 +163,8 @@ export function PairDevice({
               />
             )}
           </Field>
-          <Pick
-            label="Device type"
-            value={kind}
-            onChange={setKind}
-            options={kinds.map((value) => ({
-              value,
-              label: deviceKinds[value],
-            }))}
-          />
         </>
       }
-    >
-      {kind === "TILL_LINK" ? (
-        <p>
-          Sends orders from your other POS to {platformName}. Doesn’t count
-          toward your device limit.
-        </p>
-      ) : null}
-      {kind === "ORDER_READER" ? (
-        <p>
-          Turns order emails into orders. Choose which ones in Emails. Doesn’t
-          count toward your device limit.
-        </p>
-      ) : null}
-    </ConfirmDialog>
+    />
   );
 }

@@ -7,6 +7,7 @@ import {
   useGetDeviceLimit,
   useListDevices,
 } from "@/api/generated/endpoints/device-controller/device-controller";
+import { useGetEmailOrderSources } from "@/api/generated/endpoints/email-order-source-controller/email-order-source-controller";
 import type { DeviceResponse } from "@/api/generated/model";
 import { ApiProblem } from "@/api/http";
 import { Button } from "@/components/admin/button";
@@ -21,7 +22,7 @@ import { useNow } from "../../orders/use-open-orders";
 import { problemText } from "../../problems";
 import { CallerId } from "./caller-id";
 import { deviceDay, deviceKinds, lastSeen } from "./kitchen-rules";
-import { PairDevice } from "./pair-device";
+import { kindsToAdd, PairDevice } from "./pair-device";
 
 /** How often the list asks again when each device was last seen. */
 const everyMs = 30_000;
@@ -45,6 +46,7 @@ export function Devices({
   const allowance = useGetDeviceLimit(locationId, {
     query: { refetchInterval: everyMs },
   });
+  const sources = useGetEmailOrderSources(locationId);
   const { limit, paired } = allowance.data?.data ?? {};
   const now = useNow(everyMs);
   const [pairing, setPairing] = useState(false);
@@ -229,6 +231,7 @@ export function Devices({
         <PairDevice
           locationId={locationId}
           timeZone={timeZone}
+          kinds={kindsToAdd(sources.data?.data)}
           finalFocus={pairButton}
           onClose={() => {
             setPairing(false);

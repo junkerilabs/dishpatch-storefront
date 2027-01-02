@@ -55,6 +55,32 @@ const show = () =>
   );
 const place = (name: string) => screen.findByRole("group", { name });
 
+const devicesAre = (...kinds: string[]) =>
+  server.use(
+    http.get("*/api/v1/admin/locations/loc/devices", () =>
+      HttpResponse.json({
+        content: kinds.map((kind) => ({ id: kind, name: kind, kind })),
+      }),
+    ),
+  );
+
+it("says when nothing reads the emails yet, and where to connect it", async () => {
+  devicesAre("TILL");
+  show();
+  expect(await screen.findByText(/^Importer not connected\./)).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Create device code" }),
+  ).toHaveAttribute("href", "/admin/settings?location=loc&tab=devices");
+});
+
+it("does not say so once it is connected", async () => {
+  devicesAre("TILL", "ORDER_READER");
+  show();
+  await place("Grubhub");
+  await new Promise((done) => setTimeout(done, 100));
+  expect(screen.queryByText(/not connected/)).toBeNull();
+});
+
 it("says what happens to each place's emails now", async () => {
   show();
   const website = await place("Other website");

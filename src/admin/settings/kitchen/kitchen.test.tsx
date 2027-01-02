@@ -536,6 +536,7 @@ describe("the devices", () => {
     expect(screen.getByText("Enter a name.")).toBeVisible();
     expect(codesFor).toEqual([]);
 
+    await userEvent.click(screen.getByLabelText("KDS"));
     await userEvent.type(screen.getByLabelText("Device name"), " Wok line ");
     await userEvent.click(make);
     const shown = within(
@@ -564,7 +565,7 @@ describe("the devices", () => {
       await screen.findByRole("button", { name: "Create device code" }),
     );
     await userEvent.type(screen.getByLabelText("Device name"), "Counter");
-    await userEvent.click(screen.getByLabelText("Point of sale"));
+    await userEvent.click(screen.getByLabelText("POS"));
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(
       await screen.findByText(
@@ -584,7 +585,7 @@ describe("the devices", () => {
       await screen.findByRole("button", { name: "Create device code" }),
     );
     await userEvent.type(screen.getByLabelText("Device name"), "Counter");
-    await userEvent.click(screen.getByLabelText("Point of sale"));
+    await userEvent.click(screen.getByLabelText("POS"));
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(await screen.findByText("Device code not created")).toBeVisible();
     expect(screen.getByLabelText("Device name")).toHaveValue("Counter");
@@ -673,61 +674,45 @@ describe("the devices", () => {
     expect(callers).not.toBeChecked();
   });
 
-  it("makes a code for the link to another POS", async () => {
+  it("offers only the POS and the KDS", async () => {
     list();
     await userEvent.click(
       await screen.findByRole("button", { name: "Create device code" }),
     );
-    await userEvent.type(screen.getByLabelText("Device name"), "Counter PC");
     expect(
-      screen.queryByText(/Doesn’t count toward your device limit/),
-    ).toBeNull();
-    await userEvent.click(screen.getByLabelText("Other POS link"));
-    expect(
-      screen.getByText(/Doesn’t count toward your device limit/),
-    ).toBeVisible();
+      within(screen.getByRole("dialog"))
+        .getAllByRole("radio")
+        .map((one) => one.closest("label")?.textContent),
+    ).toEqual(["POS", "KDS"]);
+  });
+
+  it("offers the importer too where emails bring orders in", async () => {
+    server.use(
+      http.get("*/api/v1/locations/loc/email-order-sources", () =>
+        HttpResponse.json({
+          website: { mode: "OFF" },
+          doordash: { mode: "LIST_ONLY" },
+        }),
+      ),
+    );
+    list();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Create device code" }),
+    );
+    await userEvent.click(await screen.findByLabelText("Importer"));
+    await userEvent.type(screen.getByLabelText("Device name"), "Emails");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
-    expect(codesFor).toEqual([{ name: "Counter PC", kind: "TILL_LINK" }]);
+    expect(codesFor).toEqual([{ name: "Emails", kind: "ORDER_READER" }]);
   });
 
-  it("says why there is no second link to another POS", async () => {
-    server.use(
-      http.post("*/api/v1/admin/locations/loc/device-pairing-codes", () =>
-        refuse(409, "PROGRAM_ALREADY_PAIRED"),
-      ),
-    );
-    list();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Create device code" }),
-    );
-    await userEvent.type(screen.getByLabelText("Device name"), "Counter PC");
-    await userEvent.click(screen.getByLabelText("Other POS link"));
-    await userEvent.click(screen.getByRole("button", { name: "Create" }));
-    expect(
-      await screen.findByText(
-        /already has one\. Forget it, then create a new code/,
-      ),
-    ).toBeVisible();
-  });
-
-  it("makes a code for the reader of order emails, and says what forgetting it stops", async () => {
+  it("says what forgetting the reader of order emails stops", async () => {
     devices = [{ id: "reader", name: "Emails", kind: "ORDER_READER" }];
     list();
     await userEvent.click(
       await screen.findByRole("button", { name: "Forget Emails" }),
     );
     expect(screen.getByText("Email orders will stop.")).toBeVisible();
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Create device code" }),
-    );
-    await userEvent.type(screen.getByLabelText("Device name"), "Emails");
-    await userEvent.click(screen.getByLabelText("Email orders"));
-    expect(screen.getByText(/Choose which ones/)).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Create" }));
-    expect(await screen.findByText("K7QPM-4MXDT")).toBeVisible();
-    expect(codesFor).toEqual([{ name: "Emails", kind: "ORDER_READER" }]);
   });
 
   it("says what forgetting the link stops", async () => {
